@@ -49,3 +49,36 @@ export function walk(dir: string, exts: readonly string[], out: string[] = []): 
   }
   return out;
 }
+
+/* ── 코퍼스 전체 훑기 (desk `guards/_source.ts` 에서 역이식, 2026-10-28) ──────
+ *
+ * 왜 더하나: 이 리포의 가드 123개 중 **코퍼스를 훑는 것은 26개뿐**이고, 나머지는
+ * 파일 이름을 손으로 적어 읽는다. 그래서 디자인 규칙 가드가 **화면별로 흩어져**
+ * 있다 — 방향색이 `backtest-book` · `cashbond-book` · `chart-overlays` 안에 각각
+ * 들어 있어, 누가 기억한 화면만 지킨다.
+ *
+ * 그것이 이 코퍼스가 이름 붙인 되풀이 결함이다: 「규칙 셋 다 맞는데 가드가 그
+ * 자리를 안 본다」. `sources()` 를 기본으로 쓰면 범위를 좁히려면 **일부러**
+ * 좁혀야 하고, 좁힌 자리는 코드에 남는다.
+ *
+ * 기존 가드는 손대지 않는다 — 이 절은 **더하기만** 한다.
+ */
+
+export const ROOT = path.resolve(import.meta.dirname, '..');
+export const SRC = path.join(ROOT, 'src');
+
+export type Src = { file: string; rel: string; raw: string; code: string };
+
+/** src 전체. 범위를 좁히지 않는 것이 기본이다. */
+export function sources(exts: readonly string[] = ['.ts', '.tsx', '.css']): Src[] {
+  return walk(SRC, exts).map((file) => {
+    const raw = fs.readFileSync(file, 'utf8');
+    return { file, rel: path.relative(ROOT, file).split(path.sep).join('/'), raw, code: stripComments(raw) };
+  });
+}
+
+/** 줄 번호를 붙여 훑는다 — 실패 문장이 자리를 말할 수 있어야 고친다. */
+export function* lines(s: Src): Generator<{ n: number; text: string }> {
+  const ls = s.code.split('\n');
+  for (let i = 0; i < ls.length; i++) yield { n: i + 1, text: ls[i] };
+}

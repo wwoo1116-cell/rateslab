@@ -11,7 +11,8 @@
     "start": "next start -p 3200",
     "test": "vitest run",
     "lint": "eslint .",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "measure": "node measure/measure.mjs"
   },
   "dependencies": {
     "@coinbase/cds-common": "9.29.0",
