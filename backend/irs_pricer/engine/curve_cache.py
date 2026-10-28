@@ -20,9 +20,20 @@ rate is ~99.4%.
 
 WHY IT'S A WRAPPER AND NOT AN EDIT
 ----------------------------------
-quant_engine.py is required to stay byte-identical to the authoritative copy
-in rates-simulator-main/backend/quant_engine.py, so the cache cannot live
-inside it. install() rebinds the module attribute instead; quant_engine's own
+quant_engine.py is **append-only with a documented deviation ledger** -- it is
+NOT byte-identical to the frozen copy and has not been since 2026-08-11. The
+ledger (added `_krd_bucket_nodes`, drifted `build_bumped_curves` and
+`compute_irs_krd_map` -- the KRD bucket partition fix) lives in
+`tests/test_engine_contract.py`, which FAILS on any deviation not written down.
+
+  [2026-10-27] The old wording here said "byte-identical", and that claim was
+  already false. Stale wording is not harmless: the next person believes the
+  doc and reverts the deviation -- which would restore the KRD double-count
+  that put phantom P&L (+1.88M/day on a representative book) in the daily
+  reconciliation. See CALC_MODULE_DESIGN.md 2.1 / 6-step-1.
+
+Edits still do not go inside it: the port discipline is "add, and write the
+addition down", so the cache cannot live inside it either. install() rebinds the module attribute instead; quant_engine's own
 internal call sites resolve `bootstrap_zero_curve` through the module global
 at call time, so they pick the wrapper up. engine/curve.py imported the name
 directly (`from .quant_engine import bootstrap_zero_curve`), which binds at

@@ -25,7 +25,18 @@ import numpy as np
 from .curves import par_rates_at_index
 from .dataset import Dataset
 from .derive import ANNUAL_OBS, BASIS_KEYS, basis_dates
-from .engine_port import _modfol_bd, bootstrap_zero_curve, df
+from .engine_port import _modfol_bd, bootstrap_zero_curve, df_linear_rate
+#: ★ 할인 보간은 **KRX 규정**을 따른다 — `df_linear_rate`(linear-on-rate).
+#: [OWNER 2026-10-27] 「룰은 항상 KRX에 맞춰야 함」
+#: 근거: KRX 원화 IRS 청산제도 설명자료(2019) 「일별 무이표금리는 3개월 노드
+#: 사이 단순 선형보간」. 엔진 평가 경로는 2026-08 에 이미 옮겼는데
+#: **이 파일을 포함한 셋이 안 옮겨져 있었다**(실측 2026-10-27) — 레벨은
+#: 0.08bp 안으로 같아 가격 점검에 안 걸리고, 노드 «사이»를 읽는 롤에서만
+#: 최대 2배로 드러났다.
+#: ⚠ **별칭(`as df`)으로 받지 않는다.** `df_cache._importers` 가 모듈의
+#: `df_linear_rate` «이름»을 보고 메모를 심으므로, 별칭으로 받으면 캐시가
+#: 못 찾고 **설치됐다고 보고하면서 아무것도 안 한다**(그 파일 docstring 의
+#: `valuation_port` 전례). 이름 그대로 받고 호출부에 보간을 드러낸다.
 
 # 21 forward start points: ON, then 3M steps out to 5Y (§7).
 ON_T = 1.0 / 365.0
@@ -75,14 +86,21 @@ def is_live_point(start: float, tenor: float | None) -> bool:
 def curve_prices_span(zc: np.ndarray, start: float) -> bool:
     """Whether this curve can honestly price a forward STARTING at `start`.
 
-    `df()` extrapolates FLAT to the LEFT of the curve's first node (ln DF is
-    held at the node's value), so a span that begins below the first node
-    collapses: df(s) == df(first_node), the forward's numerator df(s) − df(e)
-    degenerates, and a 3Mx3M priced on a curve whose shortest node is 6M
-    comes out exactly 0.0%. Ten dates in early 2016 — the loader's "1D/3M:
-    10 blank value(s)" rows — SERVED that zero as history until 2026-08-03
-    (V-PASS Phase V5). A date whose curve cannot support the span is skipped,
-    never approximated: the value does not exist on that date.
+    A span that begins below the curve's first node is **extrapolation, not a
+    price**. Ten dates in early 2016 — the loader's "1D/3M: 10 blank value(s)"
+    rows — SERVED such a value as history until 2026-08-03 (V-PASS Phase V5).
+    A date whose curve cannot support the span is skipped, never approximated:
+    the value does not exist on that date.
+
+    ★ THE FAILURE GOT QUIETER (2026-10-27). Under the old `df()` (log-linear on
+    DF) the left extrapolation held ln DF flat, so `df(s) == df(first_node)`,
+    the numerator `df(s) − df(e)` degenerated, and a 3Mx3M on a 6M-shortest
+    curve came out **exactly 0.0%** — a number that announces itself as wrong.
+    `df_linear_rate` holds the RATE flat instead, so DF still varies with t and
+    the same mispriced span now returns a **plausible** number. The guard below
+    is unchanged (it only looks at node positions), but it now carries more
+    weight: it is the only thing standing between an extrapolation and a number
+    nobody would question.
 
     start ≤ 0 is the spot anchor (df(0) = 1 exactly, no interpolation) and
     always priceable."""
@@ -97,10 +115,10 @@ def forward_par_rate(zc: np.ndarray, start: float, tenor: float | None) -> float
         s, e = start, start + tenor
     length = e - s
     if length < 0.25 - 1e-9:  # sub-quarterly (ON): simple money-market rate
-        return (df(s, zc) / df(e, zc) - 1.0) / length
+        return (df_linear_rate(s, zc) / df_linear_rate(e, zc) - 1.0) / length
     n = round(length * 4)
-    annuity = 0.25 * sum(df(s + 0.25 * (i + 1), zc) for i in range(n))
-    return (df(s, zc) - df(e, zc)) / annuity
+    annuity = 0.25 * sum(df_linear_rate(s + 0.25 * (i + 1), zc) for i in range(n))
+    return (df_linear_rate(s, zc) - df_linear_rate(e, zc)) / annuity
 
 
 def _add_months(d: dt.date, months: int) -> dt.date:

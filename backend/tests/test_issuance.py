@@ -26,7 +26,7 @@ MPC = [d.isoformat() for d in MPC_DATES]
 
 #: 원본. 없으면 사본 대조만 건너뛴다 — 이 리포 밖의 파일이다.
 ORIGINAL = pathlib.Path(
-    r"C:\Users\infomax\Projects\apps\rawdata\src\strength.py"
+    r"C:\Users\infomax\Desktop\Assistant\Project\02_apps\rawdata\src\strength.py"
 )
 
 

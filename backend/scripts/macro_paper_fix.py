@@ -60,7 +60,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import momentum as mo                                  # noqa: E402
 
-PROJECTS = Path(r"C:\Users\infomax\Projects")
+PROJECTS = Path(r"C:\Users\infomax\Desktop\Assistant\Project")
 THEMES_CSV = Path(mo.THEMES_CSV).resolve()
 RATES_CSV = PROJECTS / "data" / "ktb-supply" / "out" / "ecos_daily_rates.csv"
 #: 경기순환을 한은 **전망치**로 세운 계열 [2026-09-14].

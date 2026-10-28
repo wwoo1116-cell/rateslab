@@ -24,9 +24,16 @@ the owner's complaint points.
 
 WHY IT'S A WRAPPER AND NOT AN EDIT
 ----------------------------------
-`quant_engine.py` is required to stay byte-identical to the authoritative copy
-(`irs_pricer/engine/curve_cache.py:23-24`), and `app/engine_port.py` is pinned
-by `tests/test_engine_port.py` re-extracting its bodies from the frozen repo.
+`quant_engine.py` is append-only against a **documented deviation ledger**
+(`tests/test_engine_contract.py`; see `irs_pricer/engine/curve_cache.py` for the
+why), and `app/engine_port.py` is pinned by `tests/test_engine_port.py` against a
+**checksum committed in this repo**.
+
+  [2026-10-27] Both claims used to be wrong in the same way. This file said
+  "byte-identical", which stopped being true in 2026-08; and the pin it points
+  at was reading an absolute path that did not exist, so the guard SKIPPED --
+  it looked green for as long as the path stayed broken. Both are now facts
+  the test suite actually checks.
 So this follows the route the repo has now taken four times -- `curve_cache`
 for `bootstrap_zero_curve`, `schedule_cache` for `to_irs_trade`,
 `calendar_cache` for `prev_seoul_business_day`, and this one. No ported line

@@ -37,6 +37,27 @@ understood — never to make a red test green:
     python -m tests.regen_characterization
 
 and the diff it produces is the change, stated in numbers.
+
+REGENERATION LOG.
+
+  2026-10-27 — discount interpolation aligned to KRX.
+      [OWNER] "룰은 항상 KRX에 맞춰야 함". `app/forwards.py`, `app/dv01.py` and
+      `app/instruments.py` moved from `df` (log-linear on DF) to
+      `df_linear_rate` (linear on rate) — the convention in KRX 원화 IRS
+      청산제도 설명자료 (2019), which the engine's valuation path had already
+      adopted in 2026-08 while these three were left behind.
+
+      The diff, stated in numbers: 3,041 values moved, median relative change
+      **0.0016%**, book P&L 95,161,505 → 95,158,110 (−₩3,395, −0.004%).
+      Only three values moved more than 1%, and all three are short-end KRD
+      buckets whose absolute size is a few hundred won (₩210→₩205, ₩442→₩432,
+      ₩58→₩57). Nothing moved more than 1% AND more than ₩10,000.
+
+      That smallness is the point, not a reassurance: the same change moved the
+      ROLL signal by up to 2× (IRF-1Y-3Y-5Y 1.96 → 0.98bp). Levels barely care
+      about the interpolation; quantities read BETWEEN curve nodes care a lot.
+      A pin on valuation output could never have caught the defect — see
+      `CLAUDE.md` 「룰은 항상 KRX 에 맞춘다」 §3.
 """
 
 from __future__ import annotations

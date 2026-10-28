@@ -25,7 +25,18 @@ from __future__ import annotations
 import numpy as np
 
 from .curves import TENOR_T
-from .engine_port import df
+from .engine_port import df_linear_rate
+#: ★ 할인 보간은 **KRX 규정**을 따른다 — `df_linear_rate`(linear-on-rate).
+#: [OWNER 2026-10-27] 「룰은 항상 KRX에 맞춰야 함」
+#: 근거: KRX 원화 IRS 청산제도 설명자료(2019) 「일별 무이표금리는 3개월 노드
+#: 사이 단순 선형보간」. 엔진 평가 경로는 2026-08 에 이미 옮겼는데
+#: **이 파일을 포함한 셋이 안 옮겨져 있었다**(실측 2026-10-27) — 레벨은
+#: 0.08bp 안으로 같아 가격 점검에 안 걸리고, 노드 «사이»를 읽는 롤에서만
+#: 최대 2배로 드러났다.
+#: ⚠ **별칭(`as df`)으로 받지 않는다.** `df_cache._importers` 가 모듈의
+#: `df_linear_rate` «이름»을 보고 메모를 심으므로, 별칭으로 받으면 캐시가
+#: 못 찾고 **설치됐다고 보고하면서 아무것도 안 한다**(그 파일 docstring 의
+#: `valuation_port` 전례). 이름 그대로 받고 호출부에 보간을 드러낸다.
 
 
 def pv01(zc: np.ndarray, tenor_years: float) -> float:
@@ -33,9 +44,9 @@ def pv01(zc: np.ndarray, tenor_years: float) -> float:
     per-unit-notional DV01 proxy. Sub-quarterly (ON) collapses to a simple
     money-market accrual."""
     if tenor_years < 0.25:
-        return float(tenor_years * df(tenor_years, zc))
+        return float(tenor_years * df_linear_rate(tenor_years, zc))
     n = round(tenor_years * 4)
-    return float(0.25 * sum(df(0.25 * (i + 1), zc) for i in range(n)))
+    return float(0.25 * sum(df_linear_rate(0.25 * (i + 1), zc) for i in range(n)))
 
 
 def _leg(tenor: str, zc: np.ndarray, notional: float | None) -> dict:

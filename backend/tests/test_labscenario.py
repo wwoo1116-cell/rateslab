@@ -86,11 +86,23 @@ def test_carry_is_in_basis_points_not_percentage_points(zc):
 def test_carry_matches_the_live_forward_matrix(zc):
     """같은 커브에서 뽑으면 `/api/forwards` 격자와 같은 값이 나온다.
 
-    2026-08-19 라이브 실측(2자리 반올림): 1Y 55.17 · 2Y 33.29 · 3Y 24.01 · 5Y 16.72.
     이 테스트가 깨지면 부트스트랩이나 포워드 규약이 바뀐 것이지 이 모듈의 취향이
     바뀐 것이 아니다.
+
+    ## 2026-10-27 — 규약이 바뀌어서 다시 쟀다
+
+    [OWNER] 「룰은 항상 KRX에 맞춰야 함」 → `forwards.forward_par_rate` 의 할인
+    보간을 `df`(log-linear-on-DF) → `df_linear_rate`(linear-on-rate, KRX 원화
+    IRS 청산제도 설명자료 2019)로 옮겼다. 위 문장이 말한 **바로 그 경우**다.
+
+        1Y 55.17 → 55.1351   2Y 33.29 → 33.2477
+        3Y 24.01 → 23.9897   5Y 16.72 → 16.7109
+
+    **움직임이 0.01~0.04bp(≤0.06%)뿐인 것이 요점이다** — 캐리는 레벨 성격이라
+    보간에 거의 안 흔들린다. 같은 바꿈이 **롤**에서는 최대 2배였다(노드 «사이»를
+    읽기 때문). 「레벨 점검을 통과하면서 결정 신호만 틀린다」가 그래서 가능했다.
     """
-    expected = {1.0: 55.17, 2.0: 33.29, 3.0: 24.01, 5.0: 16.72}
+    expected = {1.0: 55.1351, 2.0: 33.2477, 3.0: 23.9897, 5.0: 16.7109}
     for tenor_y, want in expected.items():
         got = _carry_bp(zc, tenor_y)
         assert got == pytest.approx(want, abs=0.01), f"{tenor_y}Y: {got} != {want}"

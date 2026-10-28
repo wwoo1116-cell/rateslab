@@ -518,18 +518,24 @@ def _forward_par(dataset: Dataset, i: int, start_y: float, span_y: float) -> flo
     """포워드 par(퍼센트).
 
     par swap 정의 그대로: (DF(t0) − DF(t1)) / 분기 연금. 할인계수는
-    `engine_port.df` — 이 리포가 커브를 읽는 유일한 함수이고, 여기서
-    보간을 다시 쓰면 같은 커브에 두 개의 읽는 법이 생긴다.
+    `engine_port.df_linear_rate` — 이 리포가 커브를 읽는 **하나의** 법이고,
+    여기서 보간을 다시 쓰면 같은 커브에 두 개의 읽는 법이 생긴다.
+
+    ★ 2026-10-27 까지 이 줄은 `df`(log-linear-DF)였다. 바로 위 문장이 옳았고
+      **사실이 아니었다** — 엔진 평가 경로는 `df_linear_rate` 로 가 있었고
+      여기만 남아 「두 개의 읽는 법」이 실제로 있었다.
+      [OWNER 2026-10-27] 「룰은 항상 KRX에 맞춰야 함」 —
+      KRX 청산제도 설명자료(2019)의 linear-on-rate 로 맞춘다.
     """
     from .backtest import _curve_at
-    from .engine_port import df
+    from .engine_port import df_linear_rate
 
     zc = _curve_at(dataset, i)
     t0, t1 = start_y, start_y + span_y
     steps = max(int(round(span_y * 4)), 1)          # 원화 IRS는 분기 정산
     dt_ = span_y / steps
-    ann = sum(df(t0 + (k + 1) * dt_, zc) * dt_ for k in range(steps))
-    return ((df(t0, zc) - df(t1, zc)) / ann) * 100.0 if ann else 0.0
+    ann = sum(df_linear_rate(t0 + (k + 1) * dt_, zc) * dt_ for k in range(steps))
+    return ((df_linear_rate(t0, zc) - df_linear_rate(t1, zc)) / ann) * 100.0 if ann else 0.0
 
 
 def _leg_row(
