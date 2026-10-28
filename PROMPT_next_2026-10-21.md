@@ -49,7 +49,7 @@ hex 는 direction.css 에만 · 같은 리포를 두 세션이 만지면 경로�
 
 ---
 
-리포 `C:\Users\infomax\Projects\apps\sauron-v2`.
+리포 `C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2`.
 브랜치는 로컬 `master` 가 **`origin/main` 을 추적**한다. Vercel 은 `main` 에서 굽는다.
 
 ---

@@ -61,7 +61,7 @@ DV01 눈금 · 보유잔량 넷을 넣었고 그 수는 전수 대사·실측으
 
 ---
 
-리포 `C:\Users\infomax\Projects\apps\sauron-v2`. 프런트 `npm run dev`(포트 **3200**),
+리포 `C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2`. 프런트 `npm run dev`(포트 **3200**),
 백엔드는 `:8200` 이 예약 작업으로 뜬다.
 
 보는 면 하나: **`?g=strategy&s=flow`**

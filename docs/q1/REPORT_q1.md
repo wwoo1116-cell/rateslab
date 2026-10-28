@@ -14,7 +14,7 @@ four of them changed what the work could be.
 
 | # | Plan said | Measured |
 |---|---|---|
-| 1 | Repo at `Desktop\Assistant\Projects_AS\sauron-v2` | **Path does not exist.** The tree was reorganised on the morning of 2026-09-01 (confirmed independently by `HANDOFF-test-staleness-2026-09-01.md` §2). Actual: `C:\Users\infomax\Projects\apps\sauron-v2`; braveworld at `Projects\apps\braveworld`; lanes at `Projects\research\`. |
+| 1 | Repo at `Desktop\Assistant\Projects_AS\sauron-v2` | **Path does not exist.** The tree was reorganised on the morning of 2026-09-01 (confirmed independently by `HANDOFF-test-staleness-2026-09-01.md` §2). Actual: `C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2`; braveworld at `Projects\apps\braveworld`; lanes at `Projects\research\`. |
 | 2 | "compare against the existing QuantLib path — imported, not reimplemented" | **There is no QuantLib path.** Zero `import QuantLib` in the backend. QuantLib 1.42.1 is installed and imported by nothing. Substituted the ported engine — see §4. |
 | 3 | `rateslib` is CC BY-NC-ND 4.0 | **No.** 2.7.1 is a bespoke dual licence from Siffrorna Technology Ltd. Same conclusion, stronger grounds — see §1. |
 | 4 | `vectorbt` expected to fail on `numba` | **numba works.** It fails on `plotly`. See §1 and §9. |

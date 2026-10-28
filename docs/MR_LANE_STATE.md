@@ -11,7 +11,7 @@
 ## 0. 첫 3분
 
 ```bash
-cd "C:\Users\infomax\Projects\apps\sauron-v2"
+cd "C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2"
 git log --oneline -6
 git status --porcelain          # 남의 미커밋을 눈으로 센다
 curl -s localhost:8200/api/health && curl -s -o /dev/null -w " dev=%{http_code}\n" localhost:3200/

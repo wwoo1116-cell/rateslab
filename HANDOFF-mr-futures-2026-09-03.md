@@ -244,7 +244,7 @@ BSS-7Y 하나만 보고 「대사 맞다」고 보고했다가, 오너가 전수
 ## 6. 검증
 
 ```powershell
-cd C:\Users\infomax\Projects\apps\sauron-v2
+cd C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2
 
 # 프런트 (20초)
 npx tsc --noEmit ; npx eslint src guards ; npx vitest run

@@ -48,7 +48,7 @@
 
 ```
 전  C:\Users\infomax\Desktop\Assistant\Projects_AS\sauron-v2
-후  C:\Users\infomax\Projects\apps\sauron-v2
+후  C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2
 ```
 
 같이 옮겨간 것들:
@@ -188,7 +188,7 @@ python -m pytest -q --ignore=tests/test_static_agreement.py
 ## 5. 검증
 
 ```powershell
-cd C:\Users\infomax\Projects\apps\sauron-v2\backend
+cd C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2\backend
 
 # 좁게
 python -m pytest -q tests/test_cashbond.py -k ReconTiesOut

@@ -338,7 +338,7 @@ P3 이 막혀도 P0~P2 는 출하 가능하다 — 선물면만으로도 쓸 수
 ```
 sauron-v2 Strategy 탭에 네 번째 세입자 「Flow(투자자별 수급)」를 짓는다.
 계획 정본: C:\Users\infomax\.claude\plans\ancient-fluttering-brooks.md — 먼저 통째로 읽어라.
-리포: C:\Users\infomax\Projects\apps\sauron-v2 · CLAUDE.md 의 캐논이 전부 적용된다.
+리포: C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2 · CLAUDE.md 의 캐논이 전부 적용된다.
 
 [OWNER 2026-10-16] 결정: 선물+현물 둘 다 · 새 세입자(?g=strategy&s=flow).
 

@@ -5,7 +5,7 @@ do not reach here. Divergence is expected; record it.**
 
 | | |
 |---|---|
-| Source repo | `C:\Users\infomax\Projects\apps\braveworld` |
+| Source repo | `C:\Users\infomax\Desktop\Assistant\Project\02_apps\braveworld` |
 | Source commit | `f5de1fa74de475d801128b113c0a8060f434129f` |
 | Source subject | 선 · 주봉 · 월봉 — 캔들을 팝업 밖으로, 전역 모드 하나로 |
 | Copy date | 2026-08-13 |

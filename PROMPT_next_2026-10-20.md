@@ -40,7 +40,7 @@ hex 는 direction.css 에만.
 
 ---
 
-리포 `C:\Users\infomax\Projects\apps\sauron-v2`.
+리포 `C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2`.
 브랜치는 로컬 `master` 가 **`origin/main` 을 추적**한다(`origin/master` 는 276커밋
 뒤처진 유령이니 쳐다보지 말 것). Vercel 은 `main` 에서 굽는다.
 2026-10-19 끝 지점 **`81153348`** — 작업 트리 깨끗, 원격과 동기.
