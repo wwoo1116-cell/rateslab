@@ -190,9 +190,97 @@ globalThis.__sauronProbe = function () {
    *   **하네스는 그 주장을 실제로 잰다.** 가드가 적어 둔 예외가 아직 참인지
    *   화면이 바뀐 뒤에도 기계가 확인하는 자리가 생긴다.
    */
-  const targets = [...document.querySelectorAll('button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])')]
+  /**
+   * ★★★ **과녁은 «닿을 수 있어야» 과녁이다** (2026-10-28 오후 · 증거로 고침).
+   *
+   * 2.5.8 이 재라는 것은 「포인터 동작을 **받아 주는** 화면 영역」이다. 그런데
+   * `vis()` 는 「폭·높이 > 0 이고 visibility 가 hidden 이 아니다」만 본다 —
+   * 그래서 다음 둘을 과녁으로 셌다:
+   *
+   *   · **뷰포트 밖**의 것(스크롤해서 안 보이는 표 머리·행). 실측: MR 표의
+   *     「진입」 앵커와 그 아래 `tr` 이 중심거리 2.7px 로 겹친다고 나왔는데,
+   *     둘의 중심에서 `elementFromPoint` 가 **둘 다 null** 이었다 — 화면 밖이라
+   *     그 자리엔 애초에 아무것도 안 눌린다.
+   *   · **떠 있는 창 뒤**에 깔린 페이지. 실측(`창 · 포트 다리추가` @1152):
+   *     과녁 69 중 **27 이 닿지 않고 27/27 이 창 밖**이었다. 「장부 초기화」
+   *     알약(32px)은 아홉 점 중 **0/9** 가 자기에게 간다 — 창이 덮고 있다.
+   *
+   * 그 27 이 간격 계산의 **이웃**으로 들어가서, 실패가 **스크롤 위치와 열린
+   * 창에 따라 달라졌다.** 1152 의 실패 넷이 그것이었다.
+   *
+   * ⚠ **빼기만 하면 진짜 결함을 숨긴다** — 「같은 층의 컨트롤이 컨트롤을 덮는」
+   *   것은 실제 결함이고, 그것도 여기서 「닿지 않음」으로 나온다. 그래서 둘을
+   *   가린다: 덮는 것이 **떠 있는 층**(`.sr-window` · `[role="dialog"]` ·
+   *   `[role="tooltip"]` · 포털 컨테이너) 안이면 당연한 것이라 보고만 하고,
+   *   **아니면 실패로 올린다**(`out.coveredSameLayer`). 재는 범위를 줄이면서
+   *   검사 하나를 **더** 세우는 쪽이다.
+   */
+  const OVERLAY = '.sr-window, [role="dialog"], [role="alertdialog"], [role="tooltip"], [data-cds-portal], #cds-portal';
+  function reachInfo(el) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth)
+      return { ok: false, why: 'viewport', by: null };
+    let by = null;
+    for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.5], [0.75, 0.5], [0.5, 0.25], [0.5, 0.75]]) {
+      const x = r.left + r.width * fx;
+      const y = r.top + r.height * fy;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && (hit === el || el.contains(hit) || hit.contains(el))) return { ok: true, why: null, by: null };
+      if (hit && !by) by = hit;
+    }
+    return { ok: false, why: 'covered', by };
+  }
+
+  const allTargets = [...document.querySelectorAll('button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])')]
     .filter(vis)
-    .map((el) => ({ el, r: el.getBoundingClientRect() }));
+    .map((el) => ({ el, r: el.getBoundingClientRect(), reach: reachInfo(el) }));
+
+  const targets = allTargets.filter((t) => t.reach.ok);
+
+  /** 닿지 않는 과녁 — 보고만 한다(위 ⚠ 의 앞쪽).
+   *  ★ 목록은 12개로 자르므로 **참값은 따로 센다** — 자른 길이를 수로 쓰면
+   *    「12건」이 천장에 붙어 버린다(실측 2026-10-28: 심은 결함 시험에서 ①과 ③이
+   *    둘 다 12 로 나와 늘어난 하나가 안 보였다). */
+  const unreachable = allTargets.filter((t) => !t.reach.ok);
+  out.unreachableCount = unreachable.length;
+  out.unreachableTargets = unreachable
+    .map((t) => `${rel(t.el)} (${t.reach.why === 'viewport' ? '뷰포트 밖' : '덮여 있다'})`)
+    .slice(0, 12);
+
+  /**
+   * 떠 있는 층이 아닌 것에 덮인 과녁 — **보고만 한다. 아직 게이트가 아니다.**
+   *
+   * 「닿을 수 있어야 과녁이다」로 범위를 줄이면 **진짜 결함 하나를 숨길 수 있다** —
+   * 같은 층의 컨트롤이 컨트롤을 먹는 것. 그래서 그 후보를 따로 모은다.
+   *
+   * ★★ 「떠 있는 층」에 **`position: sticky|fixed`** 를 넣는다. 첫 판에서 빼
+   *   놓았더니 **고정 열 머리가 행을 덮는 정상 동작**에 빨개졌다 — 작성자가
+   *   stacking 층을 **선언한** 것이면 덮는 것이 그 층의 목적이다.
+   *
+   * ⛔ **그래도 실패로 올리지 않는다** — sticky 를 면제한 뒤에도 남는 둘
+   *   (실측 2026-10-28 · 전략 실험·평균회귀)을 **결함이라고 말할 근거가 없었다**:
+   *   덮는 것이 `.sr-rv-rank-scroll [absolute]` 안에 있고, 「시그널」 열 머리를
+   *   같은 y 의 값(「19.8bp」)이 덮는 모양이다. 보고 눈으로 가려야 하는 자리이고,
+   *   가리기 전에 게이트로 올리면 **늑대 소리를 지르는 검사**가 된다. 열거를
+   *   고치면서 그 함정에 빠지지 않으려고 여기 멈춘다 — 다음 사람이 이 둘을 눈으로
+   *   보고 ①진짜면 실패로 올리고 ②아니면 면제 조건을 하나 더 적으면 된다.
+   *
+   * ⚠ 맞바꾼 것: sticky 가 스크롤 없이도 뭘 덮는 배치 결함은 이 검사가 놓친다.
+   */
+  const layered = (el) => {
+    for (let p = el; p; p = p.parentElement) {
+      if (p.closest && p.matches && p.matches(OVERLAY)) return true;
+      const pos = getComputedStyle(p).position;
+      if (pos === 'sticky' || pos === 'fixed') return true;
+    }
+    return false;
+  };
+  out.coveredSameLayer = allTargets
+    .filter((t) => !t.reach.ok && t.reach.why === 'covered' && t.reach.by)
+    .filter((t) => !layered(t.reach.by) && !t.el.closest(OVERLAY))
+    .map((t) => `${rel(t.el)} 가 ${rel(t.reach.by)} 에 덮였다 (아홉 점 중 어디서도 안 잡힌다)`)
+    .slice(0, 8);
 
   const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   /** 두 과녁의 지름 24 원이 겹치나 — 중심 거리가 24 미만이면 겹친다. */

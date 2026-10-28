@@ -135,10 +135,17 @@ function pick(raw) {
 const PATHS = pick(process.env.SAURON_PATHS);
 
 /**
- * 재는 폭들. 기본은 1600(데스크)과 1280(흔한 노트북) — 캐논의 말줄임·겹침
- * 규칙은 둘 다 «폭이 모자랄 때» 터진다. `SAURON_W=1440` 으로 다르게 줄 수 있다.
+ * 재는 폭들. 1600(데스크) · 1280(흔한 노트북) · 1152(13" 의 실유효폭) — 캐논의
+ * 말줄임·겹침 규칙은 셋 다 «폭이 모자랄 때» 터진다. `SAURON_W=1440` 으로 다르게.
+ *
+ * ★★ **1152 를 기본에 넣는 까닭**: 첫 판의 기본이 `1600,1280` 이어서 §5 가
+ *   「폭을 넓혔다」고 적은 범위 밖에 1152 가 있었고, 거기서 §2.5.8 과녁 둘이
+ *   **더 뜬다**(실측 2026-10-28 오후 · 전수 실패 8건). 「폭을 넓혔다」는 말에도
+ *   범위가 있었다는 뜻이고, 그 범위를 말이 아니라 **기본값**으로 박아 둔다 —
+ *   옵션으로 두면 다음 사람도 기본만 돌리고 「폭 통과」라 적는다. §5 가 센 세 겹의
+ *   「안 재고 통과」와 같은 종류라, 같은 자리에서 네 번째가 되지 않게 한다.
  */
-const WIDTHS = (process.env.SAURON_W || '1600,1280')
+const WIDTHS = (process.env.SAURON_W || '1600,1280,1152')
   .split(',')
   .map((x) => Number(x.trim()))
   .filter((x) => Number.isFinite(x) && x > 320);
@@ -178,6 +185,9 @@ function judge(out) {
   if (out.clipped?.length) fail.push(`실제로 잘린 글자 ${out.clipped.length}곳: ${out.clipped.join(' · ')}`);
   if (out.overlap?.length) fail.push(`글자 겹침 ${out.overlap.length}곳: ${out.overlap.join(' · ')}`);
   if (out.smallTargets?.length) fail.push(`24px 미달 과녁 ${out.smallTargets.length}곳: ${out.smallTargets.join(' · ')}`);
+  /* ⛔ `coveredSameLayer` 는 **실패로 올리지 않는다** — 까닭이 probe 의 그 머리에
+     있다(sticky 를 면제한 뒤 남는 둘을 결함이라 말할 근거가 없었다). 꼬리에
+     보고만 하고, 눈으로 가린 뒤에 게이트로 올린다. */
   if (out.badBreak?.length) fail.push(`낱말 쪼개는 선언 ${out.badBreak.length}곳: ${out.badBreak.join(' · ')}`);
   if (out.rootWordBreak !== 'keep-all') fail.push(`body 의 word-break 가 keep-all 이 아니다: ${out.rootWordBreak}`);
   if (out.offscreen?.length) fail.push(`화면 밖으로 샌 것 ${out.offscreen.length}곳: ${out.offscreen.join(' · ')}`);
@@ -398,6 +408,10 @@ async function main() {
     const spaced = new Set();
     const vendorEll = new Set();
     let selfTestOk = true;
+    /** 닿지 않아 과녁에서 **제외한** 수 — 범위를 줄인 자리를 숨기지 않으려고 센다. */
+    let unreach = 0;
+    /** 같은 층에 덮인 것 — 게이트가 아니라 **눈으로 가릴 목록**이다. */
+    const covered = new Set();
 
     /**
      * ★★★ 폭을 **여러 개** 잰다.
@@ -427,6 +441,8 @@ async function main() {
         out.sameWidthAsWarmup = W === WIDTHS[0];
         const fail = judge(out);
         for (const t of out.smallButSpaced ?? []) spaced.add(t);
+        unreach += out.unreachableCount ?? 0;
+        for (const t of out.coveredSameLayer ?? []) covered.add(`${surface.name}: ${t}`);
         for (const t of out.vendorEllipsis ?? []) vendorEll.add(t);
         if (Object.values(out.selfTest ?? {}).some((v) => Math.abs(v - 21) > 0.05)) selfTestOk = false;
 
@@ -454,6 +470,18 @@ async function main() {
       );
     if (spaced.size)
       console.log(`24px 미만이지만 §2.5.8 간격 예외로 통과: ${[...spaced].join(' · ')}`);
+    /* ★ 닿지 않아서 **과녁에서 뺀** 수. 범위를 줄인 자리는 숨기지 않는다 —
+       떠 있는 창이 뒤 페이지를 덮으면 수십이 나오고 그것이 정상이라는 사실을
+       읽는 사람이 알아야 한다(`probe.js` 의 `reachInfo` 머리에 근거). */
+    if (unreach)
+      console.log(
+        `ℹ 닿지 않아 과녁에서 뺀 것 ${unreach}건(전부 합쳐) — 떠 있는 창 뒤이거나 뷰포트 밖이다.`,
+      );
+    if (covered.size)
+      console.log(
+        `ℹ⬜ 같은 층에 덮여 안 잡히는 과녁 ${covered.size}종 — **눈으로 가릴 목록이고 아직 실패가 아니다**\n` +
+          [...covered].map((c) => `  ${c}`).join('\n'),
+      );
     console.log(
       failures
         ? `\n실패 ${failures}건`
