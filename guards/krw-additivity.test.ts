@@ -237,7 +237,7 @@ describe('판정기 자신 — 심어서 실패하는지', () => {
  * 다리(선물의 캐리 같은)에 잔차를 실으면 없던 성분이 생기므로 거기엔 안 싣는다.
  */
 
-import { legRows, type LegRow } from '../src/backtest/BacktestWindow';
+import { legRows, type LegRow } from '../src/backtest/legRows';
 import type { BacktestPosition } from '../src/lib/api';
 
 /** 줄 하나 — 이 가드가 재는 칸만 채운다. */

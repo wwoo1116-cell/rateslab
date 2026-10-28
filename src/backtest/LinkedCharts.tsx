@@ -22,6 +22,7 @@
  * 이 축은 `fmtKrw` 의 억/만이다. 다른 수량, 다른 카드).
  */
 
+import { directionVar } from '@/theme/tint';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Box, VStack } from '@coinbase/cds-web/layout';
@@ -197,7 +198,10 @@ export function LinkedCharts({
   /* 손익 곡선의 부호색. **이른 반환보다 위**에 있어야 한다 — 아래 스트립
      memo 가 읽고, 훅은 조건부로 못 부른다. 아래 `botLines` 가 같은 상수를
      쓴다(두 군데 적으면 줄과 그림이 다른 색을 말하는 날이 온다). */
-  const pnlColor = result.pnl >= 0 ? 'var(--sr-up)' : 'var(--sr-down)';
+  /* ★ `>= 0` 이면 **0 이 상승색을 먹는다** — `theme/tint.ts` 가 적어 둔
+     「0 은 방향이 아니므로 잉크로 남는다. 0 을 칠하면 있지도 않은 부호를
+     주장하게 된다」를 어기는 자리였다(2026-10-28 고침). 정본이 0 을 잉크로 준다. */
+  const pnlColor = directionVar(result.pnl);
 
   /**
    * 스트립의 칸들 — 위 그림의 것(레벨·기준선 둘)과 아래 그림의 것(누적·당일)이

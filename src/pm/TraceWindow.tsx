@@ -23,6 +23,7 @@
  * 지우지 않고 열에 세운다 — 잔차 열이 하는 일이다. 못 센 성분은 «—»(공란 정책).
  */
 
+import { directionVar } from '@/theme/tint';
 import { useEffect, useState } from 'react';
 
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
@@ -195,7 +196,10 @@ export function TraceWindow({ ns, title, onClose }: {
 
   const book = data?.book;
   const dates = book?.points.map((p) => p.t) ?? [];
-  const pnlColor = (book?.pnl ?? 0) >= 0 ? 'var(--sr-up)' : 'var(--sr-down)';
+  /* ★ `>= 0` 은 **0 을 상승색으로** 칠한다 — `theme/tint.ts` 의
+     「0 은 방향이 아니므로 잉크로 남는다」를 어기는 자리였다(2026-10-28).
+     `directionVar` 가 0 에 `var(--color-fg)` 를 준다. */
+  const pnlColor = directionVar(book?.pnl ?? 0);
   /* 누적 손익 — Backtest 아래 차트와 **같은 잉크**(부호 방향색 + 채운 면, 흐리게). */
   const lines: TimeLine[] = book ? [{
     id: 'pnl',

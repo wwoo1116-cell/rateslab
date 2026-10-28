@@ -42,6 +42,7 @@
  * 민평이다.
  */
 
+import { directionVar } from '@/theme/tint';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
@@ -444,7 +445,10 @@ export function BookWindow({
      불가였고, 「끄면」이라고 말하면서 끌 컨트롤이 없는 화면이 된다). */
 
   /* 손익 곡선은 부호가 색을 정한다 — LinkedCharts 누적 손익의 그 문법. */
-  const eqHue = (run?.summary.totalPnl ?? 0) >= 0 ? 'var(--sr-up)' : 'var(--sr-down)';
+  /* ★ `>= 0` 은 **0 을 상승색으로** 칠한다 — `theme/tint.ts` 의
+     「0 은 방향이 아니므로 잉크로 남는다」를 어기는 자리였다(2026-10-28).
+     `directionVar` 가 0 에 `var(--color-fg)` 를 준다. */
+  const eqHue = directionVar(run?.summary.totalPnl ?? 0);
   const eqLines: TimeLine[] = !run ? [] : [
     {
       id: 'cum',

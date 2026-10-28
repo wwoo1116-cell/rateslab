@@ -49,6 +49,7 @@
  * `theme/direction.css` 의 그 블록).
  */
 
+import { directionClass, toneClass } from '@/table/tint';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
@@ -256,7 +257,7 @@ function GammaLine({ g }: { g: NonNullable<FlowBoard['gamma']> }) {
           싶은거고」]. 종전에는 수 넉 줄 뒤에 legal 크기로 붙어 있어서 각주처럼
           읽혔다. 이 면이 재는 축이 가속이므로(§감마) 그 한 문장이 머리말이다. */}
       <Text as="p" font="label1"
-        className={g.tone === 'up' ? 'sr-up' : g.tone === 'down' ? 'sr-down' : undefined}
+        className={toneClass(g.tone)}
         color={g.tone ? undefined : 'fgMuted'}>
         {g.say}
       </Text>
@@ -272,8 +273,7 @@ function GammaLine({ g }: { g: NonNullable<FlowBoard['gamma']> }) {
             </Text>
             {/* 잡음인 창은 흐리게 — 지우지 않고 **믿을 만함의 차이**를 보인다. */}
             <Text as="span" font="label2"
-              className={r.gamma == null ? undefined
-                : r.gamma > 0 ? 'sr-up' : r.gamma < 0 ? 'sr-down' : 'sr-flat'}
+              className={directionClass(r.gamma)}
               style={r.trust === '잡음' ? { opacity: 0.52 } : undefined}>
               {cell(r.gamma)}
             </Text>

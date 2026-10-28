@@ -51,6 +51,7 @@ import {
   type Versus,
   dartUrl,
 } from './issuance/api';
+import { dayAmount, dayCount, monthAmount, monthCount as monthCountOf, sheetTotalJo } from './issuance/totals';
 
 /** 다섯 열이다 [OWNER, 2026-08-20] — 토·일은 백엔드가 보내지 않는다. */
 const DOW = ['월', '화', '수', '목', '금'];
@@ -171,29 +172,16 @@ export function IssuancePage() {
     (iso: string) => !!cal?.issuanceThrough && iso > cal.issuanceThrough,
     [cal],
   );
-  /** 필터가 켠 섹터만 더한다. 서버가 미리 더하지 않는 이유가 이 한 줄이다. */
-  const amountOf = useCallback(
-    (d: CalDay) =>
-      Object.entries(d.isec).reduce((a, [s, v]) => (off.has(s) ? a : a + v), 0),
-    [off],
-  );
-  const countOf = useCallback(
-    (d: CalDay) =>
-      Object.entries(d.isn).reduce((a, [s, v]) => (off.has(s) ? a : a + v), 0),
-    [off],
-  );
+  /** 필터가 켠 섹터만 더한다. 서버가 미리 더하지 않는 이유가 이 한 줄이다.
+   *  셈 자체는 `issuance/totals.ts` 가 한다 — 화면은 필터를 건네고 그린다. */
+  const amountOf = useCallback((d: CalDay) => dayAmount(d, off), [off]);
+  const countOf = useCallback((d: CalDay) => dayCount(d, off), [off]);
   const peak = useMemo(
     () => Math.max(0.01, ...(month?.days ?? []).map(amountOf)),
     [month, amountOf],
   );
-  const monthTotal = useMemo(
-    () => (month?.days ?? []).reduce((a, d) => a + amountOf(d), 0),
-    [month, amountOf],
-  );
-  const monthCount = useMemo(
-    () => (month?.days ?? []).reduce((a, d) => a + countOf(d), 0),
-    [month, countOf],
-  );
+  const monthTotal = useMemo(() => monthAmount(month?.days ?? [], off), [month, off]);
+  const monthCountV = useMemo(() => monthCountOf(month?.days ?? [], off), [month, off]);
 
   if (unavailable) {
     return (
@@ -235,7 +223,7 @@ export function IssuancePage() {
           title="달"
           aside={
             <Text as="span" font="legal" color="fgMuted" tabularNumbers noWrap>
-              {monthTotal.toFixed(2)}조 · {monthCount}건
+              {monthTotal.toFixed(2)}조 · {monthCountV}건
             </Text>
           }
         >
@@ -660,7 +648,7 @@ function DayDetail({
     .filter((r) => !off.has(r.sector))
     .sort((a, b) => b.eok - a.eok);
   const hidden = (day?.issuing.length ?? 0) - rows.length;
-  const issJo = rows.reduce((a, r) => a + r.eok, 0) / 1e4;
+  const issJo = sheetTotalJo(rows);
 
   return (
     <VStack gap={3} width="100%" minWidth={0}>

@@ -40,6 +40,8 @@
  * 그 사실을 말한다). 신호 검증(NO-GO)과 딴 물건임도 aside 가 말한다.
  */
 
+import { directionClass } from '@/table/tint';
+import { directionVar } from '@/theme/tint';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
@@ -82,6 +84,7 @@ import { backtestDays, futuresReconNote, reconNote, reconTenors } from '@/backte
 import { ReconStack, type ReconStackDay } from '@/ui/window/ReconStack';
 import { MrKnobBar, mrKnobsStale } from './KnobBar';
 import { OptimizePane } from './OptimizePane';
+import { reconBlocks, reconTotal } from '@/mr/reconBlocks';
 import { eun } from '@/lib/josa';
 import { Panel, RiskAdjusted, SplitColumn, WHY_WORD, headFont } from './parts';
 import { ROUTE_MISSING_DETAIL } from '@/lib/apiBase';
@@ -397,33 +400,6 @@ function ReconNum({
   );
 }
 
-/** 실가격 대사의 **거래 총손익** — 행의 「그날」을 세로로 더한다.
- *
- * 이월 앵커 행은 `actual` 이 `null` 이라 자연히 빠진다(그 행은 «내일 아침에
- * 들고 갈 리스크»이지 오늘의 돈이 아니다 — `ReconStack` 머리의 그 규약).
- * 이 값이 백테스트 성과표의 거래 손익과 다른 이유는 `realPane` 머리에. */
-function reconTotal(r: Extract<MrRecon, { available: true }>): number {
-  return reconBlocks(r).reduce(
-    (a, b) => a + b.rows.reduce((n: number, x) => n + (x.actual ?? 0), 0),
-    0,
-  );
-}
-
-/** 이 대사가 **몇 표인가.**
- *
- * **어느 계열이든 하나다** [OWNER 2026-09-07]. BSS 는 자산스왑 한 표(다리 둘이
- * 그 안에 선다). 선물 계열은 블록으로 오는데 FUT 은 선물 달력 하나, FSW 도
- * 하나다 — IRS 다리가 그 표 **안에** 서서 하루가 일곱 줄이 된다(백테스트 창이
- * 간 그 길, `futures.book_recon` 의 «버킷»). 종전에는 FSW 가 둘이었고, 그래서
- * 화면 둘이 같은 상품을 다른 모양으로 그렸다.
- *
- * 그래도 목록으로 두는 이유는 **세로합·검산이 한 곳에서 돌아야** 하기 때문이고
- * (블록이 다시 늘어도 여기만 산다), 응답이 여전히 `blocks` 로 오기 때문이다. */
-function reconBlocks(
-  r: Extract<MrRecon, { available: true }>,
-): ({ name?: string } & BacktestRecon)[] {
-  return 'blocks' in r ? r.blocks : [r];
-}
 
 /** 대사 줄의 문장 — **표가 곧 엔진의 장부다** [OWNER 2026-09-03 — "캐리
  * 롤다운 다 넣고 우리가 원래 사용하던 백테스트/시뮬레이션에서의 대사와 동일하게
@@ -1129,7 +1105,10 @@ export function StrategyWindow({
   /* 손익 곡선은 부호가 색을 정한다 — LinkedCharts 누적 손익의 그 문법. 표시
      창을 잘랐으면 부호도 **구간 순손익**의 것이다(곡선이 재기준돼 있으므로
      마지막 점의 부호가 곧 그것이다). */
-  const eqHue = winPnl >= 0 ? 'var(--sr-up)' : 'var(--sr-down)';
+  /* ★ `>= 0` 은 **0 을 상승색으로** 칠한다 — `theme/tint.ts` 의
+     「0 은 방향이 아니므로 잉크로 남는다」를 어기는 자리였다(2026-10-28).
+     `directionVar` 가 0 에 `var(--color-fg)` 를 준다. */
+  const eqHue = directionVar(winPnl);
   const eqLines: TimeLine[] = !run ? [] : [
     {
       id: 'cum',
@@ -2109,7 +2088,7 @@ export function StrategyWindow({
                               as="span"
                               tabularNumbers
                               noWrap
-                              className={t.pnl > 0 ? 'sr-up' : t.pnl < 0 ? 'sr-down' : undefined}
+                              className={directionClass(t.pnl)}
                             >
                               {fmtKrw(t.pnl)}
                             </Text>

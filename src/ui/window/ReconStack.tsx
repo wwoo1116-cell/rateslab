@@ -64,6 +64,7 @@
 
 import { useState } from 'react';
 
+import { krdRowTotal, legEstTotal, legResidualTotal } from '@/lib/reconTotals';
 import { directionVar, tintFor } from '@/theme/tint';
 
 /** 돈 칸 — **하루도 다리도** 이 모양을 진다. 요약 열(평가·잔차·캐리·롤다운·
@@ -298,20 +299,18 @@ export function ReconStack({
     0,
   );
 
+  /* ★ 셈은 `lib/reconTotals.ts` 가 한다 — 화면은 그린다(캐논 「화면은 셈하지
+     않는다」). 이 표가 «대사의 증거»를 그리는 자리인데 그 증거가 되는 수를
+     제가 접고 있었다(2026-10-28 이관). 증거를 만드는 자리와 그리는 자리가
+     같으면 증거가 아니다. */
   const rowTotal = (g: ReconStackDay | ReconStackLeg, m: Metric): number | null => {
-    // KRD 의 합계는 **두 커브가 다 1bp 움직였을 때**의 원/bp 다. 열을 섞는 것과
-    // 다른 셈이다(칸 하나가 두 위험을 뜻하는 게 아니라, 북 전체의 평행이동이다).
-    if (m === 'krd') return cols.reduce((s, c) => s + (g.krd[c.key] ?? 0), 0);
+    if (m === 'krd') return krdRowTotal(g.krd, cols.map((c) => c.key));
     if (m === 'est') return g.estTotal;
     return null; // Δbp 의 테너 합은 아무 뜻이 없다
   };
   /** 다리 모드의 합계 줄에 서는 추정 — **두 다리의 합**이다. 스프레드 관점은
    *  은퇴했다 [OWNER 2026-09-04 — 「없앤다」]. */
-  const dayEstTotal = (d: ReconStackDay): number | null => {
-    const legs = d.legs ?? [];
-    if (legs.some((l) => l.estTotal === null)) return null;
-    return legs.reduce((s, l) => s + (l.estTotal ?? 0), 0);
-  };
+  const dayEstTotal = (d: ReconStackDay): number | null => legEstTotal(d.legs ?? []);
   /** 다리 모드에서 하루가 차지하는 줄 수 — 다리마다 셋 + 합계 하나. */
   const dayRows = (d: ReconStackDay) => (d.legs?.length ?? 0) * METRICS.length + 1;
   /** 합계 줄이 그리는 돈 — 하루의 것이되 **추정과 잔차는 다리에서 온다.**
@@ -325,10 +324,7 @@ export function ReconStack({
   const daySummary = (d: ReconStackDay): ReconMoney => {
     if (!legMode) return d;
     const legs = d.legs ?? [];
-    const res = legs.some((l) => l.residual === null || l.residual === undefined)
-      ? null
-      : legs.reduce((s, l) => s + (l.residual ?? 0), 0);
-    return { ...d, estTotal: dayEstTotal(d), residual: res };
+    return { ...d, estTotal: dayEstTotal(d), residual: legResidualTotal(legs) };
   };
 
   /* 격자 셀 한 줄 — **다리든 하루든 같은 코드가 그린다.** 두 벌로 쓰면 히트맵

@@ -33,6 +33,18 @@ export function directionClass(v: number | null | undefined): string {
   return v > 0 ? 'sr-up' : 'sr-down';
 }
 
+/**
+ * 같은 일을 **서버가 준 말**로 하는 짝 — `'up' | 'down' | null`.
+ *
+ * 수가 아니라 낱말로 오는 자리가 있다(수급 판정의 `tone` — `flow/api.ts`).
+ * 그 자리가 `directionClass` 를 못 쓴다고 **제 손으로 삼항을 적으면** 정본이
+ * 둘이 된다 — 2026-10-28 에 `FlowPage` 가 그러고 있었다. 입구를 하나 더
+ * 내주는 쪽이 「같은 것은 한 번만 만든다」를 지키는 길이다.
+ */
+export function toneClass(tone: 'up' | 'down' | null | undefined): string {
+  return tone == null ? 'sr-flat' : `sr-${tone}`;
+}
+
 /** Background wash for a change cell, as an inline style. Uses the same two
  * custom properties the text does, so a tint can never disagree with its
  * number about which way the market went. */

@@ -21,6 +21,7 @@
  * 셋째 창이 생길 때 다시 갈라야 한다.
  */
 
+import { directionClass } from '@/table/tint';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
@@ -333,7 +334,7 @@ export function OptimizePane({
                         as="span"
                         tabularNumbers
                         noWrap
-                        className={c.totalPnl > 0 ? 'sr-up' : c.totalPnl < 0 ? 'sr-down' : undefined}
+                        className={directionClass(c.totalPnl)}
                       >
                         {fmtKrw(c.totalPnl)}
                       </Text>
