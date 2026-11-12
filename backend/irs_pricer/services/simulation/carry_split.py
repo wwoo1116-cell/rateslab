@@ -125,11 +125,19 @@ def base_cash_carry_paths(
     par_rates: list[tuple[float, float]],
     base_date: date,
     sim_days: int,
+    out: list[np.ndarray] | None = None,
 ) -> np.ndarray:
     """포트폴리오 합산 경로. `pos_trades` 는 recon.build_pos_trades 의 반환
     그대로 — 엔진과 같은 스케줄 구성을 이미 거친 (IRS_Trade | None, flt_pct)
-    쌍이다."""
+    쌍이다.
+
+    `out` (P1-A1, 추가 전용): 주면 **스왑별** 경로를 `pos_trades` 와 같은 순서로
+    담아 준다. 합계는 한 글자도 안 바뀐다 — 이미 스왑마다 만들어 더하던 그
+    배열을 버리지 않고 집는 것이다(줄별 분해의 원료)."""
     total = np.zeros(sim_days + 1)
     for trade, flt in pos_trades:
-        total += base_cash_carry_path(trade, flt, par_rates, base_date, sim_days)
+        one = base_cash_carry_path(trade, flt, par_rates, base_date, sim_days)
+        total += one
+        if out is not None:
+            out.append(one)
     return total

@@ -90,9 +90,13 @@ def step_roll(
     prev_t: int,
     t: int,
     current_date: date | None = None,
+    out: dict[str, float] | None = None,
 ) -> float:
     """스텝 (prev_t → t) 의 채권 롤다운 합(원). 스왑 세타와 같은 걸음 폭 —
-    주말을 건너는 스텝은 그 며칠의 잔존 단축을 한 번에 진다."""
+    주말을 건너는 스텝은 그 며칠의 잔존 단축을 한 번에 진다.
+
+    `out` (P1-A1, 추가 전용): 주면 포지션별 기여를 `p.id` 로 누적한다 —
+    `daily_valuation.calculate_daily_mtm` 의 그 이음새와 같은 규율."""
     if not curves or t <= prev_t:
         return 0.0
     won = 0.0
@@ -111,7 +115,10 @@ def step_roll(
         r_prev = max(initial_remaining - prev_t, 0.0)
         pvbp_now = (p.pvbp or 0.0) * (r_now / initial_remaining)
         dy_bp = (interp_yield(nodes, r_now / 365.0) - interp_yield(nodes, r_prev / 365.0)) * 10_000.0
-        won += pvbp_now * (-dy_bp)
+        _v = pvbp_now * (-dy_bp)
+        won += _v
+        if out is not None:
+            out[p.id] = out.get(p.id, 0.0) + _v
     return won
 
 

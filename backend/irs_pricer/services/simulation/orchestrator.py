@@ -189,6 +189,8 @@ def _run_simulation_profiled(
     swap_contributions    = run.swap_contributions
     bond_daily_recon      = run.bond_daily_recon
     futures_daily_recon   = run.futures_daily_recon
+    # P1-A1/A2/A3 — 줄별·다리별 분해 (추가 전용).
+    lines                 = run.lines
 
     # 스왑이 제외된 경우(당일 호가 없음): 스왑 성분은 0이 아니라 "미정의"다 —
     # FE는 이 null을 —(공란)으로 렌더링한다(blank-MtM 정책). 스왑이 아예 없는
@@ -290,4 +292,8 @@ def _run_simulation_profiled(
         # 스왑이 제외된 런에서는 빈 목록이다 — 계산하지 않은 것을 0으로
         # 채운 행을 만들지 않는다.
         "swapContributions": [] if swaps_excluded else swap_contributions,
+        # P1-A1/A2/A3 추가 필드 (확장 전용): 줄별·다리별 성분 분해.
+        # 스왑이 제외된 런에서는 스왑 줄이 애초에 포지션에서 빠졌으므로 여기에도
+        # 없다 — 0 으로 채운 줄을 만들지 않는다(공란 정책).
+        "lines": lines,
     }

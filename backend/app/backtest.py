@@ -307,8 +307,15 @@ def _value_on(
     fixings: dict[dt.date, float],
     cache: dict[int, np.ndarray] | None = None,
     curve_idx: int | None = None,
+    out: list[tuple[float, float]] | None = None,
 ) -> tuple[float, float]:
     """(clean NPV, accrued interest) of the position on the row at index `i`.
+
+    `out` (P1-A3, additive): when given, the per-leg `(clean, accrued)` pairs are
+    appended in leg order. The arithmetic is ALREADY per leg — the loop below
+    values each leg and sums — so this collects what was being thrown away rather
+    than computing anything twice. The scalar return is unchanged, float operation
+    order included.
 
     Split rather than summed [OWNER, 2026-07-31] so the P&L can be reported as
     평가손익 + 캐리손익. Their sum is the dirty NPV, which is what the total is
@@ -347,6 +354,8 @@ def _value_on(
         res = value_booked_trade(swap, curve, fixings)
         clean += res.clean_npv
         accrued += res.accrued_interest
+        if out is not None:
+            out.append((res.clean_npv, res.accrued_interest))
     return clean, accrued
 
 
@@ -355,7 +364,9 @@ def _settled_to(
     entry_date: dt.date,
     upto: dt.date,
     fixings: dict[dt.date, float],
+    out: list[float] | None = None,
 ) -> float:
+    """`out` (P1-A3, additive): per-leg settled cash in leg order. See `_value_on`."""
     total = 0.0
     for leg in legs:
         swap = VanillaSwap(
@@ -372,7 +383,10 @@ def _settled_to(
             pay_fixed=leg.sign > 0,
             trade_date=entry_date,
         )
-        total += settled_cash_between(swap, fixings, entry_date, upto)
+        one = settled_cash_between(swap, fixings, entry_date, upto)
+        total += one
+        if out is not None:
+            out.append(one)
     return total
 
 
@@ -419,7 +433,17 @@ def _run_one(
 
     entry_date = dates[entry_i]
     entry_fx = _cd_fixings(dataset, entry_i)
-    clean0, accrued0 = _value_on(legs, dataset, entry_i, entry_date, entry_fx, cache)
+    # P1-A3: the per-leg mirror. Every scalar below gets a `_pl_*` twin filled from
+    # the SAME valuations (`_value_on`'s `out=`), so legs sum to the line to the
+    # float. No extra valuation call — the arithmetic was already per leg.
+    _pl0: list[tuple[float, float]] = []
+    clean0, accrued0 = _value_on(legs, dataset, entry_i, entry_date, entry_fx, cache, out=_pl0)
+    _n = len(legs)
+    _pl_start = [0.0] * _n
+    _pl_roll = [0.0] * _n
+    _pl_val = [0.0] * _n
+    _pl_carry = [0.0] * _n
+    _pl_cash = [0.0] * _n
 
     # ── 개시 = 거래일 → 발효일 한 밤 [OWNER, 2026-08-14] ────────────────────
     # KRW CD-IRS 는 스팟 시작이다 (`VanillaSwap.to_irs_trade`: 발효일 =
@@ -448,10 +472,13 @@ def _run_one(
     eff_i = min(entry_i + 1, exit_i)
     startup = 0.0
     if eff_i > entry_i:
+        _ple: list[tuple[float, float]] = []
         clean_eff_frozen, _a_eff = _value_on(
-            legs, dataset, eff_i, entry_date, entry_fx, cache, curve_idx=entry_i
+            legs, dataset, eff_i, entry_date, entry_fx, cache, curve_idx=entry_i, out=_ple
         )
         startup = clean_eff_frozen - clean0
+        for k in range(_n):
+            _pl_start[k] = _ple[k][0] - _pl0[k][0]
 
     # Valued only on the sampled dates INSIDE its own life, plus its exit — so
     # the frozen tail is the real closing figure, not the last sample before it.
@@ -481,15 +508,21 @@ def _run_one(
     # entry_i + 1 이기 때문 — 이라 시드를 옮겨도 체인에 구멍이 나지 않는다.
     prev_i = eff_i
     prev_fx = _cd_fixings(dataset, eff_i)
+    _pl_prev: list[tuple[float, float]] = []
     if eff_i > entry_i:
-        prev_clean, _a_seed = _value_on(legs, dataset, eff_i, entry_date, prev_fx, cache)
+        prev_clean, _a_seed = _value_on(
+            legs, dataset, eff_i, entry_date, prev_fx, cache, out=_pl_prev
+        )
     else:
         prev_clean = clean0
+        _pl_prev = list(_pl0)
     roll_cum = 0.0
     for i in live:
         fx = _cd_fixings(dataset, i)
-        clean, accrued = _value_on(legs, dataset, i, entry_date, fx, cache)
-        cash = _settled_to(legs, entry_date, dates[i], fx)
+        _plc: list[tuple[float, float]] = []
+        _plk: list[float] = []
+        clean, accrued = _value_on(legs, dataset, i, entry_date, fx, cache, out=_plc)
+        cash = _settled_to(legs, entry_date, dates[i], fx, out=_plk)
         # An exact split, not an attribution model [OWNER, 2026-08-11 — 교과서
         # 3분해: 평가 + 캐리 + 롤다운]:
         #   pnl = (dirty_t − dirty_0) + cash
@@ -520,10 +553,13 @@ def _run_one(
             # 대사의 포워드 세타(전일에 booking)와 레코드 스칼라의 버킷이
             # 정확히 일치한다(안 맞추면 픽싱일마다 롤다운으로 새서 Σ가
             # 어긋난다 — 실측 5개월 25만원).
+            _plf: list[tuple[float, float]] = []
             clean_frozen, _acc_f = _value_on(
-                legs, dataset, i, entry_date, prev_fx, cache, curve_idx=prev_i
+                legs, dataset, i, entry_date, prev_fx, cache, curve_idx=prev_i, out=_plf
             )
             roll_cum += clean_frozen - prev_clean
+            for k in range(_n):
+                _pl_roll[k] += _plf[k][0] - _pl_prev[k][0]
         # 개시는 발효일에 한 번 켜지고 그 뒤로 상수다 — 진입일 당일 행에서는
         # 아직 그 밤이 지나지 않았으므로 0 이어야 한다 (그날 네 칸이 모두 0).
         start_cum = startup if i >= eff_i else 0.0
@@ -532,12 +568,19 @@ def _run_one(
         last_roll = roll_cum
         last_start = start_cum
         last_carry, last_cash = carry, cash
+        # P1-A3: the same four buckets, per leg, from the same valuations.
+        for k in range(_n):
+            _s = _pl_start[k] if i >= eff_i else 0.0
+            _pl_cash[k] = _plk[k]
+            _pl_carry[k] = _plc[k][1] - _pl0[k][1] + _plk[k]
+            _pl_val[k] = (_plc[k][0] - _pl0[k][0]) - _pl_roll[k] - _s
         # 진입일 행에서는 체인 커서를 건드리지 않는다. 커서는 이미 발효일에
         # 놓여 있고, 여기서 무조건 갱신하면 그 시드가 거래일로 되돌아가 다음
         # 걸음이 개시의 밤을 롤다운으로 다시 센다 (이 수정을 처음 넣었을 때
         # 정확히 그렇게 됐다 — 롤다운이 한 푼도 안 줄었다).
         if i >= eff_i:
             prev_i, prev_clean, prev_fx = i, clean, fx
+            _pl_prev = _plc
 
     def at(i: int) -> float:
         if i < entry_i:
@@ -613,6 +656,41 @@ def _run_one(
         "funding": None,
         "pnl": record["pnl"],
     }]
+    # ── P1-A1/A3: 줄별·다리별 분해 (추가 전용, **비라운딩**) ──────────────────
+    # `positions[]` 는 한 글자도 안 건드린다 — 이 payload 는 `run_backtest` 가
+    # 꺼내 최상위 `lines[]` 로 올리고 레코드에서 지운다. 비라운딩인 까닭: 라운딩한
+    # 다리를 더하면 줄과 몇 원 어긋나고, 그 몇 원이 「다리 합 == 줄」 을 깨뜨린다.
+    #
+    # 다리의 네 칸은 `_pl_*` — 스칼라와 **같은 평가**에서 나온다. `rate`/`carry`/
+    # `rolldown` 은 백테스트의 평가/캐리/롤다운 그대로이고, `residual` 이 개시
+    # (거래일→발효일 한 밤)를 안는다: 시뮬에는 없는 칸이라 공통 모양의 다섯째
+    # 자리에 둔다(그래야 두 탭이 한 표를 쓴다).
+    record["p1Line"] = {
+        "id": pos.series_id,
+        "name": pos.series_id,
+        "kind": "swap",
+        "rate": last_val,
+        "carry": last_carry,
+        "rolldown": last_roll,
+        "residual": last - last_val - last_carry - last_roll,
+        "total": last,
+        "legs": [
+            {
+                "id": f"{pos.series_id}#{k}",
+                "name": f"{pos.series_id} · {leg.tenor}",
+                "kind": "swap",
+                "rate": _pl_val[k],
+                "carry": _pl_carry[k],
+                "rolldown": _pl_roll[k],
+                "residual": (
+                    (_pl_val[k] + _pl_roll[k] + _pl_carry[k] + _pl_start[k])
+                    - _pl_val[k] - _pl_carry[k] - _pl_roll[k]
+                ),
+                "total": _pl_val[k] + _pl_roll[k] + _pl_carry[k] + _pl_start[k],
+            }
+            for k, leg in enumerate(legs)
+        ],
+    }
     return record, series, prev_day
 
 
@@ -823,6 +901,9 @@ def _book_recon(
             if TENOR_T[lb] >= tau:
                 break
         pos_info.append({
+            # P1-A2: 줄 번호 — 줄별 KRD 를 담을 자리를 가리킨다.
+            "n": len(pos_info),
+            "series_id": pos.series_id,
             "entry_i": entry_i, "exit_i": exit_i, "entry_date": entry_date,
             "legs": legs, "swaps": [_leg_swap(leg, entry_date) for leg in legs],
             "bump": bump,
@@ -859,6 +940,22 @@ def _book_recon(
 
     rows: list[dict] = []
     prev_krd: dict[str, float] = {lb: 0.0 for lb in labels}
+    # ── P1-A2: 줄별 평행 성분 ────────────────────────────────────────────────
+    #   rate_parallel = Σ_days  −(Σ_t KRD_t(줄, 전일)) × mean_t(Δbp_t(그날))
+    # 즉 `est` 와 **같은 전일 KRD · 같은 Δbp** 를 쓰되, 테너별로 나누지 않고 그날의
+    # «평행 bp»(관측된 Δbp 의 테너 평균) 한 수에 줄의 총 KRD 를 곱한다.
+    # 기울기는 `rate − rate_parallel` 이라 **잔차**이고, 선형화 오차까지 안는다.
+    prev_pos_krd: list[dict[str, float]] = [
+        {lb: 0.0 for lb in labels} for _ in pos_info
+    ]
+    line_parallel: dict[str, float] = {p["series_id"]: 0.0 for p in pos_info}
+    # 창이 줄의 생애를 **다 덮었는가.** 안 덮었으면 그 줄의 평행 성분은 기간이
+    # 달라 `rate` 와 못 짝지으므로 **null** 로 내보낸다(0 이 아니다).
+    line_covered: dict[str, bool] = {}
+    # P1-B: 성분 경로 누적기(아래 행 조립 뒤에서 더한다).
+    component_daily: list[dict] = []
+    _cum_rate = 0.0
+    _cum_theta = 0.0
     for i in range(max(start - 1, first), last + 1):
         on = dates[i]
         fx = _cd_fixings(dataset, i)
@@ -871,6 +968,7 @@ def _book_recon(
         nxt = dates[i + 1] if i < last else next_kr_business_day(dates[last])
 
         krd = {lb: 0.0 for lb in labels}
+        pos_krd: list[dict[str, float]] = [{lb: 0.0 for lb in labels} for _ in pos_info]
         day_carry = day_roll = day_val = day_start = 0.0
         for info in pos_info:
             if i < info["entry_i"] or i > info["exit_i"]:
@@ -949,7 +1047,12 @@ def _book_recon(
                     if zc_b is None:
                         continue  # no node that day — KRD 0, like the sim's partition
                     b_clean, b_accrued = dirty_on(info, nxt, zc_b, fx)
-                    krd[lb] += -((b_clean + b_accrued) - base_dirty)
+                    _kv = -((b_clean + b_accrued) - base_dirty)
+                    krd[lb] += _kv
+                    # P1-A2: 같은 범프를 **줄별로도** 담는다(덧셈만 하나 더 — 범프를
+                    # 다시 돌지 않는다). 이 자리가 백테스트에서 테너별 KRD 가 있는
+                    # 유일한 곳이고, 그래서 평행/기울기도 여기서만 셀 수 있다.
+                    pos_krd[info["n"]][lb] += _kv
 
         if i >= start:
             dbp: dict[str, float | None] = {}
@@ -962,6 +1065,15 @@ def _book_recon(
                 dbp[lb] = None if d is None else round(d, 2)
                 est[lb] = 0.0 if d is None else -prev_krd[lb] * d
             total_est = round(sum(est.values()))
+            # P1-A2: 그날의 «평행 bp» = 관측된 Δbp 의 테너 평균. 관측이 없는
+            # 테너는 평균에서 **뺀다** — 0 으로 세면 안 찍힌 노드가 커브를 평평하게
+            # 끌어내린다(이 리포의 「0 과 모름을 섞지 않는다」).
+            _obs = [v for v in (dbp[lb] for lb in labels) if v is not None]
+            _mean_dbp = (sum(_obs) / len(_obs)) if _obs else 0.0
+            for info in pos_info:
+                line_parallel[info["series_id"]] += -(
+                    sum(prev_pos_krd[info["n"]].values())
+                ) * _mean_dbp
             row = {
                 "t": on.isoformat(),
                 # 그날 손익 = 평가(백워드) + 캐리·롤다운(포워드) — 평가일
@@ -990,7 +1102,21 @@ def _book_recon(
                     "residual": round(day_val) - total_est,
                 })
             rows.append(row)
+            # ── P1-B: 성분 **경로** — 같은 행의 증분을 누적한다 ──────────────
+            # 왜 서버가 하나: 화면이 성분 선을 그리려면 누적이 필요한데, Argus 의
+            # 규율은 「화면은 셈하지 않는다」다(`guards/calc-import.test.ts` 가
+            # 그것을 센다). 증분은 여기 있고 누적은 덧셈 하나이므로, 그 덧셈이
+            # 있어야 할 자리는 **여기**다 — 시뮬의 `decompositionDaily` 와 같은
+            # 갈래이고 같은 까닭이다.
+            #   rate   평가(백워드 마켓무브) 누적
+            #   theta  캐리 + 롤다운 + 개시 누적 — 시간이 준 몫 전부
+            _cum_rate += row["valuation"]
+            _cum_theta += row["carry"] + row["rolldown"] + row["startup"]
+            component_daily.append(
+                {"t": row["t"], "rate": _cum_rate, "theta": _cum_theta}
+            )
         prev_krd = krd
+        prev_pos_krd = pos_krd
 
     # 이월 앵커 행 [OWNER, 2026-08-11]: 마지막 날의 종가 KRD(다음 영업일
     # 기준 재평가 — 곧 내일 아침 들고 갈 리스크). 날짜는 마지막 행이 세타를
@@ -1015,11 +1141,200 @@ def _book_recon(
             })
         rows.append(anchor)
 
+    # P1-A2: 창이 그 줄의 생애를 다 덮었는가 — 줄의 진입일이 창 시작보다 앞이면
+    # (또는 KRD 를 아예 안 쟀으면) 평행 성분의 기간이 `rate` 의 기간과 달라
+    # 짝지을 수 없다. 그때는 **null** 이다.
+    for info in pos_info:
+        line_covered[info["series_id"]] = bool(with_krd) and info["entry_i"] >= start
     return {
         "tenors": labels,
         "rows": rows,
         "truncated": start > first,
+        # P1-A2 추가 필드 (확장 전용): 줄별 평행 성분 + 그 줄을 쟀는지.
+        "lineParallel": line_parallel,
+        "lineParallelCovered": line_covered,
+        # P1-B 추가 필드 (확장 전용): 성분 **경로**(누적) — 화면이 선 셋을 그린다.
+        # ⚠ 이 창은 백테스트 창보다 **짧을 수 있다**(`truncated`). 짧으면 부르는 쪽이
+        #   성분 선을 안 그려야 한다 — 합계와 길이가 다른 선을 같은 그림에 세우면
+        #   거짓이 된다. 그 판정의 재료가 `rows[0]["t"]` 와 `truncated` 다.
+        "componentDaily": component_daily,
     }
+
+
+# ── P1-A4: 낙폭 ──────────────────────────────────────────────────────────────
+#
+# `maxLoss` 와 **다른 통계다.** `maxLoss` 는 누적 손익 «수준» 의 최솟값이고,
+# 낙폭은 «고점 대비» 낙폭이다. 한 번도 이익인 적 없는 북에서는 둘이 같아 보이지만
+# 번 뒤에 잃은 북에서는 전혀 다른 수다 — 그래서 `maxLoss` 를 그대로 두고 옆에
+# 세운다(화면이 라벨을 다르게 붙인다).
+#
+# 구간은 **고점 → 저점 → 회복**이다. 회복이 아직 안 왔으면 `recovery_date` 가
+# null 이다 — 오늘 날짜를 적어 「회복했다」고 말하지 않는다(공란 정책).
+
+#: 구간으로 셀 최소 깊이. 이보다 얕은 출렁임은 표를 못 읽게 만들 뿐이다.
+DRAWDOWN_MIN_DEPTH_KRW = -1e8          # −1억
+
+
+def build_drawdown(points: list[dict], exact: list[float] | None = None) -> dict:
+    """`points`(= `[{t, pnl, …}]`, 발행된 손익 선) → 낙폭 블록.
+
+    ⚠ `exact` **를 주면 그 값으로 센다** — `points[].pnl` 은 원 단위로 라운딩된
+    발행값이라, 줄별 기여(A5)와 더해 보면 점마다 1원 미만씩 어긋난다(실측
+    0.07~0.39원). 낙폭과 기여가 **정확히** 닫혀야 하므로(A5 의 불변식) 셈은
+    비라운딩 합계로 하고, 라운딩은 화면이 한다. 날짜는 `points` 에서 온다.
+
+    돌려주는 것:
+      drawdown           날마다 `누적 − 러닝 피크` (**항상 ≤ 0**)
+      max_drawdown       그 최솟값 (≤ 0; 낙폭이 없으면 0.0)
+      max_drawdown_from  최대 낙폭 구간의 고점 날짜 (없으면 None)
+      max_drawdown_to    그 저점 날짜
+      drawdown_periods   깊이가 `DRAWDOWN_MIN_DEPTH_KRW` 이하인 구간만
+
+    선이 **희석**된 북(>MAX_POINTS)에서는 점 사이의 더 깊은 낙폭을 못 본다 —
+    발행된 점 위의 낙폭이고, 그 한계는 선 자체의 한계와 같다.
+    """
+    dd: list[dict] = []
+    peak = None
+    peak_t = None
+    max_dd = 0.0
+    max_from: str | None = None
+    max_to: str | None = None
+    periods: list[dict] = []
+    cur: dict | None = None
+
+    for idx, p in enumerate(points):
+        v = exact[idx] if exact is not None and idx < len(exact) else p.get("pnl")
+        t = p.get("t")
+        if v is None:
+            dd.append({"t": t, "v": None})
+            continue
+        v = float(v)
+        if peak is None or v >= peak:
+            # 새 고점 = 앞 구간의 회복이다.
+            if cur is not None:
+                cur["recovery_date"] = t
+                cur["length_days"] = idx - cur["_i0"]
+                periods.append(cur)
+                cur = None
+            peak, peak_t = v, t
+        below = v - (peak if peak is not None else v)
+        dd.append({"t": t, "v": below})
+        if below < 0:
+            if cur is None:
+                cur = {
+                    "peak_date": peak_t, "trough_date": t, "recovery_date": None,
+                    "depth": below, "length_days": 0, "_i0": idx,
+                }
+            elif below < cur["depth"]:
+                cur["depth"], cur["trough_date"] = below, t
+        if below < max_dd:
+            max_dd, max_from, max_to = below, peak_t, t
+
+    if cur is not None:
+        # 아직 회복 안 한 구간 — `recovery_date` 는 null 로 남는다.
+        cur["length_days"] = len(points) - 1 - cur["_i0"]
+        periods.append(cur)
+
+    kept = []
+    for d in periods:
+        if d["depth"] <= DRAWDOWN_MIN_DEPTH_KRW:
+            d.pop("_i0", None)
+            kept.append(d)
+    return {
+        "drawdown": dd,
+        "max_drawdown": max_dd,
+        "max_drawdown_from": max_from,
+        "max_drawdown_to": max_to,
+        "drawdown_periods": kept,
+        "min_depth_krw": DRAWDOWN_MIN_DEPTH_KRW,
+    }
+
+
+def _p1_num(v) -> float:
+    return 0.0 if v is None else float(v)
+
+
+def _p1_from_legpart(lp: dict, idx: int, line_id: str, kind: str) -> dict:
+    """`legParts` 한 줄 → 공통 다섯 칸. 없는 성분(`None`)은 0 으로 **더해진다** —
+    이 표의 뜻은 「그 칸이 얼마였나」이고 선물의 캐리가 없다는 사실은 엔진의
+    `legParts`/대사표가 이미 공란으로 말한다."""
+    rate = _p1_num(lp.get("valuation"))
+    carry = _p1_num(lp.get("carry")) + _p1_num(lp.get("funding"))
+    roll = _p1_num(lp.get("rolldown")) + _p1_num(lp.get("pullToPar"))
+    total = _p1_num(lp.get("pnl"))
+    return {
+        "id": f"{line_id}#{idx}", "name": lp.get("name") or f"{line_id}#{idx}",
+        "kind": kind, "rate": rate, "carry": carry, "rolldown": roll,
+        "residual": total - rate - carry - roll, "total": total,
+        "rate_parallel": None, "rate_slope": None,
+    }
+
+
+def _p1_line_from_record(rec: dict) -> dict:
+    """채권·선물 줄 → 공통 다섯 칸 + 다리.
+
+    새로 세는 것이 없다 — 엔진이 이미 낸 칸을 공통 이름으로 **옮겨 적을** 뿐이다:
+      rate      valuation
+      carry     carry + funding        (조달은 이미 음수로 와 있다)
+      rolldown  rolldown + pullToPar   (풀투파는 경과의 몫이라 롤 가족이다)
+      total     pnl
+    다리는 **`legParts` 그대로** 쓴다(A3: 다시 쪼개지 않는다). 자산스왑·퓨처스왑은
+    거기 다리 둘이 실려 있고, 현금채권·선물 아웃라이트는 하나다.
+    """
+    kind = rec.get("kind") or "swap"
+    rate = _p1_num(rec.get("valuation"))
+    carry = _p1_num(rec.get("carry")) + _p1_num(rec.get("funding"))
+    roll = _p1_num(rec.get("rolldown")) + _p1_num(rec.get("pullToPar"))
+    total = _p1_num(rec.get("pnl"))
+    line_id = rec.get("id") or rec.get("label") or ""
+    parts = rec.get("legParts") or []
+    return {
+        "id": line_id, "name": rec.get("label") or line_id, "kind": kind,
+        "rate": rate, "carry": carry, "rolldown": roll,
+        "residual": total - rate - carry - roll, "total": total,
+        "rate_parallel": None, "rate_slope": None,
+        "legs": [_p1_from_legpart(lp, k, line_id, kind) for k, lp in enumerate(parts)],
+    }
+
+
+def p1_lines(records: list[dict]) -> list[dict]:
+    """P1-A1/A3 — 줄별 분해. 스왑 줄은 `_run_one` 이 심어 둔 **진짜 다리별** 수를
+    꺼내 쓰고(`p1Line`), 채권·선물 줄은 레코드의 칸을 옮겨 적는다.
+
+    ⚠ `pop` 이다 — `positions[]` 에 이 열쇠를 남기지 않는다(그 블록은 불변)."""
+    out: list[dict] = []
+    for rec in records:
+        if "p1Line" in rec:
+            out.append(rec.pop("p1Line"))
+        else:
+            out.append(_p1_line_from_record(rec))
+    return out
+
+
+def attach_dd_contribution(
+    lines: list[dict],
+    dd: dict,
+    at_line: list,
+    key_of,
+) -> None:
+    """P1-A5 — 최대 낙폭 구간의 **줄별 기여**.
+
+    `at_line[n]` 은 그 줄의 「그 날의 누적 손익」을 돌려주는 콜러블(날짜 키 →
+    원)이고 `key_of` 는 날짜 문자열을 그 키로 옮긴다. 기여 = 고점일 → 저점일의
+    그 줄 손익 변화이고, 합은 `max_drawdown` 과 **구성상** 같다(총합이 줄 합이라
+    차분도 줄 차분의 합이다). 새 평가 호출은 0 이다 — `run_backtest` 가 이미 줄마다
+    들고 있는 손익 계열을 두 날짜에서 읽을 뿐이다.
+
+    고점·저점이 없으면(낙폭 0) 모든 기여가 0.0 이다 — None 이 아니다: 「낙폭이
+    없었다」는 재서 알아낸 사실이다.
+    """
+    a, b = dd.get("max_drawdown_from"), dd.get("max_drawdown_to")
+    for n, ln in enumerate(lines):
+        if a is None or b is None or n >= len(at_line):
+            ln["dd_contribution"] = 0.0
+            continue
+        ka, kb = key_of(a), key_of(b)
+        ln["dd_contribution"] = float(at_line[n](kb)) - float(at_line[n](ka))
 
 
 def run_backtest(dataset: Dataset, positions: list[Position]) -> dict:
@@ -1083,8 +1398,22 @@ def run_backtest(dataset: Dataset, positions: list[Position]) -> dict:
         points.append({"t": dates[i].isoformat(), "pnl": total, "d": d})
 
     pnls = [p["pnl"] for p in points]
+    # ── P1-A1/A3/A4/A5 (추가 전용) ──────────────────────────────────────────
+    # `lines[]` 는 레코드에서 **꺼내 온다** — `positions[]` 를 한 글자도 안 바꾼다.
+    lines = p1_lines(records)
+    dd = build_drawdown(points, exact=[sum(s[i] for s in series) for i in sample])
+    # A5: 줄별 기여. `series[n]` 이 이미 그 줄의 날짜별 누적 손익이라, 두 날짜를
+    # 읽기만 한다(새 평가 0). 날짜 문자열 → 표본 인덱스는 발행된 점에서 뽑는다.
+    _idx_of = {dates[i].isoformat(): i for i in sample}
+    attach_dd_contribution(
+        lines, dd,
+        [(lambda s: (lambda i: s.get(i, 0.0)))(s) for s in series],
+        lambda t: _idx_of.get(t, sample[0]),
+    )
     return {
         "positions": records,
+        "lines": lines,
+        **dd,
         "from": dates[first].isoformat(),
         "to": dates[last].isoformat(),
         # Whether every business day is PUBLISHED. `d` is a one-day change

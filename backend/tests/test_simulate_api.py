@@ -154,8 +154,55 @@ def test_response_matches_frontend_contract_shape(representative_response: dict)
         # 유일한 방법이고, 올리는 순간 아래에서 모양까지 못박는다 — 키만 늘리고
         # 내용을 안 보면 "있기는 한데 무엇인지 모르는" 필드가 생긴다.
         "swapContributions",
+        # P1-A1/A2/A3 (2026-11-12): 줄별·다리별 성분 분해. 위 규칙 그대로 —
+        # 이름을 올리고 **아래에서 모양과 항등식까지 못박는다**.
+        "lines",
     }
     assert body["status"] == "ok"
+
+    # ── P1-A1/A2/A3: lines[] ────────────────────────────────────────────────
+    # `swapContributions` 와 **다른 표다**: 저쪽은 스왑 한 건의 (mtm, carry) 둘이고
+    # 이쪽은 줄(상품) 단위의 네 칸 + 다리다. 둘을 같이 두는 까닭은 저쪽이 프런트의
+    # 동결 계약이라 모양을 못 바꾸기 때문이다.
+    lines = body["lines"]
+    assert isinstance(lines, list) and lines, "대표 픽스처는 포지션을 포함한다"
+    FIELDS = {
+        "id", "name", "kind", "rate", "rate_parallel", "rate_slope",
+        "carry", "rolldown", "residual", "total", "legs",
+    }
+    for ln in lines:
+        assert set(ln) == FIELDS, ln.get("id")
+        assert ln["kind"] in {"swap", "bond", "futures"}
+        # A1 항등식 — 네 칸이 합계로 닫힌다.
+        assert math.isclose(
+            ln["rate"] + ln["carry"] + ln["rolldown"] + ln["residual"],
+            ln["total"], rel_tol=0, abs_tol=1e-6,
+        ), ln["id"]
+        # A2 — 잰 줄에서는 평행+기울기가 평가다. 못 잰 줄은 **둘 다 null**이고
+        # 한쪽만 null 인 상태는 없다(0 으로 채우지 않는다).
+        if ln["rate_parallel"] is None:
+            assert ln["rate_slope"] is None, ln["id"]
+        else:
+            assert math.isclose(
+                ln["rate_parallel"] + ln["rate_slope"], ln["rate"],
+                rel_tol=0, abs_tol=1e-6,
+            ), ln["id"]
+        # A3 — 다리 합 == 줄. 다리마다 같은 항등식이 다시 성립한다.
+        assert ln["legs"], ln["id"]
+        assert math.isclose(
+            sum(x["total"] for x in ln["legs"]), ln["total"], rel_tol=0, abs_tol=1e-6,
+        ), ln["id"]
+        for x in ln["legs"]:
+            assert math.isclose(
+                x["rate"] + x["carry"] + x["rolldown"] + x["residual"],
+                x["total"], rel_tol=0, abs_tol=1e-6,
+            ), x["id"]
+    # 줄 합계 == 책 수준 total. 이 표가 **전체를 설명한다**는 주장이 성립하는지.
+    assert math.isclose(
+        sum(ln["total"] for ln in lines),
+        body["totalReturnDecomposition"]["total"],
+        rel_tol=0, abs_tol=1e-6,
+    )
 
     # swapContributions: 스왑 한 건당 한 행, 만기 시점 기여.
     contribs = body["swapContributions"]
@@ -300,8 +347,14 @@ def test_matches_source_backend_golden(representative_response: dict) -> None:
     # 들어 있어 더 이상 "골든에 없는 확장 키"가 없다 — 목록에 없는 새 키는
     # 이제 응답 키 셋 비교(test_response_matches_frontend_contract_shape)와
     # 아래 extras 빈 셋 단언이 잡는다.
+    # [P1-A1, 2026-11-12] `lines` 가 **이 캡처 뒤에** 붙은 확장이다. 골든을 다시
+    # 뜨지 않고 이름을 올리는 쪽을 골랐다: 재캡처는 이 파일 머리의 211 자리처럼
+    # «무엇이 왜 움직였나»를 같이 적어야 하는 작업인데, 여기서 움직인 것은 **키
+    # 하나뿐**이고 기존 키는 전부 딥-동일이다(그 사실이 바로 아래 비교가 지키는
+    # 것이고, 별도로 P1 의 V2 게이트가 응답 전체의 md5 로 다시 못박았다).
+    # ⇒ 목록에 없는 **다른** 새 키는 여전히 여기서 터진다.
     extras = set(representative_response) - set(GOLDEN_RESPONSE)
-    assert extras == set(), f"예상 밖 응답 키: {extras}"
+    assert extras == {"lines"}, f"예상 밖 응답 키: {extras - {'lines'}}"
     _assert_deep_close(
         {k: representative_response[k] for k in GOLDEN_RESPONSE}, GOLDEN_RESPONSE
     )

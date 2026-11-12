@@ -656,6 +656,42 @@ def backtest(
     return _book_result(parsed, _funding_spec(basis, spreadBp))
 
 
+def _p1_attach_rate_split(result: dict) -> None:
+    """P1-A2 — `lines[]` 에 `rate_parallel`·`rate_slope` 를 붙인다.
+
+        rate_parallel   대사 패스가 센 줄별 평행 성분
+        rate_slope      rate − rate_parallel  (**잔차** — 선형화 오차까지 안는다)
+
+    못 잰 줄은 **둘 다 null** 이다: 대사 창이 그 줄의 생애를 다 덮지 못했거나
+    (`lineParallelCovered` 가 거짓) KRD 를 아예 안 쟀을 때다. 0 을 적으면 다음
+    사람이 그것을 「평행 성분이 0 이었다」로 읽는다.
+    """
+    lines = result.get("lines") or []
+    if not lines:
+        return
+    recon = result.get("recon") or {}
+    blocks = [recon.get(k) for k in ("swap", "bond", "futures")] if isinstance(recon, dict) else []
+    par: dict[str, float] = {}
+    covered: dict[str, bool] = {}
+    for b in blocks:
+        if isinstance(b, dict):
+            par.update(b.get("lineParallel") or {})
+            covered.update(b.get("lineParallelCovered") or {})
+    for ln in lines:
+        lid = ln.get("id")
+        if covered.get(lid) and lid in par:
+            ln["rate_parallel"] = par[lid]
+            ln["rate_slope"] = ln["rate"] - par[lid]
+        else:
+            ln["rate_parallel"] = None
+            ln["rate_slope"] = None
+        for leg in ln.get("legs") or []:
+            # 다리별 평행은 **없다**: 대사 패스의 범프는 포지션 단위이고, 다리로
+            # 더 쪼개려면 다리마다 범프를 다시 돌아야 한다(새 평가). 지어내지 않는다.
+            leg["rate_parallel"] = None
+            leg["rate_slope"] = None
+
+
 def _book_result(parsed: list["mixedbook.MixedPosition"],
                  spec: funding.FundingSpec) -> dict:
     """북 하나를 값매긴다 — `/api/backtest` 의 몸통 [2026-09-28 에 갈라 냄].
@@ -688,6 +724,11 @@ def _book_result(parsed: list["mixedbook.MixedPosition"],
         # 종전 그대로 한 덩어리에 `recon`만 얹는다.
         result = mixedbook.run_backtest(matrix, _dataset, parsed, spec, fut=fut_data)
         result["recon"] = mixedbook.book_recon(matrix, _dataset, parsed, spec, fut=fut_data)
+        # ── P1-A2: 평행/기울기는 **두 패스가 만나는 이 자리**에서만 붙는다 ──────
+        # 테너별 KRD 는 대사 패스에만 있고(`backtest._book_recon`), `rate` 는 본
+        # 패스에만 있다. 어느 한쪽 안에서 상대를 다시 계산하면 범프를 한 벌 더
+        # 돌거나(비싸다) 두 번째 산술이 생긴다 — 그래서 여기서 **잇는다**.
+        _p1_attach_rate_split(result)
         return result
     except (
         BacktestError,

@@ -64,6 +64,9 @@ from .backtest import (
     _run_one,
     _span_of,
     _thin,
+    attach_dd_contribution,
+    build_drawdown,
+    p1_lines,
 )
 from .backtest import book_recon as swap_book_recon
 from .backtest import run_backtest as swap_run_backtest
@@ -231,6 +234,27 @@ def _dropped_days(m: CreditMatrix, dataset, a: dt.date, b: dt.date) -> int:
 # ── 실행 ────────────────────────────────────────────────────────────────────
 
 
+def _p1_attach(out: dict, own_by_line: list | None = None, key_of=None,
+               exact: list | None = None) -> None:
+    """P1-A1/A3/A4/A5 — 채권·선물·혼합 경로에 새 열쇠를 얹는다.
+
+    스왑 전용 경로는 `backtest.run_backtest` 가 자기 안에서 이미 했다. 여기서
+    하는 일은 같다: 레코드의 칸을 공통 이름으로 옮기고(`p1_lines`), 발행된 손익
+    선에서 낙폭을 세고(`build_drawdown`), 줄별 손익 계열이 있으면 최대 낙폭
+    구간의 줄별 기여를 붙인다. 새 평가 호출은 0 이다.
+    """
+    out["lines"] = p1_lines(out.get("positions") or [])
+    dd = build_drawdown(out.get("points") or [], exact=exact)
+    out.update(dd)
+    if own_by_line is not None and key_of is not None:
+        attach_dd_contribution(out["lines"], dd, own_by_line, key_of)
+    else:
+        # 줄별 계열이 없는 경로(엔진에 위임한 단일 종류 북)에서는 기여를 **안
+        # 센다** — 0 을 적으면 「기여가 0 이었다」로 읽힌다(공란 정책).
+        for ln in out["lines"]:
+            ln["dd_contribution"] = None
+
+
 def run_backtest(
     m: CreditMatrix | None,
     dataset,
@@ -257,11 +281,13 @@ def run_backtest(
         )
     if not has_bond(positions) and not has_futures(positions):
         out = swap_run_backtest(dataset, [_as_swap(p) for p in positions])
+        # ★`lines[]` 는 스왑 엔진이 이미 냈다 — 태그만 얹는다(`p1Line` 은 pop 됐다).
         out["positions"] = [_tag_swap(r) for r in out["positions"]]
         return out
     if not has_swap(positions) and not has_futures(positions):
         out = cb.run_backtest(m, dataset, [_as_bond(p) for p in positions], spec)
         out["positions"] = [_tag_bond(r) for r in out["positions"]]
+        _p1_attach(out)
         return out
     if not has_swap(positions) and not has_bond(positions):
         try:
@@ -269,6 +295,7 @@ def run_backtest(
         except ft.FuturesError as exc:
             raise MixedBookError(str(exc))
         out["positions"] = [_tag_futures(r) for r in out["positions"]]
+        _p1_attach(out)
         return out
     if not has_futures(positions):
         return _mixed(m, dataset, positions, spec)
@@ -377,8 +404,27 @@ def _mixed(
     for n, upto in clipped.items():
         # 이 줄은 원래 `upto` 까지 살았는데 북 창(`to`)에서 끊겼다.
         records[n]["clippedTo"] = upto
+    _recs = [records[n] for n in range(len(positions))]
+    # P1: 줄별 손익 계열은 공통 달력 자리(`k`)로 색인돼 있다 — 날짜를 그 자리로
+    # 옮겨 주면 낙폭 기여를 셀 수 있다(새 평가 0).
+    _k_of = {m.dates[mi[k]].isoformat(): k for k in sample_k}
+    _p1 = {
+        "positions": _recs,
+        "points": points,
+    }
+    _p1_attach(
+        _p1,
+        [(lambda d: (lambda k: d.get(k, 0.0)))(own_k[n]) for n in range(len(positions))],
+        lambda t: _k_of.get(t, sample_k[0]),
+        exact=[sum(own_k[n][k] for n in own_k) for k in sample_k],
+    )
     return {
-        "positions": [records[n] for n in range(len(positions))],
+        "positions": _recs,
+        "lines": _p1["lines"],
+        **{k: _p1[k] for k in (
+            "drawdown", "max_drawdown", "max_drawdown_from", "max_drawdown_to",
+            "drawdown_periods", "min_depth_krw",
+        )},
         "from": a.isoformat(),
         "to": b.isoformat(),
         "complete": len(sample_k) == last_k - first_k + 1,
@@ -585,12 +631,26 @@ def _mixed_any(
     for n, upto in clipped.items():
         # 이 줄은 원래 `upto` 까지 살았는데 북 창(`to`)에서 끊겼다.
         records[n]["clippedTo"] = upto
+    _recs2 = [records[n] for n in range(len(positions))]
+    # P1: 여기서는 줄별 계열이 **날짜 키**다(`own_by`) — 옮길 것이 없다.
+    _p1b = {"positions": _recs2, "points": points}
+    _p1_attach(
+        _p1b,
+        [(lambda d: (lambda t: d.get(t, 0.0)))(own_by[n]) for n in range(len(positions))],
+        lambda t: dt.date.fromisoformat(t),
+        exact=[sum(own_by[n][window[k]] for n in own_by) for k in sample_k],
+    )
     union_dates = sorted(set().union(*[set(c) for c in cals]))
     dropped = len([d for d in union_dates if a <= d <= b]) - len(
         [d for d in window if a <= d <= b]
     )
     return {
-        "positions": [records[n] for n in range(len(positions))],
+        "positions": _recs2,
+        "lines": _p1b["lines"],
+        **{k: _p1b[k] for k in (
+            "drawdown", "max_drawdown", "max_drawdown_from", "max_drawdown_to",
+            "drawdown_periods", "min_depth_krw",
+        )},
         "from": a.isoformat(),
         "to": b.isoformat(),
         "complete": len(sample_k) == len(window),

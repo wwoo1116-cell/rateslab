@@ -351,6 +351,35 @@ class SwapContributionRow(BaseModel):
     total: float
 
 
+class LineSplit(BaseModel):
+    """P1-A1/A2/A3 — 한 줄(또는 한 다리)의 성분 분해. 원화, **비라운딩 float**.
+
+    부호는 백테스트의 분해와 같다: 양수 = 데스크가 번 돈. 항등식
+    `rate + carry + rolldown + residual == total` 이 구성상(1e-6 안) 성립하고,
+    줄 `total` 의 합은 `totalReturnDecomposition.total` 과 같다.
+
+    `rate_parallel`·`rate_slope` (A2): `rate` 를 평행/기울기로 가른 것.
+    `rate_parallel = Σ_t KRD_t × (−mean_t Δbp_t)`(평균은 엔진의 15 KRD 격자
+    위에서), `rate_slope = rate − rate_parallel` — 즉 기울기는 **잔차**이고
+    곡률·경과·선형화 오차를 안는다. KRD 를 못 잰 줄은 **둘 다 null** 이다
+    (안 잰 값을 0 으로 적지 않는다).
+
+    `legs` (A3): `_build_legs` 가 쪼갠 다리들. 다리 합 == 줄(1e-6). 다리가 하나인
+    줄도 자기 다리를 싣는다 — 화면이 두 모양을 가르지 않아도 되게.
+    """
+    id: str
+    name: str
+    kind: str                       # 'swap' | 'bond' | 'futures'
+    rate: float
+    rate_parallel: float | None = None
+    rate_slope: float | None = None
+    carry: float
+    rolldown: float
+    residual: float
+    total: float
+    legs: list["LineSplit"] = []
+
+
 class SimulateResponse(BaseModel):
     status: str
     chartData: list[SimulationChartPoint]
@@ -377,6 +406,8 @@ class SimulateResponse(BaseModel):
     fundingBasis: FundingBasisOut
     # 2026-08-06 확장 필드 — 추가 전용: 포지션별 기여.
     swapContributions: list[SwapContributionRow] = []
+    # P1-A1/A2/A3 확장 필드 — 추가 전용: 줄별·다리별 성분 분해.
+    lines: list[LineSplit] = []
 
 
 # The Cloudflare tunnel that fronts this backend in the Vercel deployment enforces
