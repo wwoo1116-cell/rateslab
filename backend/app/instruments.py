@@ -329,7 +329,7 @@ def _expand_bond(
                 leg.entry_rate * 100.0,
                 # 채권 매수 = 페이 고정. `_leg_row` 의 부호는 +1 이 고정 수취다.
                 -1,
-                leg.notional, leg.tenor,
+                leg.notional, leg.tenor, round(leg.dv01 * leg.notional * 1e-4, 6),
             ))
     return rows
 
@@ -452,6 +452,8 @@ def _expand_futures(
             # `_leg_row` 의 부호는 +1 이 고정 수취 — FSW +1 = IRS 리시브.
             direction,
             swap_notional, tenor,
+            # 이 다리의 DV01 = 선물 DV01 과 같게 푼 것이다(바로 위 `swap_notional`).
+            round(leg.dv01 * swap_notional * 1e-4, 6),
         ))
     return rows
 
@@ -509,7 +511,10 @@ def expand(
         # **지급**(−1)이므로 한 번 뒤집는다. 위 모듈 주석 참고.
         swap_dir = direction * leg.sign * -1
         rows.append(
-            _leg_row(series_id, n, as_of, mat, leg.entry_rate * 100.0, swap_dir, leg.notional, leg.tenor)
+            _leg_row(
+                series_id, n, as_of, mat, leg.entry_rate * 100.0, swap_dir,
+                leg.notional, leg.tenor, round(leg.dv01 * leg.notional * 1e-4, 6),
+            )
         )
     return rows
 
@@ -540,8 +545,24 @@ def _forward_par(dataset: Dataset, i: int, start_y: float, span_y: float) -> flo
 
 def _leg_row(
     series_id: str, n: int, start: dt.date, mat: dt.date, rate_pct: float,
-    direction: int, notional: float, tenor: str,
+    direction: int, notional: float, tenor: str, pvbp: float = 0.0,
 ) -> dict:
+    """`pvbp` 는 **원/bp**, 그 다리의 DV01 이다 — `baseDate` 커브에서 잰다.
+
+    ★★★ **여기서 새로 세지 않는다.** 부르는 쪽이 이미 `_build_legs`(백테스트의 다리
+    기계)를 돌려 `leg.dv01`(명목 1단위당 연금계수)을 들고 있고, 이 값은 그것에 그
+    다리의 명목을 곱한 것뿐이다 — 백테스트가 체결 DV01 을 적는 바로 그 산술이다
+    (`backtest.py:285` `dv01=pv01(zc, …)` → `positions[].legs[].dv01 × notional × 1e-4`).
+    ⇒ 진입일 커브의 DV01 이 **한 자리**에서 나온다. 모듈 머리의 「여기서 계산하면
+      진실이 둘이 된다」가 금지하는 것은 **두 번째 셈**이지 이미 센 값을 싣는 것이 아니다.
+
+    ⚠ **기본값 0.0 을 지운 것이 아니다.** 안 주면 종전 그대로 `0.0` 이다 — 채권·선물
+      줄(`_expand_bond`·`_expand_futures` 의 현물·선물 쪽)은 이 자리를 안 쓰고,
+      그쪽 `pvbp` 를 읽는 시뮬 코드(`aggregates.py:106,116` 등)의 뜻이 달라지면 안 된다.
+      스왑 다리(`bondType == "swap"`)는 그 독자들이 안 본다(저쪽은 `krdMap` 을 쓴다).
+    ⚠ `duration` 은 **그대로 0.0** 이다 — `pv01` 은 연금계수라 듀레이션을 안 낸다.
+      채우려면 새 셈이 필요하고, 그것이 바로 이 모듈이 금지하는 것이다.
+    """
     return {
         "id": f"{series_id}#{n}",
         "name": f"{series_id} · {tenor}",
@@ -556,7 +577,7 @@ def _leg_row(
         "entryYieldPurchase": 0.0,
         "evaluationAmount": 0.0,
         "duration": 0.0,
-        "pvbp": 0.0,
+        "pvbp": pvbp,
         "tenor": tenor,
         "remainingDays": 0.0,      # 백엔드가 채운다
         "durationWeight": 0.0,
