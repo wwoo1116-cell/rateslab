@@ -198,24 +198,12 @@ def main() -> int:
         print(f"  {'':18s}실측 평균 {face_rl.loc[both].mean()/1e8:6.2f}억 · 최대 {face_rl.loc[both].max()/1e8:7.2f}억")
         print(f"  증거금(실측 · 율 {RATE:.0%}) 평균 {face_rl.loc[both].mean()*RATE/1e8:.2f}억 · 최대 {face_rl.loc[both].max()*RATE/1e8:.2f}억"
               f"   ← 등록서 2.09 / 9.88억")
-        tot = u.loc[both].to_numpy() * CAP * meta["k_mr"] + face_rl.loc[both].to_numpy() * RATE
-        tot_ap = u.loc[both].to_numpy() * CAP * meta["k_mr"] + face_ap.loc[both].to_numpy() * RATE
-        print(f"  합산 증거금이 100억을 넘는 날 실측 **{int((tot > CAP).sum())}일** · 근사 {int((tot_ap > CAP).sum())}일"
-              f" / {len(both):,}일 — W4 가 그날을 비례 축소한다")
-        #: ★위 수는 **규칙 A 재시뮬**(`margin_budget_book`)의 평균회귀 증거금으로 센 것이고,
-        #: 등록서 §4.1 이 인용한 그 수라 **재현되도록 그대로 둔다**. 2026-09-16 부터 W4 집행은
-        #: 그 레인의 배분기(규칙 B · 라이브)에서 받으므로, 같은 축을 두 표가 다른 함수로 지나면
-        #: 안 된다 — 아래에 **같은 함수로** 한 줄 더 찍는다(`docs/RESULT_margin_source_2026-09-16.md`).
-        try:
-            from scripts import sleeve_monitor as sm_            # noqa: PLC0415
-            alloc, src_ = sm_.mr_margin_path("allocator")
-            both_a = [d_ for d_ in both if d_ in alloc.index]
-            tot_a = (alloc.loc[both_a].to_numpy() * meta["k_mr"]
-                     + face_rl.loc[both_a].to_numpy() * RATE)
-            print(f"  같은 셈을 **배분기**(「{src_['rule']}」 · {src_['convention']})로 하면 "
-                  f"**{int((tot_a > CAP).sum())}일** / {len(both_a):,}일 — 집행이 쓰는 것은 이쪽이다")
-        except SystemExit as e:
-            print(f"  ⚠ 배분기 쪽은 못 쟀다 — {e}")
+        #   ⛔ **W4 진단을 걷었다** (재등록 2026-11-30).
+        #     W4 (증거금 상한)는 **재등록 2026-11-30 에 걷혔다** — 등록된 입력(평균회귀 북의 그날 증거금)이 CRS 범위 밖 결정 뒤 살아 있는 원천이 없다. `docs/REREG_sleeve_2026-11-30.md`
+        #     걷은 것: 「합산 증거금이 100억을 넘는 날」과 배분기 대조 줄.
+        #     둘 다 **W4 가 그날을 비례 축소한다**를 전제로 찍던 글이다 — 규칙이
+        #     없으면 그 글이 **없는 규칙을 설명**한다(이 리포의 「글이 코드보다
+        #     낡는다」의 거울상).
 
     # ── ② 집행표 ────────────────────────────────────────────────────────
     sl = meta["signal_last"]

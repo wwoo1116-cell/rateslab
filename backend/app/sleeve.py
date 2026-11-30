@@ -506,7 +506,9 @@ def build_sheet(*, lane: Callable[[], tuple] | None = None,
         "linked": w4 is not None,
         "linkedWhy": w4_why,
         # 채점 창인가 — 동결일 다음 영업일부터다.
-        "scored": d > sm.FREEZE_DATE,
+        #   채점 창은 **재등록**이 가른다(옛 동결일이 아니다) — `REREG_sleeve_2026-11-30`.
+        "scored": d >= sm.REREG_START,
+        "registration": sm.REG_NEW if d >= sm.REREG_START else sm.REG_VOID,
         "freeze": sm.FREEZE_DATE,
         "mult": float(meta["mult"]),
         "legs": legs,
@@ -519,14 +521,14 @@ def build_sheet(*, lane: Callable[[], tuple] | None = None,
         #   `bandFrom` 이전이라 밴드가 0 이다.
         "bandFrac": BAND_FRAC,
         "bandFrom": BAND_FROM,
-        # ── W4 — 평균회귀가 증거금을 얼마나 쓰고 있나 ──────────────────────
+        # ── 집행 배율 — **W4 는 걷혔다** (재등록 2026-11-30) ──────────────
+        #   배율은 늘 1.0 이고 「여력」·「평균회귀 증거금」은 **없는 수**다.
+        #   ⇒ `null` 로 보낸다. **0 으로 보내면 화면이 「여력 0」(= 못 선다)으로 읽는다.**
         "scale": scale,
         "marginNeed": face_total * scale * sm.RATE,
-        "mrMargin": float(w4["mr_margin"]) if w4 else None,
-        "headroom": float(w4["headroom"]) if w4 else None,
-        # ★★축소를 **안 하면** 이렇게 된다 — 등록서의 「평균회귀 쪽은 안 건드린다」와
-        #   k_mr 을 여력에 거는 것이 한 문장에서 충돌하는 자리다(인계문 §5-1).
-        "headroomNoShrink": float(w4["headroom_no_shrink"]) if w4 else None,
+        "mrMargin": None,
+        "headroom": None,
+        "headroomNoShrink": None,
         "scaleNoShrink": float(w4["scale_no_shrink"]) if w4 else None,
         "kMr": float(w4["k_mr"]) if w4 else None,
         "kMrLive": float(w4["k_mr_live"]) if w4 else None,

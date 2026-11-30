@@ -74,17 +74,26 @@ class _Se:
 
 
 class _Sm:
-    FREEZE_DATE = "2026-09-15"
+    FREEZE_DATE = "2026-09-15"          # 옛 동결일 — 무효다
+    #   ★ 재등록 2026-11-30 — 채점은 이 창이 가른다(옛 동결일이 아니다).
+    REREG_START = "2026-11-30"
+    REG_NEW = "rereg-2026-11-30"
+    REG_VOID = "void-2026-09-15"
+    REREG_DOC = "docs/REREG_sleeve_2026-11-30.md"
     RATE = 0.05
 
     def __init__(self, **over):
         self._d = {
-            "scale": 1.0, "mr_margin": 9.537e9, "headroom": 4.63e8,
-            "headroom_no_shrink": 0.0, "scale_no_shrink": 0.0,
+            #   ★ **W4 가 걷힌 뒤의 계약** (재등록 2026-11-30). 증거금 자리는
+            #     `None` 이고 **0 이 아니다** — 0 은 「여력 없음 = 못 선다」로 읽힌다.
+            "scale": 1.0, "mr_margin": None, "headroom": None,
+            "headroom_no_shrink": None, "scale_no_shrink": 1.0,
             "k_mr": 0.9538, "k_mr_live": 0.9538,
+            #   ⚠ 이 칸은 **그대로 실어 보내는가**를 보는 픽스처다(W4 와 무관) —
+            #     `test_증거금_출처를_그대로_싣는다` 가 글자 그대로 대사한다. 안 바꾼다.
             "margin_source": {"source": "allocator", "rule": "B 효율가중",
                               "asof": "2026-09-16", "stale": [], "stale_held": 0},
-            "hist_days": 2318, "hist_hit_days": 24,
+            "hist_days": 2318, "hist_hit_days": 0,
         }
         self._d.update(over)
 
@@ -245,24 +254,43 @@ class TestSheet:
         assert out["faceAfter"] == pytest.approx(out["faceTotal"] * 0.5, rel=1e-12)
         assert out["marginNeed"] == pytest.approx(out["faceAfter"] * 0.05, rel=1e-12)
 
-    def test_축소를_안_하면_못_선다는_사실을_같이_낸다(self, tmp_path):
-        """★등록서의 「평균회귀 쪽은 안 건드린다」와 k_mr 을 여력에 거는 것이 한
-        문장에서 충돌한다(인계문 §5-1). 화면이 그 둘을 나란히 적을 수 있어야 한다."""
-        out = sleeve.build_sheet(lane=_lane(), ledger_path=_ledger(tmp_path, []))
-        assert out["headroom"] > 0 and out["headroomNoShrink"] == 0.0
-        assert out["scale"] == 1.0 and out["scaleNoShrink"] == 0.0
-        assert out["kMr"] == pytest.approx(0.9538)
+    def test_W4_는_걷혔고_여력은_0_이_아니라_없는_수다(self, tmp_path):
+        """★★★ **W4 부재를 지키는 시험** [재등록 2026-11-30 · `docs/REREG_sleeve_2026-11-30.md`].
 
-    def test_채점_창은_동결일_다음부터다(self, tmp_path):
-        a = sleeve.build_sheet(lane=_lane(asof="2026-09-18"),
-                               ledger_path=_ledger(tmp_path, []))
-        b = sleeve.build_sheet(
-            lane=_lane(dv={"2026-09-15": {"3Y": -1e6, "10Y": -1e6}},
-                       pv={"2026-09-15": {"3Y": 28_205.0, "10Y": 81_858.0}},
-                       asof="2026-09-15"),
+        앞 판의 이 시험은 반대를 주장했다 — 「여력 > 0 이고 축소를 안 하면 0 이다」.
+        그 규칙(W4)은 **걷혔다**: 등록된 입력(평균회귀 북의 그날 증거금)이 CRS 범위 밖
+        결정 뒤 살아 있는 원천이 없고 MySQL 대체도 없다.
+
+        ⇒ 지키는 것이 뒤집혔다. **여력·평균회귀 증거금은 `None`** 이어야 한다 —
+          **0 이면 안 된다.** 0 은 화면에서 「여력이 없다 = 오늘 못 선다」로 읽히고
+          그것은 정반대의 거짓이다. 배율은 늘 **1.0** 이다.
+        """
+        out = sleeve.build_sheet(lane=_lane(), ledger_path=_ledger(tmp_path, []))
+        assert out["headroom"] is None, "여력을 0 으로 적으면 「못 선다」로 읽힌다"
+        assert out["mrMargin"] is None
+        assert out["headroomNoShrink"] is None
+        assert out["scale"] == 1.0
+        assert out["scaleNoShrink"] == 1.0
+
+    def test_채점_창은_재등록부터고_그_앞은_무효_이력이다(self, tmp_path):
+        """★★★ **채점 창이 옮겨졌다** [재등록 2026-11-30].
+
+        앞 판은 「동결일(2026-09-15) 다음부터 채점」이었다. W4 가 걷히며 그 등록이
+        **무효**가 됐으므로 09-18 은 더 이상 채점 창이 **아니다** — 무효가 된 등록의
+        **이력**이다. 새 창은 `REREG_START` 부터다.
+        ⇒ 이 시험이 뒤집히지 않았다면 「무효 선언」이 글자로만 있고 코드엔 없다는 뜻이다.
+        """
+        old = sleeve.build_sheet(lane=_lane(asof="2026-09-18"),
+                                 ledger_path=_ledger(tmp_path, []))
+        new = sleeve.build_sheet(
+            lane=_lane(dv={"2026-12-01": {"3Y": -1e6, "10Y": -1e6}},
+                       pv={"2026-12-01": {"3Y": 28_205.0, "10Y": 81_858.0}},
+                       asof="2026-12-01"),
             ledger_path=_ledger(tmp_path, []))
-        assert a["scored"] is True and b["scored"] is False
-        assert a["freeze"] == "2026-09-15"
+        assert old["scored"] is False, "무효 등록의 날을 채점하면 안 된다"
+        assert old["registration"] == "void-2026-09-15"
+        assert new["scored"] is True
+        assert new["registration"] == "rereg-2026-11-30"
 
     def test_증거금_출처를_그대로_싣는다(self, tmp_path):
         """어느 규칙·어느 기준일의 여력인지 — 화면이 「여력이 하루 옛것」을 말해야 한다."""
