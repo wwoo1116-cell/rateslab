@@ -140,14 +140,16 @@ def backfill(frm: str, dry: bool) -> int:
     for d in todo:
         scale = float(path.at[d, "scale"])
         rows, face_total, _band = _compute(net_dv, rp, d, scale, prev)
-        scored = d > sm.FREEZE_DATE
+        #   ★★★ 채점은 **재등록 창**이 가른다 — 옛 동결일이 아니다.
+        #     창 앞의 날은 **무효 등록의 이력**이고 영원히 채점 안 된다.
+        scored = d >= sm.REREG_START
+        reg = sm.REG_NEW if scored else sm.REG_VOID
         n_scored += int(scored)
         row = {"run": run, "date": d, "scale": scale, "mult": meta["mult"],
                "face_total": face_total, "face_after": face_total * scale,
                "margin": face_total * scale * RATE,
-               "mr_margin": float(path.at[d, "mr_margin"]),
-               "headroom": float(path.at[d, "headroom"]),
-               "scored": scored, "legs": rows,
+               #   W4 가 걷혀 「여력」이 없다 — 0 이 아니라 **없는 것**이다(재등록 2026-11-30).
+               "scored": scored, "registration": reg, "legs": rows,
                "provenance": prov_base}
         led["rows"].append(row)
         prev = row
@@ -189,10 +191,11 @@ def main() -> int:
     # ④ — 어제와의 차이
     led = _load()
     prev = led["rows"][-1] if led["rows"] else None
-    scored = d > sm.FREEZE_DATE
+    scored = d >= sm.REREG_START           # 재등록 창 (옛 동결일이 아니다)
 
     print()
-    print(f"── 슬리브 주문표 · 기준일 {d} {'(채점 창)' if scored else '(연습 · 채점은 2026-09-16 부터)'} ──")
+    print(f"── 슬리브 주문표 · 기준일 {d} "
+          f"{'(채점 창 · 재등록 ' + sm.REREG_START + ')' if scored else '(무효 등록의 이력 — 채점 안 함)'} ──")
     print(f"  배수 {meta['mult']:.2f} · W4 배율 **{scale:.3f}**"
           + ("" if scale >= 0.999 else f"  ★평균회귀가 증거금을 많이 써서 오늘 액면을 줄인다"))
     if prev:
@@ -221,20 +224,12 @@ def main() -> int:
           f"{'':11s} {'회전 ' + format(order_total/1e8, ',.1f') + '억':>13s}")
     print()
     src = w4["margin_source"]
-    print(f"  증거금 소요 {face_total*scale*RATE/1e8:.2f}억  (평균회귀 {w4['mr_margin']/1e8:.2f}억 · 여력 {w4['headroom']/1e8:.2f}억)")
-    print(f"  평균회귀 증거금 출처 — {src['source']} 「{src['rule']}」 · 기준일 {src['asof']}"
-          + (f" · ⚠적재 지연 {len(src['stale'])}다리(증거금 묶은 것 {src['stale_held']})" if src["stale"] else ""))
-    if src["asof"] != d:
-        print(f"  ⚠ **여력은 {src['asof']} 것이고 이 주문표는 {d} 것이다** — 평균회귀가 그 사이에"
-              f" 다리를 더 넣었으면 여력은 이보다 적다. 그날 것으로 다시 받고 치는 것이 맞다.")
-    #: ★★위 여력은 **평균회귀 장부를 k_mr 로 줄여 세운다**는 총위험 고정의 가정 위에 있다.
-    #:   그 레인은 그 축소를 안 한다(등록서 「평균회귀 쪽은 안 건드린다」). 축소를 지시하지
-    #:   않았으면 아래 줄이 실물이고, 그것이 0 이면 **오늘 슬리브는 못 선다.**
-    if w4["headroom_no_shrink"] < w4["headroom"] - 1e6:
-        print(f"  ★★평균회귀를 **실제로 안 줄이면** 여력 {w4['headroom_no_shrink']/1e8:.2f}억 · "
-              f"배율 {w4['scale_no_shrink']:.3f}"
-              + ("  ← **오늘 슬리브는 못 선다**" if w4["scale_no_shrink"] <= 0.0 else "")
-              + f"  (위 수는 k_mr={w4['k_mr']:.3f} 축소 **가정** 위에 있다)")
+    print(f"  증거금 소요 {face_total*scale*RATE/1e8:.2f}억  "
+          "— **한도와 견주지 않는다**(W4 없음 · 재등록 2026-11-30)")
+    #: ⛔ **여력 줄 셋을 걷었다** (재등록 2026-11-30 · `docs/REREG_sleeve_2026-11-30.md`).
+    #:   걷은 것: 「평균회귀 증거금 출처」 · 「여력은 하루 옛것이다」 경고 ·
+    #:   「실제로 안 줄이면 못 선다」 줄. 셋 다 **W4 의 여력**을 설명하던 글이고,
+    #:   규칙이 없으면 **없는 수를 설명**한다. 남겨 두면 다음 사람이 그 글을 믿는다.
     print(f"  ⚠ 부호: 계열이 −bp 라 DV01 이 양(+)이면 **리시브**다. 표의 「주문」은 어제와의 차이다.")
     print(f"  ⚠ {MIN_TICKET/1e8:.0f}억 미만 주문은 «—» 로 두고 안 친다.")
     if band > 0:
@@ -244,10 +239,12 @@ def main() -> int:
     else:
         print(f"  ⚠ 밴드는 {BAND_FROM} 자료일부터 선다 — 이 표(기준일 {d})는 아직 전액을 친다.")
     if not scored:
-        print(f"  ⚠ 채점 창은 {sm.FREEZE_DATE} 다음 영업일부터다 — 오늘 기록은 연습이다.")
+        print(f"  ⚠ 이 날은 **무효가 된 2026-09-15 등록의 이력**이다 — 채점 안 한다. "
+              f"새 창은 {sm.REREG_START} 부터다 ({sm.REREG_DOC}).")
 
     if not a.dry:
         led["rows"].append({"run": date.today().isoformat(), "date": d, "scale": scale,
+                            "registration": sm.REG_NEW if scored else sm.REG_VOID,
                             "mult": meta["mult"], "face_total": face_total,
                             "face_after": face_total * scale, "margin": face_total * scale * RATE,
                             "mr_margin": w4["mr_margin"], "headroom": w4["headroom"],

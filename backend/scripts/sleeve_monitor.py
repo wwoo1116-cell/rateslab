@@ -57,7 +57,20 @@ CAP = 100e8
 RATE = 0.05
 
 # ── 동결 등록서의 상수 — 여기서 바꾸지 않는다 ──────────────────────────────
-FREEZE_DATE = "2026-09-15"          # 동결일 (채점 시작 = 다음 영업일)
+FREEZE_DATE = "2026-09-15"          # 옛 동결일 — **무효**다(아래 재등록 참조)
+
+# ── 재등록 2026-11-30 ──────────────────────────────────────────────────────
+#   ★★★ **2026-09-15 등록은 오늘부터 무효다.** W4(증거금 상한)를 걷었기 때문이고,
+#     규칙을 바꾸는 것은 개정 1 §1(2)가 「그날부터 무효」라 정해 둔 바로 그 일이다.
+#     W4 의 등록된 입력(평균회귀 북이 그날 쓴 증거금)은 CRS 범위 밖 결정 뒤
+#     **살아 있는 원천이 없고** MySQL 대체 계열도 없다 ⇒ 메우지 않고 **걷었다**.
+#   ⇒ **이어 붙이지 않는다.** 새 창은 오늘 시작하고, 그 앞의 원장 줄은 **무효가 된
+#     등록의 이력**으로 남아 **절대 채점되지 않는다**(`REG_VOID`).
+#   정본: `docs/REREG_sleeve_2026-11-30.md`
+REREG_DOC = "docs/REREG_sleeve_2026-11-30.md"
+REREG_START = "2026-11-30"          # 새 평가창 시작 — 이 날부터의 세션이 채점된다
+REG_NEW = "rereg-2026-11-30"        # 새 등록의 이름표
+REG_VOID = "void-2026-09-15"        # 무효가 된 등록의 이름표 (이력 전용 · 채점 안 함)
 W_REGISTERED = 0.25                 # W1
 W_UP = 0.40                         # W2 의 유일한 후보
 BARS_FOR_W2 = 2520                  # W2 ①
@@ -165,37 +178,32 @@ def _sizing(mr_u: np.ndarray, sl_u: np.ndarray, w: float):
 
 def scale_path(source: str = MARGIN_SOURCE,
                margin: pd.Series | None = None) -> pd.DataFrame:
-    """W4 배율의 **날짜별 경로** — `face_total · want · mr_margin · headroom · scale`.
+    """집행 배율의 **날짜별 경로** — `face_total · want · scale`. **배율은 늘 1.0 이다.**
 
-    ★★★ **이 함수가 W4 산술의 한 자리다** [2026-11-30 개정 1].
-      전에는 `daily()` 안에 **같은 식이 두 번** 있었다 — 오늘 하루를 스칼라로 세는 네 줄과
-      이력을 `numpy` 로 세는 세 줄. 둘이 같은 식이라 지금은 같은 답을 주지만, 한쪽만
-      고치는 날 **「오늘」과 「이력」이 조용히 갈린다**(이 리포가 「같은 수를 두 자리에서
-      뜨면 한 자리는 반드시 낡는다」로 부르는 그것이다).
-    ⇒ `daily()` 는 이제 이 경로에서 **읽기만** 하고, 소급(`sleeve_daily --backfill-from`)도
-      같은 경로를 읽는다. 등록서 W4 의 규약(여력 = 100억 − 평균회귀 증거금 · 넘으면 비례
-      축소)은 **한 글자도 안 바뀐다** — 자리만 하나로 모았다.
+    ★★★ **W4 를 걷었다** [재등록 2026-11-30 · `docs/REREG_sleeve_2026-11-30.md`].
+      W4 는 「여력 = 100억 − 평균회귀 북이 그날 쓴 증거금 · 넘으면 비례 축소」였다. 그
+      **등록된 입력**이 손으로 받던 `krw-crs` 레인에서 나왔고, CRS 범위 밖 결정
+      [OWNER 2026-11-30] 뒤로 **살아 있는 원천이 없다**(MySQL 에 대체 계열도 없다).
+      ⇒ 상한을 **지어내지 않고**(다른 원천으로 메우거나 1.0 으로 가정하지 않고) **규칙에서
+        걷었다.** 그것은 방법 변경이라 2026-09-15 등록을 **오늘부터 무효**로 만들고,
+        그래서 **새로 등록했다** — 이어 붙인 것이 아니다.
+    ⚠ `scale` 열은 **남긴다.** 부르는 쪽(주문표·원장·화면)이 배율 자리를 들고 있고, 그
+      자리를 지우면 호출부 넷이 같이 바뀐다. 늘 1.0 이라는 것이 **이 함수의 계약**이다.
+    ⚠ 이제 **증거금 경로와 교집합하지 않는다** — 그 교집합이 소급을 2026-09-16 에
+      묶어 두던 자리다(집행표는 2026-11-27 까지 서 있었다).
     """
-    #   ★ 이미 받아 둔 경로가 있으면 그것을 쓴다 — 배분기 `replay` 는 비싸고,
-    #     `daily()` 는 출처(`src`)도 필요해서 어차피 한 번 부른다. 두 번 부르면 같은 일을
-    #     두 번 하고, 그 사이에 옆 레인이 적재되면 **두 수가 갈린다.**
-    if margin is None:
-        margin, _src = mr_margin_path(source)
+    del source, margin                       # W4 가 없으니 증거금을 안 본다
     ex = pd.read_csv(BACKEND / "output" / "sleeve_execution_daily.csv",
                      encoding="utf-8-sig", index_col=0)
     ex.index = [str(t)[:10] for t in ex.index]
-    both = [d for d in ex.index if d in margin.index]
+    both = list(ex.index)
     if not both:
-        raise SystemExit("슬리브 집행표와 평균회귀 경로가 겹치는 날이 없어요 — "
+        raise SystemExit("슬리브 집행표가 비었어요 — "
                          "`python -m scripts.sleeve_execution` 를 먼저 돌리세요")
-    k_mr = K_MR_REGISTERED
     face = ex.loc[both, "face_total"].to_numpy().astype(float)
-    want = face * RATE
-    mrm = margin.loc[both].to_numpy().astype(float) * k_mr
-    head = np.maximum(CAP - mrm, 0.0)
-    scale = np.where(want > 0, np.minimum(1.0, head / np.maximum(want, 1e-9)), 1.0)
-    return pd.DataFrame({"face_total": face, "want": want, "mr_margin": mrm,
-                         "headroom": head, "scale": scale}, index=both)
+    return pd.DataFrame({"face_total": face,
+                         "want": face * RATE,
+                         "scale": np.ones(len(both))}, index=both)
 
 
 def daily(verbose: bool = True, source: str = MARGIN_SOURCE) -> dict:
@@ -209,79 +217,35 @@ def daily(verbose: bool = True, source: str = MARGIN_SOURCE) -> dict:
                                        ht.unit_vol(blend.loc[idx]).to_numpy(), W_REGISTERED)
     k_mr, k_tr = K_MR_REGISTERED, K_TR_REGISTERED
 
-    margin, src = mr_margin_path(source)
-    path = scale_path(source, margin=margin)
+    #   ★ W4 가 없으므로 증거금 경로를 **안 부른다**(재등록 2026-11-30).
+    #     출처 줄은 「없다」를 말하는 자리로 남긴다 — 비워 두면 화면이 「아직 안 쟀다」로 읽는다.
+    src = {"source": "none", "rule": "W4 없음 (재등록 2026-11-30)", "convention": "n/a",
+           "asof": None, "lot_uk": None, "stale": {}, "stale_held": 0}
+    path = scale_path()
     both = list(path.index)
     d = both[-1]
     want = float(path.at[d, "want"])
-    mr_margin = float(path.at[d, "mr_margin"])
-    head = float(path.at[d, "headroom"])
     scale = float(path.at[d, "scale"])
 
-    hist_want = path["want"].to_numpy()
-    hist_head = path["headroom"].to_numpy()
-    hist_scale = path["scale"].to_numpy()
-    #: 발동 판정은 **원한값이 여력을 넘는가** 하나다. 배율에 문턱(0.999)을 걸면 0.9995 같은
-    #: 아슬아슬한 날을 놓쳐 `sleeve_execution` 의 「상한 초과일」과 하루씩 갈린다(2026-09-15 실측).
-    hit = int((hist_want > hist_head).sum())
-
-    #: 대조 — 09-15 까지 쓰던 재시뮬 경로가 같은 날 뭐라고 하나. 둘이 갈리면 그 사실을 찍는다.
-    other = None
-    if source == "allocator" and d in u_resim.index:
-        o_margin = float(u_resim.at[d]) * CAP * k_mr
-        o_head = max(CAP - o_margin, 0.0)
-        other = {"source": "resim", "mr_margin": o_margin, "headroom": o_head,
-                 "scale": 1.0 if want <= 0 else min(1.0, o_head / want)}
-
-    raw_headroom = max(CAP - float(margin.at[d]), 0.0)
-    out = {"date": d, "mr_margin": mr_margin, "sleeve_want": want, "headroom": head,
+    #   ★★★ **증거금 자리는 «없다»로 적는다 — 0 이 아니다** (재등록 2026-11-30).
+    #     W4 가 걷힌 뒤 「여력」·「평균회귀 증거금」·「막힌 날」은 **셀 수 있는 수가 아니다.**
+    #     0 을 넣으면 화면이 「여력이 0 이다」(= 못 선다)로 읽고, 그것은 정반대의 거짓이다.
+    #     ⇒ `None` 이고, 읽는 쪽이 그 자리를 **안 그린다**.
+    out = {"date": d, "mr_margin": None, "sleeve_want": want, "headroom": None,
            "scale": scale, "k_mr": k_mr, "k_tr": k_tr,
            "k_mr_live": k_mr_live, "k_tr_live": k_tr_live,
            "face_total": float(path.at[d, "face_total"]),
-           "hist_hit_days": hit, "hist_days": len(both),
-           "margin_source": src, "contrast": other,
-           "headroom_no_shrink": raw_headroom,
-           "scale_no_shrink": 1.0 if want <= 0 else min(1.0, raw_headroom / want)}
+           "hist_hit_days": 0, "hist_days": len(both),
+           "margin_source": src, "contrast": None,
+           "headroom_no_shrink": None,
+           "scale_no_shrink": scale}
     if verbose:
         print()
-        print(f"── ③ W4 배율 · 기준일 {d} ──")
-        if src["source"] == "allocator":
-            print(f"  출처             배분기 「{src['rule']}」 · {src['convention']} 규약 · "
-                  f"로트 {src['lot_uk']}억")
-        else:
-            print(f"  출처             재시뮬 「{src['rule']}」 ★대조판 — 그 레인이 굴리는 규칙이 아니다")
-        if src["asof"] != d:
-            print(f"  ⚠ 배분기 기준일 {src['asof']} · 이 표의 기준일 {d} — **하루 이상 갈린다**")
-        if src["stale"]:
-            print(f"  ⚠ 적재 지연 {len(src['stale'])}다리 "
-                  f"({' · '.join(src['stale'])}) · 그중 증거금 묶고 있는 것 {src['stale_held']}")
-        print(f"  평균회귀 증거금   {mr_margin/1e8:7.2f}억  (배수 k_mr {k_mr:.3f} · **등록값**)")
-        if abs(k_mr_live - k_mr) > 5e-5:
-            print(f"  ⚠ 오늘 자료로 다시 세면 k_mr {k_mr_live:.4f} 다 (등록 {k_mr:.4f}) — "
-                  f"평균회귀 이력이 움직였다는 뜻이고, **등록값을 쓴다**")
-        print(f"  여력             {head/1e8:7.2f}억")
-        print(f"  슬리브 원한 증거금 {want/1e8:7.2f}억  (실측 액면 {path.at[d,'face_total']/1e8:.1f}억 × {RATE:.0%})")
-        print(f"  → **배율 {scale:.3f}**" + ("  (축소 없음)" if scale >= 0.999 else "  ★오늘 액면을 이만큼으로 줄인다"))
-        #: ★ k_mr 은 「평균회귀 장부를 95.4% 로 줄여 세운다」는 **총위험 고정의 가정**이다.
-        #:   그 레인은 그 축소를 하지 않는다(등록서 「평균회귀 쪽은 안 건드린다」). 그러면
-        #:   여력은 이 줄이 말하는 값이고, 그것이 실제로 증권사에 남아 있는 돈이다.
-        raw_head = raw_headroom
-        if raw_head < head - 1e6:
-            raw_scale = 1.0 if want <= 0 else min(1.0, raw_head / want)
-            print(f"  ★★평균회귀를 실제로 안 줄이면 여력은 {raw_head/1e8:.2f}억 · "
-                  f"배율 {raw_scale:.3f} 이다. 위 수는 그 장부를 k_mr={k_mr:.3f} 로 "
-                  f"줄여 세운다는 **가정 위**에 있다 — 그 축소를 그 레인에 지시하지 않았으면 "
-                  f"아래 줄이 실물이다.")
-        if other is not None and abs(other["headroom"] - head) > 1e6:
-            print(f"  ★대조: 09-15 까지 쓰던 재시뮬(규칙 A)은 같은 날 여력을 "
-                  f"{other['headroom']/1e8:.2f}억 · 배율 {other['scale']:.3f} 이라고 한다 "
-                  f"— 여력 {other['headroom']/1e8:.2f}억 → {head/1e8:.2f}억.")
-            if want > 0:
-                print(f"     원한({want/1e8:.2f}억) 대비 방석이 "
-                      f"{other['headroom']/want:.1f}배 → {head/want:.1f}배로 얇아진다.")
-        print(f"  ⚠ 손익에는 **전일 배율**을 건다. 평균회귀 쪽은 안 건드린다.")
-        print(f"  참고: 지난 {len(both):,}일 중 축소 발동 {hit}일 ({hit/len(both):.1%}) · "
-              f"최저 배율 {hist_scale.min():.3f}")
+        print(f"── ③ 집행 배율 · 기준일 {d} ── **W4 없음 (재등록 2026-11-30)**")
+        print(f"  배율             {scale:.3f} — 상한이 없으므로 늘 1.000 이다")
+        print(f"  슬리브 원한 증거금 {want/1e8:7.2f}억  "
+              f"(실측 액면 {path.at[d, 'face_total']/1e8:.1f}억 × {RATE:.0%}) "
+              "— **한도와 견주지 않는다**")
     return out
 
 

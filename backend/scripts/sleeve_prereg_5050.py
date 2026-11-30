@@ -143,28 +143,10 @@ def main() -> int:
         print(f"  총위험 고정 w={W}: σ_mix {s_mix:.3f} · MR 배수 {k_mr:.3f} · 슬리브 배수 {k_tr:.3f} "
               f"· 슬리브 연변동성 {k_tr*mr_vol_krw/1e8:.3f}억 = 등록북 대비 {k_tr*mr_vol_krw/vol_full[name]:.2f}배")
 
-        # W4 — 증거금이 막는 날의 대가
-        mult = (k_tr * mr_vol_krw) / vol_full[name]
-        ix = [d for d in idx if d in face[name].index and d in u.index]
-        m_c = ht.unit_vol(mr.loc[idx]).loc[ix].to_numpy()
-        t_c = ht.unit_vol(rets[name].loc[idx]).loc[ix].to_numpy()
-        want = face[name].loc[ix].to_numpy() * mult * RATE
-        head = np.maximum(mb.CAP - u.loc[ix].to_numpy() * mb.CAP * k_mr, 0.0)
-        scale = np.where(want > 0, np.minimum(want, head) / np.maximum(want, 1e-9), 1.0)
-        scale = np.clip(scale, 0.0, 1.0)
-        hit = int((scale < 0.999).sum())
-        lag = np.concatenate(([1.0], scale[:-1]))
-        base = (1 - W) / s_mix * m_c + W / s_mix * t_c
-        capped = (1 - W) / s_mix * m_c + W / s_mix * t_c * lag
-        b_cal, b_mdd = ht._card(base)
-        c_cal, c_mdd = ht._card(capped)
-        b_ann, c_ann = base.mean() * ANN, capped.mean() * ANN
-        fmax = float(face[name].loc[ix].max() * mult)
-        fmean = float(face[name].loc[ix].mean() * mult)
-        print(f"  W4 증거금(율 {RATE:.0%}): 액면 평균 {fmean/1e8:,.1f}억 · 최대 {fmax/1e8:,.1f}억 "
-              f"· 소요 평균 {fmean*RATE/1e8:.2f}억 · 최대 {fmax*RATE/1e8:.2f}억")
-        print(f"     줄인 날 {hit:,}일 ({hit/len(ix):.1%})"
-              + (f" · 배율 평균 {scale[scale<0.999].mean():.3f} · 최저 {scale[scale<0.999].min():.3f}" if hit else ""))
+        #   ⛔ **W4 블록을 걷었다** (재등록 2026-11-30).
+        #     W4 (증거금 상한)는 **재등록 2026-11-30 에 걷혔다** — 등록된 입력(평균회귀 북의 그날 증거금)이 CRS 범위 밖 결정 뒤 살아 있는 원천이 없다. `docs/REREG_sleeve_2026-11-30.md`
+        #     ⇒ 이 스크립트는 이제 W1·상관만 낸다. 「증거금이 막는 날의 대가」는
+        #       **없는 규칙의 대가**라 셈하면 거짓이 된다.
         print(f"     상한 무시  연수익 {b_ann:.4f} Calmar {b_cal:.3f} MDD {b_mdd:.3f}")
         print(f"     상한 지킴  연수익 {c_ann:.4f} Calmar {c_cal:.3f} MDD {c_mdd:.3f}")
         print(f"     대가       연수익 {c_ann-b_ann:+.4f} ({abs((c_ann-b_ann)/b_ann):.2%}) · Calmar {c_cal-b_cal:+.3f} · MDD {c_mdd-b_mdd:+.3f}")
