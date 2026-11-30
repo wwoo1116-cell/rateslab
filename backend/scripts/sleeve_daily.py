@@ -108,7 +108,15 @@ def backfill(frm: str, dry: bool) -> int:
     path = sm.scale_path()
     days = [d for d in path.index if d in net_dv.index and d in rp.index and d >= frm]
     if not days:
-        print(f"⛔ {frm} 부터 채울 날이 없어요 — 집행표·배분기 경로와 겹치는 날이 0 입니다.")
+        #   ★★★ **「아직」과 「고장」을 가른다.** 새 평가창의 첫날에는 채울 날이 **당연히**
+        #     0 이다(그날 세션이 아직 안 끝났다) — 그걸 실패로 적으면 바퀴가 매일 빨갛고,
+        #     빨간 바퀴는 **아무도 안 읽는다**. 창 시작이 자료의 끝보다 **뒤**면 「아직」이다.
+        last = str(path.index[-1]) if len(path.index) else "(없음)"
+        if last != "(없음)" and frm > last:
+            print(f"  아직 — 창 시작 {frm} 이고 자료의 마지막 세션은 {last} 이다. "
+                  f"그 세션이 끝나면 다음 바퀴가 첫 줄을 적는다.")
+            return 0
+        print(f"⛔ {frm} 부터 채울 날이 없는데 자료는 {last} 까지 있다 — 겹치는 날이 0 이다.")
         return 1
 
     led = _load()

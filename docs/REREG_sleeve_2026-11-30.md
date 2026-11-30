@@ -72,7 +72,7 @@ W0·W1·W2·W3·W5·W6 과 §2 의 판정 간격, §3 의 「무엇이 우리를
 0690268faa844494fbcc3400a05fab2a8df91b6a7796ab5b9b89cd6bd3d96ba2  backend/scripts/sleeve_prereg_5050.py
 7be974cd0abedc10360332e7f2c96844b177350ba218930d23e27f54d198431b  backend/scripts/sleeve_execution.py
 6fc71d12d50ab7ed45f28337f2462ef1cbde527f7c3fa7c7a245800b4a02caf1  backend/scripts/sleeve_monitor.py
-16023594fe7ffef8c42763614e5662c7870b317186136d322a6703ed333541c6  backend/scripts/sleeve_daily.py
+b161d5cadca5344f7d0a2acd6b9ad5b08f15ce2861ac31993b92b9726e29adaa  backend/scripts/sleeve_daily.py
 0fe34bf524a5f1d0ab2479a7e525487bf1c23fd08d9a5634ab369ed186ffa7c3  backend/app/sleeve.py
 ```
 
@@ -81,6 +81,16 @@ W0·W1·W2·W3·W5·W6 과 §2 의 판정 간격, §3 의 「무엇이 우리를
 `app/sleeve` 에 걸쳐 있었고, 「규칙이 사는 자리」가 그 셋을 포함한다는 것이 이번에
 드러났다. 지문 밖에 규칙을 두면 **그 자리는 소리 없이 바뀐다.**
 ⚠ 이 수는 **git 이 담은 내용(LF)** 의 것이다 — 작업 트리가 CRLF 면 다른 수가 나온다.
+
+★ **같은 날 정정 하나** (2026-11-30 · 채점된 줄이 **한 줄도 없을 때**).
+  `sleeve_daily.py` **16023594… → b161d5ca…**. 고친 것은 **규칙이 아니라 러너**다:
+  소급에 채울 날이 0 일 때 「**아직**」(창 시작이 자료의 마지막 세션보다 뒤다)과
+  「**고장**」(자료는 있는데 안 겹친다)을 가르지 못하고 **둘 다 rc 1** 을 내고 있었다.
+  새 창의 **첫날에는 채울 날이 당연히 0** 이므로 그대로 두면 바퀴가 매일 빨갛고,
+  **빨간 바퀴는 아무도 안 읽는다**(이 리포가 여러 번 겪은 그 실패).
+  ⇒ W0~W6 · 창 · 판정일 · 표시 규약은 **한 글자도 안 바뀌었다.**
+  ⇒ ★★★ 이 정정 자체가 교훈이다 — **지문 집합에 러너를 넣으면 배관 수리마다 등록이
+    흔들린다.** 다음 등록에서는 「규칙 파일」과 「러너」를 **갈라서** 잡아야 한다.
 
 ```
 git show <commit>:backend/scripts/sleeve_monitor.py | python -c "import sys,hashlib;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())"
