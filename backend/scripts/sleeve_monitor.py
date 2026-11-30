@@ -163,6 +163,41 @@ def _sizing(mr_u: np.ndarray, sl_u: np.ndarray, w: float):
 
 # ── ③ 매일 ────────────────────────────────────────────────────────────────
 
+def scale_path(source: str = MARGIN_SOURCE,
+               margin: pd.Series | None = None) -> pd.DataFrame:
+    """W4 배율의 **날짜별 경로** — `face_total · want · mr_margin · headroom · scale`.
+
+    ★★★ **이 함수가 W4 산술의 한 자리다** [2026-11-30 개정 1].
+      전에는 `daily()` 안에 **같은 식이 두 번** 있었다 — 오늘 하루를 스칼라로 세는 네 줄과
+      이력을 `numpy` 로 세는 세 줄. 둘이 같은 식이라 지금은 같은 답을 주지만, 한쪽만
+      고치는 날 **「오늘」과 「이력」이 조용히 갈린다**(이 리포가 「같은 수를 두 자리에서
+      뜨면 한 자리는 반드시 낡는다」로 부르는 그것이다).
+    ⇒ `daily()` 는 이제 이 경로에서 **읽기만** 하고, 소급(`sleeve_daily --backfill-from`)도
+      같은 경로를 읽는다. 등록서 W4 의 규약(여력 = 100억 − 평균회귀 증거금 · 넘으면 비례
+      축소)은 **한 글자도 안 바뀐다** — 자리만 하나로 모았다.
+    """
+    #   ★ 이미 받아 둔 경로가 있으면 그것을 쓴다 — 배분기 `replay` 는 비싸고,
+    #     `daily()` 는 출처(`src`)도 필요해서 어차피 한 번 부른다. 두 번 부르면 같은 일을
+    #     두 번 하고, 그 사이에 옆 레인이 적재되면 **두 수가 갈린다.**
+    if margin is None:
+        margin, _src = mr_margin_path(source)
+    ex = pd.read_csv(BACKEND / "output" / "sleeve_execution_daily.csv",
+                     encoding="utf-8-sig", index_col=0)
+    ex.index = [str(t)[:10] for t in ex.index]
+    both = [d for d in ex.index if d in margin.index]
+    if not both:
+        raise SystemExit("슬리브 집행표와 평균회귀 경로가 겹치는 날이 없어요 — "
+                         "`python -m scripts.sleeve_execution` 를 먼저 돌리세요")
+    k_mr = K_MR_REGISTERED
+    face = ex.loc[both, "face_total"].to_numpy().astype(float)
+    want = face * RATE
+    mrm = margin.loc[both].to_numpy().astype(float) * k_mr
+    head = np.maximum(CAP - mrm, 0.0)
+    scale = np.where(want > 0, np.minimum(1.0, head / np.maximum(want, 1e-9)), 1.0)
+    return pd.DataFrame({"face_total": face, "want": want, "mr_margin": mrm,
+                         "headroom": head, "scale": scale}, index=both)
+
+
 def daily(verbose: bool = True, source: str = MARGIN_SOURCE) -> dict:
     series, sig, L = _series_and_books()
     blend = pd.Series(L["blend"]["rets"].values.astype(float),
@@ -175,22 +210,17 @@ def daily(verbose: bool = True, source: str = MARGIN_SOURCE) -> dict:
     k_mr, k_tr = K_MR_REGISTERED, K_TR_REGISTERED
 
     margin, src = mr_margin_path(source)
-    ex = pd.read_csv(BACKEND / "output" / "sleeve_execution_daily.csv",
-                     encoding="utf-8-sig", index_col=0)
-    ex.index = [str(t)[:10] for t in ex.index]
-    both = [d for d in ex.index if d in margin.index]
-    if not both:
-        raise SystemExit("슬리브 집행표와 평균회귀 경로가 겹치는 날이 없어요 — "
-                         "`python -m scripts.sleeve_execution` 를 먼저 돌리세요")
+    path = scale_path(source, margin=margin)
+    both = list(path.index)
     d = both[-1]
-    want = float(ex.at[d, "face_total"]) * RATE
-    mr_margin = float(margin.at[d]) * k_mr
-    head = max(CAP - mr_margin, 0.0)
-    scale = 1.0 if want <= 0 else min(1.0, head / want)
+    want = float(path.at[d, "want"])
+    mr_margin = float(path.at[d, "mr_margin"])
+    head = float(path.at[d, "headroom"])
+    scale = float(path.at[d, "scale"])
 
-    hist_want = ex.loc[both, "face_total"].to_numpy() * RATE
-    hist_head = np.maximum(CAP - margin.loc[both].to_numpy() * k_mr, 0.0)
-    hist_scale = np.where(hist_want > 0, np.minimum(1.0, hist_head / np.maximum(hist_want, 1e-9)), 1.0)
+    hist_want = path["want"].to_numpy()
+    hist_head = path["headroom"].to_numpy()
+    hist_scale = path["scale"].to_numpy()
     #: 발동 판정은 **원한값이 여력을 넘는가** 하나다. 배율에 문턱(0.999)을 걸면 0.9995 같은
     #: 아슬아슬한 날을 놓쳐 `sleeve_execution` 의 「상한 초과일」과 하루씩 갈린다(2026-09-15 실측).
     hit = int((hist_want > hist_head).sum())
@@ -207,7 +237,7 @@ def daily(verbose: bool = True, source: str = MARGIN_SOURCE) -> dict:
     out = {"date": d, "mr_margin": mr_margin, "sleeve_want": want, "headroom": head,
            "scale": scale, "k_mr": k_mr, "k_tr": k_tr,
            "k_mr_live": k_mr_live, "k_tr_live": k_tr_live,
-           "face_total": float(ex.at[d, "face_total"]),
+           "face_total": float(path.at[d, "face_total"]),
            "hist_hit_days": hit, "hist_days": len(both),
            "margin_source": src, "contrast": other,
            "headroom_no_shrink": raw_headroom,
@@ -230,7 +260,7 @@ def daily(verbose: bool = True, source: str = MARGIN_SOURCE) -> dict:
             print(f"  ⚠ 오늘 자료로 다시 세면 k_mr {k_mr_live:.4f} 다 (등록 {k_mr:.4f}) — "
                   f"평균회귀 이력이 움직였다는 뜻이고, **등록값을 쓴다**")
         print(f"  여력             {head/1e8:7.2f}억")
-        print(f"  슬리브 원한 증거금 {want/1e8:7.2f}억  (실측 액면 {ex.at[d,'face_total']/1e8:.1f}억 × {RATE:.0%})")
+        print(f"  슬리브 원한 증거금 {want/1e8:7.2f}억  (실측 액면 {path.at[d,'face_total']/1e8:.1f}억 × {RATE:.0%})")
         print(f"  → **배율 {scale:.3f}**" + ("  (축소 없음)" if scale >= 0.999 else "  ★오늘 액면을 이만큼으로 줄인다"))
         #: ★ k_mr 은 「평균회귀 장부를 95.4% 로 줄여 세운다」는 **총위험 고정의 가정**이다.
         #:   그 레인은 그 축소를 하지 않는다(등록서 「평균회귀 쪽은 안 건드린다」). 그러면

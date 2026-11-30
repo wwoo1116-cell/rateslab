@@ -55,10 +55,124 @@ def _load() -> dict:
     return {"rows": []}
 
 
+def _compute(net_dv, rp, d: str, scale: float, prev: dict | None):
+    """그날의 **원장 줄과 액면 합** — `daily` 와 소급(`--backfill-from`)이 **이 함수 하나**를 쓴다.
+
+    ★★★ 전에는 이 산술이 `main()` 의 출력 루프 안에 **박혀 있었다**. 소급을 붙이려면
+      같은 식을 한 번 더 적어야 했고, 그러면 이 리포가 「같은 수를 두 자리에서 뜨면 한
+      자리는 반드시 낡는다」로 부르는 그 자리가 **세 번째**로 생긴다(이미 둘이다 —
+      `app.sleeve._legs` 가 같은 산술을 **camelCase 키**로 들고 있다. 그 둘을 합치는 일은
+      API 모양을 건드려서 이 판의 몫이 아니다 ⇒ **늘리지만 않는다**).
+    ⇒ 순서가 계약이다: **밴드 → 최소 티켓**. 화면의 표와 같아야 한다.
+    """
+    band = band_width(se, net_dv, rp, d, scale)
+    rows: dict = {}
+    face_total = 0.0
+    for k in se.LEG_T:
+        dv = float(net_dv.at[d, k])
+        pv = float(rp.at[d, k])
+        face = abs(dv) / pv * 1e8
+        side = 1 if dv > 0 else (-1 if dv < 0 else 0)
+        after = face * scale
+        signed = after * side
+        prev_signed = (float(prev["legs"][k]["signed_face"])
+                       if prev and k in (prev.get("legs") or {}) else 0.0)
+        delta = signed - prev_signed
+        order = clip_to_band(delta, band)
+        rows[k] = {"dv01": dv, "pv01": pv, "face": face, "face_after": after,
+                   "side": side,
+                   #: ★`signed_face` = **오늘 끝날 보유**. 내일의 「어제」가 이 값이다.
+                   "signed_face": prev_signed + order, "target_signed": signed,
+                   "delta": delta, "band": band, "order": order}
+        face_total += face
+    return rows, face_total, band
+
+
+def backfill(frm: str, dry: bool) -> int:
+    """소급 — `frm` 부터 **마지막 완료 세션**까지 원장을 하루씩 채운다 [개정 1 §1(4)].
+
+    ★★★ **왜 필요한가.** 등록 둘이 서로를 막아 2026-09-08 이후 원장이 **한 줄**에
+      머물렀다(`scored: false`). 개정 §1(1)이 「계기는 매일 돈다」로 그 매듭을 풀었고,
+      이 자가 **그 사이 빠진 날**을 메운다.
+    ⛔ **손익을 셈하지도 찍지도 않는다.** 원장 줄은 **포지션과 주문**이다(DV01·pv01·
+      액면·방향·밴드·주문). 개정 §1(3)이 금지한 것은 **평가창의 채점된 손익**이고,
+      이 자는 그것을 **만들지 않는다** — 그래서 금지를 지키면서 재료를 쌓을 수 있다.
+    ★ **날짜를 고를 자리가 없다** — `frm` 하나뿐이고 끝은 자료가 정한다(마지막 겹치는 날).
+    ★ **줄마다 출처를 적는다**(`provenance`) — 어느 개정으로, 어떤 입력 기준일로,
+      무엇이 PIT 이고 무엇이 개정치인지. 그것을 안 적으면 다음 사람이 이 줄들을
+      「그날 실제로 찍은 주문표」와 **구별할 수 없다.**
+    """
+    rp = se.real_pv01()
+    per, net_dv, meta = se.sleeve_dv01_path()
+    #: ★배율은 `sleeve_monitor.scale_path` 하나에서 온다 — `daily()` 가 읽는 그 경로다.
+    path = sm.scale_path()
+    days = [d for d in path.index if d in net_dv.index and d in rp.index and d >= frm]
+    if not days:
+        print(f"⛔ {frm} 부터 채울 날이 없어요 — 집행표·배분기 경로와 겹치는 날이 0 입니다.")
+        return 1
+
+    led = _load()
+    have = {r["date"] for r in led["rows"]}
+    prev = led["rows"][-1] if led["rows"] else None
+    #: 이미 있는 날은 **덮지 않는다** — 소급을 두 번 돌려도 같은 결과여야 한다.
+    todo = [d for d in days if d not in have]
+    run = date.today().isoformat()
+    prov_base = {
+        "by": "scripts/sleeve_daily.py --backfill-from",
+        "amendment": "docs/AMEND_sleeve_5050_2026-11-30.md",
+        "amendmentCommit": "104592294b17634a67e528aee27ab9c105a0b5b2",
+        "backfilledOn": run,
+        #: 개정 §1(4)의 그 표 — **이탈은 하나**다.
+        "pit": {"cycle": "OECD EDITION 빈티지 (진짜 PIT)",
+                "policy": "고시 금리 — 개정 안 됨 ⇒ 개정치 = PIT",
+                "risk": "지수 종가·고시 금리 — 개정 안 됨 ⇒ 개정치 = PIT",
+                "trade": "환율은 개정치 = PIT · ⛔ **월별 수출 가중치는 빈티지 0개** "
+                         "(2026-09-08 사본 하나) — 개정이 안고 가는 유일한 이탈"},
+    }
+
+    print(f"── 소급 · {frm} ~ {days[-1]} ──")
+    print(f"  겹치는 날 {len(days)} · 이미 있는 날 {len(days) - len(todo)} · **채울 날 {len(todo)}**")
+    if not todo:
+        print("  채울 것이 없어요 — 이미 다 있습니다.")
+        return 0
+
+    n_scored = 0
+    for d in todo:
+        scale = float(path.at[d, "scale"])
+        rows, face_total, _band = _compute(net_dv, rp, d, scale, prev)
+        scored = d > sm.FREEZE_DATE
+        n_scored += int(scored)
+        row = {"run": run, "date": d, "scale": scale, "mult": meta["mult"],
+               "face_total": face_total, "face_after": face_total * scale,
+               "margin": face_total * scale * RATE,
+               "mr_margin": float(path.at[d, "mr_margin"]),
+               "headroom": float(path.at[d, "headroom"]),
+               "scored": scored, "legs": rows,
+               "provenance": prov_base}
+        led["rows"].append(row)
+        prev = row
+
+    #: ⛔ 값을 줄마다 찍지 않는다 — 셈 것은 **날 수**다(개정 §1(3)).
+    print(f"  채웠다: {len(todo)}일 (채점 창 {n_scored}일 · 연습 {len(todo) - n_scored}일)")
+    print(f"  원장 줄 {len(led['rows'])}개 · 마지막 {led['rows'][-1]['date']}")
+    if dry:
+        print("  (--dry — 안 썼다)")
+        return 0
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(led, ensure_ascii=False, indent=1, default=float),
+                      encoding="utf-8")
+    print(f"  → {LEDGER}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true", help="기록을 안 남긴다")
+    ap.add_argument("--backfill-from", metavar="YYYY-MM-DD",
+                    help="그날부터 마지막 겹치는 날까지 원장을 채운다 [개정 1 §1(4)]")
     a = ap.parse_args()
+    if a.backfill_from:
+        return backfill(a.backfill_from, a.dry)
 
     # ① ② — 목표 액면 (실측 pv01)
     rp = se.real_pv01()
@@ -67,11 +181,6 @@ def main() -> int:
     #: ★집행표와 **같은 함수**로 기준일을 고른다 [§10-10] — 매크로 신호가 IRS 종가보다
     #:  하루 늦게 끝나는 날 거시 북 넷이 0 인 북을 오늘의 목표로 내놓지 않기 위해서다.
     d = se.asof_for(ix, meta)
-    tgt = {}
-    for k in se.LEG_T:
-        dv = float(net_dv.at[d, k]); p = float(rp.at[d, k])
-        tgt[k] = {"dv01": dv, "pv01": p, "face": abs(dv) / p * 1e8, "side": 1 if dv > 0 else (-1 if dv < 0 else 0)}
-    face_total = sum(v["face"] for v in tgt.values())
 
     # ③ — W4 배율
     w4 = sm.daily(verbose=False)
@@ -92,34 +201,22 @@ def main() -> int:
         print("  직전 기록 없음 — 오늘이 첫 날이다. 목표 전체가 주문이 된다.")
 
     print()
-    band = band_width(se, net_dv, rp, d, scale)
+    #: ★산술은 `_compute` 하나다 — 소급도 같은 함수를 쓴다(그 함수 머리 참조).
+    rows, face_total, band = _compute(net_dv, rp, d, scale, prev)
     print(f"  {'만기':5s} {'순 DV01':>10s} {'목표 액면':>11s} {'축소 후':>11s} {'방향':>6s} {'어제 보유':>11s} {'차이':>11s} {'**주문**':>13s}")
-    rows = {}
     order_total = 0.0
     for k in se.LEG_T:
-        t = tgt[k]
-        after = t["face"] * scale
-        signed = after * t["side"]
-        #: ★어제 값은 **보유**다(목표가 아니다) — 밴드가 서면 둘이 갈린다.
-        prev_signed = prev["legs"][k]["signed_face"] if prev else 0.0
-        delta = signed - prev_signed
-        #: ★밴드 → 그 다음이 최소 티켓. 순서가 화면의 표와 같아야 한다.
-        order = clip_to_band(delta, band)
-        held = prev_signed + order
-        order_total += abs(order)
-        side = "리시브" if t["side"] > 0 else ("페이" if t["side"] < 0 else "없음")
-        if abs(order) < MIN_TICKET:
+        r = rows[k]
+        order_total += abs(r["order"])
+        prev_signed = r["signed_face"] - r["order"]
+        side = "리시브" if r["side"] > 0 else ("페이" if r["side"] < 0 else "없음")
+        if abs(r["order"]) < MIN_TICKET:
             act = "—"
         else:
-            act = (f"페이 {abs(order)/1e8:,.1f}억" if order < 0 else f"리시브 {abs(order)/1e8:,.1f}억")
-        print(f"  {k:5s} {t['dv01']/1e4:9,.1f}만 {t['face']/1e8:10,.1f}억 {after/1e8:10,.1f}억 {side:>6s} "
-              f"{prev_signed/1e8:10,.1f}억 {delta/1e8:10,.1f}억 {act:>13s}")
-        rows[k] = {"dv01": t["dv01"], "pv01": t["pv01"], "face": t["face"],
-                   "face_after": after, "side": t["side"],
-                   #: ★`signed_face` = **오늘 끝날 보유**. 내일의 「어제」가 이 값이다.
-                   #:  밴드가 없던 동안은 목표와 같았으므로 목표를 적어도 맞았다.
-                   "signed_face": held, "target_signed": signed,
-                   "delta": delta, "band": band, "order": order}
+            act = (f"페이 {abs(r['order'])/1e8:,.1f}억" if r["order"] < 0
+                   else f"리시브 {abs(r['order'])/1e8:,.1f}억")
+        print(f"  {k:5s} {r['dv01']/1e4:9,.1f}만 {r['face']/1e8:10,.1f}억 {r['face_after']/1e8:10,.1f}억 {side:>6s} "
+              f"{prev_signed/1e8:10,.1f}억 {r['delta']/1e8:10,.1f}억 {act:>13s}")
     print(f"  {'합':5s} {'':10s} {face_total/1e8:10,.1f}억 {face_total*scale/1e8:10,.1f}억 {'':6s} {'':11s} "
           f"{'':11s} {'회전 ' + format(order_total/1e8, ',.1f') + '억':>13s}")
     print()
