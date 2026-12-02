@@ -124,8 +124,26 @@ def _signal_lane():
     return cta, mo, mib, mie, ml
 
 
+#: 혼합 신호 이력의 창 — **60거래일** [OWNER 2026-12-02 5.1] 「last 60 trading days」.
+#: 달력일이 아니다(계열이 IRS 고시 달력이라 봉 수가 곧 거래일이다).
+HISTORY_DAYS = 60
+
+
 def _sign(v: float) -> int:
     return 0 if v == 0 else (1 if v > 0 else -1)
+
+
+def _mean_finite(xs: list[float]) -> float | None:
+    """등가중 평균 — 하나라도 수가 아니면 `None`.
+
+    ★ 창이 덜 찬 구간(룩백 250 일의 앞쪽)에서 `signal_continuous` 가 `nan` 을 준다.
+      그것을 0 으로 세면 **「신호 없음」이 「중립 신호」로** 바뀐다 — 이 리포가 한 줄로
+      적어 둔 그 규율(「0 과 못 잼을 섞지 않는다」)이고, 혼합은 그 수를 둘로 나눠
+      희석하므로 틀린 값이 작아 보여서 더 안 보인다.
+    """
+    if not xs or any(x != x or x in (float("inf"), float("-inf")) for x in xs):
+        return None
+    return sum(xs) / len(xs)
 
 
 def _hold_days(vals: list[float]) -> int:
@@ -146,6 +164,35 @@ def build_signals() -> dict[str, Any] | None:
 
     못 세우면 `None` 이다(빈 표를 그리느니 칸을 접는다). 값이 없는 것과 0 인 것은
     다른 사실이라 화면이 그 둘을 다르게 적는다.
+
+    ## ★★★ 50/50 혼합은 **여기서 난다** — 화면이 유도하지 않는다 (2026-12-02)
+
+    [OWNER 2026-12-02 1.2] 「the momentum engine publishes the blend key (same formula
+    Lane B used, at close); scan/sleeve reads it; remove the UI-side computation.」
+
+    그때까지 Argus 화면이 `0.5·compositeRate + 0.5·macroRate` 를 **제 손으로** 셈하고
+    있었다(`apps/web-astryx/app/(shell)/scan/sleeve/_blend.ts::blend5050`). 그 파일이
+    까닭까지 적어 뒀다 — 「상류가 그 열쇠를 **애초에 안 낸다**」. 맞는 진단이고,
+    고칠 자리가 **이쪽**이었다: 혼합은 등록된 규칙(W4 결합 비중 0.5/0.5)의 산술이고
+    규칙이 사는 자리가 엔진이다. 화면이 셈하면 같은 수가 두 자리에 생긴다.
+
+    ⚠ **테너마다 한 칸이다** — 스칼라 하나가 아니다. 추세 다리는 테너별(`compositeRate`)
+      이고 거시 다리는 두 테너에 **같은 값**이 걸린다. 그래서 `rows[].blend` 에 싣는다.
+    ⚠ **공간을 이름에 적는다** — `blend`(신호 공간) · `blendRate`(금리 공간). 이 짝은
+      `signal`/`rate` · `composite`/`compositeRate` · `macroSign`/`macroRate` 와 같은
+      규약이다. 이름에 공간이 없으면 받는 쪽이 리시브와 페이를 뒤집는다(그 사고가
+      2026-12-02 에 Argus 쪽에서 났다).
+    ⚠ 비중 **0.5** 는 등록된 파라미터다(`docs/PREREG_sleeve_5050_2026-09-15.md` W4 ·
+      `build_perf` 의 `0.5 * a + 0.5 * b` 와 **같은 수**). 여기서 고치면 등록이 무효다.
+
+    ## `history` — 왜 60거래일을 같이 내나
+
+    [OWNER 2026-12-02 5.1] 「recompute the last 60 trading days … 50/50 blend from 1.2」
+    와 [5.3] 「blend value, yesterday's value, Chg」. 받는 쪽이 어제 값조차 없으면
+    「변화」를 **지어내거나 못 적는다**. 배열은 이미 손에 있다(`signal_continuous` 가
+    전 구간을 준다) — 자르기만 하면 되고, 받는 쪽이 다시 셈할 까닭이 없어진다.
+    ⛔ **성적이 아니라 신호다.** 손익은 한 칸도 안 늘었다(`build_perf` 는 안 건드렸다) —
+      개정 1 §1(3) 이 「혼합 **신호**는 보여 주고 채점된 손익은 가린다」로 가른 그 선이다.
     """
     try:
         cta, mo, mib, mie, ml = _signal_lane()
@@ -153,30 +200,6 @@ def build_signals() -> dict[str, Any] | None:
         sig = mib.registered_signals(series)
     except BaseException as exc:                            # noqa: BLE001
         return {"available": False, "why": f"신호를 못 세웠어요 — {exc}"}
-
-    rows: list[dict] = []
-    for t in sorted(series, key=lambda k: (len(k), k)):
-        dates, px = series[t]
-        cells = []
-        for lb in mo.LOOKBACKS:
-            v = cta.signal_continuous(px, mo.SIGNAL, lb)[-1]
-            tv = cta.trend_tstat(px, lb)[-1]
-            cells.append({"lookback": lb, "signal": round(float(v), 4),
-                          # 화면이 칠할 값은 **금리** 방향이다(모듈 머리 §−bp).
-                          "rate": round(-float(v), 4),
-                          "tstat": None if tv is None else round(float(tv), 2)})
-        comp = sum(c["signal"] for c in cells) / len(cells) if cells else 0.0
-        # 속도합의 — 다섯 룩백 중 합성과 **같은 방향**인 것의 수. 갈리면 「모른다」다.
-        agree = sum(1 for c in cells
-                    if c["signal"] != 0 and _sign(c["signal"]) == _sign(comp))
-        hold = _hold_days([float(x) for x in
-                           cta.signal_continuous(px, mo.SIGNAL, mo.LOOKBACKS[0])])
-        rows.append({"tenor": t, "asof": dates[-1],
-                     # 계열이 −bp 라 그대로 적으면 음수로 보인다 — 금리로 되돌린다.
-                     "rate": round(-float(px[-1]), 2),
-                     "cells": cells, "composite": round(float(comp), 4),
-                     "compositeRate": round(-float(comp), 4),
-                     "agree": agree, "of": len(cells), "holdDays": hold})
 
     themes = []
     for name, s in sig.items():
@@ -186,6 +209,67 @@ def build_signals() -> dict[str, Any] | None:
                        "asof": str(s.index[-1])[:10] if len(s) else None})
     macro_sign = (sum(t["sign"] for t in themes) / len(themes)) if themes else 0.0
 
+    #: 날짜별 거시 부호 — **테마 넷이 다 선 날만** 낸다. 하나라도 없는 날은 아예 안 적는다
+    #: (평균의 분모를 줄여 메우면 「0 에 가까운 혼합」이 되고, 그건 「모른다」가 아니다).
+    #: ⚠ 테마마다 창이 다르다 — 실측 2026-12-02: `risk` 만 2447 행이고 나머지 셋은 2448 이다.
+    macro_by_date: dict[str, float] = {}
+    if sig:
+        per = [{str(i)[:10]: _sign(float(v)) for i, v in zip(s.index, s.to_numpy())}
+               for s in sig.values()]
+        for d in per[0]:
+            if all(d in m for m in per):
+                macro_by_date[d] = sum(m[d] for m in per) / len(per)
+
+    rows: list[dict] = []
+    #: 테너별 **날짜별** 추세 합성 — 오늘 칸(`comp`)과 같은 식이고 자리만 전 구간이다.
+    comp_hist: dict[str, list[float | None]] = {}
+    axis: list[str] = []
+    for t in sorted(series, key=lambda k: (len(k), k)):
+        dates, px = series[t]
+        axis = [str(x)[:10] for x in dates]
+        #: 룩백마다 **한 번만** 부른다 — 앞 판은 오늘 칸을 위해 전 구간을 셈하고 버렸다.
+        legs = [[float(x) for x in cta.signal_continuous(px, mo.SIGNAL, lb)]
+                for lb in mo.LOOKBACKS]
+        cells = []
+        for lb, arr in zip(mo.LOOKBACKS, legs):
+            v = arr[-1]
+            tv = cta.trend_tstat(px, lb)[-1]
+            cells.append({"lookback": lb, "signal": round(float(v), 4),
+                          # 화면이 칠할 값은 **금리** 방향이다(모듈 머리 §−bp).
+                          "rate": round(-float(v), 4),
+                          "tstat": None if tv is None else round(float(tv), 2)})
+        comp = sum(c["signal"] for c in cells) / len(cells) if cells else 0.0
+        # 속도합의 — 다섯 룩백 중 합성과 **같은 방향**인 것의 수. 갈리면 「모른다」다.
+        agree = sum(1 for c in cells
+                    if c["signal"] != 0 and _sign(c["signal"]) == _sign(comp))
+        hold = _hold_days(legs[0] if legs else [])
+        comp_hist[t] = [_mean_finite([a[i] for a in legs]) for i in range(len(axis))]
+        #: ★ 50/50 — 등록된 비중이다(위 docstring). 두 다리 중 하나라도 없으면 `None` 이고
+        #:   0 으로 메우지 않는다(「0」과 「모른다」를 섞지 않는다).
+        blend = 0.5 * comp + 0.5 * macro_sign if themes else None
+        rows.append({"tenor": t, "asof": dates[-1],
+                     # 계열이 −bp 라 그대로 적으면 음수로 보인다 — 금리로 되돌린다.
+                     "rate": round(-float(px[-1]), 2),
+                     "cells": cells, "composite": round(float(comp), 4),
+                     "compositeRate": round(-float(comp), 4),
+                     # 공간을 **이름에** 적는다 — `blend` 는 신호, `blendRate` 는 금리다.
+                     "blend": None if blend is None else round(blend, 4),
+                     "blendRate": None if blend is None else round(-blend, 4),
+                     "agree": agree, "of": len(cells), "holdDays": hold})
+
+    history = []
+    for i in range(max(0, len(axis) - HISTORY_DAYS), len(axis)):
+        d = axis[i]
+        ms = macro_by_date.get(d)
+        blends: dict[str, float | None] = {}
+        for t, hist in comp_hist.items():
+            c = hist[i]
+            blends[t] = None if (ms is None or c is None) else round(-(0.5 * c + 0.5 * ms), 4)
+        history.append({"date": d,
+                        "macroSign": None if ms is None else round(ms, 4),
+                        "macroRate": None if ms is None else round(-ms, 4),
+                        "blendRate": blends})
+
     return {
         "available": True,
         "signal": mo.SIGNAL,
@@ -194,6 +278,9 @@ def build_signals() -> dict[str, Any] | None:
         "themes": themes,
         "macroSign": round(macro_sign, 4),
         "macroRate": round(-macro_sign, 4),
+        #: 종가 기준 **60거래일** — 받는 쪽이 어제 값과 변화를 다시 셈하지 않게.
+        "history": history,
+        "historyDays": HISTORY_DAYS,
     }
 
 

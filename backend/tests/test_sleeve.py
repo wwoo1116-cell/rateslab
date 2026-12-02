@@ -459,6 +459,45 @@ class TestSignalsShape:
         # 0 은 **자기 부호**다 — 「방향이 없다」가 이어진 날도 세어야 한다.
         assert sleeve._hold_days([1, 0, 0]) == 2
 
+    def test_창이_덜_찬_칸은_0_이_아니라_None_이다(self):
+        """★ `_mean_finite` — `nan` 을 0 으로 세면 「신호 없음」이 「중립」이 된다.
+
+        혼합이 그 수를 둘로 나눠 희석하므로 틀린 값이 **작아 보여서** 더 안 보인다.
+        """
+        assert sleeve._mean_finite([1.0, 2.0, 3.0]) == 2.0
+        assert sleeve._mean_finite([1.0, float("nan")]) is None
+        assert sleeve._mean_finite([]) is None
+
+
+@pytest.mark.skipif(not _sql(), reason="SQL 이 없으면 계열을 못 읽는다")
+class TestBlendIsEngineSide:
+    """★★★ **50/50 혼합은 엔진이 낸다** [OWNER 2026-12-02 1.2].
+
+    Argus 화면이 `0.5·compositeRate + 0.5·macroRate` 를 제 손으로 셈하고 있었다
+    (`_blend.ts::blend5050`). 같은 수가 두 자리에 있으면 **한 자리는 반드시 낡는다** —
+    그래서 규칙이 사는 자리(여기)가 낸다. 이 시험이 그 계약을 못 박는다.
+    """
+
+    def test_혼합은_두_다리의_등가중이고_이력의_끝이_오늘이다(self):
+        d = sleeve.build_signals()
+        assert d["available"] is True
+        assert d["historyDays"] == sleeve.HISTORY_DAYS
+        assert len(d["history"]) <= sleeve.HISTORY_DAYS
+        last = d["history"][-1]
+        for r in d["rows"]:
+            #   ① 식 — 등록된 비중 0.5/0.5 (`PREREG` W4).
+            #   ⚠ 여유가 `2e-4` 인 까닭: 실린 두 수가 **각자 네 자리로 접힌** 뒤라 둘을
+            #     다시 섞으면 접힘이 겹친다(실측 10Y 에서 정확히 `5e-05` 가 나와 `5e-5`
+            #     문턱에 걸렸다). 0 으로 못 박으면 **반올림을 결함으로 센다.**
+            want = 0.5 * r["composite"] + 0.5 * d["macroSign"]
+            assert abs(r["blend"] - want) < 2e-4, r["tenor"]
+            #   ② 공간 — `blendRate` 는 `blend` 의 부호를 뒤집은 것이다(모듈 머리 §−bp).
+            assert abs(r["blendRate"] + r["blend"]) < 5e-5, r["tenor"]
+            #   ③ **이력의 마지막 칸이 오늘 칸과 같은 수다.** 둘이 갈리면 화면의
+            #      「어제 대비 변화」가 거짓이 된다(5.3 이 그 수를 쓴다).
+            assert abs(last["blendRate"][r["tenor"]] - r["blendRate"]) < 5e-5, r["tenor"]
+        assert last["date"] == str(d["rows"][0]["asof"])[:10]
+
 
 @pytest.mark.skipif(not _sql(), reason="SQL 이 없으면 등록 수를 못 재현한다")
 class TestPerfReproduces:
