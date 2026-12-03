@@ -508,6 +508,9 @@ def run(inputs: dict, *, use_cache: bool = True) -> dict:
                  and not inp["waypoints"] and not inp["events"]
                  and inp["spread1yBp"] == 0.0 and inp["spread10yBp"] == 0.0)
     label = CASE_LABEL.get(inp["case"], "사용자") if is_preset else "사용자"
+    # ★고친 입력의 열쇠는 **`custom`** 이다. 케이스 열쇠를 그대로 달면, 받는 쪽이
+    #  `key` 로 줄을 찾을 때 구워진 Base 와 방금 돌린 줄이 **같은 줄**로 읽힌다.
+    key = inp["case"] if is_preset else "custom"
     # 조합 A·C 가 **같은 경로**를 나눠 쓴다 — 무거운 몫(신호 재실행 + 다리별
     # 엔진 손익)을 두 번 돌리지 않는다. `method` 를 뺀 해시가 그 열쇠다.
     # shortcut: 프로세스 안에서만 산다, 재시작마다 다시 돈다 — 다리별 엔진
@@ -518,7 +521,7 @@ def run(inputs: dict, *, use_cache: bool = True) -> dict:
         if hit is None:
             _mark("curves", h)
             path = shock.build_path(
-                inp["case"], label, w, base, inp["days"],
+                key, label, w, base, inp["days"],
                 custom_path=build_custom_path(inp), shape=inp["shape"],
                 nodes=nodes, events=[{"date": e["date"],
                                       "shiftBp": e["shiftBp"] + e["cdSpreadBp"]}
