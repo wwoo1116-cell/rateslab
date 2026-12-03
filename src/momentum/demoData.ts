@@ -22,8 +22,16 @@
  * ## 성과의 산술은 **구운 쪽과 같은 식**이다
  *
  * `Calmar = 연손익 ÷ |최대낙폭|`(둘 다 원) — ② 의 `honesty.calmarDefn` 그 문장이고
- * `annPnl = 평균 × 252`·`maxDrawdown = max(peak − cum)` 도 그 굽기의 식이다
- * (`portfolio_backtest.py::BARS`). 같은 계열을 **창만 갈라** 두 줄로 세우므로
+ * `annPnl = 평균 × 252` 도 그 굽기의 식이다(`portfolio_backtest.py::BARS`).
+ *
+ * ★**낙폭은 음수로 담는다**(`maxDrawdown = min(−(peak − cum))`) [오너 2026-12-03].
+ *  구운 JSON 은 낙폭을 **크기**(양수)로 담지만 이 층은 안 그런다 — 크기로 담으면
+ *  부호를 화면이 붙이게 되고, 서식 함수가 부호를 안 보는 순간 「+0.26억」이 손실색을
+ *  입고 선다(결함 D1: 시뮬 머리글이 **가장 얕은** 시나리오를 가장 깊다고 불렀다).
+ *  ⚠칼마의 가드는 `mdd !== 0` 이다. `mdd > 0` 은 부호를 뒤집은 날 **영원히 거짓**이
+ *  되어 칼마를 전부 조용히 `null` 로 만든다(`portfolio_backtest.py:92` 의 그 덫).
+ *
+ * 같은 계열을 **창만 갈라** 두 줄로 세우므로
  * 두 줄이 같은 자(尺)를 쓴다 — 한 줄은 라이브 payload 에서, 다른 줄은 구운
  * JSON 에서 가져오면 두 줄의 척도가 달라진다(실측: ② 의 `displayScale` 1.5805).
  */
@@ -155,7 +163,9 @@ export function statsOf(from: string, to: string): WindowStats | null {
     cum += v;
     peak = Math.max(peak, cum);
     const dd = peak - cum;
-    mdd = Math.max(mdd, dd);
+    /* ★낙폭은 **음수로 담는다**(위 §부호). 크기로 담고 화면에서 부호를 붙이면
+       서식 함수가 부호를 안 보는 순간 「+0.26억」이 손실색으로 선다 — 결함 D1. */
+    mdd = Math.min(mdd, -dd);
     sq += dd * dd;
   }
   const ulcer = Math.sqrt(sq / xs.length);
@@ -164,7 +174,9 @@ export function statsOf(from: string, to: string): WindowStats | null {
     days: xs.length,
     annPnl,
     maxDrawdown: mdd,
-    calmar: mdd > 0 ? annPnl / mdd : null,
+    /* ⚠`mdd > 0` 으로 막으면 **부호를 뒤집은 날 영원히 거짓**이 되어 칼마가 전부
+       조용히 `null` 이 된다(`portfolio_backtest.py:92` 에 그 덫이 있다). */
+    calmar: mdd !== 0 ? annPnl / Math.abs(mdd) : null,
     ulcer,
     martin: ulcer > 0 ? annPnl / ulcer : null,
     sharpe: sd > 0 ? (mean / sd) * Math.sqrt(252) : null,

@@ -24,10 +24,12 @@
  * ## 모형이 모형과 다른 자리 — 적어 둔다
  *
  * 목업은 ▲▼ 마커와 「페이/리시브 구간」 배경 띠를 그렸다. 둘 중 **띠는 없다**:
- * 캔버스에 배경 띠를 그리는 프리미티브가 `src/chart/` 에 아직 없고 그 폴더는 이
- * 레인의 것이 아니다. 방향은 ⓑ 막대의 **부호색**과 머리의 한 줄이 말한다.
- * 마커는 캐논의 그것(동그라미)이다 — 모양이 `chart/TimeChart.tsx` 에 못박혀
- * 있고 같은 이유로 못 바꾼다.
+ * 캔버스에 배경 띠를 그리는 프리미티브가 없고(라이브러리에도 없다) 열다섯 차트가
+ * 같이 쓰는 파일을 그만큼 고칠 일이 아니라 **적어 두고 뺀다**. 방향은 마커 모양 ·
+ * 마커 색 · ⓑ 막대의 부호색 셋이 말한다.
+ * ▲▼ 는 `TimeMarker.shape` 로 선다(`54d93306` — 기본은 동그라미라 옛 호출부 둘은
+ * 안 움직인다). **색만으로 방향을 말하지 않기** 위한 손잡이이고, 그 근거가
+ * WCAG 2.2 §1.4.1 이다(CLAUDE.md 규칙 8).
  *
  * ## 표가 `compact` 인 까닭 [실측 2026-12-03 · 1,920×911]
  *
@@ -98,6 +100,12 @@ const mm = (v: number) => `${fmtSize(v / 1e4)}만`;
 
 /** 억 한 수, **부호 없이** — 액면·목표처럼 방향을 낱말이 지는 칸. */
 const uk = (v: number | null | undefined) => (v == null ? '—' : eokAbs(v));
+
+/** 재구성 경로의 **오늘 보유 액면** — 각주가 원장과 맞대는 그 수. */
+function lastHeld(tenor: string): number {
+  const xs = HIST.heldFace[tenor] ?? [];
+  return xs[xs.length - 1] ?? 0;
+}
 
 /** 신호 한 칸 — 캐논 **네 부품 한 벌**(`table/tint.ts`). 옛 면의 그 칸과 같은
  *  부품이고, 행 높이만 조밀 표의 것이다. */
@@ -210,6 +218,10 @@ export function MomentumDemoPage() {
         /* 늘린 쪽 / 줄인 쪽 — 금리 방향색으로 칠한다(`sideInk` 의 그 근거).
            주문의 부호가 리시브를 더했는지 페이를 더했는지를 그대로 진다. */
         color: (p: LwPalette) => p.resolve(sideInk(t.order)),
+        /* ★**색만으로 방향을 말하지 않는다**(WCAG 2.2 §1.4.1 · CLAUDE.md 규칙 8).
+           페이는 ▲, 리시브는 ▼ — 금리가 가는 쪽과 같은 방향이다
+           (페이는 금리가 오르는 쪽에 거는 것). */
+        shape: (t.order < 0 ? 'arrowUp' : 'arrowDown') as 'arrowUp' | 'arrowDown',
       }));
   }, [dates, trades]);
 
@@ -503,9 +515,14 @@ export function MomentumDemoPage() {
                   {...stack}
                 />
               </Box>
-              {/* 각주는 **카드에 한 줄**이다. */}
+              {/* 각주는 **카드에 한 줄**이다. 그 한 줄이 「이 보유가 원장이 아니다」를
+                  말해야 한다 — 전 구간 원장이 없어서 등록 집행 규칙을 되돌려 세운
+                  것이고, 벌어진 크기는 **오늘의 두 수를 맞대서** 적는다(손으로 적으면
+                  내일 낡는다). */}
               <Text font="legal" as="span" color="fgMuted" paddingX={2} paddingBottom={1}>
-                {`금리·DV01 은 ${HIST.dates[0]} 부터, 손익은 엔진 실가격이라 ${PNL.dates[0]} 부터예요.`}
+                {`보유 DV01 은 등록 집행 규칙(무거래 밴드 · 최소 티켓 ${uk(sheet.minTicket)})을 전 구간에 되돌려 세운 재구성이에요 — 원장과 ${
+                  legs.map((l) => `${l.tenor} ${uk(Math.abs(lastHeld(l.tenor)))} ↔ ${uk(Math.abs(l.prevSigned))}`).join(' · ')
+                } 로 달라요. 금리·DV01 은 ${HIST.dates[0]} 부터, 손익은 엔진 실가격이라 ${PNL.dates[0]} 부터예요.`}
               </Text>
             </VStack>
           </VStack>
@@ -727,7 +744,9 @@ export function MomentumDemoPage() {
                         </HStack>
                       </TableCell>
                       <Num tone={r.s.annPnl}>{eok(r.s.annPnl)}</Num>
-                      <Num tone={-1}>{eokLoss(r.s.maxDrawdown)}</Num>
+                      {/* 색은 **값이 진다** — 못 박아 두면 낙폭이 0 인 구간까지
+                          손실색을 입는다(없었던 손실이 있었던 것이 된다). */}
+                      <Num tone={r.s.maxDrawdown}>{eokLoss(r.s.maxDrawdown)}</Num>
                       <Num>{`${r.trades}`}</Num>
                       <CalmarCell v={r.s.calmar} />
                     </TableRow>

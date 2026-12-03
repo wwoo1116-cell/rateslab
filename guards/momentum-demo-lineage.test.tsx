@@ -71,7 +71,24 @@ describe('Momentum 개정면 — 수의 출처', () => {
     expect(all).toBeTruthy();
     expect(all?.days).toBe(native?.days);
     expect(all?.annPnl).toBeCloseTo(native?.annPnl as number, 1);
-    expect(all?.maxDrawdown).toBeCloseTo(native?.maxDrawdown as number, 1);
+    /* ★구운 JSON 은 낙폭을 **크기**로 담고 이 층은 **음수**로 담는다
+       [오너 2026-12-03 · 결함 D1]. 같은 수의 두 표기라 부호를 뒤집어 맞댄다. */
+    expect(all?.maxDrawdown).toBeCloseTo(-(native?.maxDrawdown as number), 1);
+  });
+
+  it('낙폭은 **언제나 음수(또는 0)** 다 — 크기로 담지 않는다', () => {
+    const freeze = live.freeze as string;
+    const prevDay = PNL.dates.filter((d) => d < freeze).pop() as string;
+    for (const w of [
+      statsOf(PNL.dates[0] as string, PNL.dates[PNL.dates.length - 1] as string),
+      statsOf(PNL.dates[0] as string, prevDay),
+      statsOf(freeze, PNL.dates[PNL.dates.length - 1] as string),
+    ]) {
+      expect(w?.maxDrawdown).toBeLessThanOrEqual(0);
+      /* 부호를 뒤집고도 칼마가 살아 있어야 한다 — `mdd > 0` 가드의 그 덫. */
+      expect(w?.calmar).not.toBeNull();
+      expect(w?.calmar).toBeCloseTo((w?.annPnl as number) / Math.abs(w?.maxDrawdown as number), 6);
+    }
   });
 
   it('누적 손익의 끝이 **일별의 합**이다 — 선이 다른 계열을 그리지 않는다', () => {
