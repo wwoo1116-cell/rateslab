@@ -21,7 +21,7 @@
 
 import backtestJson from '@/data/portfolio-backtest.json';
 
-import simJson from './__fixtures__/sim.json';
+import simJson from '@/data/portfolio-sim.json';
 import type { Backtest, Simulation } from './types';
 
 /* JSON 임포트의 추론 타입은 리터럴까지 들어와 다루기 나쁘다 — 캐스트는 **여기
