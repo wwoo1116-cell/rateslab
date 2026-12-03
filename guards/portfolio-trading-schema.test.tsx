@@ -56,15 +56,24 @@ vi.mock('../src/pm/trading/data', async () => {
   const n = bt.dates.length;
   for (const v of bt.variants) {
     const w = v.waterfall;
-    /* 옛 다섯 칸 → 순서 있는 배열. `creditSpread`·`basis` 는 RV 몫 쪼개기라
-       엔진의 새 폭포에는 안 실린다(그 발견은 RV 줄의 몫이다). */
-    const bars = [
-      { key: 'rate', label: '금리 변동', value: w.rate },
-      { key: 'carryRoll', label: '캐리·롤', value: w.carryRoll },
-      { key: 'cost', label: '거래비용', value: w.cost },
-    ];
+    /* 적재물이 **이미 개정 모양이면 그대로 쓴다** [2026-12-03 통합].
+     *
+     * 이 자리는 원래 「옛 다섯 칸 → 순서 있는 배열」 변환이었다. 그때는 JSON 이
+     * 아직 옛 모양이라 가드가 미리 새 모양을 지어서 쟀다. 엔진 폭포가 구워져
+     * 들어온 뒤로는 `w.rate` 같은 칸이 **없어서** 변환이 `NaN` 을 만들고,
+     * 가드가 제품이 아니라 제 지어낸 자료를 보고 빨개졌다.
+     *
+     * 그래서 실물이 있으면 실물을 재고(막대 일곱 — 조달·풀투파가 더 있다),
+     * 없을 때만 옛 칸에서 지어 올린다. */
+    const bars = Array.isArray(w.bars) && w.bars.length
+      ? w.bars
+      : [
+          { key: 'rate', label: '금리 변동', value: w.rate },
+          { key: 'carryRoll', label: '캐리·롤', value: w.carryRoll },
+          { key: 'cost', label: '거래비용', value: w.cost },
+        ];
     /* 합을 `total` 로 둔다 — 「원 단위까지 같다」가 적재물의 약속이다. */
-    v.waterfall = { bars, total: bars.reduce((a, b) => a + b.value, 0), note: w.note };
+    v.waterfall = { bars, total: bars.reduce((a: number, b: any) => a + b.value, 0), note: w.note };
     v.dv01 = dv01Of(bt.keys, v.weights, n);
     v.riskScale = v.method === 'C'
       ? Array.from({ length: n }, (_, i) => 0.8 + 0.4 * Math.sin(i / 40)) : null;
