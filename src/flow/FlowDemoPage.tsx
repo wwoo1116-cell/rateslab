@@ -11,8 +11,10 @@
  *
  * ① **손잡이가 한 줄**이다 — 기간·단위·만기 + PD 드롭다운 하나. 오늘은 면·구간·
  *    눈금·만기물·PD 토글·몫 입력 여섯 칸이 두 줄에 걸쳐 있다.
- * ② **행렬 칸에 색이 생겼다** — 「이 칸의 구간 합이 제 역사 안에서 몇 번째인가」
- *    (`FlowDemoMatrix` 머리). 오늘은 글자만 방향색이고 배경이 없다.
+ * ② **행렬 칸에 색이 생겼다** — 「이 칸의 구간 합이 **전체 기간 대비** 몇 번째
+ *    백분위인가」(`FlowDemoMatrix` 머리). 오늘은 글자만 방향색이고 배경이 없다.
+ *    자가 「전체 기간」인 것은 OWNER 가 허락한 이탈이고 조건 셋이 붙어 있다 —
+ *    바탕을 화면에 적기 · 기록은 글리프로도 말하기 · 짧은 칸은 「표본 부족」.
  * ③ **오른쪽 위가 「지금 자리」 띠**다(`FlowDemoRange`). 오늘은 고른 한 주체의
  *    COT 한 줄뿐이고 나머지 열은 창 뒤에 있었다.
  * ④ **오른쪽 아래가 축 하나**다 — 일별 막대 + 20일 누적 선. 오늘은 이중축에
@@ -33,7 +35,7 @@
  * ## 산술
  *
  * 없다(§16). 백분위·52주 범위·20일 누적·극단 깃발·입찰일 넷 다 서버가 낸다
- * (`flow.window_pct`·`range_of`·`rolling_sum`·`extreme_flags`·`auction_days`).
+ * (`flow.cell_pct`·`range_of`·`rolling_sum`·`extreme_flags`·`auction_days`).
  * 이 파일이 수에 하는 일은 **고르기**(가장 큰 둘 · 가장 극단인 칸)와 **그림의
  * 좌표**(축의 절댓값 한계 · 트랙 위의 자리) 둘뿐이고, 둘 다 화면에 수로 서지
  * 않거나 옆에 인쇄된 수와 산술로 묶여 있다.
@@ -407,9 +409,12 @@ export function FlowDemoPage() {
     .flatMap((l) => matrix.cols.map((c) => ({
       row: l.label, col: c.label,
       v: l.cols[c.key] ?? 0,
-      pct: l.pct?.[c.key] ?? null,
+      pct: l.pct?.[c.key]?.v ?? null,
+      /** 그 칸의 역사 — 히어로도 **무엇에 견준 수인지** 적는다 [조건 첫째]. */
+      from: l.pct?.[c.key]?.from ?? null,
+      rank: l.pct?.[c.key]?.rank ?? null,
     })))
-    .filter((x): x is { row: string; col: string; v: number; pct: number } => x.pct != null)
+    .filter((x): x is typeof x & { pct: number } => x.pct != null)
     .sort((a, b) => Math.abs(b.pct - 50) - Math.abs(a.pct - 50))[0] ?? null;
 
   /** 긴 설명 **전부**가 이 한 줄이다 [지시: 「ⓘ 자료 설명」 툴팁 하나].
@@ -429,7 +434,7 @@ export function FlowDemoPage() {
     matrix.pending > 0
       ? `입찰 ${matrix.pending}건은 현물 자료가 그 날에 아직 안 닿아 발행 열에 못 얹었어요.`
       : '',
-    '칸 색은 그 칸의 구간 합이 같은 길이 창을 전 구간에서 굴린 분포의 몇 번째인지예요 — 50 이 평소, 빨강이 많이 산 쪽, 파랑이 많이 판 쪽이에요. 창을 직전 1년으로 자르지 않는 까닭은 길이가 같은 창들이 하루씩 밀린 것이라 서로 겹치기 때문이에요 — 자르면 표의 네 칸 중 하나가 0 이나 100 에 붙어 색이 뜻을 잃어요(실측 2026-12-03). 구간 「전체」에서는 비교할 창이 하나뿐이라 색이 없어요.',
+    '칸 색은 그 칸의 구간 합이 같은 길이 창을 전체 기간에서 굴린 분포의 몇 번째인지예요 — 50 이 평소, 빨강이 많이 산 쪽, 파랑이 많이 판 쪽이에요. 창을 직전 1년으로 자르지 않는 까닭은 길이가 같은 창들이 하루씩 밀린 것이라 서로 겹치기 때문이에요 — 자르면 표의 네 칸 중 하나가 0 이나 100 에 붙어 색이 뜻을 잃어요(실측 2026-12-03). 칸마다 역사의 길이가 달라서(2년물은 2021년, 50년물은 2020년에 처음 섰어요) 칸에 손을 올리면 그 칸이 언제부터 몇 영업일인지 적어 드려요. ▲ 는 그 기간 내 최고, ▼ 는 최저예요 — 진짜 기록이라 색 말고 글리프로도 적어요. 제 역사가 250영업일이 안 되는 칸은 수 대신 「표본 부족」이라고 적어요. 구간 「전체」에서는 비교할 창이 하나뿐이라 색이 없어요.',
   ].filter(Boolean).join(' ');
 
   return (
@@ -501,8 +506,14 @@ export function FlowDemoPage() {
                  화면에 서고, 그것은 산술이 화면으로 올라온 것이다(§16). 그리고
                  툴팁·행렬·지금 자리가 전부 「백분위」로 말하므로, 히어로만 다른
                  낱말을 쓰면 두 자가 서는 것처럼 읽힌다. */
+              /* ★히어로도 **무엇에 견준 수인지** 적는다 [조건 첫째]. 칸마다
+                 역사가 다르므로 「100 백분위」만으로는 열 해 기록인지 두 해
+                 기록인지 알 수 없다. 기록이면 낱말로도 말한다 [조건 둘째]. */
               ? `${odd.col}${eun(odd.col)} ${odd.row} ${fmtAmt(odd.v)}${AMT_WORD}로 `
-                + `제 역사의 같은 길이 창 중 ${Math.round(odd.pct)} 백분위 자리`
+                + `전체 기간 대비 ${Math.round(odd.pct)} 백분위 자리`
+                + (odd.from ? ` (${odd.from}부터)` : '')
+                + (odd.rank === 'hi' ? ' — 기간 내 최고'
+                  : odd.rank === 'lo' ? ' — 기간 내 최저' : '')
               : '구간이 「전체」라 백분위를 못 재요'}
             {seller && seller.v < 0 ? ` · 가장 많이 판 쪽은 ${seller.label} ${fmtAmt(seller.v)}${AMT_WORD}` : ''}
           </Text>
@@ -517,8 +528,12 @@ export function FlowDemoPage() {
           <VStack paddingX={2} paddingTop={1.5} paddingBottom={0.5} gap={0.25} width="100%">
             <HStack gap={1} alignItems="baseline" justifyContent="space-between" width="100%">
               <Text as="h3" font="label1">만기물 × 주체 순매수</Text>
+              {/* ★자의 이름을 **카드에** 적는다 [OWNER 2026-12-03, 조건 첫째] —
+                  툴팁에만 두면 「무엇에 견준 수인가」가 묻힌다. 글리프 뜻풀이도
+                  여기 선다 [조건 둘째]: 기록을 색으로만 말하지 않는다는 약속은
+                  글리프가 **무엇인지 화면에 적혀 있을 때**만 지켜진다. */}
               <Text as="span" font="legal" color="fgMuted">
-                조원 · {spanWord} · 칸 색 = 제 역사 안에서의 자리
+                조원 · {spanWord} · 칸 색 = 전체 기간 대비 백분위 · ▲▼ = 기간 내 최고·최저
               </Text>
             </HStack>
           </VStack>

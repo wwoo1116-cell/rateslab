@@ -125,7 +125,11 @@ const TRACE: { what: string; screen: string; server: string }[] = [
   { what: '설명 — 반영 전 입찰', screen: 'matrix.pending', server: '"pending"' },
   { what: '행렬 — 발행 열', screen: 'line.supply', server: '"supply"' },
   { what: '행렬 — 칸 값', screen: 'line.cols[col.key]', server: '"cols": vals' },
-  { what: '행렬 — 칸 백분위', screen: 'line.pct?.[col.key]', server: '"pct": {c: window_pct' },
+  { what: '행렬 — 칸 백분위', screen: 'line.pct?.[col.key]', server: '"pct": {c: cell_pct' },
+  { what: '행렬 — 칸의 역사 시작', screen: 'p.from', server: '"from": dates[first]' },
+  { what: '행렬 — 칸의 역사 길이', screen: 'p.bars', server: '"bars": bars' },
+  { what: '행렬 — 기간 내 최고·최저', screen: 'p.rank', server: '"rank"' },
+  { what: '행렬 — 표본 부족', screen: 'p?.why', server: 'MIN_PCT_BARS' },
   { what: '행렬 — 접은 줄', screen: 'matrix.fold', server: '"fold": fold' },
   { what: '행렬 — 합계 줄', screen: 'matrix.total', server: 'LONG_FOLD_KEY' },
   { what: '지금 자리 — 세 숫자', screen: 'row.d20Range', server: '"d20Range"' },
@@ -186,9 +190,9 @@ describe('§백분위 — 자는 하나다', () => {
   });
 
   it('칠하는 축과 **적는 축이 같다** — 눈과 수가 서로를 반박하지 않는다', () => {
-    /* 같은 `pct` 가 배경(틴트)과 툴팁(「몇 번째 백분위」)에 쓰여야 한다. */
-    expect(MATRIX).toMatch(/flowPctTint\(p\)/);
-    expect(MATRIX).toMatch(/번째 백분위/);
+    /* 같은 `pct.v` 가 배경(틴트)과 툴팁(「전체 기간 대비 N 백분위」)에 쓰여야 한다. */
+    expect(MATRIX).toMatch(/flowPctTint\(p\?\.v\)/);
+    expect(MATRIX).toContain('전체 기간 대비 ${Math.round(p.v)} 백분위');
   });
 
   it('서버가 **전구간에서 색을 안 준다**는 것을 화면이 말한다', () => {
@@ -204,6 +208,67 @@ describe('§백분위 — 자는 하나다', () => {
     /* 셋 미만이면 「세 칸」이라는 요구가 깨진다. */
     const cells = py.slice(py.indexOf('CELLS = ['), py.indexOf(']', py.indexOf('CELLS = [')));
     expect([...cells.matchAll(/\("/g)].length).toBeGreaterThanOrEqual(3);
+  });
+
+  /* ── 전구간 백분위에 붙은 **조건 셋** [OWNER 2026-12-03] ────────────────
+   *
+   * 「직전 1년」을 「전체 기간」으로 바꾼 이탈을 OWNER 가 허락하며 조건 셋을
+   * 달았다. 조건은 지시가 아니라 **화면의 계약**이므로 가드가 진다 — 셋 중
+   * 하나라도 조용히 빠지면 이탈의 근거가 사라진다. */
+  it('ⓐ 자의 이름이 **카드에** 선다 — 툴팁에만 두면 묻힌다', () => {
+    expect(DEMO).toContain('칸 색 = 전체 기간 대비 백분위');
+  });
+
+  it('ⓐ 칸 툴팁이 **그 칸의 역사**를 적는다 — 칸마다 시작이 다르다', () => {
+    /* 수만 보면 열 해에 견준 100 과 두 해에 견준 100 을 구별할 길이 없다. */
+    expect(MATRIX).toContain('p.from');
+    expect(MATRIX).toContain('p.bars');
+    expect(MATRIX).toContain('영업일');
+    /* 툴팁과 `aria-live` 가 **같은 문장**을 쓴다 — 보는 사람과 읽는 사람이
+       다른 말을 들으면 안 된다. */
+    expect([...MATRIX.matchAll(/pctSay\(/g)].length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('ⓑ 기록이 **색 말고 글리프**로도 선다 (WCAG 2.2 §1.4.1)', () => {
+    expect(MATRIX).toContain('RANK_GLYPH');
+    expect(MATRIX).toMatch(/hi: '▲', lo: '▼'/);
+    /* 글리프가 무엇인지 **화면에 적혀** 있어야 한다 — 소스 주석에만 있는
+       범례는 코드를 읽는 사람만 쓸 수 있는 기능이다(키보드 규칙 5 의 그 말). */
+    expect(DEMO).toContain('▲▼ = 기간 내 최고·최저');
+    /* 읽는 사람에게는 **낱말**이다. */
+    expect(MATRIX).toContain('기간 내 최고');
+    expect(MATRIX).toContain('기간 내 최저');
+  });
+
+  it('ⓑ 글리프가 변화 셀의 ↗↘ 와 **다른 글리프**다 — 저쪽은 부호, 이쪽은 순위', () => {
+    expect(MATRIX.includes('↗') || MATRIX.includes('↘')).toBe(false);
+    expect(MATRIX.includes('directionGlyph'),
+      '부호 글리프를 순위 자리에 쓰고 있어요').toBe(false);
+  });
+
+  it('ⓒ 짧은 칸은 **수 대신 말**이다 — 문턱은 서버가 쥔다', () => {
+    expect(MATRIX).toContain('SHORT_WHY');
+    expect(MATRIX).toMatch(/const SHORT_WHY = '표본 부족'/);
+    /* 화면이 250 을 다시 적으면 서버와 갈릴 길이 열린다. */
+    expect(MATRIX.includes('250'), '화면이 문턱을 다시 적고 있어요').toBe(false);
+    const py = raw('backend/app/flow.py');
+    expect(py).toMatch(/MIN_PCT_BARS = 250/);
+    expect(py).toMatch(/PCT_SHORT = "표본 부족"/);
+  });
+
+  it('ⓒ 그 규칙이 **이름 붙은 상수**다 — 특별 취급이 아니다', () => {
+    const py = raw('backend/app/flow.py');
+    /* 250 이 식 안에 박히면 다음 사람이 그것을 못 찾는다. */
+    expect(py).toMatch(/if bars < MIN_PCT_BARS:/);
+    const demo = raw('backend/tests/test_flow_demo.py');
+    expect(demo).toMatch(/flow\.MIN_PCT_BARS == 250/);
+  });
+
+  it('ⓒ 짧은 칸도 **바탕은 낸다** — 「얼마나 짧은가」가 그 칸의 사실이다', () => {
+    const py = raw('backend/app/flow.py');
+    const i = py.indexOf('if bars < MIN_PCT_BARS:');
+    /* 바로 위에서 `out` 을 다 채우고 돌려준다(`from`·`bars` 포함). */
+    expect(py.slice(Math.max(0, i - 400), i)).toContain('"bars": bars');
   });
 
   it('52주 자리는 **한 함수**를 지난다 — 트랙과 옆 숫자가 갈릴 수 없다', () => {
@@ -325,8 +390,8 @@ describe('§키보드 — 행렬이 탭 정지 하나다', () => {
 
 describe('판정기 자신 — 심은 결함을 잡는다', () => {
   it('화면이 백분위를 **직접 재면** 잡힌다', () => {
-    const planted = MATRIX.replace('flowPctTint(p)', 'myOwnPercentile(vals)');
-    expect(planted.includes('flowPctTint(p)')).toBe(false);
+    const planted = MATRIX.replace('flowPctTint(p?.v)', 'myOwnPercentile(vals)');
+    expect(planted.includes('flowPctTint(p?.v)')).toBe(false);
     expect(planted).toContain('myOwnPercentile');
   });
 

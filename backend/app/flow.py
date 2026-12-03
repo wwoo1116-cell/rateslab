@@ -746,8 +746,78 @@ def range_of(vals: list[int | None], look: int = WINDOW) -> dict[str, int] | Non
     return {"now": w[-1], "lo": min(w), "hi": max(w)}
 
 
+#: 칸의 백분위를 내려면 그 칸에 **제 역사**가 이만큼은 있어야 한다(영업일)
+#: [OWNER 2026-12-03, 전구간 백분위를 허락하며 붙인 조건 셋째].
+#:
+#: 250 은 한 해다. 「전체 기간 대비」라고 적어 놓고 그 기간이 반년이면 그 말이
+#: 거짓이 된다 — 짧은 칸은 수를 내지 않고 **「표본 부족」**이라고 말한다
+#: (`issuance_strength` 가 응찰률 등급에 대해 하는 그 말과 같은 낱말이다).
+#:
+#: ⚠**칸마다 시작이 다르다.** 30년물은 2012년, 50년물은 2016년에 처음 섰고,
+#: 바구니는 공통 날짜축 위에서 **그 전까지 0 으로 메워져** 있다. 0 을 역사로
+#: 세면 분포가 0 더미가 되어 백분위가 거짓말을 한다 — 그래서 아래 `cell_pct`
+#: 는 **첫 거래일부터** 센다.
+MIN_PCT_BARS = 250
+
+#: 백분위를 못 낸 까닭 — 화면이 그대로 적는다(§16: 말은 서버가 쥔다).
+PCT_SHORT = "표본 부족"
+PCT_WHOLE = "구간 전체"
+
+
+def cell_pct(vals: list[int], dates: list[str], span: int | None) -> dict[str, Any]:
+    """한 칸의 백분위 **한 장** — 수 하나와 그 수가 선 바탕.
+
+    돌려주는 것 다섯:
+
+        v     0~100 백분위. 못 재면 `None`.
+        from  그 칸의 **첫 거래일**. 칸마다 다르다(§`MIN_PCT_BARS` 의 그 경고).
+        bars  그날부터 오늘까지의 영업일 수 — 「무엇에 견준 수인가」의 분모다.
+        rank  `hi`=기간 내 최고 · `lo`=기간 내 최저 · 아니면 `None`.
+        why   `v` 가 `None` 인 까닭(`표본 부족`·`구간 전체`). 아니면 `None`.
+
+    ★`from`·`bars` 를 **같이 내는** 까닭 [OWNER 2026-12-03, 조건 첫째]: 전구간
+    백분위는 칸마다 **다른 길이의 역사**에 견준 수다. 열 해에 견준 100 과 두 해에
+    견준 100 은 같은 말이 아닌데, 수만 보면 구별할 길이 없다.
+
+    ★`rank` 를 내는 까닭 [조건 둘째]: 전구간에서의 0·100 은 **진짜 기록**이다.
+    화면이 그것을 색(진한 틴트)으로만 말하면 색 단독 전달이 되어 WCAG 2.2
+    §1.4.1 에 걸린다 — 글리프가 설 수 있게 사실을 따로 내보낸다.
+    """
+    first = next((i for i, v in enumerate(vals) if v), len(vals))
+    bars = len(vals) - first
+    out: dict[str, Any] = {
+        "v": None,
+        "from": dates[first] if first < len(dates) else None,
+        "bars": bars,
+        "rank": None,
+        "why": PCT_SHORT,
+    }
+    if bars < MIN_PCT_BARS:
+        return out
+    if not span or span <= 0 or span >= bars:
+        out["why"] = PCT_WHOLE
+        return out
+    #: ★**첫 거래일부터** 센다 — 앞의 0 더미는 이 칸의 역사가 아니다.
+    run = [v for v in rolling_sum(vals[first:], span) if v is not None]
+    hist = run[:-1]
+    if len(hist) < MIN_OBS:
+        return out
+    today = run[-1]
+    below = sum(1 for v in hist if v < today)
+    ties = sum(1 for v in hist if v == today)
+    out["v"] = round(100.0 * (below + 0.5 * ties) / len(hist), 1)
+    #: 동점은 기록이 아니다 — **엄격히** 크거나 작아야 한다.
+    out["rank"] = "hi" if below == len(hist) else "lo" if below + ties == 0 else None
+    out["why"] = None
+    return out
+
+
 def window_pct(vals: list[int], span: int | None) -> float | None:
     """**구간 합**이 같은 길이 창의 **전 구간** 분포에서 몇 번째 백분위인가.
+
+    ⚠**화면이 읽는 것은 `cell_pct` 다.** 이 함수는 그 수 하나만 돌려주는 얇은
+    짝이고(시험과 옛 호출부가 쓴다), 바탕 넷(`from`·`bars`·`rank`·`why`)을 안
+    싣는다. 둘이 **같은 수**라는 것은 `test_flow_demo` 가 맞댄다.
 
     행렬의 칸은 「고른 구간의 합」이라, 그 칸이 평소보다 센지 묻는 비교 대상도
     **같은 길이의 창**이어야 한다. 일별 분포와 견주면 길이가 다른 둘을 맞대는
@@ -775,21 +845,8 @@ def window_pct(vals: list[int], span: int | None) -> float | None:
 
     구간이 전구간이면 `None` — 비교할 창이 하나뿐이라 백분위라는 개념이 없다.
     """
-    n = len(vals)
-    if not span or span <= 0 or span >= n:
-        return None
-    run = [v for v in rolling_sum(vals, span) if v is not None]
-    if len(run) < 2:
-        return None
-    #: `percentile_of` 는 제 안에서 `hist[-WINDOW:]` 로 자르므로 **쓸 수 없다**
-    #: (위 §실측). 동점은 같은 규약(중간 순위)을 그대로 쓴다.
-    hist = run[:-1]
-    if len(hist) < MIN_OBS:
-        return None
-    today = run[-1]
-    below = sum(1 for v in hist if v < today)
-    ties = sum(1 for v in hist if v == today)
-    return round(100.0 * (below + 0.5 * ties) / len(hist), 1)
+    #: 셈은 **한 곳**이다 — 두 벌로 두면 한쪽만 고쳐져서 표와 시험이 갈린다.
+    return cell_pct(vals, [], span)["v"]
 
 
 def extreme_flags(vals: list[int | None], look: int = WINDOW,
@@ -1058,7 +1115,7 @@ def cash_matrix(d: FlowData, span: int | None = None,
     total_supply = 0.0
     pending_total = 0
     #: ★칸 색을 재는 **봉마다의 계열** [2026-12-03]. 칸은 구간 합이고, 그 합이
-    #: 평소보다 센지는 같은 길이 창의 1년 분포가 말한다(`window_pct`). 합만
+    #: 평소보다 센지는 같은 길이 창의 전구간 분포가 말한다(`cell_pct`). 합만
     #: 들고는 못 재므로 계열을 같이 모은다 — 합계 줄과 장기 합산 줄도 그래서
     #: 봉마다 더해 둔다(두 줄의 색이 **그 줄의 수**에서 나와야 한다).
     tot_series = {c: [0] * len(dates) for c, _ in CASH_COLS}
@@ -1100,7 +1157,7 @@ def cash_matrix(d: FlowData, span: int | None = None,
             #: ★칸 색의 자 — 「이 칸의 구간 합이 1년 안에서 몇 번째인가」.
             #: 50 이 평소, 100 이 가장 큰 순매수, 0 이 가장 큰 순매도다.
             #: 전구간을 고르면 `None`(비교할 창이 하나뿐이다).
-            "pct": {c: window_pct(cols[c], span) for c, _ in CASH_COLS},
+            "pct": {c: cell_pct(cols[c], dates, span) for c, _ in CASH_COLS},
         })
 
     #: ★장기 합산 줄 — **서버가 더한다** [트레이더 2026-10-21 — 「보험에서
@@ -1126,7 +1183,7 @@ def cash_matrix(d: FlowData, span: int | None = None,
             "cols": {c: sum(r["cols"][c] for r in src) for c, _ in CASH_COLS},
             #: 접은 줄의 색도 **그 줄의 수**에서 난다 — 세 줄의 백분위를 평균하면
             #: 어느 줄도 말하지 않은 수가 된다.
-            "pct": {c: window_pct(long_series[c], span) for c, _ in CASH_COLS},
+            "pct": {c: cell_pct(long_series[c], dates, span) for c, _ in CASH_COLS},
             #: 어느 줄을 접은 것인지 — 화면이 그 줄들을 숨길 때 쓴다.
             "of": long_keys,
         }
@@ -1146,7 +1203,7 @@ def cash_matrix(d: FlowData, span: int | None = None,
         #: 장기 합산 줄(위 블록). 없으면 `None` — 화면은 그때 토글을 안 그린다.
         "fold": fold,
         "total": {"label": "합계", "supply": round(total_supply), "cols": total,
-                  "pct": {c: window_pct(tot_series[c], span) for c, _ in CASH_COLS}},
+                  "pct": {c: cell_pct(tot_series[c], dates, span) for c, _ in CASH_COLS}},
         "pending": pending_total,
         #: ★**표가 닫혔나** — 화면이 눈으로 더하지 않아도 되게 서버가 센다.
         #:

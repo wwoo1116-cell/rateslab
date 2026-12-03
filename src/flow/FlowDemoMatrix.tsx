@@ -15,8 +15,14 @@
  * (`table/tint.ts::flowPctTint`) — 그 램프가 이미 이 자(백분위)로 눈금이
  * 매겨져 있고, 새 색을 지으면 `guards/color-source` 가 맞게 잡는다.
  *
- * 백분위는 **서버가 낸다**(`flow.window_pct`). 화면이 재면 표와 그림이 다른
+ * 백분위는 **서버가 낸다**(`flow.cell_pct`). 화면이 재면 표와 그림이 다른
  * 분포를 보게 된다(§16).
+ *
+ * ★자가 「전체 기간」이라 **OWNER 가 조건 셋을 붙였다** [2026-12-03]: ⓐ 바탕을
+ * 화면에 적을 것(카드 머리의 「칸 색 = 전체 기간 대비 백분위」와 칸 툴팁의
+ * 「2015-01-02부터 2,066영업일」) · ⓑ 0·100 은 진짜 기록이니 색 말고 **글리프**
+ * 로도 말할 것(▲▼ · WCAG 2.2 §1.4.1) · ⓒ 제 역사가 250영업일 미만인 칸은 수
+ * 대신 「표본 부족」. 셋 다 서버가 낸 `FlowCellPct` 한 장에서 난다.
  *
  * ## ② 20·30·50년이 **늘 한 줄**이다
  *
@@ -46,7 +52,11 @@ import { fmtJo } from '@/lib/format';
 import { directionClass, flowPctTint } from '@/table/tint';
 import { ThHelp } from '@/ui/ThHelp';
 
-import type { CashTenor, FlowMatrixBoard } from './api';
+import type { CashTenor, FlowCellPct, FlowMatrixBoard } from './api';
+
+/** 「표본 부족」 — **서버가 쥔 낱말**(`flow.PCT_SHORT`). 화면은 그 글자를
+ *  적지 않고 **그 까닭인지만** 본다(§16: 말은 한 곳에서 난다). */
+const SHORT_WHY = '표본 부족';
 
 /** 「발행」 열은 **방향색도 틴트도 안 받는다**.
  *
@@ -56,13 +66,42 @@ function supplyText(v: number): string {
   return fmtJo(v).replace('+', '');
 }
 
+/** 기록 글리프 — **색이 아닌 두 번째 채널** [OWNER 2026-12-03, 조건 둘째].
+ *
+ *  전구간의 0·100 은 「그 칸이 제 역사에서 가장 많이 산/판 구간」이라는 **기록**
+ *  이고, 그것을 진한 틴트로만 말하면 색 단독 전달이다(WCAG 2.2 §1.4.1 ·
+ *  CLAUDE.md 규칙 8). 같은 이유로 오늘 Momentum 차트의 표시점에 `shape` 가
+ *  붙었다 — 거기는 모양, 여기는 글리프다.
+ *
+ *  ▲▼ 를 고른 까닭: 이 글리프가 뜻하는 것은 **범위의 위/아래 끝**이지 「올랐다/
+ *  내렸다」가 아니다. 같은 화면 오른쪽의 「지금 자리」 띠도 오른끝이 높은 쪽이라
+ *  눈이 이어진다. 변화 셀의 ↗↘(`directionGlyph`)와 **일부러 다른 글리프**다 —
+ *  저쪽은 부호이고 이쪽은 순위다. 카드 머리가 「▲▼ = 기간 내 최고·최저」를
+ *  적어서 그 구별이 화면에 있다. */
+const RANK_GLYPH = { hi: '▲', lo: '▼' } as const;
+const RANK_WORD = { hi: '기간 내 최고', lo: '기간 내 최저' } as const;
+
+/** 칸의 백분위를 **한 문장**으로 — 툴팁과 `aria-live` 가 같은 말을 쓴다.
+ *
+ *  `from`·`bars` 를 늘 적는다 [조건 첫째]: 칸마다 역사 길이가 달라서, 그것 없이는
+ *  「100 백분위」가 열 해 기록인지 두 해 기록인지 알 수 없다. */
+function pctSay(p: FlowCellPct | undefined): string {
+  if (!p) return '백분위를 못 재요';
+  const basis = p.from
+    ? ` (${p.from}부터 ${p.bars.toLocaleString('ko-KR')}영업일)`
+    : '';
+  if (p.v == null) return `${p.why ?? '백분위를 못 재요'}${basis}`;
+  return `전체 기간 대비 ${Math.round(p.v)} 백분위${basis}`
+    + (p.rank ? ` · ${RANK_WORD[p.rank]}` : '');
+}
+
 /** 표가 그리는 한 줄 — 서버의 줄 하나 + 「고르면 어느 만기물인가」. */
 type Line = {
   key: string;
   label: string;
   supply: number;
   cols: Record<string, number>;
-  pct?: Record<string, number | null>;
+  pct?: Record<string, FlowCellPct>;
   /** 이 줄을 고르면 서버에 보낼 만기물. 합계 줄은 `ALL`, 접은 줄은 `LONG`. */
   pick: CashTenor;
 };
@@ -155,15 +194,14 @@ export function FlowDemoMatrix({
   }, [move, lines, cols, r, c, onPick]);
 
   /** 짚은 칸을 **말로** — 캔버스가 아니어도 2차원 이동은 소리가 안 난다
-   *  (CLAUDE.md 키보드 규칙 7 의 그 자리). */
+   *  (CLAUDE.md 키보드 규칙 7 의 그 자리). 기록(▲▼)도 **낱말로** 읽는다 —
+   *  글리프는 보는 사람의 것이고, 읽는 사람에게는 글자여야 한다. */
   const say = (() => {
     const line = lines[r];
     const col = cols[c];
     if (!line || !col) return '';
-    const v = line.cols[col.key] ?? 0;
-    const p = line.pct?.[col.key] ?? null;
-    return `${line.label} ${col.label} ${fmt(v)}${unitWord}`
-      + (p == null ? '' : ` · 같은 길이 창 중 ${Math.round(p)} 백분위`);
+    return `${line.label} ${col.label} ${fmt(line.cols[col.key] ?? 0)}${unitWord}`
+      + ` · ${pctSay(line.pct?.[col.key])}`;
   })();
 
   return (
@@ -212,9 +250,16 @@ export function FlowDemoMatrix({
                 </td>
                 {cols.map((col, ci) => {
                   const v = line.cols[col.key] ?? 0;
-                  const p = line.pct?.[col.key] ?? null;
+                  const p = line.pct?.[col.key];
                   const on = line.pick === tenor && col.key === picked;
                   const cursor = ri === r && ci === c;
+                  /** 제 역사가 250영업일 미만인 칸 [조건 셋째] — **수 대신 말**이
+                   *  선다. 문턱도 낱말도 서버가 쥔다(`flow.MIN_PCT_BARS`/`PCT_SHORT`)
+                   *  — 화면이 250을 다시 적으면 둘이 갈릴 길이 열린다.
+                   *  ⚠실자료에서는 **0칸**이다(실측 2026-12-03: 가장 짧은 칸이
+                   *  50년물 × 개인 599영업일). 안 보이는 규칙이지만, 새 만기물이
+                   *  서는 날 조용히 거짓말하지 않게 하는 것이 이 가지의 일이다. */
+                  const short = p?.why === SHORT_WHY;
                   return (
                     <td
                       key={col.key}
@@ -229,16 +274,14 @@ export function FlowDemoMatrix({
                          기계를 하나씩 달지 않는다(`ui/ThHelp` 머리의 그 판단).
                          열 머리 몇 개만 CDS `Tooltip` 을 쓴다. */
                       title={`${line.label} ${col.label} · ${fmt(v)}${unitWord}`
-                        + (p == null
-                          ? ' · 구간이 「전체」라 백분위를 못 재요'
-                          : ` · 제 역사의 같은 길이 창 중 ${Math.round(p)}번째 백분위`)
+                        + ` · ${pctSay(p)}`
                         + (col.pd ? ' · PD 인수 가정이 더해진 칸이에요' : '')}
                       onClick={() => {
                         setCur({ r: ri, c: ci });
                         onPick(line.pick, col.key);
                       }}
                       style={{
-                        ...flowPctTint(p),
+                        ...flowPctTint(p?.v),
                         /* 고른 칸의 윤곽 — 틴트와 **같은 상자**에 적는다. 따로
                            적으면 한쪽이 다른 쪽을 덮는다(React 가 style 객체를
                            합치지 않는다). 색은 토큰이다. */
@@ -247,7 +290,15 @@ export function FlowDemoMatrix({
                           : null),
                       }}
                     >
-                      <span className={directionClass(v)}>{fmt(v)}</span>
+                      {short ? (
+                        <Text as="span" font="inherit" color="fgMuted">{p?.why}</Text>
+                      ) : (
+                        <span className={directionClass(v)}>
+                          {/* 글리프가 **수 앞**에 선다 — 뒤에 붙이면 자릿수 정렬
+                              (tabular-nums)이 칸마다 어긋난다. 잉크는 수와 같다. */}
+                          {p?.rank ? `${RANK_GLYPH[p.rank]} ` : ''}{fmt(v)}
+                        </span>
+                      )}
                     </td>
                   );
                 })}
