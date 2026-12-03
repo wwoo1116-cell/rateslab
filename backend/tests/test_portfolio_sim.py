@@ -546,7 +546,7 @@ def test_6_hash_matches_the_body_through_a_json_round_trip(sim, mod):
 def test_contract_shape(sim):
     assert sim["mode"] == "sim" and sim["engine"] == "rateslab"
     assert sim["keys"] == KEYS
-    assert sim["defaultCombo"] == "A|stop"
+    assert sim["defaultCombo"] == "A"  # 조합 하나 [OWNER 2026-12-03 밤]
     assert sim["horizon"]["days"] > 100
     assert dt.date.fromisoformat(sim["horizon"]["end"]) > dt.date.fromisoformat(sim["start"])
     for cid, c in sim["combos"].items():
