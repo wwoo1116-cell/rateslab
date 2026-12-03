@@ -201,6 +201,25 @@ powershell -ExecutionPolicy Bypass -File backend\serve.ps1 -Local   # 개발·�
     powershell -File backend/refresh_schedule.ps1 -Apply     # 30분마다 12시간
     powershell -File backend/refresh.ps1 -DryRun             # 판정만, 안 죽인다
 
+#### 띄우는 주체가 «세션»으로 옮겨졌다 [2026-11-03]
+
+2026-11-02·03 아침 둘 다 백엔드가 **포트는 쥐고 응답은 없는** 상태가 됐다. 죽은 게
+아니라 파일 열기 한 번에 0.1~1.3초가 걸려 pandas import 가 수십 분이 된 것이고,
+범인은 회사 엔드포인트 에이전트 NetClient6(`n6agent.exe`·미니필터 `n6mfsecu`)다 —
+**작업 스케줄러 서비스가 띄운 프로세스**의 파일 열기마다 끼어든다(권한 수준·로그온
+방식과 무관, 탐색기 계열에서 띄우면 1.9초). 실측과 설계는
+`10_tools/session-watch/README.md`.
+
+그래서 지금은 `10_tools/session-watch/session_watch.py` 가 시작프로그램(탐색기)에서
+`pythonw` 로 떠서 :8200/:8100/:8301 이 비면 **같은 런처**(`serve.ps1` 등)를 세션에서
+띄우고, `refresh.ps1` 도 같은 시각표로 세션에서 돌린다. `SauronV2Backend`·
+`SauronV2Refresh`(와 v1·kbond 태스크)는 **비활성**이다(지우지 않았다 —
+`install.ps1 -Remove` 가 되살린다). `refresh.ps1` 의 재기동 단계는 감시의 심장박동
+(`~/.sauron/session-watch.heartbeat`, 90초)을 보고 살아 있으면 `Start-ScheduledTask`
+를 부르지 않는다 — 리스너를 죽이면 포트가 비고 감시가 15초 안에 띄운다.
+
+    powershell -File ..\10_tools\session-watch\install.ps1 -Status   # 심장박동·태스크·포트
+
 #### 출처가 둘이고 하나가 섰다 + 유령 휴일 행 [2026-10-07]
 
 [OWNER — "이거 왜 종가업데이트 안 되냐"] 화면이 10-05 를 「IRS 종가」라 부르고

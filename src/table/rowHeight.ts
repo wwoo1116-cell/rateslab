@@ -67,3 +67,24 @@ export const HEADER_H = 40;
 /** How many rows to render beyond the visible window. Small enough that the node
  * count stays viewport-bound, large enough that a fast scroll does not show gaps. */
 export const OVERSCAN = 8;
+
+/**
+ * 읽기 전용 **조밀 표**의 행 높이 [2026-12-03].
+ *
+ * `ROW_H`(60) 는 두 줄 이름칸을 안는 **제품 표**의 높이다. Portfolio Trading 의
+ * 비교 표는 그 높이를 못 쓴다 — 지시가 **1920×911 한 화면 · 창/패널 가로
+ * 스크롤 금지**이고, 그 표에 변형 둘 + 슬리브 셋이 서는데 60px 이면 오른쪽
+ * 카드의 차트·폭포가 화면 밖으로 밀린다(실측 2026-12-03).
+ *
+ * ## 왜 32 이고, 왜 `CONTROL_H` 가 아닌가
+ *
+ * 32 는 **WCAG 2.2 §2.5.8 의 24px 을 넘는 가장 가까운 눈금**이다. 이 표의 행은
+ * **누른다**(오른쪽 그림에 겹쳐 그린다) — 그래서 24 미만으로 못 내린다.
+ * `ui/controlHeight.CONTROL_H` 도 32 지만 **같은 수를 쓰는 다른 뜻**이다(저쪽은
+ * 컨트롤 등고). 거기서 가져다 쓰면 컨트롤 높이를 바꾸는 날 표가 같이 움직인다.
+ * ⇒ 수는 같아도 **자리는 여기**다. 행 높이는 이 파일이 소유한다.
+ *
+ * ⚠이 상수를 쓰는 표에 **두 줄 이름칸**을 넣으면 안 된다 — 32px 에 두 줄이 안
+ *  들어간다. 두 줄이 필요하면 `ROW_H` 를 쓰고 레이아웃을 다시 재라.
+ */
+export const DENSE_ROW_H = 32;

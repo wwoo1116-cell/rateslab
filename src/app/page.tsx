@@ -50,11 +50,13 @@ import { SimulationPage, type CaseRuns } from '@/sim/SimulationPage';
 import { FlowPage } from '@/flow/FlowPage';
 import { MomentumPage } from '@/momentum/MomentumPage';
 import { PortfolioPage } from '@/pm/PortfolioPage';
+import { PortfolioTrading } from '@/pm/trading/PortfolioTrading';
 import { MrPage } from '@/mr/MrPage';
 import { RvPage } from '@/rv/RvPage';
 import { FloatingWindow } from '@/ui/window/FloatingWindow';
 import { StartFilter } from '@/ui/StartFilter';
 import { TopNav } from '@/ui/TopNav';
+import { DEMO_2026_12_03 } from '@/lib/demoFlag';
 import { useUrlState } from '@/ui/useUrlState';
 import {
   LAB_ITEMS,
@@ -635,9 +637,22 @@ const BANNER_H = 34;
 
              라이브 전용이다 — 장부가 서버에 있고(`/api/paper`) 계열 목록은
              계획면이 준다. 그래서 `data` 로드와 무관하게 자기 fetch 로 선다. */
-          <ErrorBoundary region="페이퍼 북" fallback="페이퍼 북을 그리지 못했어요.">
-            <PortfolioPage />
-          </ErrorBoundary>
+          /* ★깃발이 이 탭의 **주인을 바꾼다** [OWNER 2026-12-03 개정].
+               ON  → Portfolio Trading (백테스트 | 시뮬레이션) · 미리 구운 JSON 만 읽는다
+               OFF → 페이퍼 북, **오늘과 한 글자도 안 다르다**
+             페이퍼 북은 UI 에서만 내린다 — `pm/PortfolioPage.tsx` 도 `/api/paper/*` 도
+             `backend/data/paper_book.json` 도 그대로다. Portfolio 탭 밖에서 그
+             백엔드를 쓰는 자리(`lab/irs` 의 `/api/paper/live`)도 영향이 없다. */
+          DEMO_2026_12_03 ? (
+            <ErrorBoundary region="Portfolio Trading"
+              fallback="Portfolio Trading 을 그리지 못했어요.">
+              <PortfolioTrading />
+            </ErrorBoundary>
+          ) : (
+            <ErrorBoundary region="페이퍼 북" fallback="페이퍼 북을 그리지 못했어요.">
+              <PortfolioPage />
+            </ErrorBoundary>
+          )
         ) : section === 'setting' && !isGroupTab ? (
           /* Setting — 다른 화면이 읽는 값을 정하는 자리 [OWNER, 2026-08-14].
              데이터가 없어도 선다: 저장은 브라우저 몫이고 서버는 출처만 답한다. */

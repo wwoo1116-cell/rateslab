@@ -235,8 +235,26 @@ if ($pids) {
 }
 Start-Sleep -Seconds 2
 
-Start-ScheduledTask -TaskName $TaskName
-Say "재기동 요청을 보냈어요."
+# ── [2026-11-03] 세션 감시가 살아 있으면 «그쪽이» 띄운다 ──────────────────────
+#
+# 작업 스케줄러가 띄운 프로세스는 NetClient6(n6agent · 미니필터 n6mfsecu)가 파일
+# 열기마다 끼어 기어간다 — 11-02·11-03 아침 둘 다 그렇게 «포트는 쥐고 응답은 없는»
+# 백엔드가 됐다. 탐색기 계열(세션)에서 띄우면 멀쩡하다(실측은
+# 10_tools/session-watch/README.md). 그래서 session_watch.py 가 살아 있으면
+# Start-ScheduledTask 를 부르지 않는다 — 위에서 리스너를 죽였으니 포트가 비고, 감시가
+# 15초 안에 같은 serve.ps1 을 세션에서 띄운다. 감시가 죽어 있으면 옛 경로 그대로.
+$aliveScript = "C:\Users\infomax\Desktop\Assistant\Project\10_tools\session-watch\session-watch-alive.ps1"
+$watchAlive = $false
+if (Test-Path $aliveScript) {
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $aliveScript | Out-Null
+  $watchAlive = ($LASTEXITCODE -eq 0)
+}
+if ($watchAlive) {
+  Say "세션 감시가 살아 있어요 — 포트가 비면 그쪽이 띄웁니다(태스크로 안 띄움)."
+} else {
+  Start-ScheduledTask -TaskName $TaskName
+  Say "재기동 요청을 보냈어요(세션 감시 없음 — 태스크 경로)."
+}
 
 # ── 확인 ───────────────────────────────────────────────────────────────────
 # 「보냈다」 는 「됐다」 가 아니다. 실제로 새 날짜를 서빙하는지 본다.

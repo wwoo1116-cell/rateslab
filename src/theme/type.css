@@ -3849,3 +3849,62 @@ tr.sr-mr-book > td {
     opacity: 0;
   }
 }
+
+/* ── 풋볼 차트 · 비중 겹친면 (Portfolio Trading / 시뮬레이션) [2026-12-03] ───
+ *
+ * 분포를 한 줄에 눕히는 그림. 막대 = 25~75%, 수염 = 5~95%, 흰 눈금 = 중앙값.
+ * 이 데스크에 분포를 그리는 문법이 없어서 새로 만들었다 — 캐논 규칙 3 이 요구하는
+ * 그 기록이다. `lightweight-charts` 는 시계열 축이라 **범주 × 분포**를 못 그린다.
+ *
+ * 색은 CSS 변수(`--sr-up`/`--sr-down`)에서만 온다. 호출부가 `color-mix` 로 농도를
+ * 섞고, 눈금은 카드 바탕색이라 어떤 농도 위에서도 보인다. */
+.sr-fb-track {
+  position: relative;
+  border-radius: 3px;
+  background: var(--sr-page);
+}
+
+.sr-fb-whisker {
+  position: absolute;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+  background: var(--sr-line-strong, var(--color-fgMuted));
+}
+
+.sr-fb-box {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+}
+
+/* 중앙값 — **흰 눈금**이다(지시). 막대 농도가 어떻든 읽혀야 해서 카드색을 쓴다. */
+.sr-fb-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--sr-card);
+}
+
+/* 주간 비중 겹친면. 한 주가 한 칸이고, 칸 안에서 슬리브가 아래부터 쌓인다. */
+.sr-fb-area {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--sr-page);
+}
+
+.sr-fb-col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.sr-fb-seg {
+  position: absolute;
+  left: 0;
+  right: 0;
+}

@@ -48,6 +48,7 @@ import { ROUTE_MISSING_DETAIL } from '@/lib/apiBase';
 import {
   BacktestUnavailable,
   fetchBacktest,
+  fetchBacktestRecon,
   fetchCashBondSeries,
   fetchFuturesSeries,
   isBondKind,
@@ -80,6 +81,7 @@ import { IsoDateField } from '@/ui/IsoDateField';
 import { loadCd } from '@/ui/PreviewPane';
 import { FloatingWindow } from '@/ui/window/FloatingWindow';
 import { DROPDOWN_STYLES } from '@/ui/window/popup';
+import { ErrorState, LoadingState } from '@/ui/DataState';
 import { ReconStack } from '@/ui/window/ReconStack';
 
 import { LinkedCharts } from './LinkedCharts';
@@ -527,6 +529,17 @@ export function BacktestWindow({
   );
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string>();
+  /* ── 밀린 대사 [깃발 `SAURON_DEMO_2026_12_03`] ───────────────────────────
+   *
+   * 서버가 `reconDeferred` 를 적어 보내면 대사 표는 **두 번째 요청**으로 온다.
+   * 그동안 서랍은 비는 것이 아니라 **「굽는 중」이라고 말한다** — 이 리포의 규칙
+   * 그대로다(빈 표를 조용히 내지 않는다 · `/api/momentum/sleeve` 의 그 선례).
+   *
+   * `undefined` = 아직 안 왔다 · 값 = 왔다 · `reconWhy` = 못 받았다.
+   * 셋을 한 상태에 섞으면 「없는 대사」와 「실패한 대사」가 같은 모양이 된다. */
+  const [deferredRecon, setDeferredRecon] =
+    useState<BacktestResult['recon'] | undefined>(undefined);
+  const [reconWhy, setReconWhy] = useState<string>();
   const [unavailable, setUnavailable] = useState(false);
   /* 북에 있는 종목들의 히스토리 — 진입 레벨을 실행 **전에** 보여주기 위한 것. */
   const [points, setPoints] = useState<Record<string, { t: string; v: number }[]>>({});
@@ -648,6 +661,23 @@ export function BacktestWindow({
       const r = await fetchBacktest(rs, funding);
       setResult(r);
       saveBacktestMemory(MEMORY_KEY, { result: r });
+      /* 서버가 미뤘다고 적었을 때만 두 번째 요청을 보낸다 — 깃발이 꺼진 서버는
+         이 칸을 안 적으므로 **종전과 똑같이 한 번만** 왕복한다. */
+      setDeferredRecon(undefined);
+      setReconWhy(undefined);
+      if (r.reconDeferred) {
+        fetchBacktestRecon(rs, funding)
+          .then((d) => setDeferredRecon(d.recon))
+          /* 대사가 못 와도 **백테스트는 서 있다** — 창을 안 엎고 서랍에만 적는다. */
+          /* ★문구는 **원인을 단정하지 않는다** — 404 가 말해 주는 사실은 「그
+             라우트가 없다」 하나이고, 「백엔드가 꺼졌다」와 「백엔드는 떴는데
+             낡은 코드다」 둘 다 그 모양이다(CLAUDE.md 의 그 절 · 2026-10-20 에
+             두 번 속았다). 그래서 공용 상수를 그대로 쓴다. */
+          .catch((e) =>
+            setReconWhy(e instanceof BacktestUnavailable
+              ? ROUTE_MISSING_DETAIL
+              : runErrorMessage(e)));
+      }
     } catch (e) {
       if (e instanceof BacktestUnavailable) setUnavailable(true);
       else setError(runErrorMessage(e));
@@ -753,9 +783,26 @@ export function BacktestWindow({
              날 + 다음 날)이 없어져 각 표의 세로합이 자기 기간 3분해와 닫힌다.
              둘 다 설 때만 머리로 어느 달력의 표인지 말한다. */
           content: (() => {
-            const pair = reconPair(result?.recon);
+            /* 대사의 출처가 둘이다: 종전처럼 본 응답에 실려 온 것, 또는 밀려서
+               따로 온 것. **본 응답이 먼저다** — 깃발이 꺼진 서버에서는 저쪽이
+               늘 비어 있고, 켠 서버에서는 본 응답에 `recon` 이 아예 없다. */
+            const pair = reconPair(result?.recon ?? deferredRecon);
             const stacks = [pair.swap, pair.bond, pair.futures ?? null].filter(Boolean).length;
-            if (stacks === 0) return null;
+            if (stacks === 0) {
+              /* ★여기서 `null` 을 내면 「대사가 없는 북」과 「아직 안 온 대사」가
+                 같은 모양이 된다. 서버가 미뤘다고 적었는지로 그 둘을 가른다. */
+              if (!result?.reconDeferred) return null;
+              return (
+                <VStack gap={1} width="100%">
+                  {reconWhy ? (
+                    <ErrorState what="일별 대사" detail={reconWhy} onRetry={run}
+                                retrying={running} />
+                  ) : (
+                    <LoadingState what="일별 대사" />
+                  )}
+                </VStack>
+              );
+            }
             const many = stacks > 1;
             const cap = many ? '15vh' : undefined;
             return (

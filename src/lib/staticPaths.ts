@@ -85,6 +85,13 @@ export const surfaceUrl = () =>
 export function backtestUrl(
   spec: string,
   funding?: { basis: string; spreadBp: number },
+  /** `/api/backtest` 대신 `/api/backtest/recon` — 밀린 대사를 받는 자리.
+   *
+   * ★왜 함수를 따로 안 만들었나: 질의 문자열의 조립(조달 두 칸·인코딩·정적 모드
+   *  분기)이 **두 곳에 서면 갈린다**. 서버도 같은 이유로 파서를 하나로 모았다
+   *  (`main._parse_positions`). 한쪽만 받는 북이 생기면 화면은 백테스트는 떴는데
+   *  대사만 422 인 상태를 「대사가 없는 북」으로 읽는다. */
+  path: "/api/backtest" | "/api/backtest/recon" = "/api/backtest",
 ): string | null {
   /* 조달은 **채권 줄이 있을 때만** 서버가 읽는다 [2026-08-21]. 그래도 늘 실어
    * 보내는 이유: 북에 채권이 섞였는지는 문자열을 파싱해야 알고, 그 판정을 두
@@ -95,7 +102,7 @@ export function backtestUrl(
     : "";
   const q = `positions=${encodeURIComponent(spec)}${f}`;
   // Development against a live backend: the explicit origin.
-  if (!IS_STATIC) return `${API_BASE}/api/backtest?${q}`;
+  if (!IS_STATIC) return `${API_BASE}${path}?${q}`;
   /* 정적 모드(= `NEXT_PUBLIC_API_BASE` 를 빈 문자열로 명시): 같은 출처 경로.
    *
    * v1 의 문장은 next.config.ts 의 rewrite 가 이걸 백엔드로 넘긴다고 적어
@@ -105,7 +112,7 @@ export function backtestUrl(
    *
    * 이 리포의 배포는 rewrite 가 아니라 **다른 출처**로 간다(Vercel 프런트 +
    * Funnel 백엔드). 그 길에서는 `IS_STATIC` 이 거짓이라 위쪽 가지를 탄다. */
-  return `/api/backtest?${q}`;
+  return `${path}?${q}`;
 }
 
 /* ── Cash Bond [OWNER, 2026-08-14] — 전부 라이브 ─────────────────────────────

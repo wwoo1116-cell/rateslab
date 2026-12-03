@@ -626,6 +626,27 @@ def backtest(
     북은 종전 엔진에 그대로 위임되므로 답이 한 원도 달라지지 않는다
     (`app/mixedbook.py`).
     """
+    parsed = _parse_positions(positions)
+    spec = _funding_spec(basis, spreadBp)
+    if not demo_on():
+        return _book_result(parsed, spec, with_recon=True)   # 종전 그대로
+    key = _recon_cache_key(parsed, spec)
+    got = _backtest_cache.get(key)
+    if got is None:
+        got = _book_result(parsed, spec, with_recon=False)
+        if len(_backtest_cache) >= BACKTEST_RECON_CACHE_MAX:
+            _backtest_cache.clear()      # 넘치면 통째로 — LRU 를 짤 값이 아니다
+        _backtest_cache[key] = got
+    return got
+
+
+def _parse_positions(positions: str) -> list["mixedbook.MixedPosition"]:
+    """`positions` 질의 문자열 → 포지션 목록. **거절문까지 종전 그대로다.**
+
+    `/api/backtest` 와 `/api/backtest/recon` 이 **같은 문자열을 같게** 읽어야 한다 —
+    두 자리가 각자 파싱하면 한쪽만 받는 북이 생기고, 그때 화면은 백테스트는 떴는데
+    대사만 422 인 상태를 「대사가 없는 북」으로 읽는다.
+    """
     if not positions.strip():
         raise HTTPException(status_code=422, detail="at least one position is required")
 
@@ -652,8 +673,7 @@ def backtest(
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=f"bad position {raw!r}: {exc}")
-
-    return _book_result(parsed, _funding_spec(basis, spreadBp))
+    return parsed
 
 
 def _p1_attach_rate_split(result: dict) -> None:
@@ -693,7 +713,7 @@ def _p1_attach_rate_split(result: dict) -> None:
 
 
 def _book_result(parsed: list["mixedbook.MixedPosition"],
-                 spec: funding.FundingSpec) -> dict:
+                 spec: funding.FundingSpec, *, with_recon: bool = True) -> dict:
     """북 하나를 값매긴다 — `/api/backtest` 의 몸통 [2026-09-28 에 갈라 냄].
 
     페이퍼 북의 「트레이드 추적」(`/api/paper/trace`)이 **같은 엔진·같은 규율**로
@@ -723,7 +743,13 @@ def _book_result(parsed: list["mixedbook.MixedPosition"],
         # 비싸서 엔진 함수를 둘로 나눴다(backtest.book_recon doc). 응답은
         # 종전 그대로 한 덩어리에 `recon`만 얹는다.
         result = mixedbook.run_backtest(matrix, _dataset, parsed, spec, fut=fut_data)
-        result["recon"] = mixedbook.book_recon(matrix, _dataset, parsed, spec, fut=fut_data)
+        if with_recon:
+            result["recon"] = mixedbook.book_recon(matrix, _dataset, parsed, spec, fut=fut_data)
+        else:
+            # ★대사를 **두 번째 요청**이 낸다(`/api/backtest/recon`). 키를 지어내지
+            #   않는다 — 받는 쪽이 「대사가 설 수 없는 북」과 「아직 안 온 대사」를
+            #   갈라야 하고, 빈 `recon` 을 적으면 그 둘이 같은 모양이 된다.
+            result["reconDeferred"] = True
         # ── P1-A2: 평행/기울기는 **두 패스가 만나는 이 자리**에서만 붙는다 ──────
         # 테너별 KRD 는 대사 패스에만 있고(`backtest._book_recon`), `rate` 는 본
         # 패스에만 있다. 어느 한쪽 안에서 상대를 다시 계산하면 범프를 한 벌 더
@@ -739,6 +765,99 @@ def _book_result(parsed: list["mixedbook.MixedPosition"],
         futures.FuturesError,
     ) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+# ── Part A: 대사 패스를 **두 번째 요청**으로 밀어 둔다 [2026-12-03] ───────
+#
+# 실측(2026-12-03 · 생산 :8200): 한 다리 5.25~5.47초 · 두 다리
+# 9.80~10.00초. 그중 거의 전부가 `backtest.py` 의 대사 패스다 — 지난 250영업일을
+# KRD 범프로 다시 값매긴다. 그런데 **그 표는 여닫는 서랍에 있다**
+# (`BacktestWindow.tsx` 의 `drawer id:'recon'`) — 여는 사람만 기다려야 하는 수를
+# 모든 클릭이 기다리고 있었다.
+#
+# ★**평가 산술은 한 자도 안 건드린다.** `RECON_MAX_DAYS`·`RECON_VALUATION_BUDGET` 도
+#   그대로다. 바뀐 것은 «언제 재는가» 하나고, 그것도 깃발 뒤에서만 바뀐다.
+#
+# ⚠`_book_result` 의 **두 번째 호출자**(`_position_engine_book` → `/api/paper/trace`·
+#  페이퍼 위험 시트)는 깃발이 켜져도 **종전 그대로** 돌다 — `with_recon` 의
+#  기본값이 `True` 인 이유가 그것이다.
+
+#: 깃발. 없거나 "1" 이 아니면 **오늘의 행동**이다(되돌림 = 이 변수를 끈다).
+DEMO_FLAG = "SAURON_DEMO_2026_12_03"
+
+
+def demo_on() -> bool:
+    return os.environ.get(DEMO_FLAG, "0") == "1"
+
+
+#: 본 패스의 산출 — **깃발이 켜졌을 때만** 쓴다.
+#:
+#: ★왜 이것까지 캐시하나 [실측 2026-12-03]: 대사를 미뤘더니 한 다리 p50 이
+#:  5,452ms → 445ms 로 떨어졌지만 **본 패스 자체가 ~615ms** 다(MUNINN-RX 가
+#:  「5,773ms 중 5,770ms 가 대사」라 적었는데 그 수가 틀렸다 — 직접 재 보면
+#:  `run_backtest` 혼자 614.8ms 다). 평가 산술은 **못 건드리므로**(지시) 남은 길은
+#:  「같은 북을 두 번 안 재는 것」 하나다.
+#:
+#: 수는 **한 원도 안 바뀐다** — 같은 열쇠면 같은 입력이고, 돌려주는 것은 그때 그
+#: 엔진이 낸 그 dict 그대로다. 열쇠는 아래 대사 캐시와 **같은 함수**가 만든다
+#: (둘이 따로 열쇠를 만들면 한쪽만 낡는다 — `_mr_cache_key` 머리의 그 교훈).
+_backtest_cache: dict[tuple, dict] = {}
+
+#: (북 지문, 조달, **커브 asof**, 자료판, 대사 상수) → 대사 산출.
+#: `_mr_recon_cache` 와 **같은 규율**이다 — 넘치면 통째로 버린다(LRU 를 짤
+#: 값이 아니다). ★여기 들어가는 것은 **수가 달라질 수 있는 입력 전부**여야
+#: 한다. 커브 asof 를 만일 빼면 어제 저장된 표가 오늘 답으로 나온다 —
+#: `tests/test_backtest_recon_cache.py` 의 심은 결함이 그것을 잰다.
+_backtest_recon_cache: dict[tuple, dict] = {}
+BACKTEST_RECON_CACHE_MAX = 256
+
+
+def _recon_cache_key(parsed: list["mixedbook.MixedPosition"],
+                     spec: funding.FundingSpec) -> tuple:
+    return (
+        tuple((p.series_id, p.direction, p.notional, p.entry.isoformat(),
+               p.exit.isoformat() if p.exit else "") for p in parsed),
+        spec.basis, spec.spread_bp,
+        _dataset.asof.isoformat(),
+        _dataset.data_key,
+        bt_engine.RECON_MAX_DAYS, bt_engine.RECON_VALUATION_BUDGET,
+    )
+
+
+@router.get("/api/backtest/recon")
+def backtest_recon(
+    positions: str = "",
+    basis: str = funding.DEFAULT_BASIS,
+    spreadBp: float = funding.DEFAULT_SPREAD_BP,
+) -> dict:
+    """`/api/backtest` 의 **대사만** — 같은 질의 문자열, 같은 엔진, 같은 수.
+
+    못박은 규율: **산술을 다시 지지 않는다.** `_book_result(..., with_recon=True)`
+    를 그대로 부르고 대사 부분만 잘라 낸다. 본 패스를 한 번 더 돌리는 것은
+    잴 수 있을 만큼 싸고(다리 하나 수 ms), 그 대가로 「대사만 내는 둘째 길」이
+    생기지 않는다 — 이 리포의 「두 번째 정의 금지」 그대로다.
+
+    `lines[]` 에는 `rate_parallel`·`rate_slope` 만 싣는다. 그 둘은 대사 패스가
+    재는 수이고(테너별 KRD 가 거기 있다), 밀린 요청이 오기 전에는 `/api/backtest` 가
+    그 칸을 **`null`** 로 낸다 — 0 이 아니다(이 리포의 공란 정책).
+    """
+    parsed = _parse_positions(positions)
+    spec = _funding_spec(basis, spreadBp)
+    key = _recon_cache_key(parsed, spec)
+    got = _backtest_recon_cache.get(key)
+    if got is None:
+        full = _book_result(parsed, spec, with_recon=True)
+        got = {
+            "recon": full.get("recon"),
+            "lines": [{"id": ln.get("id"),
+                       "rate_parallel": ln.get("rate_parallel"),
+                       "rate_slope": ln.get("rate_slope")}
+                      for ln in (full.get("lines") or [])],
+        }
+        if len(_backtest_recon_cache) >= BACKTEST_RECON_CACHE_MAX:
+            _backtest_recon_cache.clear()
+        _backtest_recon_cache[key] = got
+    return got
 
 
 # ── Cash Bond [OWNER, 2026-08-14] ───────────────────────────────────────────

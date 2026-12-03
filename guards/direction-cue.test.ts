@@ -56,11 +56,18 @@ const COLOUR_CUE = /\b(directionClass|tintStyle)\b/;
  *
  * `fmtDelta`·`fmtChangePct` 가 여기 든 까닭: 그 함수들은 `+`/`−` 를 **명시적으로**
  * 붙인다(`lib/format.ts:127`·`115`). **부호는 색이 아닌 단서다.**
+ *
+ * ★`fmtKrw`·`fmtKrwFromMan` 을 2026-12-03 에 **더했다** — 같은 까닭이고 같은
+ *  기준이다: 그 둘도 `+`/`−` 를 늘 붙인다(`lib/krw.ts:45`·`35`). 빠져 있던 것은
+ *  규칙이 아니라 목록이었고, 그래서 돈 칸만 쓰는 화면이 **부호를 다 적고도**
+ *  이 가드에 걸렸다(`pm/SleevePage.tsx`). ⚠목록을 늘릴 때는 그 함수가 정말
+ *  부호를 붙이는지 **줄 번호로** 확인하고 적는다 — 안 그러면 이 가드가
+ *  이름만 보고 통과시킨다.
  * `title=` 은 「칸이 제 값을 말로도 적는가」의 대리다 — 대리는 대리이고,
  * 같은 칸에 섰는지는 `measure/` 가 본다.
  */
 const NON_COLOUR_CUE =
-  /\b(directionGlyph|fmtDelta|fmtDeltaUnit|fmtChangePct|unsignedDelta|aria-label|ariaLabel)\b|title=/;
+  /\b(directionGlyph|fmtDelta|fmtDeltaUnit|fmtChangePct|fmtKrw|fmtKrwFromMan|numSigned|unsignedDelta|aria-label|ariaLabel)\b|title=/;
 
 /**
  * 색이 유일한 단서여도 되는 자리 — 까닭이 반드시 붙는다.

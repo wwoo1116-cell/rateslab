@@ -70,8 +70,17 @@ from .issuance_strength import annotate_omo
 
 #: CSV 가 사는 곳. 수집기가 쓰는 그 디렉터리를 그대로 읽는다.
 #: 없으면 이 화면만 서지 않고 나머지 앱은 멀쩡히 돈다.
+#: ★ 기본값을 **리포 상대**로 바꿨다 (2026-10-28 · 인계 준비). 종전에는 사용자
+#  이름이 박힌 절대경로(`C:\Users\infomax\...`)였다 — **지금 PC 에서만** 도는 꼴이고,
+#  다른 사람 PC 로 폴더를 옮기면 이 화면이 조용히 빈다. 환경변수 `RAWDATA_DIR` 로
+#  덮는 길은 그대로 둔다(수집기와 `imx-brief/brief/issuance.py` 가 같은 env 를 쓴다).
+#  ⚠ 루트 정션(`apps`)을 탄다 — sauron-v2 만 따로 클론하면 정션이 없으니 그때는
+#    `RAWDATA_DIR` 를 반드시 준다.
 DATA_DIR = pathlib.Path(
-    os.environ.get("RAWDATA_DIR", r"C:\Users\infomax\Desktop\Assistant\Project\02_apps\rawdata\data")
+    os.environ.get(
+        "RAWDATA_DIR",
+        str(pathlib.Path(__file__).resolve().parents[4] / "apps" / "rawdata" / "data"),
+    )
 )
 
 #: 달력이 세는 섹터. 앞의 일곱이 금융채, 뒤의 셋이 DART C002 에 같이 올라오는

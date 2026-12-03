@@ -675,6 +675,13 @@ export interface BacktestResult {
    * (`BacktestRecon`)일 수 있다 — `backtest/recon.ts` 의 `reconPair` 가
    * 두 모양을 다 받는다. */
   recon?: BacktestReconPair | BacktestRecon;
+  /** 서버가 대사를 **두 번째 요청으로 미뤘다**(깃발 `SAURON_DEMO_2026_12_03`).
+   *
+   * ★이 칸이 **빈 `recon` 과 다른 말**인 이유: 대사가 설 수 없는 북(스왑도 채권도
+   *  선물도 아닌 줄만 있는 북)과 「아직 안 온 대사」가 같은 모양이면, 화면이 전자에
+   *  영원히 「불러오는 중」을 세운다. 그래서 서버가 **미뤘다는 사실**을 적는다
+   *  (`main._book_result` 의 그 `else` 가지). */
+  reconDeferred?: boolean;
 }
 
 /** What the user typed, before the server prices it. */
@@ -716,6 +723,35 @@ export async function fetchBacktest(
     // the backend returns 422 with a readable reason; surface it verbatim
     const detail = await r.json().catch(() => null);
     throw new Error(detail?.detail ?? `backtest: HTTP ${r.status}`);
+  }
+  return r.json().catch(() => {
+    throw new Error(TRUNCATED_RESPONSE_MSG);
+  });
+}
+
+/** 밀린 대사 — `/api/backtest/recon`.
+ *
+ * `fetchBacktest` 와 **같은 북 문자열·같은 조달**을 보낸다(`backtestUrl` 한 자리).
+ * 서버는 같은 엔진을 다시 불러 대사만 잘라 내므로 수가 종전과 한 원도 안 다르다
+ * (`backend/tests/test_backtest_fast_parity.py` ②).
+ *
+ * `lines[]` 로 `rate_parallel`·`rate_slope` 가 **같이 온다** — 그 둘은 대사 패스가
+ * 재는 수이고, 밀린 첫 응답에서는 `null` 이다(0 이 아니다).
+ */
+export async function fetchBacktestRecon(
+  rows: PositionInput[],
+  funding?: { basis: string; spreadBp: number },
+): Promise<{
+  recon?: BacktestReconPair | BacktestRecon;
+  lines?: { id: string; rate_parallel: number | null; rate_slope: number | null }[];
+}> {
+  const url = backtestUrl(encodePositions(rows), funding, "/api/backtest/recon");
+  if (url === null) throw new BacktestUnavailable();
+  const r = await fetch(url);
+  if (r.status === 404) throw new BacktestUnavailable();
+  if (!r.ok) {
+    const detail = await r.json().catch(() => null);
+    throw new Error(detail?.detail ?? `backtest recon: HTTP ${r.status}`);
   }
   return r.json().catch(() => {
     throw new Error(TRUNCATED_RESPONSE_MSG);
