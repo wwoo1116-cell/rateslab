@@ -95,17 +95,24 @@ class Test20일누적:
 # ── ① 행렬 칸의 백분위 ──────────────────────────────────────────────────────
 
 def _pct_independent(vals: list[int], span: int) -> float | None:
-    """`window_pct` 를 **다른 모양으로** 다시 짠 것.
+    """`cell_pct` 를 **다른 모양으로** 다시 짠 것.
 
     굴림 합을 슬라이스로 세고, 백분위를 `sorted` 위의 중간 순위로 센다.
+
+    ★**첫 거래일부터** 센다 — 바구니는 공통 날짜축 위에서 그 전까지 0 으로
+    메워져 있고, 0 을 역사로 세면 분포가 0 더미가 된다(`cell_pct` 머리).
     """
-    n = len(vals)
+    first = next((i for i, v in enumerate(vals) if v), len(vals))
+    own = vals[first:]
+    if len(own) < flow.MIN_PCT_BARS:
+        return None
+    n = len(own)
     if span <= 0 or span >= n:
         return None
-    run = [sum(vals[i - span + 1:i + 1]) for i in range(span - 1, n)]
+    run = [sum(own[i - span + 1:i + 1]) for i in range(span - 1, n)]
     today = run[-1]
     #: ★**전 구간**이다 — 직전 252개로 자르면 네 칸 중 하나가 천장·바닥에
-    #: 붙는다(실측은 `flow.window_pct` 머리의 그 표).
+    #: 붙는다(실측은 `flow.cell_pct` 머리의 그 표).
     hist = run[:-1]
     if len(hist) < flow.MIN_OBS:
         return None
@@ -144,7 +151,9 @@ class Test칸의백분위:
         """
         vals = _series(16)
         span = 252
-        run = [sum(vals[i - span + 1:i + 1]) for i in range(span - 1, len(vals))]
+        #: `cell_pct` 와 같은 출발선 — 첫 거래일부터다(그 머리의 그 규율).
+        own = vals[next(i for i, v in enumerate(vals) if v):]
+        run = [sum(own[i - span + 1:i + 1]) for i in range(span - 1, len(own))]
 
         def mid_rank(hist, today):
             below = sum(1 for v in hist if v < today)
@@ -200,7 +209,7 @@ class Test행렬칸_세개:
             flow.set_data(None)
         row = next(r for r in m["rows"] if r["key"] == tenor)
         want = _pct_independent(d.cash[tenor][1][col], 252)
-        assert row["pct"][col] == want
+        assert row["pct"][col]["v"] == want
         #: 칸의 **수**도 같은 계열의 그 구간 합이다 — 색과 수가 같은 데서 난다.
         assert row["cols"][col] == sum(d.cash[tenor][1][col][-252:])
 
@@ -215,7 +224,7 @@ class Test행렬칸_세개:
         #: 여기 픽스처의 `기타` 는 0 이라 같은 수다.
         col = "insurance"
         want = _pct_independent(d.cash["ALL"][1][col], 252)
-        assert m["total"]["pct"][col] == want
+        assert m["total"]["pct"][col]["v"] == want
 
     def test_접은_줄은_세_줄의_합에서_난다(self):
         """★세 줄의 백분위를 **평균하지 않는다** — 그러면 어느 줄도 말하지 않은 수다."""
@@ -227,10 +236,10 @@ class Test행렬칸_세개:
             flow.set_data(None)
         col = "insurance"
         want = _pct_independent(d.cash[flow.LONG_FOLD_KEY][1][col], 252)
-        assert m["fold"]["pct"][col] == want
-        three = [next(r for r in m["rows"] if r["key"] == k)["pct"][col]
+        assert m["fold"]["pct"][col]["v"] == want
+        three = [next(r for r in m["rows"] if r["key"] == k)["pct"][col]["v"]
                  for k in flow.LONG_FOLD_KEYS]
-        assert m["fold"]["pct"][col] != pytest.approx(sum(three) / 3, abs=1e-9)
+        assert m["fold"]["pct"][col]["v"] != pytest.approx(sum(three) / 3, abs=1e-9)
 
 
 # ── ② 52주 범위 ─────────────────────────────────────────────────────────────
@@ -334,3 +343,109 @@ class Test20년이상바구니:
              "asof": {"foreigner": "2026-12-01"}}
         cols, _asof, _note = flow.holdings_for(h, flow.LONG_FOLD_KEY)
         assert cols["foreigner"]["face"] == 35
+
+
+# ── 전구간 백분위에 붙은 **조건 셋** [OWNER 2026-12-03] ─────────────────────
+
+class Test전구간백분위의조건:
+    """「전체 기간 대비」를 허락받으며 붙은 조건 셋이 **수로** 서 있나.
+
+    ⓐ 바탕(`from`·`bars`)을 같이 낸다 — 칸마다 역사 길이가 다르다.
+    ⓑ 0·100 은 진짜 기록이므로 `rank` 를 따로 낸다 — 화면이 글리프를 세울 수
+       있어야 색 단독 전달을 면한다(WCAG 2.2 §1.4.1).
+    ⓒ 제 역사가 `MIN_PCT_BARS` 미만이면 수 대신 「표본 부족」.
+    """
+
+    @staticmethod
+    def _dates_for(n: int) -> list[str]:
+        return _dates()[:n]
+
+    def test_a_바탕이_같이_온다(self):
+        vals = _series(41)
+        got = flow.cell_pct(vals, _dates(), 252)
+        assert set(got) == {"v", "from", "bars", "rank", "why"}
+        assert got["v"] is not None and got["why"] is None
+        #: 첫 거래일이 0 번째가 아니다(픽스처가 17봉마다 0 을 넣는다).
+        first = next(i for i, v in enumerate(vals) if v)
+        assert got["from"] == _dates()[first]
+        assert got["bars"] == N - first
+
+    def test_a_바탕은_그_칸의_역사다(self):
+        """0 으로 메워진 앞머리는 역사가 아니다 — 늦게 선 바구니의 그 자리."""
+        late = [0] * 300 + _series(42)[:400]
+        got = flow.cell_pct(late, _dates()[:700], 252)
+        #: 픽스처가 17봉마다 0 을 넣으므로 「처음 선 날」이 300 번째라는 보장이
+        #: 없다 — 그 날을 **여기서 다시 찾아** 맞댄다(수를 손으로 적으면 픽스처가
+        #: 바뀌는 날 이 시험이 거짓이 된다).
+        first = next(i for i, v in enumerate(late) if v)
+        assert first >= 300
+        assert got["from"] == _dates()[first]
+        assert got["bars"] == 700 - first
+        #: 400봉 가까이에 252 창이면 비교할 창이 140개 안팎 — `MIN_OBS`(120) 는 넘는다.
+        assert got["v"] is not None
+
+    def test_b_기록이면_rank_가_선다(self):
+        up = list(range(1, N + 1))
+        hi = flow.cell_pct(up, _dates(), 63)
+        assert hi["v"] == 100.0 and hi["rank"] == "hi"
+        lo = flow.cell_pct([-v for v in up], _dates(), 63)
+        assert lo["v"] == 0.0 and lo["rank"] == "lo"
+
+    def test_b_기록이_아니면_rank_가_없다(self):
+        got = flow.cell_pct(_series(43), _dates(), 252)
+        if got["v"] not in (0.0, 100.0):
+            assert got["rank"] is None
+
+    def test_b_rank_와_0_100_은_같은_사실이다(self):
+        """글리프와 틴트가 갈리면 한 칸이 두 말을 한다 — 둘이 같은 조건이어야 한다."""
+        for seed in range(50, 70):
+            got = flow.cell_pct(_series(seed), _dates(), 63)
+            if got["v"] is None:
+                continue
+            assert (got["rank"] == "hi") == (got["v"] == 100.0), seed
+            assert (got["rank"] == "lo") == (got["v"] == 0.0), seed
+
+    def test_c_짧은_칸은_표본_부족이다(self):
+        short = _series(44)[:flow.MIN_PCT_BARS - 1]
+        got = flow.cell_pct(short, _dates(), 63)
+        assert got["v"] is None
+        assert got["why"] == flow.PCT_SHORT
+        #: 수는 못 내도 **바탕은 낸다** — 「얼마나 짧은가」가 그 칸의 사실이다.
+        assert got["bars"] == flow.MIN_PCT_BARS - 1 - next(
+            i for i, v in enumerate(short) if v)
+
+    def test_c_문턱은_250영업일이다(self):
+        """한 해다 — 「전체 기간 대비」라고 적어 놓고 그 기간이 반년이면 거짓이다."""
+        assert flow.MIN_PCT_BARS == 250
+
+    def test_c_한_번도_안_선_칸(self):
+        got = flow.cell_pct([0] * N, _dates(), 63)
+        assert got["v"] is None and got["bars"] == 0 and got["from"] is None
+        assert got["why"] == flow.PCT_SHORT
+
+    def test_구간_전체는_표본_부족과_다른_말이다(self):
+        """둘 다 수가 없지만 까닭이 다르다 — 화면이 다른 말을 적어야 한다."""
+        got = flow.cell_pct(_series(45), _dates(), None)
+        assert got["v"] is None and got["why"] == flow.PCT_WHOLE
+        assert flow.PCT_WHOLE != flow.PCT_SHORT
+
+    def test_보드의_칸마다_한_장이_온다(self):
+        d = Test행렬칸_세개._data()
+        flow.set_data(d)
+        try:
+            m = flow.cash_matrix(d, span=252)
+        finally:
+            flow.set_data(None)
+        rows = m["rows"] + ([m["fold"]] if m["fold"] else []) + [m["total"]]
+        for r in rows:
+            for c, _l in flow.CASH_COLS:
+                p = r["pct"][c]
+                assert set(p) == {"v", "from", "bars", "rank", "why"}, (r["label"], c)
+                assert (p["v"] is None) == (p["why"] is not None)
+
+    def test_얇은_짝과_같은_수다(self):
+        """`window_pct` 는 `cell_pct` 의 수 하나짜리 짝 — 둘이 갈리면 안 된다."""
+        for seed in (46, 47, 48):
+            vals = _series(seed)
+            for span in (63, 252):
+                assert flow.window_pct(vals, span) == flow.cell_pct(vals, [], span)["v"]

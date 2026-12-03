@@ -183,6 +183,35 @@ export interface FlowPd {
   note: string;
 }
 
+/** 행렬 칸 하나의 **백분위 한 장** — 수 하나와 그 수가 선 바탕
+ *  [2026-12-03 · OWNER 가 전구간 백분위를 허락하며 붙인 조건 셋].
+ *
+ *  ★`from`·`bars` 가 **같이 오는** 까닭: 전구간 백분위는 칸마다 **다른 길이의
+ *  역사**에 견준 수다(실측: 2년물은 2021-03, 50년물 개인은 2024-06 에 처음 섰다).
+ *  열 해에 견준 100 과 두 해에 견준 100 은 같은 말이 아닌데 수만 보면 구별할
+ *  길이 없다 — 그래서 칸 툴팁이 둘을 적는다.
+ *
+ *  ★`rank` 가 따로 오는 까닭: 전구간의 0·100 은 **진짜 기록**이고, 그것을 진한
+ *  틴트로만 말하면 **색 단독 전달**이 되어 WCAG 2.2 §1.4.1 에 걸린다
+ *  (CLAUDE.md 규칙 8 이 인용하는 그 조항). 칸에 글리프(▲▼)가 설 수 있게 사실을
+ *  수와 **따로** 내보낸다. 동점은 기록이 아니다 — 엄격히 크거나 작아야 한다.
+ *
+ *  ★`why` 는 **서버가 쥔 말**이다(§16) — 화면이 문턱을 다시 적지 않는다.
+ *  「표본 부족」은 그 칸의 제 역사가 250영업일 미만일 때(`flow.MIN_PCT_BARS`),
+ *  「구간 전체」는 고른 구간이 그 역사를 통째로 덮어 비교할 창이 하나뿐일 때. */
+export interface FlowCellPct {
+  /** 0~100. 못 재면 `null` 이고 그때 `why` 가 까닭을 든다. */
+  v: number | null;
+  /** 그 칸의 **첫 거래일**. 한 번도 안 선 칸이면 `null`. */
+  from: string | null;
+  /** 그날부터 오늘까지의 영업일 수 — 「무엇에 견준 수인가」의 분모. */
+  bars: number;
+  /** `hi`=기간 내 최고 · `lo`=기간 내 최저 · 아니면 `null`. */
+  rank: 'hi' | 'lo' | null;
+  /** 「표본 부족」·「구간 전체」. 수가 섰으면 `null`. */
+  why: string | null;
+}
+
 /** 테너 × (발행 + 주체) 한 표 [OWNER 2026-10-20].
  *
  *  칸은 **고른 구간의 합**(백만원)이고, `total` 은 열마다의 합이다 — `ALL`
@@ -202,13 +231,13 @@ export interface FlowMatrixBoard {
      *  분포의 몇 번째 백분위인가」 [2026-12-03]. 50 이 평소 · 100 이 가장 큰
      *  순매수 · 0 이 가장 큰 순매도. 칠하는 부품은 `table/tint.ts::flowPctTint` 다.
      *
-     *  ⚠**구간이 「전체」면 `null`** — 비교할 창이 하나뿐이라 백분위라는 개념이
-     *  없다.
      *  ⚠**창을 직전 1년으로 자르지 않는다** — 길이가 같은 창들은 하루씩 밀린
      *  것이라 서로 겹치고, 252개로 자르면 표의 **네 칸 중 하나가 0 이나 100 에
-     *  붙는다**(실측 2026-12-03 · 서버 `window_pct` 머리의 그 표).
+     *  붙는다**(실측 2026-12-03 · 서버 `cell_pct`/`window_pct` 머리의 그 표).
+     *  그 이탈을 OWNER 가 허락하며 조건 셋을 붙였고, 그 셋이 `FlowCellPct` 의
+     *  `from`·`bars`·`rank`·`why` 다.
      *  ⚠없을 수 있다(옛 서버). */
-    pct?: Record<string, number | null>;
+    pct?: Record<string, FlowCellPct>;
   }[];
   /** ★장기 합산 줄 — **서버가 더한다**(`flow.py::LONG_FOLD_KEYS`).
    *
@@ -224,14 +253,14 @@ export interface FlowMatrixBoard {
     cols: Record<string, number>;
     /** 접은 줄의 백분위 — **세 줄의 평균이 아니라 합한 계열에서** 난다
      *  [2026-12-03]. 평균하면 어느 줄도 말하지 않은 수가 된다. */
-    pct?: Record<string, number | null>;
+    pct?: Record<string, FlowCellPct>;
     /** 이 줄이 접은 만기물들. */
     of: CashTenor[];
   } | null;
   total: {
     label: string; supply: number; cols: Record<string, number>;
     /** 합계 줄의 백분위 — 합한 계열에서 난다(위 `fold.pct` 와 같은 규율). */
-    pct?: Record<string, number | null>;
+    pct?: Record<string, FlowCellPct>;
   };
   /** 현물 자료가 그 날에 아직 안 닿아 발행 열에 못 얹은 입찰 건수. */
   pending: number;
