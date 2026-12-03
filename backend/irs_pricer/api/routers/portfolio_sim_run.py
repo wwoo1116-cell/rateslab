@@ -51,8 +51,8 @@ class Waypoint(BaseModel):
 
 class RateEvent(BaseModel):
     date: str
-    shiftBp: float = 0.0
-    cdSpreadBp: float = 0.0
+    shiftBp: float = Field(default=0.0, ge=-1000.0, le=1000.0)
+    cdSpreadBp: float = Field(default=0.0, ge=-1000.0, le=1000.0)
 
 
 class RunRequest(BaseModel):
@@ -60,12 +60,19 @@ class RunRequest(BaseModel):
     days: int = Field(default=180, ge=1, le=730)
     case: str = "base"
     anchorTenor: str = "3Y"
-    shockBp: float = 30.0
-    spread1yBp: float = 0.0
-    spread10yBp: float = 0.0
+    # bp 크기도 막는다 — `Waypoint.bp` 와 **같은 범위**로 맞춘다(한쪽만 막으면
+    # 다른 쪽으로 들어온다).
+    shockBp: float = Field(default=30.0, ge=-1000.0, le=1000.0)
+    spread1yBp: float = Field(default=0.0, ge=-1000.0, le=1000.0)
+    spread10yBp: float = Field(default=0.0, ge=-1000.0, le=1000.0)
     shape: str = "ramp"
-    waypoints: list[Waypoint] = []
-    events: list[RateEvent] = []
+    # ★길이를 **막는다** [2026-12-03 보안 점검]. 이 백엔드는 Tailscale Funnel 로
+    #  **공개**돼 있고 인증이 없다 — CORS 는 브라우저만 막지 curl 은 못 막는다.
+    #  한 번 돌리는 데 10~55초가 걸리므로, 길이를 안 막으면 아무나 긴 경유점
+    #  목록으로 엔진을 묶어 둘 수 있다. 여덟은 화면이 만들 수 있는 수보다 넉넉하다
+    #  (패널의 경유점은 사람이 손으로 더한다).
+    waypoints: list[Waypoint] = Field(default=[], max_length=8)
+    events: list[RateEvent] = Field(default=[], max_length=8)
     method: str = "A"
     #: 조합 열쇠의 둘째 칸 — `A|stop` 의 그 자리(적재물이 네 조합을 싣는다).
     stop: str = "stop"

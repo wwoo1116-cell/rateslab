@@ -307,7 +307,18 @@ def path_hash(inp: dict, base_date: str) -> str:
 
 _WARM: dict[str, tuple] = {}
 #: 경로별 (경로, 슬리브 셀) 메모 — 조합 A·C 가 나눠 쓴다. 프로세스 안에서만 산다.
+#: 경로별 슬리브 칸 메모 — **크기를 막는다** [2026-12-03 보안 점검].
+#  이 백엔드는 Funnel 로 공개돼 있고 인증이 없어서, 안 막으면 서로 다른
+#  입력을 계속 보내 메모리를 불릴 수 있다. 가장 오래된 것부터 버린다
+#  (삽입 순서를 쓰는 간단한 LRU — 파이썬 dict 가 순서를 지킨다).
+_CELL_MAX = 64
 _CELL: dict[str, tuple] = {}
+
+
+def _cell_put(k: str, v: tuple) -> None:
+    _CELL[k] = v
+    while len(_CELL) > _CELL_MAX:
+        _CELL.pop(next(iter(_CELL)))
 
 
 def _warmup(al, keys: list[str]) -> tuple[list[str], dict]:
@@ -526,7 +537,8 @@ def run(inputs: dict, *, use_cache: bool = True) -> dict:
                 nodes=nodes, events=[{"date": e["date"],
                                       "shiftBp": e["shiftBp"] + e["cdSpreadBp"]}
                                      for e in inp["events"] if e["date"]])
-            _CELL[pk] = hit = (path, _sleeve_cell(mkt, path, keys, h))
+            hit = (path, _sleeve_cell(mkt, path, keys, h))
+            _cell_put(pk, hit)
         path, cell = hit
 
         _mark("allocate", h)
