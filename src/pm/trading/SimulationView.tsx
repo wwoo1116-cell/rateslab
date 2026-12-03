@@ -42,7 +42,7 @@ import { Text } from '@coinbase/cds-web/typography';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 
-import { AreaNote, Dv01Area, KEY_LABEL, SleeveDot } from './Dv01Area';
+import { AreaNote, AXIS_NOTE_SIM, Dv01Area, KEY_LABEL, SleeveDot } from './Dv01Area';
 import { SIM } from './data';
 import {
   BOOK_INK, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
@@ -64,18 +64,19 @@ const tick = (v: number) => (v < 0 ? eokLoss(v) : eokAbs(v));
 const NAME_W = 92;
 const VAL_W = 80;
 
-/** 화면이 세우는 가정문 — **Calmar 를 말하는 줄은 뺀다**(위 머리의 그 근거). */
-const ASSUME = SIM.assumptions.filter((a) => !/calmar/i.test(a));
+/** 화면이 세우는 가정문 — **Calmar 를 말하는 줄은 뺀다**(위 머리의 그 근거).
+ *  ★한글 「칼마」도 같이 거른다 — 라틴 철자만 걸렀더니 적재물이 한글로 적은
+ *   줄 하나가 그대로 화면에 섰다(가드가 잡았다, 2026-12-03). */
+const ASSUME = SIM.assumptions.filter((a) => !/calmar|칼마/i.test(a));
 const ASSUME_HELP = ASSUME.join('\n');
 
 export function SimulationView() {
   /* 조합이 `'A'`·`'C'` 둘뿐이라 **고른 값이 곧 방식**이다 — 쪼갤 문자열이 없다. */
   const [method, setMethod] = useState<'A' | 'C'>(
     SIM.defaultCombo.startsWith('C') ? 'C' : 'A');
-  /* shortcut: 옛 적재물의 `'A|stop'` 꼴 열쇠도 받는다 — 지금 `src/data` 의 JSON 이
-     아직 그 모양이라 이 줄이 없으면 화면이 「안 구워졌어요」로 선다. 개정 적재물이
-     들어오면 **이 한 줄을 지우고** 바로 `SIM.combos[method]` 를 쓴다. */
-  const comboKey = SIM.combos[method] ? method : `${method}|stop`;
+  /* 개정 적재물이 들어왔으므로 임시 다리(`'A|stop'` 꼴도 받던 줄)는 걷었다
+     [2026-12-03 통합]. 조합은 `'A'`·`'C'` 둘뿐이다. */
+  const comboKey = method;
   /* `?? []` 가 렌더마다 **새 배열**이라 아래 `useMemo` 들이 매번 다시 돌았다
      (eslint `react-hooks/exhaustive-deps` 가 잡았다). 고르기 하나에 여섯
      시나리오의 축을 다시 접는 것은 공짜가 아니다. */
@@ -237,11 +238,13 @@ function SimDv01({ sc }: { sc: SimScenario }) {
       }}
       axisLeft={`오늘 ${SIM.start}`}
       axisRight={SIM.horizon.end}
-      /* ★축 밑 한 줄을 **안 준다** [코디네이터 재정정 2026-12-03]. 「위험 비중은
-         매주 1/3씩 동일」은 변동성을 시작일에 얼리는 배분기가 **실제로 다시
-         구워져 수가 확인된 뒤**에야 참이다. 그 전에 적으면 momentum 0.998 인
-         그림 옆에서 화면이 화면을 반박한다. 문구는 `AXIS_NOTE_SIM` 에 그대로
-         있고, 돌아올 때는 이 자리에 `note={AXIS_NOTE_SIM}` 한 줄이다. */
+      /* ★축 밑 한 줄이 **돌아왔다** [2026-12-03 통합 · 실측으로 확인].
+         한때 뺐던 까닭은 그 문장이 거짓이었기 때문이다 — 배분기가 시뮬 경로
+         자신의 손익에서 σ 를 재는 바람에 위험 몫이 momentum 0.998 까지 쏠렸다.
+         σ 를 시작일 기준 과거 60영업일로 **얼린** 뒤 다시 구운 적재물에서
+         624칸(조합 둘 × 시나리오 넷 × 26주 × 슬리브 셋) **전부** 1/3 이고
+         최악 편차가 3.33e-07(6자리 저장 반올림)이다. 이제 참이라 적는다. */
+      note={AXIS_NOTE_SIM}
       trailing={
         <Text font="legal" as="span" color="fgMuted" noWrap>
           {`재배분 ${sc.reallocations}회 · 버퍼로 건너뛴 주 ${sc.bufferSkipped}`}

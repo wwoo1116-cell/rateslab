@@ -84,7 +84,11 @@ vi.mock('../src/pm/trading/data', async () => {
      본체다 — Crisis 가 20:00 시한을 놓치면 적재물에서 빠진다(코디네이터
      2026-12-03). 개수를 코드가 안다면 C 로 바꾸는 순간 터진다. */
   sim.combos = Object.fromEntries((['A', 'C'] as const).map((m) => {
-    const scenarios = structuredClone(sim.combos[`${m}|stop`].scenarios)
+    /* 적재물이 이미 `'A'`·`'C'` 면 그대로, 아직 `'A|stop'` 꼴이면 그쪽에서
+       집는다 [2026-12-03 통합] — 폭포 때와 같은 자리다. 가드가 **제 지어낸
+       모양**을 고집하면 통합날 수집 단계에서 통째로 넘어진다. */
+    const src = sim.combos[m] ?? sim.combos[`${m}|stop`];
+    const scenarios = structuredClone(src.scenarios)
       .slice(0, m === 'C' ? 3 : 4)
       .map((sc: Record<string, any>) => {
         delete sc.calmar;
@@ -219,19 +223,37 @@ describe('배분 그림 — **DV01 겹친면** [지시 #5]', () => {
     u.unmount();
   });
 
-  it('시뮬: 주간 칸 수가 경로 길이이고, 축 밑 문장이 **아직 없다**', () => {
+  it('시뮬: 주간 칸 수가 경로 길이이고, 축 밑에 **괄호 붙은** 문장이 선다', () => {
     const u = rtl(<SimulationView />);
     const sc = SIM.combos.A!.scenarios[0]!;
     const cols = [...document.querySelectorAll('.sr-fb-area .sr-fb-col')];
     expect(cols.length).toBe(sc.path.length);
-    /* 코디네이터 정정 — 시뮬의 실측 몫은 14주째 momentum 0.998 이다.
-       그 그림 옆에 「1/3씩 동일」을 적으면 화면이 화면을 반박한다. */
-    /* 둘 **다** 없다 — 민판도, 괄호 붙은 판도. 상수는 남겨 두되(돌아올 때
-       한 줄이면 되게) 화면에는 안 올린다. */
+    /* 이 줄은 **두 번 뒤집혔다**. 한때 뺐던 까닭은 거짓이었기 때문이다 —
+       배분기가 시뮬 경로 자신의 손익에서 σ 를 재어 위험 몫이 momentum 0.998
+       까지 쏠렸다. σ 를 「시작일 기준 과거 60영업일」로 얼린 뒤 다시 구운
+       적재물에서는 624칸(조합 둘 × 시나리오 넷 × 26주 × 슬리브 셋)이 **전부**
+       1/3 이고 최악 편차가 3.33e-07 이다(실측 2026-12-03 통합).
+
+       그래서 지금 참이고, 참이므로 **있어야 한다**. 아래 둘째 줄이 중요하다:
+       시뮬에 서는 것은 **괄호 붙은 판**이다. 민판(백테스트 것)이 여기 서면
+       「변동성을 어디서 쟀나」가 빠진 채로 같은 주장을 하게 된다. */
+    expect(screen.queryByText(AXIS_NOTE_SIM)).not.toBeNull();
     expect(screen.queryByText(AXIS_NOTE)).toBeNull();
-    expect(screen.queryByText(AXIS_NOTE_SIM)).toBeNull();
-    expect(seen()).not.toMatch(/1\/3씩 동일/);
     u.unmount();
+  });
+
+  it('시뮬의 **적재물 쪽** 위험 몫이 정말 1/3 이다 — 문장이 수를 앞서지 않게', () => {
+    /* 위 테스트는 「문장이 섰나」를 재고, 이것은 「그 문장이 참인가」를 잰다.
+       둘을 가르는 까닭: 앞판에서 화면은 멀쩡했고 **수가 틀렸다**. */
+    for (const combo of Object.values(SIM.combos)) {
+      for (const s of combo.scenarios) {
+        for (let i = 0; i < s.path.length; i += 1) {
+          for (const k of SIM.keys) {
+            expect(Math.abs((s.weights[k]?.[i] ?? 0) - 1 / 3)).toBeLessThan(2e-6);
+          }
+        }
+      }
+    }
   });
 
   it('방식 C 에서만 총위험 배율 **선 하나**가 얹힌다', () => {
