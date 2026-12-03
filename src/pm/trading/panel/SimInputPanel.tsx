@@ -71,10 +71,11 @@ import { CONTROL_H } from '@/ui/controlHeight';
 import { Field, NumField, Segmented } from '@/ui/ControlCard';
 import { IsoDateField } from '@/ui/IsoDateField';
 
-import { CardHead, eok, eokLoss, METHOD_LABEL, Num, SEG_LIGHT, Th } from '../fmt';
+import { KEY_LABEL } from '../Dv01Area';
+import { CardHead, eok, METHOD_LABEL, Num, SEG_LIGHT, Th } from '../fmt';
 import { SIM } from '../data';
 import type { SimScenario } from '../types';
-import { runPanel, type PanelInputs } from './api';
+import { fetchProgress, runPanel, type PanelInputs } from './api';
 
 /** 한 시나리오에 이벤트 여섯 — 시뮬 탭의 그 상수. */
 const MAX_EVENTS = 6;
@@ -164,7 +165,7 @@ function isPristinePreset(sc: Scenario, vias: Via[]): boolean {
 }
 
 /** 패널 상태 → 백엔드가 받는 입력. **경유점이 격자를 덮는다**(아래 그 각주). */
-function toInputs(sc: Scenario, vias: Via[], method: 'A' | 'C'): PanelInputs {
+function toInputs(sc: Scenario, vias: Via[], combo: string): PanelInputs {
   const c = activeCase(sc);
   const grid = vias.length
     ? vias.map((v) => ({ day: v.day, bp: v.bp }))
@@ -183,9 +184,18 @@ function toInputs(sc: Scenario, vias: Via[], method: 'A' | 'C'): PanelInputs {
     events: c.events
       .filter((e) => e.date)
       .map((e) => ({ date: e.date, shiftBp: e.shiftBp, cdSpreadBp: e.cdSpreadBp })),
-    method,
+    method: methodOf(combo),
+    stop: stopOf(combo),
   };
 }
+
+/* 조합 열쇠는 **두 손잡이의 곱**이다 — `방식|스톱`(`SimulationView` 의 그 줄).
+   패널은 방식 칸만 고르고 스톱은 **부모가 쥔 것을 읽는다** — 같은 것을 정하는
+   손잡이를 둘 두지 않는다(그 대신 결합 방식 카드가 지금 값을 글자로 적는다). */
+const methodOf = (k: string): 'A' | 'C' => (k.startsWith('C') ? 'C' : 'A');
+const stopOf = (k: string): 'stop' | 'nostop' =>
+  (k.endsWith('nostop') ? 'nostop' : 'stop');
+const STOP_WORD: Record<'stop' | 'nostop', string> = { stop: '켬', nostop: '끔' };
 
 /**
  * B 패널. `SimulationView` 의 왼쪽 카드(`ScenarioBars`) 자리에 **그대로** 선다 —
@@ -194,30 +204,40 @@ function toInputs(sc: Scenario, vias: Via[], method: 'A' | 'C'): PanelInputs {
 export function SimInputPanel({
   scenarios,
   help,
-  method: methodProp,
-  onMethod,
+  combo: comboProp,
+  onCombo,
   onScenarios,
 }: {
   /** 지금 조합의 **구워진** 시나리오 넷 — 프리셋 줄을 즉시 세우는 자리. */
   scenarios: readonly SimScenario[];
   /** 가정문 툴팁(`ASSUME_HELP`). */
   help: string;
-  /** 주면 결합 방식이 부모 상태를 따른다. 안 주면 패널이 자기 상태로 든다. */
-  method?: 'A' | 'C';
-  onMethod?: (m: 'A' | 'C') => void;
+  /** 부모가 쥔 조합 열쇠(`A|stop`). 안 주면 적재물의 기본 조합으로 선다. */
+  combo?: string;
+  /** 주면 결합 방식 칸이 **부모 상태를 움직인다**(오른쪽 면과 한 몸이 된다).
+   *  안 주면 패널이 자기 덮어쓰기로 든다. */
+  onCombo?: (k: string) => void;
   /** 주면 오른쪽 면(표·DV01)이 이 패널의 결과를 따라온다. 안 주면 패널 안에서만 선다. */
   onScenarios?: (s: readonly SimScenario[] | null) => void;
 }) {
   const asOf = SIM.start;
   const [scenario, setScenario] = useState<Scenario>(DEFAULT_SCENARIO);
   const [vias, setVias] = useState<Via[]>([]);
-  const [ownMethod, setOwnMethod] = useState<'A' | 'C'>('A');
-  const method = methodProp ?? ownMethod;
-  const setMethod = (m: 'A' | 'C') => (onMethod ? onMethod(m) : setOwnMethod(m));
+  const [ownCombo, setOwnCombo] = useState<string>();
+  const combo = ownCombo ?? comboProp ?? SIM.defaultCombo;
+  const method = methodOf(combo);
+  const stop = stopOf(combo);
+  const setMethod = (m: 'A' | 'C') => {
+    const next = `${m}|${stop}`;
+    if (onCombo) onCombo(next);
+    else setOwnCombo(next);
+  };
 
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string>();
   const [result, setResult] = useState<{ sc: SimScenario; wallMs: number; hash: string }>();
+  /** 진행 표기 — **서버가 말하는 단계 글자**와 경과 초. 비율은 안 적는다. */
+  const [prog, setProg] = useState<{ label: string | null; secs: number }>();
 
   const cur = activeCase(scenario);
   const patchCase = (next: Partial<ScenarioCase>) =>
@@ -244,7 +264,7 @@ export function SimInputPanel({
   const grid = waypointGrid(scenario.days);
   const touched = grid.filter((d) => typeof cur.waypoints[d] === 'number').length;
   const pristine = isPristinePreset(scenario, vias);
-  const inputs = useMemo(() => toInputs(scenario, vias, method), [scenario, vias, method]);
+  const inputs = useMemo(() => toInputs(scenario, vias, combo), [scenario, vias, combo]);
   const bad = anchorError(cur, scenario.anchorTenor);
 
   /** 구워진 프리셋 줄 — 지금 고른 케이스. */
@@ -253,6 +273,19 @@ export function SimInputPanel({
   const run = useCallback(async () => {
     setRunning(true);
     setError(undefined);
+    setProg({ label: null, secs: 0 });
+    /* 1초마다 **서버에** 묻는다. 면이 단계를 지어내지 않는 것이 요점이다 —
+       단계 길이가 입력에 따라 몇 배로 달라져서(다리가 캐시에 있으면 그 단계가
+       0초다) 면이 추측하면 그게 거짓말이 된다. 실패하면 경과만 센다. */
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      void fetchProgress().then((p) => {
+        setProg({
+          label: p && !p.done ? p.label : null,
+          secs: Math.round((p && !p.done ? p.elapsedMs : Date.now() - started) / 1000),
+        });
+      });
+    }, 1000);
     try {
       const got = await runPanel(inputs);
       setResult({ sc: got.scenario, wallMs: got.wallMs, hash: got.hash });
@@ -264,6 +297,8 @@ export function SimInputPanel({
       setResult(undefined);
       onScenarios?.(null);
     } finally {
+      window.clearInterval(timer);
+      setProg(undefined);
       setRunning(false);
     }
   }, [inputs, onScenarios]);
@@ -275,11 +310,19 @@ export function SimInputPanel({
         detail="프리셋 넷은 구워져 있어서 바로 보여요 — 입력을 고치면 그 경로를 그때 돌려요."
         titleHelp={help} />
 
-      <VStack gap={1.5} paddingX={2} paddingBottom={1.5} paddingTop={0.5}
-        width="100%" minWidth={0} minHeight={0} flexGrow={1} overflow="auto">
-        <HStack gap={2} width="100%" minWidth={0} alignItems="flex-start">
+      {/* ★간격이 1 이다(다른 카드는 1.5) — 1920×911 에서 **창이 안 구르는** 것이
+          이 면의 계약이고, 1.5 에서는 패널 안쪽이 84px 넘쳤다(실측 2026-12-03).
+          넘친 만큼은 각주를 한 줄로 줄여 함께 걷었다(카드당 각주 한 줄 규칙). */}
+      <VStack gap={1} paddingX={2} paddingBottom={1} paddingTop={0.5}
+        width="100%" minWidth={0} minHeight={0} flexGrow={1}>
+        {/* ★구르는 것은 **입력 구역**뿐이다. 접힌 카드를 펴면 입력이 길어지는데,
+            그때 바깥이 구르면 실행 단추와 결과 표가 화면 밖으로 밀려난다 —
+            방금 돌린 수가 안 보이는 결과 표는 결과 표가 아니다(실측 2026-12-03:
+            경유점을 펴고 돌렸더니 표가 152px 밖에 있었다). */}
+        <HStack gap={2} width="100%" minWidth={0} minHeight={0} flexGrow={1}
+          overflow="auto" alignItems="flex-start">
           {/* ── 왼쪽 열 ─────────────────────────────────────────────────── */}
-          <VStack gap={1.5} flexGrow={1} minWidth={0}>
+          <VStack gap={1} flexGrow={1} flexBasis={0} minWidth={0}>
             <Card title="기간"
               aside={<Text as="span" font="legal" color="fgMuted">D+{scenario.days}</Text>}>
               <HStack gap={1.5} alignItems="flex-end" flexWrap="wrap">
@@ -302,9 +345,8 @@ export function SimInputPanel({
                   </VStack>
                 </Field>
               </HStack>
-              <Text as="span" font="legal" color="fgMuted">
-                세 슬리브(RV · MR · Momentum)를 그 경로에 재워요. 날은 달력일이고 램프는
-                영업일에만 움직여요.
+              <Text as="span" font="legal" color="fgMuted" noWrap>
+                세 슬리브를 이 경로에 재워요 · 날은 달력일이에요
               </Text>
             </Card>
 
@@ -317,9 +359,11 @@ export function SimInputPanel({
                     { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
                   ]} />
               </Box>
-              <Text as="span" font="legal" color="fgMuted">
-                사전 변동성은 시작일 기준 과거 60영업일로 얼려요 — 경로에서 다시 재면 0 으로
-                꺼져요.
+              {/* 스톱은 **부모가 쥔 손잡이**다(위 메타 줄) — 여기 또 두면 같은 것을
+                  정하는 칸이 둘이 된다. 대신 지금 값을 글자로 적는다: 돌릴 조합이
+                  무엇인지 모르고 실행을 누르게 두지 않는다. 각주는 **한 줄**이다. */}
+              <Text as="span" font="legal" color="fgMuted" noWrap>
+                드로다운 스톱 {STOP_WORD[stop]} · 조합 {combo} · σ 는 시작일에 얼려요
               </Text>
             </Card>
 
@@ -329,12 +373,15 @@ export function SimInputPanel({
                   options={SIM_CASES.map((c) => ({ value: c.id, label: c.label }))}
                   onChange={(v: CaseId) => setScenario({ ...scenario, activeCase: v })} />
               </Box>
-              <Text as="span" font="legal" color="fgMuted">
-                불은 금리 하락, 베어는 상승이에요(주식과 반대예요). 넷은 Rateslab 의 케이스
-                그대로예요 — 고치면 사용자 경로가 돼요.
+              <Text as="span" font="legal" color="fgMuted" noWrap>
+                불은 하락 · 베어는 상승 · 넷은 Rateslab 의 케이스 그대로예요
               </Text>
             </Card>
 
+          </VStack>
+
+          {/* ── 오른쪽 열 ───────────────────────────────────────────────── */}
+          <VStack gap={1} flexGrow={1} flexBasis={0} minWidth={0}>
             <Card title="목표 금리"
               aside={<Text as="span" font="legal" color="fgMuted">국고</Text>}>
               <Field label="앵커 테너">
@@ -358,15 +405,12 @@ export function SimInputPanel({
               {bad ? (
                 <Text as="span" font="legal" className="sr-up">{bad}</Text>
               ) : (
-                <Text as="span" font="legal" color="fgMuted" tabularNumbers>
+                <Text as="span" font="legal" color="fgMuted" tabularNumbers noWrap>
                   3Y 환산 {toWireBp(cur, scenario.anchorTenor).toFixed(2)}bp 로 나가요
                 </Text>
               )}
             </Card>
-          </VStack>
 
-          {/* ── 오른쪽 열 ───────────────────────────────────────────────── */}
-          <VStack gap={1.5} flexGrow={1} minWidth={0}>
             <Collapsible title="경로 설계"
               summary={scenario.shape === 'step' ? '첫날 한 번에'
                 : vias.length ? '경유점이 정해요'
@@ -436,9 +480,8 @@ export function SimInputPanel({
             <Collapsible title="경유점 (구간별 램프)"
               summary={vias.length ? `${vias.length}점` : '없음'}>
               <Text as="span" font="legal" color="fgMuted">
-                날을 직접 적어요 — 30일 배수가 아니어도 돼요. 점 사이는 엔진이 달력일
-                선형으로 잇고, 단조가 아니어도 돼요(한 줄 램프는 추세에 유리하고 평균회귀에
-                불리해요). D+0 은 0, D+{scenario.days} 는 목표로 고정이에요.
+                날을 직접 적어요(30일 배수가 아니어도 돼요) · 점 사이는 엔진이 달력일 선형으로
+                잇고 단조가 아니어도 돼요 · D+0 은 0, D+{scenario.days} 는 목표로 고정이에요.
               </Text>
               {vias.map((v) => (
                 <HStack key={v.key} gap={1} alignItems="flex-end" flexWrap="wrap">
@@ -479,7 +522,7 @@ export function SimInputPanel({
               summary={cur.spread1y === 0 && cur.spread10y === 0 ? '평행'
                 : `1Y ${cur.spread1y} · 10Y ${cur.spread10y}`}>
               <Text as="span" font="legal" color="fgMuted">
-                3Y 대비 얼마나 더(덜) 움직이는지예요. 둘 다 0이면 3Y 위쪽이 나란히 움직여요.
+                3Y 대비 얼마나 더(덜) 움직이는지예요 — 둘 다 0이면 나란히 움직여요.
               </Text>
               <HStack gap={1.5} alignItems="flex-end">
                 <Field label="1Y (bp)">
@@ -534,14 +577,15 @@ export function SimInputPanel({
         {/* ── 실행 ────────────────────────────────────────────────────────
             프리셋 그대로면 **누를 것이 없다** — 구워진 수가 이미 아래 표에 있다.
             그 상태에서 버튼을 살려 두면 31초를 들여 같은 수를 다시 내는 꼴이다. */}
-        <HStack gap={1.5} alignItems="center" width="100%" minWidth={0}>
+        <HStack gap={1.5} alignItems="center" width="100%" minWidth={0}
+          flexShrink={0}>
           <Button size="xs" className="sr-ctlfont"
             onClick={() => void run()} disabled={running || pristine || Boolean(bad)}>
             {running ? '이 경로를 돌리는 중…' : '시뮬레이션 실행'}
           </Button>
-          <Text as="span" font="legal" color="fgMuted">
+          <Text as="span" font="legal" color="fgMuted" tabularNumbers>
             {running
-              ? '신호를 날마다 다시 돌리고 다리마다 엔진을 불러요 — 새 경로 하나에 30초쯤 걸려요.'
+              ? `${prog?.secs ?? 0}초 · ${prog?.label ?? '경로를 세우는 중'}`
               : bad ? '앵커 환산을 먼저 고쳐 주세요.'
                 : pristine ? '지금은 구워진 프리셋 그대로예요 — 돌릴 것이 없어요.'
                   : result ? `돌렸어요 · ${(result.wallMs / 1000).toFixed(1)}초 · 열쇠 ${result.hash.slice(0, 8)}`
@@ -554,14 +598,20 @@ export function SimInputPanel({
 
         {/* ── 결과 — 프리셋과 **나란히** ──────────────────────────────────
             한 줄만 세우면 「좋아진 건가」를 물으러 다른 카드로 가야 한다. */}
-        <Box overflow="auto" minHeight={0} width="100%">
+        {/* ★`flexShrink={0}` 이 없으면 이 상자가 **2px 로 눌린다**(실측
+            2026-12-03: clientHeight 2 · scrollHeight 84 — 표가 통째로 안 보였다).
+            flex 열 안에서 `overflow:auto` 상자는 남는 자리가 없으면 자기 내용을
+            버리고 0 으로 간다. 결과가 안 보이는 결과 표는 결과 표가 아니다. */}
+        <Box overflow="auto" minHeight={0} flexShrink={0} width="100%">
           <Table>
             <TableHeader>
               <TableRow>
                 <Th>경로</Th>
                 <Th num>손익</Th>
                 <Th num>최대낙폭</Th>
-                {SIM.keys.map((k) => (<Th key={k} num>{k}</Th>))}
+                {/* 슬리브 이름은 **옆 면과 같은 사전**에서 온다 — 여기서
+                    `rv`·`mr` 을 그대로 세우면 같은 화면에 두 이름이 산다. */}
+                {SIM.keys.map((k) => (<Th key={k} num>{KEY_LABEL[k] ?? k}</Th>))}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -571,7 +621,7 @@ export function SimInputPanel({
                     <Text font="label2" as="span" noWrap>{preset.label} (구움)</Text>
                   </TableCell>
                   <Num tone={preset.total}>{eok(preset.total)}</Num>
-                  <Num tone={-1}>{eokLoss(preset.maxDrawdown)}</Num>
+                  <Num tone={-1}>{eok(preset.maxDrawdown)}</Num>
                   {SIM.keys.map((k) => (
                     <Num key={k} tone={preset.bySleeve[k] ?? 0}>{eok(preset.bySleeve[k] ?? 0)}</Num>
                   ))}
@@ -583,7 +633,7 @@ export function SimInputPanel({
                     <Text font="label2" as="span" noWrap>{result.sc.label} (방금)</Text>
                   </TableCell>
                   <Num tone={result.sc.total}>{eok(result.sc.total)}</Num>
-                  <Num tone={-1}>{eokLoss(result.sc.maxDrawdown)}</Num>
+                  <Num tone={-1}>{eok(result.sc.maxDrawdown)}</Num>
                   {SIM.keys.map((k) => (
                     <Num key={k} tone={result.sc.bySleeve[k] ?? 0}>
                       {eok(result.sc.bySleeve[k] ?? 0)}
@@ -594,10 +644,6 @@ export function SimInputPanel({
             </TableBody>
           </Table>
         </Box>
-        <Text as="p" font="legal" color="fgMuted">
-          구운 줄은 Rateslab 의 케이스 그대로이고, 방금 줄은 지금 입력의 경로예요 — 결합
-          방식은 둘 다 {METHOD_LABEL[method]} 예요.
-        </Text>
       </VStack>
     </VStack>
   );

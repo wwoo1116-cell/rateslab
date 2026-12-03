@@ -14,7 +14,7 @@ import { TRUNCATED_RESPONSE_MSG } from '@/lib/api';
 import { ROUTE_MISSING_DETAIL } from '@/lib/apiBase';
 /* URL 조립은 `lib/` 가 진다 — 화면이 베이스를 다시 이어 붙이면 두 곳에 산다
    (`guards/production-env.test.ts` 의 그 규칙). */
-import { pfSimRunUrl } from '@/lib/staticPaths';
+import { pfSimProgressUrl, pfSimRunUrl } from '@/lib/staticPaths';
 
 import type { SimScenario } from '../types';
 
@@ -32,7 +32,36 @@ export type PanelInputs = {
   waypoints: { day: number; bp: number }[];
   events: { date: string; shiftBp: number; cdSpreadBp: number }[];
   method: 'A' | 'C';
+  /** 조합 열쇠의 둘째 칸 — `A|stop` 의 그 자리. */
+  stop: 'stop' | 'nostop';
 };
+
+/** 돌고 있는 런의 **단계와 경과** — 지어낸 비율이 아니라 참된 수 둘이다.
+ *
+ * 왜 스트림에 안 싣나: 몸통이 하나의 JSON 이라 중간에 글자를 끼우면
+ * `res.json()` 이 깨진다(앞선 **공백**만 파서가 무시한다). 그래서 심박은
+ * 공백으로 두고 단계는 이 작은 GET 이 진다.
+ */
+export type RunProgress = {
+  step: string | null;
+  /** 사람이 읽을 단계 글자. 서버가 가진 목록에서 온다 — 면이 안 지어낸다. */
+  label: string | null;
+  elapsedMs: number;
+  hash: string | null;
+  done: boolean;
+  steps: string[];
+};
+
+/** 한 번 묻는다. 실패는 **조용히 접는다** — 진행 표기가 런을 깨뜨리면 안 된다. */
+export async function fetchProgress(): Promise<RunProgress | null> {
+  try {
+    const r = await fetch(pfSimProgressUrl());
+    if (!r.ok) return null;
+    return (await r.json()) as RunProgress;
+  } catch {
+    return null;
+  }
+}
 
 export type RunResult = {
   scenario: SimScenario;

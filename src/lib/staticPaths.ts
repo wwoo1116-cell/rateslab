@@ -304,3 +304,5 @@ export const simulateUrl = () => liveUrl("/api/simulate");
  *  조립하지 않는다」)을 **글자로 피해 가는 것보다** 추가 전용 한 줄이 낫다고
  *  판단했다. 더한 것은 이 export 하나뿐이고 기존 줄은 한 자도 안 건드렸다. */
 export const pfSimRunUrl = () => liveUrl("/api/pf-sim/run");
+/** 그 런의 **단계 글자와 경과 초** — 면이 1초마다 읽는다. */
+export const pfSimProgressUrl = () => liveUrl("/api/pf-sim/progress");

@@ -379,19 +379,33 @@ def crosscheck_factors(base_date: dt.date, sim_days: int = SIM_DAYS) -> list[flo
     return out
 
 
+#: 음수 기호는 **U+2212** 다 — 이 제품의 모든 수가 그것이고(`fmt::MINUS`),
+#: 굽는 쪽 산문만 ASCII 하이픈이라 화면에서 한 칸이 어긋나 있었다. 읽는 자리
+#: (`src/pm/trading/data.ts`)에서 세탁하던 블록을 걷기 위해 **뿌리에서** 고친다
+#: [W-P1 인계 2026-12-03 D8]. 글자를 만드는 곳이 하나여야 한다.
+MINUS = "−"
+
+
+def _bp(v: float) -> str:
+    """부호 붙은 bp 글자 — 음수는 U+2212, 양수는 `+`."""
+    return ("+{:g}" if v > 0 else MINUS + "{:g}").format(abs(v)) if v else "0"
+
+
 def shock_copy(key: str, label: str, shock_bp: float) -> str:
     """회색 한 줄 — **엔진의 정의에서** 나온 글자다. 지어낸 말이 아니다."""
-    return "지평 끝 {}{:g}bp · 1Y 이상 평행(짧은 끝은 기준금리 고정) · 영업일 램프".format(
-        "+" if shock_bp > 0 else "", shock_bp)
+    return "지평 끝 {}bp · 1Y 이상 평행(짧은 끝은 기준금리 고정) · 달력일 램프".format(
+        _bp(shock_bp))
 
 
 def path_copy(shock_bp: float, custom_path: tuple | list) -> str:
-    """경유점이 있는 경로의 회색 한 줄 — **점을 그대로 읽어 준다.**
+    """경로의 회색 한 줄 — **점을 그대로 읽어 준다.**
 
     지어낸 요약("되돌림 경로")을 적지 않는다: 어떤 모양인지는 점이 말한다.
+    경유점이 없는 한 줄 램프는 두 점뿐이라 `shock_copy` 쪽이 더 읽힌다.
     """
-    if not custom_path:
+    pts = [w for w in (custom_path or []) if 0 < w["day"]]
+    if len(pts) <= 1:
         return shock_copy("", "", shock_bp)
-    pts = " → ".join("D+{:g} {}{:g}bp".format(
-        w["day"], "+" if w["bp"] > 0 else "", w["bp"]) for w in custom_path)
-    return "경유점 구간별 램프 · {} · 1Y 이상 평행(짧은 끝은 기준금리 고정)".format(pts)
+    body = " → ".join("D+{:g} {}bp".format(w["day"], _bp(w["bp"]))
+                      for w in custom_path)
+    return "경유점 구간별 램프 · {} · 1Y 이상 평행(짧은 끝은 기준금리 고정)".format(body)

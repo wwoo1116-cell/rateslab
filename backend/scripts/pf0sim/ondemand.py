@@ -71,7 +71,54 @@ DEFAULTS = {
     "waypoints": [],
     "events": [],
     "method": "A",
+    "stop": "stop",
 }
+
+#: 지금 돌고 있는 런의 **단계와 경과** — 면이 1초마다 묻는다(`GET /api/pf-sim/progress`).
+#:
+#: shortcut: **슬롯이 하나다**, 동시에 두 런이 돌면 뒤 것이 앞 것을 덮는다 —
+#: 패널은 한 번에 하나만 돌리므로(실행 단추가 돌면서 꺼진다) 지금은 맞다.
+#: 여러 사람이 같은 백엔드를 쓰게 되면 해시별 사전으로 올린다.
+PROGRESS: dict = {"step": None, "startedAt": None, "hash": None, "done": True}
+
+#: 단계 글자 — 면이 그대로 세운다. 지어낸 비율(%) 대신 **무엇을 하는 중인지**를
+#: 말한다: 이 레인의 단계는 길이가 입력에 따라 크게 달라서 비율이 거짓말을 한다.
+STEPS = {
+    "curves": "엔진에게 이 경로의 일별 커브를 묻는 중",
+    "mr-history": "MR 25계열의 역사를 읽는 중",
+    "signal-rv": "RV 월초 규칙을 경로 위에서 다시 돌리는 중",
+    "signal-mr": "MR 25계열의 z 규칙을 다시 돌리는 중",
+    "signal-momentum": "모멘텀 등록 북을 날마다 다시 돌리는 중",
+    "price": "다리마다 엔진으로 값을 받는 중",
+    "allocate": "주간 배분과 손익을 세우는 중",
+}
+
+
+def _mark(step: str | None, h: str | None = None) -> None:
+    import time as _t
+
+    if step is None:
+        PROGRESS["done"] = True
+        PROGRESS["step"] = None
+        return
+    if PROGRESS.get("done") or PROGRESS.get("hash") != h:
+        PROGRESS["startedAt"] = _t.time()
+    PROGRESS.update({"step": step, "hash": h, "done": False})
+
+
+def progress() -> dict:
+    """면이 1초마다 읽는 한 줄 — 단계 글자와 **실제 경과 초**."""
+    import time as _t
+
+    started = PROGRESS.get("startedAt")
+    return {
+        "step": PROGRESS.get("step"),
+        "label": STEPS.get(PROGRESS.get("step") or "", None),
+        "elapsedMs": int(((_t.time() - started) * 1000) if started else 0),
+        "hash": PROGRESS.get("hash"),
+        "done": bool(PROGRESS.get("done", True)),
+        "steps": list(STEPS.values()),
+    }
 
 
 # ── 입력 ───────────────────────────────────────────────────────────────────
@@ -105,8 +152,36 @@ def normalize(inputs: dict) -> dict:
              for e in d["events"] if e.get("date")),
             key=lambda e: e["date"]),
         "method": str(d["method"]),
+        # 낙폭 스톱 — 조합 열쇠의 **둘째 칸**이다(`A|stop`). 적재물이 네 조합을
+        # 싣게 되면서(2026-12-03 통합) 이 칸이 입력에 들어왔다.
+        "stop": str(d["stop"]),
     }
     return out
+
+
+def combo_key(inp: dict) -> str:
+    """적재물의 조합 열쇠 — 화면이 보는 그 글자(`A|stop`)."""
+    return "{}|{}".format(inp["method"], inp["stop"])
+
+
+#: ── 「demo inputs」 — **프리셋이 아니다** [OWNER 2026-12-03 항목 3·5] ───────
+#:
+#: 프리셋 넷은 Rateslab 의 케이스 그대로이고(`shock.CASES`) 여기 둘은 **사람이
+#: 패널에서 만든 입력**이다. 섞어 두면 다음 사람이 「되돌림도 Rateslab 의
+#: 시나리오」로 읽는다 — 그래서 자료 구조를 따로 둔다. 쓰는 곳은 둘이다:
+#: 프리웜(`backend/prewarm.ps1`)이 미리 돌려 캐시에 올리고, 보고의 표가 Bear
+#: 프리셋과 나란히 읽는다.
+#:
+#: 까닭은 하나다: **한 줄 램프는 추세 추종에 구성상 유리하고 평균회귀에 불리하다.**
+#: 경로가 되돌아오면 그 편향이 어떻게 되는지를 보려면 되돌아오는 경로가 있어야 한다.
+DEMO_INPUTS: tuple[tuple[str, dict], ...] = (
+    ("반전 (상승 후 일부 반납)",
+     {"case": "custom", "shockBp": 20.0, "days": 180,
+      "waypoints": [{"day": 60, "bp": 60.0}, {"day": 121, "bp": 20.0}]}),
+    ("반전 거울 (하락 후 반등)",
+     {"case": "custom", "shockBp": -20.0, "days": 180,
+      "waypoints": [{"day": 60, "bp": -60.0}, {"day": 121, "bp": -20.0}]}),
+)
 
 
 def tenor_spread_at(tenor: str, spread1y: float, spread10y: float) -> float:
@@ -152,6 +227,8 @@ def prerun_error(inp: dict, base_date: str) -> str | None:
         return "앵커 테너는 {} 중 하나예요.".format(" · ".join(ANCHOR_TENORS))
     if inp["method"] not in ("A", "C"):
         return "결합 방식은 A 또는 C 예요."
+    if inp["stop"] not in ("stop", "nostop"):
+        return "낙폭 스톱은 켬(stop) 또는 끔(nostop)이에요."
     if inp["shape"] not in ("ramp", "step"):
         return "경로 모양은 경유지(ramp) 또는 첫날 한 번에(step)예요."
     w = wire_bp(inp)
@@ -215,13 +292,15 @@ def input_hash(inp: dict, base_date: str) -> str:
 
 
 def path_hash(inp: dict, base_date: str) -> str:
-    """**경로만**의 해시 — `method` 를 뺀 것.
+    """**경로만**의 해시 — `method`·`stop` 을 뺀 것.
 
-    조합 A·C 는 같은 경로 위에서 돈다(배분 층만 다르다). 무거운 몫(신호 재실행 +
-    다리별 엔진 손익)을 그 둘이 나눠 쓰게 하는 열쇠다. 결과 캐시는 `method` 까지
-    든 `input_hash` 라, 「입력 하나만 바뀌어도 열쇠가 갈린다」는 계약은 그대로다.
+    네 조합(`A|stop`…`C|nostop`)은 같은 경로 위에서 돈다(배분 층만 다르다).
+    무거운 몫(신호 재실행 + 다리별 엔진 손익)을 넷이 나눠 쓰게 하는 열쇠다.
+    결과 캐시는 둘까지 든 `input_hash` 라, 「입력 하나만 바뀌어도 열쇠가
+    갈린다」는 계약은 그대로다.
     """
-    return input_hash({k: v for k, v in inp.items() if k != "method"}, base_date)
+    skip = ("method", "stop")
+    return input_hash({k: v for k, v in inp.items() if k not in skip}, base_date)
 
 
 # ── 워밍업 (HEAD 의 깨진 `portfolio_sim.warmup` 대신) ──────────────────────
@@ -287,7 +366,8 @@ def _scenario(al, ps, inp: dict, path, cell, wdates, warm, sigma,
     dates = wdates + [d.isoformat() for d, _c, _f in path.steps]
     series = {k: warm[k] + cell["daily"][k] for k in keys}
     vt = inp["method"] == "C"
-    r = ps.run_combo(al, dates, series, sigma, vol_timing=vt, stop=True, since=pad)
+    r = ps.run_combo(al, dates, series, sigma, vol_timing=vt,
+                     stop=inp["stop"] == "stop", since=pad)
     d_path = r["daily"]
     shares, starts = ps.weekly_shares(al, dates, r["w"], sigma)
     keep = [j for j, i in enumerate(starts) if i >= pad]
@@ -345,6 +425,43 @@ def _scenario(al, ps, inp: dict, path, cell, wdates, warm, sigma,
     }
 
 
+def _sleeve_cell(mkt: dict, path, keys: list[str], h: str) -> dict:
+    """경로 하나의 세 슬리브 — `portfolio_sim.sleeve_paths` 와 **같은 함수들**로.
+
+    그 함수를 안 부르는 까닭은 하나다: **단계를 적어야** 한다. 저쪽은 열다섯 줄
+    안에서 신호 셋과 다리 값을 한 번에 돌려서, 화면에 「30초 동안 뭔가 하는 중」
+    말고는 적을 것이 없다. 부르는 함수는 같고(`signal.*`·`price.cached_leg`·
+    `book.sleeve_daily`) 더한 것은 `_mark` 뿐이다. 이것도 발표 뒤 정리 대상이다 —
+    저쪽이 단계 고리를 받으면 이 함수는 사라진다.
+    """
+    from scripts.pf0.adapter_rv import IRS_COL, IRS_YEARS
+
+    from . import book, price, signal
+
+    base = path.base_date
+    irs_curves = [{"t": IRS_YEARS[k], "rate": mkt["irs"][k] / 100.0} for k in IRS_COL]
+    n = len(path.steps)
+    _mark("mr-history", h)
+    hist = signal.mr_history()
+    dv, diag = {}, {}
+    _mark("signal-rv", h)
+    dv["rv"], diag["rv"] = signal.rv_dv01(path, mkt)
+    _mark("signal-mr", h)
+    dv["mr"], diag["mr"] = signal.mr_dv01(hist, path, mkt)
+    _mark("signal-momentum", h)
+    dv["momentum"], diag["momentum"] = signal.mom_dv01(path, mkt)
+    _mark("price", h)
+    keys_needed = sorted({k for s in keys for k, v in dv[s].items() if any(v)})
+    unit = {k: price.cached_leg(book.leg_of(k, mkt, base), path, irs_curves)
+            for k in keys_needed}
+    daily, costs = {}, {}
+    for s in keys:
+        thin = {k: v for k, v in dv[s].items() if any(v)}
+        daily[s], costs[s] = book.sleeve_daily(thin, unit, n)
+    return {"path": path, "daily": daily, "dv01": dv, "diag": diag,
+            "cost": costs, "legs": keys_needed, "mkt": mkt}
+
+
 def run(inputs: dict, *, use_cache: bool = True) -> dict:
     """패널의 입력 하나 → `{scenario, hash, wallMs, cached, inputs}`."""
     import sys
@@ -397,28 +514,27 @@ def run(inputs: dict, *, use_cache: bool = True) -> dict:
     # 손익은 그 아래에서 디스크 캐시라 재시작 뒤 비용은 신호 몫뿐이다.
     pk = path_hash(inp, asof)
     hit = _CELL.get(pk)
-    if hit is None:
-        path = shock.build_path(
-            inp["case"], label, w, base, inp["days"],
-            custom_path=build_custom_path(inp), shape=inp["shape"],
-            nodes=nodes, events=[{"date": e["date"],
-                                  "shiftBp": e["shiftBp"] + e["cdSpreadBp"]}
-                                 for e in inp["events"] if e["date"]])
-        from . import signal as sig
+    try:
+        if hit is None:
+            _mark("curves", h)
+            path = shock.build_path(
+                inp["case"], label, w, base, inp["days"],
+                custom_path=build_custom_path(inp), shape=inp["shape"],
+                nodes=nodes, events=[{"date": e["date"],
+                                      "shiftBp": e["shiftBp"] + e["cdSpreadBp"]}
+                                     for e in inp["events"] if e["date"]])
+            _CELL[pk] = hit = (path, _sleeve_cell(mkt, path, keys, h))
+        path, cell = hit
 
-        per = ps.sleeve_paths(mkt, [path], sig.mr_history())
-        per.pop("_calls", None)
-        cell = per[path.key]
-        cell["mkt"] = mkt
-        _CELL[pk] = hit = (path, cell)
-    path, cell = hit
-
-    wdates, warm = warmup_cached(al, keys, asof)
-    sigma = ps.frozen_sigma(al, warm)
-    scen = _scenario(al, ps, inp, path, cell, wdates, warm, sigma, keys)
+        _mark("allocate", h)
+        wdates, warm = warmup_cached(al, keys, asof)
+        sigma = ps.frozen_sigma(al, warm)
+        scen = _scenario(al, ps, inp, path, cell, wdates, warm, sigma, keys)
+    finally:
+        _mark(None)
 
     out = {"scenario": scen, "hash": h, "inputs": inp, "asof": asof,
-           "isPreset": is_preset, "keys": keys,
+           "isPreset": is_preset, "keys": keys, "combo": combo_key(inp),
            "horizon": {"end": path.steps[-1][0].isoformat(),
                        "days": path.steps[-1][1]},
            "cached": False, "wallMs": int((time.time() - t0) * 1000)}

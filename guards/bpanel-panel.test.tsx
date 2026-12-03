@@ -165,9 +165,34 @@ describe('B 패널 — 죽은 손잡이가 없다', () => {
 
   it('입력 **전부**를 실어 보낸다 — 해시가 그 전체에서 뜬다', () => {
     for (const f of ['days', 'case', 'anchorTenor', 'shockBp', 'spread1yBp',
-      'spread10yBp', 'shape', 'waypoints', 'events', 'method']) {
+      'spread10yBp', 'shape', 'waypoints', 'events', 'method', 'stop']) {
       expect(API, `입력 칸 ${f} 가 계약에 없어요`).toContain(f);
       expect(SRC, `입력 칸 ${f} 를 안 싣고 있어요`).toContain(f);
     }
+  });
+
+  it('스톱 손잡이를 **또 만들지 않는다** — 부모가 쥔 값을 글자로 적는다', () => {
+    /* 같은 것을 정하는 칸이 둘이면 둘이 어긋나는 날이 온다. 패널은 조합 열쇠의
+       스톱 칸을 **읽기만** 하고(`stopOf`), 지금 값을 회색 한 줄로 말한다. */
+    expect(SRC).toContain('stopOf');
+    expect(SRC).not.toMatch(/Segmented[\s\S]{0,200}드로다운 스톱/);
+    rtl();
+    expect(screen.getByText(/드로다운 스톱 (켬|끔) · 조합 [AC]\|(no)?stop/)).toBeTruthy();
+  });
+
+  it('진행 표기가 **경과 초와 단계 글자**다 — 지어낸 비율이 아니다', () => {
+    /* 비율(%)을 적으면 거짓말이 된다: 다리가 캐시에 있으면 그 단계가 0초라
+       단계 길이가 입력마다 몇 배로 달라진다. 참된 수는 경과 초뿐이다. */
+    expect(SRC).toContain('fetchProgress');
+    expect(SRC).toContain('prog?.secs');
+    expect(SRC).toContain('prog?.label');
+    /* `100%` 는 레이아웃 폭이라 걸러야 한다 — 재는 것은 **진행 문장**이다.
+       서버도 비율을 안 돌려준다(`test_bpanel_curves` 가 응답 칸을 못 박는다). */
+    const status = SRC.slice(SRC.indexOf('{running'), SRC.indexOf('{error ?'));
+    expect(status).toContain('prog?.secs');
+    expect(status).not.toMatch(/%|percent|진행률/);
+    expect(SRC).not.toContain('진행률');
+    expect(API).toContain('elapsedMs');
+    expect(API).not.toContain('진행률');
   });
 });

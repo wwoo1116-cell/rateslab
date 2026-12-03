@@ -67,6 +67,8 @@ class RunRequest(BaseModel):
     waypoints: list[Waypoint] = []
     events: list[RateEvent] = []
     method: str = "A"
+    #: 조합 열쇠의 둘째 칸 — `A|stop` 의 그 자리(적재물이 네 조합을 싣는다).
+    stop: str = "stop"
 
 
 def _run(body: dict) -> dict:
@@ -98,3 +100,22 @@ async def run(req: RunRequest) -> StreamingResponse:
         yield json.dumps(result, ensure_ascii=False).encode("utf-8")
 
     return StreamingResponse(body_stream(), media_type="application/json")
+
+
+@router.get("/progress")
+async def progress() -> dict:
+    """지금 돌고 있는 런의 **단계 글자와 실제 경과 초**.
+
+    면이 1초마다 읽는다. 왜 스트림에 안 싣나: 몸통이 하나의 JSON 이라 중간에
+    글자를 끼우면 `res.json()` 이 깨진다(앞선 **공백**만 파서가 무시한다).
+    그래서 심박은 공백으로 두고 단계는 이 작은 GET 이 진다.
+
+    ★비율(%)을 안 돌려준다. 단계 길이가 입력에 따라 몇 배로 달라져서(경유점이
+     많으면 다리 수가 늘고, 다리가 캐시에 있으면 그 단계가 0초다) 비율을 적으면
+     그것이 거짓말을 한다 — 적을 수 있는 참된 수는 **경과 초**뿐이다.
+    """
+    if str(_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_BACKEND))
+    from scripts.pf0sim import ondemand
+
+    return ondemand.progress()

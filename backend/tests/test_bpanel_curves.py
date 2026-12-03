@@ -164,6 +164,100 @@ def test_planted_anchor_shift_turns_it_red(name, inp, monkeypatch):
     assert worst > TOL, "%s: 결함을 심었는데 대조가 안 걸렸어요" % name
 
 
+# ── 독립 검증 — 정규화 수를 **안 쓴** 엔진 계산과 맞춘다 [OWNER 2026-12-03] ─
+#
+# 위 두 시험은 「두 다리가 **서로** 같은 커브에 선다」를 재는 것이고, 그것만으로는
+# 정규화 수가 옳다는 증거가 못 된다 — 둘이 같이 틀릴 수 있다. 그래서 **다른
+# 종류의 증거**를 하나 더 둔다: 정규화 수를 실은 램프 런의 그날 평가가, 그날
+# 커브를 **평범하게**(정규화 없이, `shockType='step'`, 끝값 = 그날 값) 넣어 돌린
+# 엔진의 전면 재평가와 같은가.
+#
+# 채권·선물로 재는 까닭: 그 둘의 평가는 (그날 커브, 그날 경과) 만의 함수다
+# (`calculate_daily_mtm` — 감쇠 pvbp × 누적 충격 · 선물은 폐형 재값매김).
+# 스왑은 경로 위의 정산 현금흐름이 섞여 경로 의존이라 이 비교의 대상이 아니다.
+
+def _bond_only_leg(base):
+    from scripts.pf0sim import price
+
+    return price.bond_leg("KTB", "5Y", 5.0, 3.1, base)
+
+
+def _fut_leg(base):
+    from scripts.pf0sim import price
+
+    return price.futures_leg("3Y", 3.05, base)
+
+
+@pytest.mark.parametrize("key,bp", [(k, bp) for k, _l, bp in PRESETS])
+def test_normalised_run_matches_a_plain_single_date_revaluation(key, bp):
+    """정규화 런의 **그날 평가** == 그날 커브를 평범하게 넣은 전면 재평가 (≤1e-9).
+
+    비교 상대에는 정규화 수가 **한 번도 안 들어간다**: `baseShockBp` 가 그날의
+    3Y 값이고 `customPath` 가 비어 있고 모양이 `step` 이다. 그래서 둘이 갈리면
+    정규화 수가 틀린 것이고, 위의 다리-간 시험은 그것을 못 잡는다.
+    """
+    from irs_pricer.services.simulation_service import (
+        FrontendPosition, FrontendShockCurves, run_simulation)
+
+    p = _path_for({"case": key, "shockBp": bp})
+    legs = [_bond_only_leg(BASE), _fut_leg(BASE)]
+    ramp = run_simulation(
+        positions=[FrontendPosition(**lg) for lg in legs],
+        shock_curves=FrontendShockCurves(**p.nodes), daily_shock_curves=None,
+        funding_rate=None, funding_events=[], sim_days=p.steps[-1][1],
+        shock_type="ramp", shock_mode="matrix", base_shock_bp=p.base_bp,
+        base_date=BASE.isoformat(), irs_curves=[],
+        custom_path=[dict(w) for w in p.custom_path], want_distribution=False)
+
+    # 지평 중간쯤의 영업일 하나 — 끝날은 factor 1 이라 자명하다(중간이 더 세다).
+    i = len(p.steps) // 2
+    day = p.steps[i][1]
+    row = next(r for r in ramp["decompositionDaily"] if r["day"] == day)
+    # 그날의 커브를 **끝값으로** 넣고, 그날까지를 step 으로 돌린다 — 정규화 없음.
+    plain_nodes = {
+        "swapCurve": [dict(n) for n in p.daily[i]["swapCurve"]],
+        "bondCurves": {k: [dict(n) for n in v]
+                       for k, v in p.daily[i]["bondCurves"].items()},
+    }
+    ktb3 = interpolate_curve_shift(3.0, plain_nodes["bondCurves"]["국채"])
+    plain = run_simulation(
+        positions=[FrontendPosition(**lg) for lg in legs],
+        shock_curves=FrontendShockCurves(**plain_nodes), daily_shock_curves=None,
+        funding_rate=None, funding_events=[], sim_days=day,
+        shock_type="step", shock_mode="matrix", base_shock_bp=ktb3,
+        base_date=BASE.isoformat(), irs_curves=[], custom_path=[],
+        want_distribution=False)
+    prow = plain["decompositionDaily"][-1]
+    assert prow["day"] == day, (prow["day"], day)
+    for comp in ("bondMtm", "futMtm"):
+        a, b = float(row[comp]), float(prow[comp])
+        assert abs(a - b) <= 1e-9 * max(1.0, abs(a)), \
+            "{} day {}: 정규화 런 {:.6f} vs 평범한 재평가 {:.6f}".format(
+                key, day, a, b)
+        assert abs(a) > 1.0, "{} {} 가 0 이라 비교가 아무 말도 안 해요".format(key, comp)
+
+
+@pytest.mark.parametrize("key,bp", [(k, bp) for k, _l, bp in PRESETS])
+def test_normalised_curve_equals_the_plainly_built_curve(key, bp):
+    """커브 **자체**도 평범하게 세운 것과 같다 — 재척도가 노드를 안 망쳤다.
+
+        엔진이 돌려준 그날 노드  ==  `shock_nodes(그날의 앵커 bp)`      (≤1e-9)
+
+    `shock_nodes` 가 제 bp 인자에 선형 동차라 성립해야 하는 항등이고, 이것이
+    깨지면 `R/P` 스케일이 어긋난 것이다.
+    """
+    p = _path_for({"case": key, "shockBp": bp})
+    for i, r in enumerate(p.daily):
+        anchor = interpolate_curve_shift(3.0, r["bondCurves"]["국채"])
+        want = shock.shock_nodes(anchor)
+        for which in ("swapCurve",):
+            got = {round(n["t"], 6): n["val"] for n in r[which]}
+            exp = {round(n["t"], 6): n["val"] for n in want[which]}
+            for t, v in exp.items():
+                assert abs(got[t] - v) <= 1e-9 * max(1.0, abs(v)), \
+                    "{} day {} · t={}: {} vs {}".format(key, r["day"], t, got[t], v)
+
+
 # ── 전제 셋 — 재척도 요청이 안전한 조건 [OWNER 판정] ──────────────────────
 
 def test_normaliser_preconditions_raise():
@@ -280,6 +374,76 @@ def test_prerun_blocks_what_would_be_silent():
     assert err(case="bear", shockBp=100.0, days=180) is None
     assert err(shockBp=20.0, days=180,
                waypoints=[{"day": 60, "bp": 60.0}, {"day": 121, "bp": 20.0}]) is None
+
+
+def test_demo_inputs_are_not_presets_and_actually_reverse():
+    """「demo inputs」는 **프리셋이 아니다** [OWNER 2026-12-03 항목 3·5].
+
+    섞어 두면 다음 사람이 「되돌림도 Rateslab 의 시나리오」로 읽는다. 그리고
+    둘은 실제로 **되돌아와야** 한다 — 되돌아오지 않는 「반전」은 이름이 거짓이다.
+    """
+    assert len(ondemand.DEMO_INPUTS) == 2
+    for name, inp in ondemand.DEMO_INPUTS:
+        i = ondemand.normalize(inp)
+        assert i["case"] == "custom", "{}: 프리셋 열쇠를 쓰고 있어요".format(name)
+        assert i["case"] not in ondemand.CASE_BP
+        assert ondemand.prerun_error(i, BASE.isoformat()) is None
+        p = _path_for(inp)
+        bps = [p.bond_bp_at(3.0, k) for k in range(len(p.steps))]
+        peak = max(bps, key=abs)
+        assert abs(peak) > abs(bps[-1]) * 1.5, \
+            "{}: 꼭대기 {:.1f}bp 가 끝값 {:.1f}bp 를 안 되돌려요".format(
+                name, peak, bps[-1])
+        # 단조가 아니다 — 그게 이 입력이 존재하는 까닭이다
+        d = [bps[k] - bps[k - 1] for k in range(1, len(bps))]
+        assert any(x > 1e-9 for x in d) and any(x < -1e-9 for x in d), \
+            "{}: 경로가 단조예요 — 되돌림이 아니에요".format(name)
+    # 그리고 프리셋 넷은 **건드리지 않았다**
+    assert [(k, bp) for k, _l, bp in shock.CASES] == [
+        ("base", 30.0), ("bull", -50.0), ("bear", 100.0), ("crisis", 250.0)]
+
+
+def test_combo_key_matches_the_payload_spelling():
+    """조합 열쇠가 적재물의 글자 그대로다(`A|stop`) — 면이 그걸로 줄을 찾는다."""
+    for m in ("A", "C"):
+        for s in ("stop", "nostop"):
+            i = ondemand.normalize({"case": "base", "shockBp": 30.0,
+                                    "method": m, "stop": s})
+            assert ondemand.combo_key(i) == "{}|{}".format(m, s)
+
+
+def test_progress_reports_elapsed_not_a_made_up_ratio():
+    """진행 표기에 **비율이 없다** — 단계 글자와 경과 밀리초뿐이다.
+
+    단계 길이가 입력마다 몇 배로 달라져서(다리가 캐시에 있으면 그 단계가 0초다)
+    비율을 적으면 그것이 거짓말을 한다.
+    """
+    p = ondemand.progress()
+    assert set(p) == {"step", "label", "elapsedMs", "hash", "done", "steps"}
+    assert all(not k.lower().startswith(("pct", "percent", "ratio")) for k in p)
+    assert p["done"] is True and p["step"] is None
+    ondemand._mark("signal-mr", "deadbeef")
+    q = ondemand.progress()
+    assert q["done"] is False and q["label"] == ondemand.STEPS["signal-mr"]
+    assert q["elapsedMs"] >= 0
+    ondemand._mark(None)
+    assert ondemand.progress()["done"] is True
+
+
+def test_shock_copy_uses_the_minus_sign_not_an_ascii_hyphen():
+    """음수 기호는 **U+2212** 다 — 읽는 자리에서 세탁하지 않게 뿌리에서 고쳤다.
+
+    [W-P1 인계 2026-12-03 D8] `src/pm/trading/data.ts` 가 `shock` 칸의 ASCII
+    하이픈을 바꿔 끼우고 있었다. 글자를 만드는 곳이 하나여야 한다.
+    """
+    for _k, lab, bp in shock.CASES:
+        line = shock.shock_copy("", lab, bp)
+        assert "-" not in line.replace("2026-", "").replace("-12-", ""), line
+        if bp < 0:
+            assert "−" in line, line
+    rev = shock.path_copy(20.0, [{"day": 0, "bp": 0.0}, {"day": 60, "bp": -60.0},
+                                 {"day": 180, "bp": 20.0}])
+    assert "−60bp" in rev and "-60bp" not in rev, rev
 
 
 def test_explicit_path_is_always_submitted():
