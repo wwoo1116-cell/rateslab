@@ -68,7 +68,7 @@ import { CONTROL_H } from '@/ui/controlHeight';
 import { Field, NumField, Segmented } from '@/ui/ControlCard';
 import { IsoDateField } from '@/ui/IsoDateField';
 
-import { CardHead, METHOD_LABEL, SEG_LIGHT } from '../fmt';
+import { CardHead, SEG_LIGHT } from '../fmt';
 import { SIM } from '../data';
 import type { SimScenario } from '../types';
 import { fetchProgress, runPanel, type PanelInputs } from './api';
@@ -201,7 +201,6 @@ const stopOf = (k: string): 'stop' | 'nostop' =>
 export function SimInputPanel({
   help,
   combo: comboProp,
-  onCombo,
   onScenarios,
   caseId,
 }: {
@@ -212,7 +211,6 @@ export function SimInputPanel({
   combo?: string;
   /** 주면 결합 방식 칸이 **부모 상태를 움직인다**(오른쪽 면과 한 몸이 된다).
    *  안 주면 패널이 자기 덮어쓰기로 든다. */
-  onCombo?: (k: string) => void;
   /** 주면 오른쪽 면(표·DV01)이 이 패널의 결과를 따라온다. 안 주면 패널 안에서만 선다. */
   onScenarios?: (s: readonly SimScenario[] | null) => void;
   /** ★시나리오 고르기는 **페이지가 쥔다** [OWNER 2026-12-03]. 패널이 제 칸을
@@ -224,15 +222,10 @@ export function SimInputPanel({
   const asOf = SIM.start;
   const [scenarioState, setScenario] = useState<Scenario>(DEFAULT_SCENARIO);
   const [vias, setVias] = useState<Via[]>([]);
-  const [ownCombo, setOwnCombo] = useState<string>();
-  const combo = ownCombo ?? comboProp ?? SIM.defaultCombo;
-  const method = methodOf(combo);
-  const stop = stopOf(combo);
-  const setMethod = (m: 'A' | 'C') => {
-    const next = `${m}|${stop}`;
-    if (onCombo) onCombo(next);
-    else setOwnCombo(next);
-  };
+  const combo = comboProp ?? SIM.defaultCombo;
+  /* ★`method`/`setMethod` 는 **없다** [OWNER 2026-12-03 밤]: 이 면에서 C 는 A 의
+     상수배라 결합 방식 칸을 걷었다. `stopOf` 만 남는다 — 옛 모양의 조합 열쇠
+     (`A|stop`)가 들어와도 패널이 안 깨지게 읽어 주는 자리다. */
 
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string>();
@@ -359,25 +352,10 @@ export function SimInputPanel({
             </Card>
 
             {/* ── 「포지션」 자리 — 이 면의 북은 **결합**이다 ─────────────── */}
-            <Card title="결합 방식">
-              <Box style={SEG_LIGHT}>
-                <Segmented label="결합 방식" value={method} fill onChange={setMethod}
-                  options={[
-                    { value: 'A', label: METHOD_LABEL.A, title: '슬리브를 주간 사전 변동성 동일로' },
-                    { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
-                  ]} />
-              </Box>
-              {/* 스톱은 **부모가 쥔 손잡이**다(위 메타 줄) — 여기 또 두면 같은 것을
-                  정하는 칸이 둘이 된다. 대신 지금 값을 글자로 적는다: 돌릴 조합이
-                  무엇인지 모르고 실행을 누르게 두지 않는다. 각주는 **한 줄**이다. */}
-              <Text as="span" font="legal" color="fgMuted" noWrap>
-                {/* ★스톱은 **늘 켜져 있다** [OWNER 2026-12-03 저녁]. 손잡이를
-                    되살렸다가 다시 걷은 자리라, 「켬/끔」을 적으면 고를 수 있는
-                    것처럼 읽힌다. 규칙은 남았으니 **적용된다는 사실**을 적고,
-                    고를 수 없다는 것은 손잡이의 부재가 말한다. */}
-                낙폭 스톱 늘 켬 · 조합 {combo} · σ 는 시작일에 얼려요
-              </Text>
-            </Card>
+            {/* ★「결합 방식」 칸은 **없다** [OWNER 2026-12-03 밤]. 이 면에서
+                C 는 A 의 상수배(σ 가 시작일에 얼려 있어 총위험 배율이
+                상수다 — 실측 0.617067)라 고를 것이 없다. 스톱도 늘 켜져
+                있다. 그 사실은 카드 위 한 줄이 적는다. */}
 
             {/* ★「시나리오」 칸은 **여기 없다** [OWNER 2026-12-03]. 고르는 자리는
                 그림 옆 하나뿐이고(「경로 위 누적 손익」의 스위치), 패널은 그 값을
@@ -578,6 +556,14 @@ export function SimInputPanel({
         {/* ── 실행 ────────────────────────────────────────────────────────
             프리셋 그대로면 **누를 것이 없다** — 구워진 수가 이미 아래 표에 있다.
             그 상태에서 버튼을 살려 두면 31초를 들여 같은 수를 다시 내는 꼴이다. */}
+        {/* ★「무엇을 돌리는가」는 **누르는 자리 옆**에 적는다 [OWNER 2026-12-03 밤].
+            결합 방식 칸이 없어지면서(C 는 A 의 상수배) 그 사실을 적던 카드도
+            같이 없어졌는데, 고를 수 없다는 것과 **적용되지 않는다**는 것은 다른
+            말이다. 스톱은 늘 켜져 있고 σ 는 시작일에 얼려 있다 — 둘 다 가정이고
+            가정은 화면에 선다. 한 줄이다. */}
+        <Text as="span" font="legal" color="fgMuted" noWrap>
+          낙폭 스톱 늘 켬 · 조합 {combo} · σ 는 시작일에 얼려요
+        </Text>
         <HStack gap={1.5} alignItems="center" width="100%" minWidth={0}
           flexShrink={0}>
           <Button size="xs" className="sr-ctlfont"

@@ -47,7 +47,7 @@ import { AreaNote, CumPnlArea, KEY_LABEL } from './Dv01Area';
 import { SIM } from './data';
 import { SimInputPanel } from './panel/SimInputPanel';
 import {
-  CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th, eok,
+  CardHead, Headline, Meta, Num, SEG_LIGHT, Th, eok,
 } from './fmt';
 import type { SimScenario } from './types';
 
@@ -56,6 +56,9 @@ const ROW = { height: DENSE_ROW_H } as const;
 /** 경로가 **매끄러운 램프**라는 사실 — 카드의 회색 한 줄 [지시 2026-12-03 #6,
  *  글자까지 못 박았다]. 각주도 툴팁도 아니다: 이 화면의 모든 수가 이 성질에
  *  기대고 있어서, 읽는 사람이 찾아가야 하는 자리에 두면 안 된다. */
+/** C 가 없는 까닭 — 화면에 서는 한 줄 [OWNER 2026-12-03 밤]. */
+const COMBO_NOTE = '시뮬레이션은 시작일 변동성을 고정하므로 C는 A의 상수배 — A·C 비교는 백테스트에서 보세요.';
+
 const RAMP_NOTE = '시나리오 경로는 매끄러운 램프예요 — 추세 추종에 유리하고 평균회귀에 불리해요.';
 
 /** 결과 카드 제목의 **뜻풀이 첫 줄** — 지시가 글자까지 못 박았다 [2026-12-03].
@@ -85,10 +88,11 @@ const ASSUME = SIM.assumptions.filter((a) => !/calmar|칼마/i.test(a));
 const ASSUME_HELP = ASSUME.join('\n');
 
 export function SimulationView() {
-  /* 조합 열쇠는 **두 손잡이의 곱**이다 — `방식|스톱`. 적재물의 열쇠를 화면이
-     조립하므로, 조합이 하나 늘면 손잡이 칸만 늘고 이 줄은 안 바뀐다. */
-  const [method, setMethod] = useState<'A' | 'C'>(
-    SIM.defaultCombo.startsWith('C') ? 'C' : 'A');
+  /* ★조합이 **하나**다 [OWNER 2026-12-03 밤]. 이 면에서 C 는 A 의 상수배다 —
+     σ 를 시작일에 얼리면 총위험 배율이 상수가 되기 때문이고(실측 0.617067이
+     26주 내내, 네 프리셋 × 세 슬리브 × 낙폭 전부), 순위를 못 바꾸는 손잡이는
+     손잡이가 아니다. **백테스트의 A·C 는 그대로다**(거기는 σ 를 날마다 다시
+     재서 C 가 진짜 다른 북이다). */
   /* ★스톱 손잡이가 **다시 걷혔다** [OWNER 2026-12-03 저녁 · 두 번째].
    *
    * 한때 되살렸던 근거는 「σ 를 얼린 뒤로 Crisis 에서 실제로 걸린다」였다.
@@ -104,7 +108,7 @@ export function SimulationView() {
    *  총위험 절반), **사용자가 만든 경유점 경로는 여전히 걸 수 있다**.
    *  그래서 「스톱 발동」 열과 점선 표시는 **그대로 둔다** — 지금 프리셋에서
    *  비어 있을 뿐이지 죽은 칸이 아니다. 문턱은 안 건드렸다. */
-  const comboKey = method;
+  const comboKey = SIM.defaultCombo;
   /* `?? []` 가 렌더마다 **새 배열**이라 아래 `useMemo` 들이 매번 다시 돌았다
      (eslint `react-hooks/exhaustive-deps` 가 잡았다). 고르기 하나에 여섯
      시나리오의 축을 다시 접는 것은 공짜가 아니다. */
@@ -141,19 +145,15 @@ export function SimulationView() {
         <Meta label="출발" value={`${SIM.start} 포지션`} />
         <Meta label="기간" value={`${SIM.start} ~ ${SIM.horizon.end} · ${SIM.horizon.days}영업일`} />
         <Meta label="시나리오" value={`${scenarios.length}개 · 경로 하나씩`} />
-        <Meta label="배분" value="주간 · 위험 몫 1/3씩 · 버퍼 적용" />
+        {/* ★「주간」이라 적으면 **슬리브 사이를 주마다 다시 나눈다**로 읽힌다.
+            실측은 반대다: σ 가 얼려 있어 목표가 안 움직이고 버퍼가 25주를
+            건너뛰므로 **비중은 시작일 1/3 그대로**다. 움직이는 것은 슬리브
+            «안»의 매매이고, 스톱이 걸리면 비중이 아니라 총위험이 반이 된다. */}
+        <Meta label="슬리브 간 비중"
+          value="시작일 기준 고정 · 낙폭 스톱 시 절반" />
         <Box flexGrow={1} />
-        {/* 손잡이는 **하나**다 — 결합 방식. 스톱은 늘 켜져 있어 고를 것이 없다(위 주석). */}
-        <HStack gap={1} alignItems="center" style={SEG_LIGHT}>
-          <Box width={300}>
-            <Segmented label="결합 방식" value={method} fill
-              onChange={setMethod}
-              options={[
-                { value: 'A', label: METHOD_LABEL.A, title: '슬리브를 주간 사전 변동성 동일로' },
-                { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
-              ]} />
-          </Box>
-        </HStack>
+        {/* ★손잡이가 **없다**. 결합 방식도 걷었다 — 위 주석의 그 까닭이다.
+            왜 없는지는 아래 회색 한 줄이 화면에서 말한다. */}
       </HStack>
 
       {/* ── 머리 한 줄 — **첫 시나리오의 손익**이 큰 글자다 [지시 #2].
@@ -165,10 +165,13 @@ export function SimulationView() {
         detail={
           rest.map((s) => `${s.label} ${eok(s.total)}`).join(' · ')
           + `${rest.length > 0 ? ' · ' : ''}가장 깊은 낙폭은 ${deepest.label}`
-          + ` ${eok(deepest.maxDrawdown)} · ${METHOD_LABEL[method]}`
+          + ` ${eok(deepest.maxDrawdown)}`
           + ' · 낙폭 스톱 늘 켬'
         } />
       <Text font="legal" as="p" color="fgMuted">{RAMP_NOTE}</Text>
+      {/* ★C 가 왜 없는지를 **화면이 말한다** — 손잡이를 조용히 없애면
+          다음 사람이 「빠졌다」고 읽는다. */}
+      <Text font="legal" as="p" color="fgMuted">{COMBO_NOTE}</Text>
 
       <HStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}
         alignItems="stretch">
@@ -178,7 +181,6 @@ export function SimulationView() {
             `combo` 를 넘기지 않으면 패널이 제 조합을 들고 돈다 — 넘겨서
             **한 화면에 조합이 둘**이 되지 않게 한다. */}
         <SimInputPanel help={ASSUME_HELP} combo={comboKey}
-          onCombo={(k) => setMethod(k.startsWith('C') ? 'C' : 'A')}
           /* 고르기는 **페이지 것**이다 — 그림 옆 스위치 하나가 패널의 케이스도 정한다. */
           caseId={wSc.key}
           onScenarios={(got) => setUserRun(got?.[0] ?? null)} />

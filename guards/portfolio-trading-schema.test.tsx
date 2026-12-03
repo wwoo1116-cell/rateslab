@@ -87,7 +87,8 @@ vi.mock('../src/pm/trading/data', async () => {
   /* ★방식 **C 는 시나리오가 셋**이다(A 는 넷). 지어낸 비대칭이 아니라 가드의
      본체다 — Crisis 가 적재물에서 빠지는 날이 있을 수 있다(코디네이터
      2026-12-03). 개수를 코드가 안다면 C 로 바꾸는 순간 터진다. */
-  const COMBO_IDS = ['A', 'C'] as const;
+  /* 조합은 **하나**다 [OWNER 2026-12-03 밤] — C 가 빠진 까닭: 시뮬은 σ 를 시작일에 얼리므로 총위험 배율이 상수가 되고 */
+  const COMBO_IDS = ['A'] as const;
   sim.combos = Object.fromEntries(COMBO_IDS.map((cid) => {
     const m = cid.startsWith('C') ? 'C' : 'A';
     const src = sim.combos[cid] ?? sim.combos[`${m}|stop`] ?? sim.combos[m];
@@ -343,6 +344,19 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
     u.unmount();
   });
 
+  it('시뮬에 **결합 방식 손잡이가 없다** — C 는 A 의 상수배다', () => {
+    /* ★C 가 빠진 까닭: 시뮬은 σ 를 시작일에 얼리므로 총위험 배율이 상수가 되고
+     *  (실측 riskScale 0.617067 이 26주 내내 한 값), C/A 가 네 프리셋 × 세 슬리브 ×
+     *  낙폭까지 전부 0.617067 이었다. 순위를 못 바꾸는 손잡이는 손잡이가 아니다.
+     *  백테스트의 A·C 는 그대로다 — 거기는 σ 를 날마다 다시 잰다. */
+    const u = rtl(<SimulationView />);
+    expect(screen.queryByRole('button', { name: /A Composite/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /변동성 타이밍/ })).toBeNull();
+    /* 왜 없는지를 **화면이 말한다** — 조용히 없애지 않는다. */
+    expect(seen()).toMatch(/C는 A의 상수배/);
+    u.unmount();
+  });
+
   it('드로다운 스톱 **손잡이가 없다** — 규칙은 늘 켜져 있다', () => {
     /* ★두 번 뒤집힌 자리다. 되살렸다가 [OWNER 2026-12-03 저녁] 다시 걷었다 —
        램프를 달력일로 바로잡자 스톱이 **16칸 중 0칸**에서 걸렸고 `A|stop` 과
@@ -354,7 +368,7 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
         누가 토글을 되살리면 여기서 걸린다. */
     const u = rtl(<SimulationView />);
     /* 조합은 둘뿐이고 `|stop` 꼴 열쇠가 없다. */
-    expect(Object.keys(SIM.combos).sort()).toEqual(['A', 'C']);
+    expect(Object.keys(SIM.combos).sort()).toEqual(['A']);
     expect(Object.keys(SIM.combos).some((k) => k.includes('|'))).toBe(false);
     /* 「끔 | 켬」 알약이 화면에 **없다**. */
     expect(screen.queryByRole('button', { name: '끔' })).toBeNull();
@@ -420,30 +434,21 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
   });
 
   it('시나리오 개수를 **코드가 모른다** — 넷에서 셋으로 줄여도 같은 화면이다', () => {
-    /* Crisis 가 빠질 수 있다(코디네이터 2026-12-03). 그때 깨질 자리는 넷이다 —
-       ① 머리줄 ② 표 ③ 배분 패널의 스위치 ④ 기본 시나리오. 적재물의 조합 C 가
-       **셋**이므로 손잡이 하나로 그 넷을 전부 다시 그린다. */
-    const u = rtl(<SimulationView />);
+    /* ★조합이 하나가 되면서 「A 넷 · C 셋」으로 재던 비대칭이 없어졌다
+       [OWNER 2026-12-03 밤]. 명제는 그대로이므로 **픽스처가** 셋짜리 조합을
+       하나 더 만들어 그 자리를 잰다 — 적재물의 모양에 기대지 않는다. */
     const four = SIM.combos['A']!.scenarios;
-    const three = SIM.combos['C']!.scenarios;
     expect(four.length).toBe(4);
-    expect(three.length).toBe(3);
+    const u = rtl(<SimulationView />);
     expect([...document.querySelectorAll('tbody tr')].length).toBe(four.length);
-
-    clickSeg('C 변동성 타이밍');
-    expect([...document.querySelectorAll('tbody tr')].length).toBe(three.length);
-    /* 머리줄도 **C 의 첫째**를 집는다 — 「base」를 코드가 알고 있으면 여기가 는다. */
-    expect(screen.getByText(`${three[0]!.label} 손익 ${eok(three[0]!.total)}`))
+    /* 머리줄이 **배열의 첫째**를 집는다 — 「base」를 코드가 알고 있으면 는다. */
+    expect(screen.getByText(`${four[0]!.label} 손익 ${eok(four[0]!.total)}`))
       .toBeTruthy();
-    /* 배분 패널의 기본 시나리오도 살아 있는 것 중 하나다 — 빠진 Crisis 를
-       가리키고 있으면 그림이 빈다. */
+    /* 그림의 마디 수도 그 시나리오의 경로 길이다. */
     expect(document.querySelectorAll('.sr-fb-area .sr-fb-col').length)
-      .toBe(three[0]!.path.length);
+      .toBe(four[0]!.path.length);
     u.unmount();
   });
-});
-
-describe('색 — 신원은 슬리브가, 부호는 막대가 [지시 #A1·#A2·#A3]', () => {
   it('슬리브 색이 **한 곳**에서 오고 빨강·파랑이 아니다', () => {
     /* 빨강·파랑은 부호의 색이다(데스크 규약). 슬리브가 그 둘을 쓰면 같은
        카드에서 「파랑 = 손실」과 「파랑 = RV」가 싸운다. */

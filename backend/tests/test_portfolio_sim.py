@@ -27,7 +27,12 @@ ROOT = Path(__file__).resolve().parents[2]
 JSON_PATH = ROOT / "src" / "data" / "portfolio-sim.json"
 KEYS = ["rv", "mr", "momentum"]
 CASES = {"base", "bull", "bear", "crisis"}
-COMBOS = {"A|stop", "A|nostop", "C|stop", "C|nostop"}
+#: 조합은 **하나**다 [OWNER 2026-12-03 밤].
+#  C 가 빠진 까닭: 시뮬은 σ 를 시작일에 얼리므로 총위험 배율이 상수가 되고
+#  (실측 riskScale 0.617067 이 26주 내내 한 값), C/A 가 네 프리셋 × 세 슬리브 ×
+#  낙폭까지 전부 0.617067 이었다. 순위를 못 바꾸는 손잡이는 손잡이가 아니다.
+#  백테스트의 A·C 는 그대로다 — 거기는 σ 를 날마다 다시 잰다.
+COMBOS = {"A"}
 
 
 @pytest.fixture(scope="module")
@@ -349,30 +354,26 @@ def test_3a_the_stop_fires_on_the_first_close_past_the_threshold_and_only_once()
     assert st["stopDate"] == dates[hit]
 
 
-def test_3b_both_stop_states_ship(sim):
-    """스톱 차원이 **돌아왔다** [2026-12-03 저녁] — 끔·켬 두 판이 다 실린다.
+def test_3b_stop_is_always_on_and_has_no_toggle(sim):
+    """스톱은 **늘 켜져** 있고 **손잡이가 없다** [OWNER 2026-12-03 밤].
 
-    σ 를 시작일에 얼린 뒤로 크기가 달라져 **Crisis 에서 실제로 걸린다**. 걸리는
-    손잡이는 손잡이이므로 두 판을 싣고, 끈 판에는 **발동일이 하나도 없어야** 한다 —
-    거기 날짜가 서면 「끔」이 끄지 않은 것이다.
+    되살렸다가 다시 걷은 자리다. 램프를 달력일로 바로잡자 Crisis 의 낙폭이
+    얕아져 스톱이 16칸 중 0칸에서 걸렸고, 켠 판과 끈 판이 한 원까지 같았다.
+    ⇒ 손잡이는 걷고 규칙은 남긴다. 사용자가 만든 경유점 경로는 여전히 건다
+    (실측: −60bp@D+60 → −20bp@D+121 에서 2027-01-26 발동).
     """
     assert set(sim["combos"]) == COMBOS
-    assert sim["defaultCombo"] == "A|stop"
+    assert sim["defaultCombo"] == "A"
+    # `|stop`·`|nostop` 꼴 열쇠가 **하나도 없다** — 손잡이가 없다는 뜻이다.
     for cid in sim["combos"]:
-        assert cid.split("|")[1] in ("stop", "nostop"), cid
-    for cid, c in sim["combos"].items():
-        if cid.endswith("|nostop"):
-            assert all(sc["stopDate"] is None for sc in c["scenarios"]), (
-                "{}: 스톱을 끈 판에 발동일이 있다".format(cid))
-    fired = [(cid, sc["label"]) for cid, c in sim["combos"].items()
-             for sc in c["scenarios"] if sc["stopDate"]]
-    if fired:
-        blob = " ".join(sim["assumptions"])
-        for _cid, lab in fired:
-            assert lab in blob, (
-                "{} 에서 스톱이 걸렸는데 가정 목록이 그 자리를 안 적는다".format(lab))
-
-
+        assert "|" not in cid, cid
+    # 그래도 발동일 칸은 **남아 있다** — 경유점 경로가 걸 수 있으므로.
+    for c in sim["combos"].values():
+        for sc in c["scenarios"]:
+            assert "stopDate" in sc, sc["key"]
+    # 그리고 가정 목록이 「늘 켜 둔다」를 말한다.
+    blob = " ".join(sim["assumptions"])
+    assert "스톱" in blob
 def test_3d_an_inert_stop_is_reported_not_hidden(sim):
     """스톱이 한 번도 안 걸리면 **그 사실이 적혀 있어야** 한다.
 

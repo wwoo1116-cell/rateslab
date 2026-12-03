@@ -37,9 +37,9 @@ const API = readFileSync(
  *  만들었더니 한 화면에 같은 것을 정하는 손잡이가 둘이 됐다(실측:
  *  `role="tablist"` 둘, 둘 다 Base|Bull|Bear|Crisis). 고르는 자리는 그림 옆
  *  하나이고 패널은 그 값을 `caseId` 로 받는다. */
+/* ★「결합 방식」도 빠졌다 [OWNER 2026-12-03 밤] — C 가 빠진 까닭: 시뮬은 σ 를 시작일에 얼리므로 총위험 배율이 상수가 되고 */
 const SECTIONS = [
   '기간',
-  '결합 방식',
   '목표 금리',
   '경로 설계',
   '경유점 (구간별 램프)',
@@ -182,7 +182,7 @@ describe('B 패널 — 죽은 손잡이가 없다', () => {
        「켬/끔 중 지금 값」이 아니라 「늘 적용된다」는 사실이다. */
     expect(SRC).not.toMatch(/Segmented[\s\S]{0,200}(드로다운|낙폭) 스톱/);
     rtl();
-    expect(screen.getByText(/낙폭 스톱 늘 켬 · 조합 [AC]/)).toBeTruthy();
+    expect(screen.getByText(/낙폭 스톱 늘 켬 · 조합 A/)).toBeTruthy();
     /* 그리고 패널이 제 스톱 알약을 만들지 않는다. */
     expect(screen.queryByRole('button', { name: '끔' })).toBeNull();
     expect(screen.queryByRole('button', { name: '켬' })).toBeNull();
