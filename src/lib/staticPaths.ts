@@ -295,3 +295,12 @@ export const mrPlanHistoryUrl = (id: string) =>
 export const simInstrumentsUrl = () => liveUrl("/api/instruments");
 export const simExpandUrl = () => liveUrl("/api/instruments/expand");
 export const simulateUrl = () => liveUrl("/api/simulate");
+
+/** Portfolio Trading 시뮬 패널의 **주문형 런** [W-P2, 2026-12-03].
+ *
+ * ⚠이 한 줄은 **다른 레인(W-P2)이 더한 것**이다. `src/lib/**` 는 그 레인의
+ *  경계 밖이지만 URL 조립이 `lib/` 안에 있어야 한다는 규칙
+ *  (`guards/production-env.test.ts` — 「lib/ 밖에서 백엔드 URL 을 다시
+ *  조립하지 않는다」)을 **글자로 피해 가는 것보다** 추가 전용 한 줄이 낫다고
+ *  판단했다. 더한 것은 이 export 하나뿐이고 기존 줄은 한 자도 안 건드렸다. */
+export const pfSimRunUrl = () => liveUrl("/api/pf-sim/run");

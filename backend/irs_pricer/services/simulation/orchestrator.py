@@ -55,6 +55,11 @@ def run_simulation(
     # 계산 능력 자체는 남긴다. 옵트아웃이지 삭제가 아니다 — 팬이 다시
     # 필요해지면 이 인자만 True로 보내면 된다.
     want_distribution: bool = True,
+    # 2026-12-03 (추가 전용, 기본 꺼짐): True 면 이 런이 **실제로 쓴** 일별 충격
+    # 커브를 `shockedCurves` 로 같이 돌려준다. 기본 False 에서는 응답 dict 에
+    # 그 열쇠가 **아예 없다** — 동결 계약이 바이트 동일하게 남는다.
+    # 까닭은 chart.py 의 그 블록 머리에 있다(같은 커브가 두 곳에 살았다).
+    want_shocked_curves: bool = False,
 ) -> dict:
     """POST /api/simulate 한 건의 전체 계산. 원본 엔드포인트 본문의 순서 그대로:
     커브 만기일 보정 → IRS 쇼크커브 명시적 빌드 → IRS 프라이싱 주입(enrich) →
@@ -83,6 +88,7 @@ def run_simulation(
             irs_curves=irs_curves, custom_path=custom_path, sigma_bp=sigma_bp,
             funding_stepping=funding_stepping,
             want_distribution=want_distribution,
+            want_shocked_curves=want_shocked_curves,
             _prof_t0=_prof_t0,
         )
     finally:
@@ -108,6 +114,7 @@ def _run_simulation_profiled(
     sigma_bp: float,
     funding_stepping: bool,
     want_distribution: bool,
+    want_shocked_curves: bool,
     _prof_t0: float,
 ) -> dict:
 
@@ -173,6 +180,7 @@ def _run_simulation_profiled(
             custom_path=custom_path or None,
             funding_rate_fixed=funding_rate_fixed,
             funding_stepping=funding_stepping,
+            want_shocked_curves=want_shocked_curves,
         )
 
     chart_data            = run.chart_data
@@ -260,7 +268,12 @@ def _run_simulation_profiled(
             total_secs=_time.perf_counter() - _prof_t0,
         )
 
+    # 2026-12-03 — 옵트인 필드는 **요청받았을 때만** dict 에 들어간다. 기본
+    # 응답에 `"shockedCurves": null` 조차 안 실리는 것이 요점이다(라우터가
+    # 직렬화에서도 같이 뺀다 — simulate.py 의 그 `exclude`).
+    extra = {"shockedCurves": run.shocked_curves} if want_shocked_curves else {}
     return {
+        **extra,
         "status": "ok",
         "chartData": chart_data,
         "summary": summary,
