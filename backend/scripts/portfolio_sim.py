@@ -2,46 +2,54 @@
 """Portfolio Trading / **시뮬레이션** 모드의 오프라인 굽기 (2026-12-03).
 
     python backend/scripts/portfolio_sim.py            # 굽고 쓴다
-    python backend/scripts/portfolio_sim.py --paths 2000
+    python backend/scripts/portfolio_sim.py --stdout   # 안 쓰고 내보낸다
 
 → `src/data/portfolio-sim.json`.
 
-## 어느 방법으로 돌았는지 **화면이 말한다**
+## 난수는 **없다.** 시나리오 넷이 각자 한 경로다
 
-지시가 방법 둘을 줬다:
+앞판은 정상 블록 부트스트랩(「방법 2」)이었고 [OWNER 2026-12-03] 가 그것을
+물렸다. 경로 수·분위수·손실확률 같은 말은 이 파일에 한 자도 없다. 대신
+Rateslab **시뮬레이션 엔진의 시나리오 넷**을 그대로 쓴다
+(`src/sim/scenario.ts:281-287`·`:338-351`):
 
-    방법 1  Baldoni 식 인자 모형 — 커브를 PCA(레벨·기울기·곡률) + 크레딧 인자로
-            돌리고, 경로마다 **세 전략의 규칙을 날마다 다시 돌린다**
-    방법 2  세 슬리브 **일별 손익을 날짜 통째로** 정상 블록 부트스트랩 하고,
-            경로마다 **배분 층만** 다시 돌린다 (교차 상관이 보존된다)
+    base  +30bp · bull −50bp · bear +100bp · crisis +250bp
+    넷이 공유: 앵커 3Y · 180 달력일 · ramp · 스프레드 0 · 금통위 이벤트 없음
 
-**이 파일은 방법 2다.** 까닭을 숨기지 않고 적는다 — `method` 칸이 그대로 화면에 선다.
+⚠같은 이름이 `src/lab/scenario/presets.ts`(정책금리 수준, crisis = −50bp)와
+ **옛 이 파일**(2022 역사 창)에도 있다. 그 둘은 이 레인의 케이스가 아니다.
 
-### 방법 1 을 오늘 안 쓴 까닭 (실측으로 판단)
+## 값은 **엔진이** 낸다 — `/api/simulate`
 
-MR 25계열의 구성을 세어 봤다: BSS 9 · IRC 8 · IRF 4 는 IRS·국고 커브에서 다시
-세울 수 있지만, **FUT 2 · FSW 2 는 국채선물 내재금리**가 있어야 한다 — 그것은
-커브 인자가 아니고 `engine.yields()` 에도 없다. 즉 방법 1 은 네 계열에 대해
-**선물 모형을 하나 더 지어야** 성립하고, 그 모형은 등록된 적이 없다.
-⇒ 오늘 세울 수 있는 정직한 판이 방법 2 다.
+`irs_pricer` 의 시뮬 엔진(`POST /api/simulate` 의 몸통인 `run_simulation`)으로
+다리마다 **단위 포지션 하나**를 180일 경로에 재워 일별 손익을 받는다. 백테스트
+엔진(`app/backtest.py`)과 **다른 가격기이고 그게 설계다** — 저쪽은 경로 시뮬을
+일부러 뺀 포트다(`engine_port`·`valuation_port`). 둘을 합치지 않는다.
 
-## 무엇이 **동적**인가 — 「오늘 포지션을 들고 간다」가 아니다
+다리마다 따로 돌리는 까닭: 실측 2026-12-03 — 스왑+채권+선물을 한 요청으로 돈
+끝값과 하나씩 돈 끝값의 합이 **0.0000원** 차이다(NPV 가 명목에 선형). 그래서
+다리마다 한 번 돌려 두면 **16조합 × 25주를 엔진 재실행 없이** 세운다.
 
-경로마다 **배분 층을 다시 돌린다**: 주간 사전 변동성 동일 · 무거래 버퍼 ·
-낙폭 스톱이 경로의 그 자료 위에서 새로 걸린다. 슬리브 **안**의 전략 규칙은
-다시 안 돈다(그게 방법 2 와 1 의 차이이고, 화면이 그 사실을 적는다).
+★**국채선물·퓨처스왑이 엔진에서 값이 난다.** 옛 `whyNotMethod1` 은 「FUT 2 ·
+ FSW 2 가 국채선물 내재금리를 요구하는데 그건 커브 인자가 아니다」라고 적고
+ 거기서 멈췄다. 엔진에는 선물 쪽이 있다 — `bondType: "futures"` 가
+ `tenor`·`mtmYield`(벤더 내재금리)·명목·방향만 받아 **KRX 표준물을 폐형으로
+ 다시 값매김한다**(`simulation/futures_pricing.py`, 컨벡시티 포함·SQL 0회).
+ 필요한 것은 모형이 아니라 **기준일 내재금리 한 수**였고 그건 자료다
+ (`app/futures.py`). ⇒ 25계열 전부 엔진이 값을 낸다. `engineNote` 는 전부 비었다.
 
-## 시나리오를 **지어내지 않는다**
+## 무엇이 **동적**인가 — 슬리브 안까지 다시 돈다
 
-방법 2 에서 Bull/Bear 는 **안 만든다.** 그 둘을 만들려면 「좋은 해」·「나쁜 해」를
-내가 골라야 하고, 그것은 과거를 보고 라벨을 붙이는 것이다. 대신 역사에 실제로
-있던 창으로만 조건을 건다:
+    슬리브 안   RV 월초 · MR 25계열 제 z 규칙 · 모멘텀 날마다 (`pf0sim/signal.py`)
+    슬리브 사이  **주마다** 사전 변동성 동일 · 무거래 버퍼 2.5%p · 낙폭 스톱
 
-    Base    공통 창 전체에서 날짜를 뽑는다
-    Crisis  **2022년** 금리 급등 구간에서만 뽑는다 (실재한 창이다)
+주 경계는 `pf0/allocate.week_starts` 가 **실제 영업일 달력**의 ISO 주로 가른다 —
+`i // 5` 로 세면 한국 휴일이 든 주가 어긋난다(실측: 역사 창에서 744영업일에
+ISO 주 첫 영업일이 160개다 — 5일로 나눈 148.8 이 아니다).
 
-지시가 「방법 2 에서는 Base 만, 역사 창으로 정직하게 조건 걸 수 있으면 그것만」
-이라 한 그대로다.
+## 판정 자는 **칼마**다 — 샤프는 이 면에 없다 [지시]
+
+    Calmar = 연손익 ÷ |최대낙폭|   (둘 다 원)
 """
 from __future__ import annotations
 
@@ -49,9 +57,9 @@ import argparse
 import datetime as dt
 import hashlib
 import json
-import math
 import re
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,20 +67,15 @@ BACKEND = ROOT / "backend"
 OUT_PATH = ROOT / "src" / "data" / "portfolio-sim.json"
 
 BARS = 252
-#: 블록 평균 길이 — 지시의 수.
-MEAN_BLOCK = 20
-HORIZONS = (("3m", "3개월", 63), ("6m", "6개월", 126), ("1y", "1년", 252))
-
-#: 위기 창 — 실재한 구간이다(원화 금리 급등). 라벨을 내가 붙인 것이 아니다.
-CRISIS_FROM, CRISIS_TO = "2022-01-01", "2022-12-31"
+KEYS = ["rv", "mr", "momentum"]
+#: 조합 넷 — (방법, 변동성 타이밍, 스톱).
+COMBOS = (("A", False, True), ("A", False, False),
+          ("C", True, True), ("C", True, False))
+DEFAULT_COMBO = "A|stop"
 
 
 def _plain(obj):
-    """`**강조**` → `강조`. 화면은 마크다운을 안 그린다.
-
-    오늘 세 번째다 — 주석 문법으로 글을 쓰다 보니 문자열에도 들어간다.
-    내보내기 직전 한 자리에서 걷고, 시험이 별표를 금지한다.
-    """
+    """`**강조**` → `강조`. 화면은 마크다운을 안 그린다."""
     if isinstance(obj, str):
         return re.sub(r"\*\*(.+?)\*\*", r"\1", obj)
     if isinstance(obj, list):
@@ -92,119 +95,8 @@ def digest(body: dict) -> str:
     ).hexdigest()
 
 
-def pools():
-    """세 슬리브의 일별 손익을 **긴 공통 창**에서 — 뽑을 자료가 많아야 한다.
-
-    백테스트 창(2023-11-13~)보다 **앞을 쓴다**: 2022 위기 창이 거기 들어 있어야
-    Crisis 를 지어내지 않고 조건 걸 수 있다. 그 사실을 화면이 적는다.
-    """
-    sys.path.insert(0, str(BACKEND))
-    from scripts.portfolio_backtest import momentum_sleeve, mr_sleeve, rv_sleeve_factory
-
-    mom, mr = momentum_sleeve(), mr_sleeve()
-    rv_p, _b = rv_sleeve_factory()(1.0)
-    rv_dates = [str(x) for x in rv_p.index]
-    rv_vals = [float(x) for x in rv_p.to_numpy()]
-
-    common = sorted(set(mom["dates"]) & set(mr["dates"]) & set(rv_dates))
-    m_mom = dict(zip(mom["dates"], mom["net"]))
-    m_mr = dict(zip(mr["dates"], mr["net"]))
-    m_rv = dict(zip(rv_dates, rv_vals))
-    return common, {
-        "rv": [m_rv[d] for d in common],
-        "mr": [m_mr[d] for d in common],
-        "momentum": [m_mom[d] for d in common],
-    }
-
-
-def stationary_blocks(n_src: int, n_out: int, mean_block: int, rng) -> list[int]:
-    """Politis-Romano 색인 경로 — 기하 블록, 평균 `mean_block`, 둘러 감기."""
-    p = 1.0 / mean_block
-    out = [0] * n_out
-    i = int(rng.integers(0, n_src))
-    for k in range(n_out):
-        out[k] = i
-        i = int(rng.integers(0, n_src)) if rng.random() < p else (i + 1) % n_src
-    return out
-
-
-def run_path(keys, dates, daily, *, warm, al, vol_timing=False, stop=True):
-    """한 경로에 **배분 층을 다시 돌린다** — 주간 비중 · 버퍼 · 스톱.
-
-    `warm` 은 창 앞에 붙이는 **실제 과거**다. 이것이 없으면 첫 몇 주의 σ 를 못 재
-    비중이 0 이고, 경로가 「처음 한 달은 아무것도 안 들고 있었다」로 시작한다 —
-    출발이 「마지막 자료일의 실제 포지션」이라는 지시와 어긋난다.
-    """
-    pad = len(warm[keys[0]])
-    padded_dates = [f"w{i}" for i in range(pad)] + dates
-    padded = {k: list(warm[k]) + list(daily[k]) for k in keys}
-    # 주 경계는 **진짜 날짜**에서만 센다 — 워밍업 칸은 가짜 이름이라 한 주로 본다.
-    w = al.weights(keys, _fake_calendar(pad, dates), padded,
-                   buffer_pp=al.BUFFER_PP, vol_timing=vol_timing)
-    st = al.apply_stop(keys, padded_dates, padded, w["w"], w["gross"],
-                       enabled=stop)
-    return {
-        "daily": st["daily"][pad:],
-        "weights": {k: w["w"][k][pad:] for k in keys},
-        "resets": [i - pad for i in w["resets"] if i >= pad],
-        "skipped": [i - pad for i in w["skipped"] if i >= pad],
-        "stopped": st["stopAt"] is not None and st["stopAt"] >= pad,
-    }
-
-
-def _fake_calendar(pad: int, dates: list[str]) -> list[str]:
-    """워밍업 + 경로를 잇는 **연속 영업일 달력**.
-
-    경로의 날짜는 부트스트랩이라 뒤죽박죽이다. 주 경계를 그 날짜로 세면 한 주가
-    며칠이 될지 모른다 ⇒ **앞으로 흐르는 가짜 달력**을 깔고 그 위에서 주를 센다.
-    ★이것이 「주마다」의 뜻이다 — 뽑힌 날짜의 요일이 아니라 **경과한 주**다.
-    """
-    out, d = [], dt.date(2000, 1, 3)       # 월요일
-    while len(out) < pad + len(dates):
-        if d.weekday() < 5:
-            out.append(d.isoformat())
-        d += dt.timedelta(days=1)
-    return out
-
-
-def weekly_shares(keys, weights) -> list[dict]:
-    """일별 비중 → **주마다의 몫**(합 1). 화면은 이것을 그대로 그린다.
-
-    ★몫으로 내보내는 까닭: 비중의 **절대 크기**는 σ 가 정해 주마다 다르고, 겹친
-     면이 보여 주는 것은 「무엇이 몇 할인가」다. 화면에서 나누면 같은 산술이 두
-     곳에 산다 — `guards/screen-arithmetic` 이 그걸 금지하고, 실제로 잡았다.
-
-    ⚠합이 0 인 주(σ 를 아직 못 잰 구간)는 몫이 **`None`** 이다. 0 을 적으면
-     「그 주에 아무것도 안 들었다」가 되는데 그건 다른 말이다.
-    """
-    n = len(weights[keys[0]])
-    out = []
-    for i in range(0, n, 5):
-        tot = sum(weights[k][i] for k in keys)
-        if tot <= 0:
-            out.append({"week": i // 5 + 1, "share": None, "bands": None})
-            continue
-        share, bands, acc = {}, [], 0.0
-        for k in keys:
-            v = weights[k][i] / tot
-            share[k] = round(v, 6)
-            # ★띠의 아래/위까지 여기서 낸다. 화면에서 누적을 접으면 같은 산술이
-            #  두 곳에 산다(`guards/screen-arithmetic`).
-            bands.append({"key": k, "from": round(acc, 6), "to": round(acc + v, 6)})
-            acc += v
-        out.append({"week": i // 5 + 1, "share": share, "bands": bands})
-    return out
-
-
-def pct(xs: list[float], q: float) -> float:
-    s = sorted(xs)
-    if not s:
-        return float("nan")
-    i = min(len(s) - 1, max(0, int(math.ceil(q / 100 * len(s))) - 1))
-    return s[i]
-
-
 def mdd_of(daily: list[float]) -> float:
+    """최대낙폭 — **양수**로 돌려준다. 내보낼 때 부호를 뒤집는다(손실이므로)."""
     run = peak = out = 0.0
     for x in daily:
         run += x
@@ -213,140 +105,297 @@ def mdd_of(daily: list[float]) -> float:
     return out
 
 
-def main(argv) -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--paths", type=int, default=10000)
-    ap.add_argument("--stress-paths", type=int, default=2000)
-    ap.add_argument("--stdout", action="store_true")
-    args = ap.parse_args(argv)
+# ── 경로 하나 × 슬리브 셋 ──────────────────────────────────────────────────
 
-    sys.path.insert(0, str(BACKEND))
-    import numpy as np
+def sleeve_paths(mkt, paths, hist) -> dict:
+    """시나리오마다 세 슬리브의 **일별 손익 + 주간 DV01 진단**.
 
+    엔진 호출은 (다리 × 시나리오)마다 한 번이고 디스크에 캐시된다.
+    """
+    from scripts.pf0sim import book, price, signal
+    from scripts.pf0.adapter_rv import IRS_COL, IRS_YEARS
+
+    base = dt.date.fromisoformat(mkt["asof"])
+    irs_curves = [{"t": IRS_YEARS[k], "rate": mkt["irs"][k] / 100.0} for k in IRS_COL]
+    out = {}
+    calls = 0
+    for p in paths:
+        n = len(p.steps)
+        dv = {}
+        diag = {}
+        dv["rv"], diag["rv"] = signal.rv_dv01(p, mkt)
+        dv["mr"], diag["mr"] = signal.mr_dv01(hist, p, mkt)
+        dv["momentum"], diag["momentum"] = signal.mom_dv01(p, mkt)
+        keys_needed = sorted({k for s in KEYS for k, v in dv[s].items() if any(v)})
+        unit = {}
+        for key in keys_needed:
+            unit[key] = price.cached_leg(book.leg_of(key, mkt, base), p, irs_curves)
+            calls += 1
+        daily, costs = {}, {}
+        for s in KEYS:
+            thin = {k: v for k, v in dv[s].items() if any(v)}
+            daily[s], costs[s] = book.sleeve_daily(thin, unit, n)
+        out[p.key] = {"path": p, "daily": daily, "dv01": dv, "diag": diag,
+                      "cost": costs, "legs": keys_needed}
+    out["_calls"] = calls
+    return out
+
+
+# ── 배분 층 ────────────────────────────────────────────────────────────────
+
+def warmup(al) -> tuple[list[str], dict]:
+    """창 앞에 붙이는 **실제 과거** 60영업일 — 첫 주의 σ 를 재기 위해서다.
+
+    없으면 비중이 0 이고 경로가 「처음 한 달은 아무것도 안 들고 있었다」로
+    시작한다 — 출발이 「마지막 자료일의 실제 포지션」이라는 지시와 어긋난다.
+    """
+    from scripts.portfolio_backtest import momentum_sleeve, mr_sleeve, rv_sleeve_factory
+
+    mom, mr = momentum_sleeve(), mr_sleeve()
+    rv_p, _b = rv_sleeve_factory()(1.0)
+    rv_dates = [str(x) for x in rv_p.index]
+    series = {"momentum": dict(zip(mom["dates"], mom["net"])),
+              "mr": dict(zip(mr["dates"], mr["net"])),
+              "rv": dict(zip(rv_dates, [float(x) for x in rv_p.to_numpy()]))}
+    common = sorted(set(series["momentum"]) & set(series["mr"]) & set(series["rv"]))
+    tail = common[-al.VOL_LOOKBACK:]
+    return tail, {k: [series[k][d] for d in tail] for k in KEYS}
+
+
+def run_combo(al, dates, daily, *, vol_timing, stop, since: int = 0) -> dict:
+    """`since` = **워밍업 뒤 첫 칸**(= 지평의 첫날).
+
+    비중은 **전 구간**에서 잰다(워밍업이 첫 주의 σ 를 주는 자리다). 그런데 손익과
+    스톱은 **지평 안에서만** 센다 — 까닭 둘:
+
+    1. 워밍업은 실제 과거이고 시나리오의 일부가 아니다. 거기서 스톱이 걸리면
+       발동일이 `start` 보다 앞서고, 화면은 그걸 적을 자리가 없다.
+    2. 슬리브 몫을 워밍업부터 세면 지평 밖 60봉이 끼어 `Σ bySleeve != total` 이
+       된다(실측 2026-12-03: 1.84억 차이).
+
+    ★그리고 배율은 `apply_stop` 과 **한 칸까지** 같아야 한다: 그 함수는 `hit` 을
+     루프 안에서 세우므로 **발동일 그 자신은 안 줄인다**(`i > hit`). `i >= hit` 로
+     적었더니 심은 결함이 스톱을 발동시킨 판에서 0.64% 가 갈렸다 — 그 결함이
+     잡아 준 자리다.
+    """
+    w = al.weights(KEYS, dates, daily, buffer_pp=al.BUFFER_PP, vol_timing=vol_timing)
+    pdates = dates[since:]
+    pdaily = {k: daily[k][since:] for k in KEYS}
+    pw = {k: w["w"][k][since:] for k in KEYS}
+    pg = w["gross"][since:]
+    st = al.apply_stop(KEYS, pdates, pdaily, pw, pg, enabled=stop)
+    hit = st["stopAt"]
+    by = {k: 0.0 for k in KEYS}
+    for i in range(len(pdates)):
+        mult = pg[i] * (al.STOP_SCALE if (hit is not None and i > hit) else 1.0)
+        for k in KEYS:
+            by[k] += pw[k][i] * pdaily[k][i] * mult
+    return {"daily": st["daily"], "stopAt": hit, "stopDate": st["stopDate"],
+            "w": w["w"], "resets": w["resets"], "skipped": w["skipped"],
+            "bySleeve": by}
+
+
+def weekly_shares(al, dates, w) -> tuple[list[dict], list[int]]:
+    """주마다의 **위험 몫**(합 1) + 그 주의 첫 영업일 색인.
+
+    ★몫으로 내보내는 까닭: 비중의 절대 크기는 σ 가 정해 주마다 다르고, 보는
+     사람이 묻는 것은 「무엇이 몇 할인가」다. 화면에서 나누면 같은 산술이 두 곳에
+     산다(`guards/screen-arithmetic`).
+    """
+    starts = al.week_starts(dates)
+    rows = []
+    for i in starts:
+        tot = sum(w[k][i] for k in KEYS)
+        rows.append({k: (w[k][i] / tot if tot > 0 else 1.0 / len(KEYS)) for k in KEYS})
+    return rows, starts
+
+
+# ── 굽기 ───────────────────────────────────────────────────────────────────
+
+def build(verbose: bool = True) -> dict:
     from scripts.pf0 import allocate as al
+    from scripts.pf0sim import price, shock, signal
+    from scripts.pf0sim.curves import base_market, irs_pct
 
-    common, pool = pools()
-    keys = ["rv", "mr", "momentum"]
-    start = common[-1]
+    t0 = time.time()
+    mkt = base_market()
+    asof = mkt["asof"]
+    base = dt.date.fromisoformat(asof)
+    paths = shock.all_paths(base)
+    hist = signal.mr_history()
+    t_sig = time.time()
+    per = sleeve_paths(mkt, paths, hist)
+    calls = per.pop("_calls")
+    t_price = time.time()
 
-    crisis_idx = [i for i, d in enumerate(common) if CRISIS_FROM <= d <= CRISIS_TO]
-    if len(crisis_idx) < 60:
-        raise SystemExit(
-            "위기 창에 쓸 날이 {}일뿐입니다 — 조건을 걸 수 없어요.".format(len(crisis_idx)))
+    wdates, warm = warmup(al)
+    pad = len(wdates)
 
-    warm = {k: pool[k][-al.VOL_LOOKBACK:] for k in keys}
+    combos: dict[str, dict] = {}
+    rows_log = []
+    for mid, vt, stop_on in COMBOS:
+        scen = []
+        for p in paths:
+            cell = per[p.key]
+            dates = wdates + [d.isoformat() for d, _c, _f in p.steps]
+            series = {k: warm[k] + cell["daily"][k] for k in KEYS}
+            r = run_combo(al, dates, series, vol_timing=vt, stop=stop_on, since=pad)
+            d_path = r["daily"]        # 이미 지평만이다
+            shares, starts = weekly_shares(al, dates, r["w"])
+            keep = [j for j, i in enumerate(starts) if i >= pad]
+            weights = {k: [round(shares[j][k], 6) for j in keep] for k in KEYS}
+            skipped = [i for i in r["skipped"] if i >= pad]
+            resets = [i for i in r["resets"] if i >= pad]
+            total = sum(d_path)
+            mdd = mdd_of(d_path)
+            ann = total * BARS / max(len(d_path), 1)
+            stop_i = r["stopAt"]       # 경로 기준 색인이다(워밍업을 안 센다)
+            cum, acc = [], 0.0
+            for x in d_path:
+                acc += x
+                cum.append(round(acc, 2))
+            # ★주마다의 **사연** — 화면에 그 주의 일을 적을 자리가 여기 하나다.
+            #  재배분 꼬리표의 개수가 `reallocations` 와 **같아야** 한다(계약).
+            reset_at, skip_at = set(resets), set(skipped)
+            stop_week = None
+            if stop_i is not None:
+                for j in keep:
+                    if starts[j] - pad <= stop_i:
+                        stop_week = starts[j]
+            rows = []
+            for wn, j in enumerate(keep):
+                i = starts[j]
+                t = ("재배분" if i in reset_at
+                     else "버퍼로 건너뜀" if i in skip_at else None)
+                if stop_week == i:
+                    t = "{} · 낙폭 스톱".format(t) if t else "낙폭 스톱"
+                rows.append({"week": wn, "date": dates[i],
+                             "irs10y": round(irs_pct(p, i - pad, "10Y", mkt), 4),
+                             "trigger": t})
+            assert sum(1 for r in rows if (r["trigger"] or "").startswith("재배분")) \
+                == len(resets), "재배분 꼬리표 수가 reallocations 와 안 맞아요"
+            assert all(len(weights[k]) == len(rows) for k in KEYS), \
+                "주간 비중과 path 의 길이가 안 맞아요 — 화면이 조용히 잘린 그림을 그린다"
+            scen.append({
+                "key": p.key, "label": p.label,
+                "shock": shock.shock_copy(p.key, p.label, p.shock_bp),
+                "total": round(total, 2),
+                "bySleeve": {k: round(r["bySleeve"][k], 2) for k in KEYS},
+                "maxDrawdown": round(-mdd, 2),
+                "calmar": (round(ann / mdd, 3) if mdd > 0 else None),
+                "weights": weights,
+                "daily": cum,
+                "reallocations": len(resets),
+                "bufferSkipped": len(skipped),
+                "stopDate": r["stopDate"],
+                "terminalOnly": False,
+                "engineNote": None,
+            })
+            rows_log.append(("{}|{}".format(mid, "stop" if stop_on else "nostop"),
+                             p.label, total, -mdd, scen[-1]["calmar"],
+                             len(resets), len(skipped), scen[-1]["stopDate"]))
+            scen[-1]["path"] = rows
+        combos["{}|{}".format(mid, "stop" if stop_on else "nostop")] = {
+            "scenarios": scen}
 
-    scenarios = [
-        {"key": "base", "label": "Base", "idx": list(range(len(common))),
-         "note": "공통 창 전체({}~{})에서 날짜를 통째로 뽑아요.".format(common[0], common[-1])},
-        {"key": "crisis", "label": "Crisis", "idx": crisis_idx,
-         "note": "2022년 금리 급등 구간({}일)에서만 뽑아요 — 실재한 창이에요."
-                 .format(len(crisis_idx))},
-    ]
-
-    # ★네 조합을 **같은 난수 씨앗**으로 돈다 — 그래야 「스톱을 켜면 무엇이
-    #  달라지나」가 경로 차이가 아니라 **규칙 차이**다.
-    combos = [("A", False, True), ("A", False, False),
-              ("C", True, True), ("C", True, False)]
-    out_combo = {}
-    for mid, vt, stop_on in combos:
-      rng = np.random.default_rng(20261203)
-      out_scen = []
-      for sc in scenarios:
-          n_paths = args.paths if sc["key"] == "base" else args.stress_paths
-          src = sc["idx"]
-          per_h = {}
-          for hkey, hlabel, hdays in HORIZONS:
-              tot, mdds, sleeve_tot = [], [], {k: [] for k in keys}
-              resets, skips, stops = [], [], 0
-              wpaths = []
-              for _ in range(n_paths):
-                  pick = stationary_blocks(len(src), hdays, MEAN_BLOCK, rng)
-                  sel = [src[i] for i in pick]
-                  daily = {k: [pool[k][i] for i in sel] for k in keys}
-                  r = run_path(keys, [common[i] for i in sel], daily, warm=warm, al=al,
-                               vol_timing=vt, stop=stop_on)
-                  tot.append(sum(r["daily"]))
-                  mdds.append(mdd_of(r["daily"]))
-                  for k in keys:
-                      sleeve_tot[k].append(sum(r["weights"][k][i] * daily[k][i]
-                                               for i in range(hdays)))
-                  resets.append(len(r["resets"]))
-                  skips.append(len(r["skipped"]))
-                  stops += 1 if r["stopped"] else 0
-                  if len(wpaths) < 1:
-                      wpaths.append(r["weights"])
-              med_pnl, med_mdd = pct(tot, 50), pct(mdds, 50)
-              per_h[hkey] = {
-                  "label": hlabel, "days": hdays, "paths": n_paths,
-                  # 키를 문자열로 적는다. 정수 키로 두면 JSON 이 문자열로 바꿔서,
-                  # 메모리의 몸통과 읽어 들인 몸통의 해시가 갈린다(재현성 시험이
-                  # 잡은 자리 · 2026-12-03).
-                  "pnl": {str(q): round(pct(tot, q), 2) for q in (5, 25, 50, 75, 95)},
-                  "mdd": {str(q): round(pct(mdds, q), 2) for q in (5, 50, 95)},
-                  "lossProb": round(sum(1 for x in tot if x < 0) / len(tot), 4),
-                  # Calmar = 중앙 손익 ÷ |중앙 최대낙폭| — 머리 툴팁이 이렇게 적는다.
-                  "calmar": (round(med_pnl / med_mdd, 3) if med_mdd > 0 else None),
-                  "sleeves": {k: {str(q): round(pct(sleeve_tot[k], q), 2)
-                                  for q in (5, 25, 50, 75, 95)} for k in keys},
-                  "rebalance": {
-                      "median": int(pct([float(x) for x in resets], 50)),
-                      "weeks": round(hdays / 5),
-                      "skippedMedian": int(pct([float(x) for x in skips], 50)),
-                  },
-                  "stopProb": round(stops / n_paths, 4),
-                  # ★화면이 접지 않게 **주간 몫**을 자료층이 낸다
-                  #  (`guards/screen-arithmetic` 의 그 규칙).
-                  "weightWeeks": (weekly_shares(keys, wpaths[0]) if wpaths else None),
-              }
-          out_scen.append({k: sc[k] for k in ("key", "label", "note")} | {"horizons": per_h})
-      out_combo["{}|{}".format(mid, "stop" if stop_on else "nostop")] = out_scen
-
+    d0 = per[paths[0].key]["diag"]
+    # ★스톱이 **한 번도 안 걸리면 그 사실을 적는다.** 조용히 비워 두면 보는 사람이
+    #  「스톱이 지켜 줬다」로 읽는데, 실제로는 문턱이 북의 척도보다 멀어서 걸릴 수가
+    #  없는 것이고 그 둘은 다른 말이다(옛 시험 `test_6b` 가 세운 규율).
+    inert = all(sc["stopDate"] is None
+                for c in combos.values() for sc in c["scenarios"])
+    stop_note = ([
+        "낙폭 스톱은 **네 시나리오 어디서도 한 번도 안 걸렸어요** — 지켜 준 게 아니라 "
+        "문턱이 멀어서 못 걸린 거예요. 경로가 직선이라 낙폭이 작고(최대 0.5억), "
+        "문턱은 북의 연환산 변동성 1.5배(약 0.7억)예요. 그래서 `A|stop` 과 "
+        "`A|nostop` 의 손익이 한 자도 같아요."
+    ] if inert else [])
     body = {
-        "ready": True,
         "generated": dt.date.today().isoformat(),
         "mode": "sim",
-        "method": 2,
-        "methodNote": (
-            "방법 2 — 세 슬리브의 일별 손익을 날짜 통째로 정상 블록 부트스트랩(평균 "
-            "{}영업일) 하고, 경로마다 배분 층(주간 사전 변동성 동일 · 버퍼 · 스톱)만 "
-            "다시 돌렸어요. 날짜를 통째로 뽑아서 슬리브 사이 상관이 그대로 남아요. "
-            "슬리브 안의 전략 규칙은 다시 안 돌아요 — 그게 방법 1 과의 차이예요."
-        ).format(MEAN_BLOCK),
-        "whyNotMethod1": (
-            "방법 1(인자 모형)은 MR 25계열 중 FUT 2 · FSW 2 가 국채선물 내재금리를 "
-            "요구하는데 그건 커브 인자가 아니에요 — 선물 모형을 하나 더 지어야 하고 "
-            "그 모형은 등록된 적이 없어요. 오늘 세울 수 있는 정직한 판이 방법 2 예요."
-        ),
-        "start": start,
-        "ruleMode": "배분만 재실행",
-        "pool": {"from": common[0], "to": common[-1], "days": len(common)},
-        "keys": keys,
-        "combos": out_combo,
-        "defaultCombo": "A|stop",
-        "scenarios": out_combo["A|stop"],
-        "assumptions": al.ASSUMPTIONS + [
-            "Bull/Bear 는 **안 만들었어요** — 방법 2 에서 그 둘을 만들려면 「좋은 해」를 "
-            "제가 골라야 하고, 그건 과거를 보고 라벨을 붙이는 거예요.",
-            "뽑는 자료는 2023-11-13 보다 **앞**까지 써요(2021-01-29~). 2022 위기 창이 "
-            "거기 있어야 Crisis 를 지어내지 않고 조건 걸 수 있어요.",
+        "engine": "rateslab",
+        "start": asof,
+        "horizon": {"end": paths[0].steps[-1][0].isoformat(),
+                    "days": len(paths[0].steps) - 1},
+        "keys": KEYS,
+        "combos": combos,
+        "defaultCombo": DEFAULT_COMBO,
+        "assumptions": al.ASSUMPTIONS + stop_note + [
+            "값은 Rateslab **시뮬레이션 엔진**(`POST /api/simulate`)이 내요 — 백테스트와 "
+            "**다른 가격기**이고 그게 설계예요(백테스트 포트는 경로 시뮬을 일부러 빼요). "
+            "다리마다 단위 포지션 하나를 180일 경로에 재워 받은 일별 손익에, 그날의 "
+            "DV01 몫을 곱해 더했어요. 세 다리를 한 요청으로 돈 값과 하나씩 돈 값의 "
+            "합이 0.0000원 차이라 이 합성이 구성상 정확해요.",
+            "시나리오 넷은 시뮬 화면의 씨앗 그대로예요(지평 끝 +30 · −50 · +100 · "
+            "+250bp · 앵커 3Y · 180일 · ramp). 제가 고른 수가 아니에요.",
+            "커브는 **평행이동이 아니에요**: 금통위 이벤트가 없으니 1D·3M 마디는 "
+            "0bp 이고 6M 은 목표의 1/3, 1Y 이상이 목표예요. 「기준금리는 그대로인데 "
+            "3Y 가 오른다」는 시나리오예요.",
+            "램프는 **영업일로** 정규화돼요 — 주말·휴일에는 커브가 안 움직여요.",
+            "스프레드 성분이 0 인 금리 시나리오라 25계열 중 값이 움직이는 건 "
+            "**{}개**뿐이에요(선물 아웃라이트 둘). 스프레드가 안 움직이면 z 가 사그라들어 "
+            "나머지는 지평 안에서 포지션을 접어요 — 지어낸 게 아니라 규칙이 그렇게 돌아요."
+            .format(d0["mr"]["seriesMoved"]),
+            "모멘텀 네 테마의 **부호는 지평 내내 고정**이에요 — 거시 사본을 미래로 "
+            "늘리지 않았어요(늘리면 제가 거시를 예측한 거예요). 등록 가중의 절반이 "
+            "그래서 변동성 타깃만으로 움직여요.",
+            "다리는 기준일에 세워 180일을 그대로 들고 가요 — 엔진이 잔존을 깎으니 "
+            "3Y 는 지평 끝에 DV01 이 약 16% 줄어 있어요. 슬리브 규약은 상시만기라 "
+            "그만큼 뒷날 민감도를 덜 잡아요.",
+            "거래비용은 `pf0/costs.yaml` 의 왕복 bp 를 |ΔDV01| 에 반쪽 물려요 — "
+            "엔진은 거래비용을 안 세고 캐리·롤다운·조달만 세요(두 번 안 먹어요).",
+            "★**낙폭과 Calmar 를 백테스트와 나란히 읽지 마세요.** 경로가 결정적인 "
+            "영업일 직선이라 **구성상 낙폭이 거의 없어요** — 그래서 Calmar 가 크게 "
+            "나와요. 이 칸이 말하는 건 「이 시나리오가 그대로 오면 어떤 모양이냐」이고 "
+            "「성적이 이만큼이냐」가 아니에요.",
+            "★모멘텀의 **총위험은 기준일에 묶었어요**(가정). 이 슬리브는 실현변동성으로 "
+            "두 번 나눠 크기를 정하는데, 결정적 직선 경로에는 그 변동성이 없어서 배율이 "
+            "터져요(실측: 안 묶으면 지평 끝 DV01 이 1e19원/bp). 테너 배분과 부호는 "
+            "날마다 그대로 다시 돌아요.",
+            "슬리브 사이 비중이 **모멘텀으로 쏠려요**(사전 변동성 동일의 결과예요 — "
+            "모멘텀이 세 슬리브 중 가장 잔잔해요). 백테스트도 같은 쏠림이에요"
+            "(A@1.0 의 마지막 주 위험 몫 rv 0.134 · mr 0.076 · momentum 0.791). "
+            "경로가 매끈해서 시뮬에서는 그 쏠림이 더 세요.",
         ],
+        "diagnostics": {
+            "engineCalls": calls,
+            "calendarDays": shock.SIM_DAYS,
+            "legs": sorted({k for p in paths for k in per[p.key]["legs"]}),
+            "mrSeries": d0["mr"],
+            "momentum": d0["momentum"],
+            "rv": {p.key: per[p.key]["diag"]["rv"] for p in paths},
+            # ★굽는 데 걸린 시간은 **몸통에 안 적는다** — 해시에 들어가면 같은
+            #  자료로 두 번 구운 결과가 다른 해시가 된다(재현성 시험의 그 자리).
+            #  시간은 stdout 으로만 말한다.
+        },
     }
     body = _plain(body)
     body["hash"] = digest(body)
+    if verbose:
+        print("\n  {:<12}{:<8}{:>16}{:>16}{:>8}{:>7}{:>7}  {}".format(
+            "조합", "케이스", "손익", "최대낙폭", "Calmar", "재배분", "버퍼", "스톱"))
+        for cid, lab, tot, mdd, cal, res, skp, sd in rows_log:
+            print("  {:<12}{:<8}{:>16,.0f}{:>16,.0f}{:>8}{:>7}{:>7}  {}".format(
+                cid, lab, tot, mdd, cal, res, skp, sd or "-"))
+        print("\n  엔진 호출 {}회 · 신호 {:.1f}s · 가격 {:.1f}s · 전체 {:.1f}s".format(
+            calls, t_sig - t0, t_price - t_sig, time.time() - t0))
+    return body
 
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stdout", action="store_true")
+    args = ap.parse_args(argv)
+    sys.path.insert(0, str(BACKEND))
+    body = build(verbose=not args.stdout)
     text = json.dumps(body, ensure_ascii=False, sort_keys=True, indent=1) + "\n"
     if args.stdout:
         sys.stdout.write(text)
         return 0
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(text, encoding="utf-8", newline="\n")
-    print("wrote {} ({:,} bytes)".format(OUT_PATH, len(text.encode("utf-8"))))
-    for sc in body["scenarios"]:
-        h = sc["horizons"]["1y"]
-        print("  {:<8} paths {:>6} · 중앙손익 {:>14,.0f} · 중앙MDD {:>14,.0f}"
-              " · 손실확률 {:>6.1%} · Calmar {}".format(
-                  sc["label"], h["paths"], h["pnl"]["50"], h["mdd"]["50"],
-                  h["lossProb"], h["calmar"]))
+    print("\nwrote {} ({:,} bytes) · hash {}".format(
+        OUT_PATH, len(text.encode("utf-8")), body["hash"][:16]))
     return 0
 
 
