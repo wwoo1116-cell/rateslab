@@ -32,7 +32,7 @@ vi.mock('../src/lib/demoFlag', () => ({ DEMO_2026_12_03: true }));
 const { Providers } = await import('../src/app/providers');
 const { MomentumPage } = await import('../src/momentum/MomentumPage');
 const {
-  HIST, MIN_LIVE_BARS, PNL, REREG_FROM, statsOf, cumPnlByDate, holdBars, tradesOf,
+  HIST, MIN_LIVE_BARS, PNL, REREG_FROM, statsOf, cumPnlByDate, cumWord, holdBars, tradesOf,
 } = await import('../src/momentum/demoData');
 const bake = (await import('../src/data/portfolio-backtest.json')).default as unknown as {
   sleeves: { key: string; nativeMetrics: { annPnl: number; maxDrawdown: number; days: number } }[];
@@ -154,6 +154,45 @@ describe('Momentum 개정면 — 수의 출처', () => {
     }
   });
 
+  it('낙폭과 손익이 **한 자산곡선**에서 난다 — 창의 어느 점보다 더 깊다', () => {
+    /* ★왜 이 시험이 생겼나 [OWNER 2026-12-03]: 카드의 「재등록 후」 줄이
+     *  연손익 −0.18억 옆에 낙폭 0.00억 을 세워 **불가능해 보였다**. 0 에서
+     *  시작해 −0.18억 으로 끝난 창은 0.00 낙폭일 수 없기 때문이다.
+     *
+     *  실측해 보니 결함이 아니었다 — 두 칸이 **다른 자**였다:
+     *    · 연손익은 **연환산**(평균 × 252)이라 3영업일 −210,059원이 −0.18억이 된다
+     *    · 낙폭은 창의 실제 수 −210,059원이고, D2 규칙(|x| < 0.005억)이 「0.00억」으로 적는다
+     *  셋째 날까지 내리 손실이라 고점이 0 에 머물러 **낙폭 = 누적**이기도 했다.
+     *
+     *  그래도 시험은 남긴다. 「둘이 같은 곡선에서 나는가」는 눈으로는 못 보고,
+     *  둘을 다른 계열에서 셈하기 시작하면(비용을 한쪽에서만 빼는 식) 바로 이
+     *  모양으로 나타난다. 자가 둘이면 둘 중 하나가 거짓말을 할 수 있다. */
+    const windows: [string, string][] = [
+      [PNL.dates[0] as string, PNL.dates[PNL.dates.length - 1] as string],
+      [PNL.dates[0] as string, PNL.dates.filter((d) => d < REREG_FROM).pop() as string],
+      [REREG_FROM, PNL.dates[PNL.dates.length - 1] as string],
+    ];
+    for (const [from, to] of windows) {
+      const w = statsOf(from, to);
+      expect(w, `${from}~${to}`).toBeTruthy();
+      /* 그 창의 자산곡선을 **여기서 다시 세운다** — 화면이 쓰는 셈을 그대로
+         부르면 동어반복이라 아무것도 안 잡는다. */
+      let cum = 0;
+      let worst = 0;
+      for (let i = 0; i < PNL.dates.length; i += 1) {
+        const d = PNL.dates[i] as string;
+        if (d < from || d > to) continue;
+        cum += PNL.daily[i] ?? 0;
+        worst = Math.min(worst, cum);
+      }
+      /* 낙폭은 **창 안 어느 점보다도 깊거나 같다**(둘 다 0 에서 출발하므로). */
+      expect(w?.maxDrawdown, `${from}~${to}: 낙폭이 최저점보다 얕아요`)
+        .toBeLessThanOrEqual(Math.min(0, worst));
+      /* 그리고 끝값이 화면이 적는 누적과 같다 — 같은 곡선이라는 증거. */
+      expect(w?.total, `${from}~${to}: 누적이 다른 계열에서 났어요`).toBeCloseTo(cum, 6);
+    }
+  });
+
   it('누적 손익의 끝이 **일별의 합**이다 — 선이 다른 계열을 그리지 않는다', () => {
     const cum = cumPnlByDate(HIST.dates);
     const total = PNL.daily.reduce((a, b) => a + b, 0);
@@ -206,7 +245,16 @@ describe('Momentum 개정면 — 수의 출처', () => {
     const inSample = statsOf(PNL.dates[0] as string, prevDay);
     const liveWin = statsOf(freeze, PNL.dates[PNL.dates.length - 1] as string);
     expect(seen, '표본내 연손익').toContain(eok(inSample?.annPnl as number));
-    expect(seen, '재등록 후 연손익').toContain(eok(liveWin?.annPnl as number));
+    /* ★짧은 창은 **연환산을 안 세운다** [OWNER 2026-12-03]. 3영업일을 ×252 하면
+       −21만원이 −0.18억으로 서서 「1,800만원 잃었다」로 읽히기 때문이다 — 칼마를
+       안 세우는 그 이유가 연환산에도 걸린다. 화면에 서야 하는 것은 **누적**이고,
+       억으로 적으면 D2 규칙이 0.00 으로 지우므로 `cumWord` 가 만원으로 적는다. */
+    if ((liveWin?.days as number) < MIN_LIVE_BARS) {
+      expect(seen, '짧은 창은 연환산을 안 세운다').not.toContain(eok(liveWin?.annPnl as number));
+      expect(seen, '짧은 창의 누적이 화면에 선다').toContain(cumWord(liveWin?.total as number));
+    } else {
+      expect(seen, '재등록 후 연손익').toContain(eok(liveWin?.annPnl as number));
+    }
     /* ⑥ 그림의 세로선 라벨 — 재등록과 「N일째」가 같은 수를 말한다. */
     expect(seen, '재등록 표시').toContain(REREG_FROM);
 

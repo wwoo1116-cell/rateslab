@@ -224,6 +224,34 @@ export const REREG_FROM = HIST.reregStart;
  *  비율을 세우는 것은 이 데스크의 어느 판정문에도 없다. */
 export const MIN_LIVE_BARS = 20;
 
+/** 짧은 창의 **누적 손익** 한 글자 — 억이 0.00 으로 뭉개지면 만원으로 적는다
+ *  [OWNER 2026-12-03].
+ *
+ *  ## 왜 필요한가
+ *
+ *  창이 짧으면 **연환산이 거짓말을 한다.** 3영업일 −210,059원을 ×252 하면
+ *  −0.18억 이 되고, 카드에서 그 수는 「1,800만원 잃었다」로 읽힌다. 실제로 잃은
+ *  것은 **21만원**이다. 그래서 `MIN_LIVE_BARS` 보다 짧은 창은 칼마와 **같은
+ *  이유로** 연손익도 안 세운다 — 분모(또는 연환산 배수)가 표본보다 큰 비율은
+ *  수가 아니라 인공물이다.
+ *
+ *  ## 왜 만원인가
+ *
+ *  그 자리에 억을 적으면 D2 규칙(|x| < 0.005억 → 「0.00억」)이 **진짜 손실을
+ *  0 으로 지운다**. 0.00억 과 「손실 없음」은 다른 말이고, 화면이 그 둘을
+ *  구별 못 하면 안 된다. 그래서 뭉개지는 구간에서만 단위를 내린다. */
+export function cumWord(total: number): string {
+  /* 억으로 적어도 뭉개지지 않는 크기면 억이 맞다 — 카드의 다른 칸과 같은 자다. */
+  if (Math.abs(total) >= 0.005 * 1e8) {
+    const n = total / 1e8;
+    const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+    return `${sign}${Math.abs(n).toFixed(2)}억`;
+  }
+  const m = Math.round(total / 1e4);
+  const sign = m > 0 ? '+' : m < 0 ? '−' : '';
+  return `${sign}${Math.abs(m).toLocaleString('en-US')}만원`;
+}
+
 /** 살아 있는 등록 창의 **영업일 수** — 그림의 「N일째」와 성적의 표본이 같은 수다. */
 export function liveBars(): number {
   return HIST.dates.filter((d) => d >= REREG_FROM).length;

@@ -116,9 +116,27 @@ describe('설정', () => {
      * 만든다**(`VERCEL_OIDC_TOKEN` 한 줄). 이 리포는 OIDC 를 쓰지 않으므로
      * 지우면 되고, 이 검사가 그때 잡았다. 다시 만들어지면 다시 지운다 —
      * 자동 생성물이라고 통과시키면 그 파일에 다른 것이 들어오는 날 못 잡는다. */
-    expect(present.filter((f) => f !== '.env.example' && f !== '.env.development.local')).toEqual(
-      [],
-    );
+    /* ★`.env.production` 이 **하나 더 허용된다** [OWNER 2026-12-03].
+     *
+     * 대시보드에 변수를 만드는 대신 **가지가 제 설정을 들고 다닌다**. 이 파일은
+     * `next build` 만 읽고 `next dev` 는 안 읽으므로, 위 문단이 경계하는 사고
+     * (개발용 값이 프로덕션 번들에 실리는 것)와 방향이 반대다 — 여기 적히는 것은
+     * **생산 값**이다. 그래도 공짜로 통과시키지 않는다: 바로 아래 시험이 이
+     * 파일에 개발 출처가 없는지를 따로 잰다. */
+    expect(present.filter((f) => f !== '.env.example'
+      && f !== '.env.development.local' && f !== '.env.production')).toEqual([]);
+  });
+
+  it('.env.production 은 **생산 값만** 담는다 — 개발 출처가 없다', () => {
+    const text = read('.env.production');
+    /* 이 파일이 있다면 깃발과 백엔드 주소를 **둘 다** 들고 있어야 한다.
+       하나만 있으면 Preview 가 반쪽으로 선다(주소가 없으면 `apiBase` 가 던지고,
+       깃발이 없으면 옛 화면이 뜬다). */
+    expect(text).toMatch(/^NEXT_PUBLIC_SAURON_DEMO_2026_12_03=1$/m);
+    expect(text).toMatch(/^NEXT_PUBLIC_API_BASE=https:\/\/\S+$/m);
+    /* 그리고 localhost·127.0.0.1 류가 한 자도 없어야 한다 — 이 파일이 생산
+       번들에 그대로 구워지므로, 여기 개발 주소가 들어오면 v1 의 그 사고다. */
+    expect(findDevOrigins(stripComments(text))).toEqual([]);
   });
 
   it('.env.example 은 값이 아니라 키만 담는다', () => {

@@ -67,7 +67,8 @@ import { Stat } from '@/ui/Stat';
 import { ThHelp } from '@/ui/ThHelp';
 
 import {
-  HIST, MIN_LIVE_BARS, PNL, REREG_FROM, cumPnlByDate, heldSeries, holdBars, liveBars,
+  HIST, MIN_LIVE_BARS, PNL, REREG_FROM, cumPnlByDate, cumWord, heldSeries, holdBars,
+  liveBars,
   pnlUntilNext, recentTrades, spanFrom, statsOf, tradesOf,
   type HistTrade, type Span,
 } from './demoData';
@@ -430,7 +431,10 @@ export function MomentumDemoPage() {
                     ? `금일 주문 ${legs.filter((l) => l.trade).map((l) => `${l.tenor} ${sideWord(l.order ?? l.delta)} ${uk(Math.abs(l.order ?? l.delta))}`).join(' · ')}`
                     : '금일 주문 없음 · 차이가 무거래 밴드 안'}
                   {` · 재등록(${REREG_FROM}) 후 ${liveN}일 손익 `}
-                  {live ? eok(live.s.total) : '—'}
+                  {/* ★`cumWord` 다 — 3영업일 누적 −21만원을 `eok` 로 적으면
+                      D2 규칙이 「0.00억」으로 **진짜 손실을 지운다**. 표의 연손익
+                      칸과 같은 규칙이다. */}
+                  {live ? cumWord(live.s.total) : '—'}
                   {` · ${tenor} ${sideWord(hold.side)} 진입 후 ${hold.bars}일째`}
                 </Text>
               </HStack>
@@ -760,7 +764,24 @@ export function MomentumDemoPage() {
                           </Text>
                         </HStack>
                       </TableCell>
-                      <Num tone={r.s.annPnl}>{eok(r.s.annPnl)}</Num>
+                      {/* ★연손익도 칼마와 **같은 문턱**을 쓴다 [오너 2026-12-03].
+                          3영업일을 ×252 하면 −21만원이 −0.18억으로 서고, 카드에서
+                          그건 「1,800만원 잃었다」로 읽힌다 — 칼마를 안 세우는 바로
+                          그 이유(표본보다 큰 배수)가 연환산에도 걸린다.
+                          진짜 수는 **누적**이고, 억으로 적으면 D2 규칙이 0.00 으로
+                          지우므로 툴팁이 만원으로 적는다(`cumWord`). 칸은 「표본
+                          부족」으로 두어 **열의 단위를 억으로 지킨다** — 칼마 열이
+                          이미 같은 처리를 한다. */}
+                      {r.s.days < MIN_LIVE_BARS ? (
+                        <TableCell className="sr-num" justifyContent="flex-end">
+                          <Text font="legal" as="span" color="fgMuted" noWrap
+                            title={`연환산은 ${MIN_LIVE_BARS} 영업일부터 세워요 — 지금 창은 ${r.s.days}일이에요. 누적 ${cumWord(r.s.total)}.`}>
+                            표본 부족
+                          </Text>
+                        </TableCell>
+                      ) : (
+                        <Num tone={r.s.annPnl}>{eok(r.s.annPnl)}</Num>
+                      )}
                       {/* 색은 **값이 진다** — 못 박아 두면 낙폭이 0 인 구간까지
                           손실색을 입는다(없었던 손실이 있었던 것이 된다). */}
                       {/* `eok` 이다 — `eokLoss` 는 없어졌다 [통합 2026-12-03].
