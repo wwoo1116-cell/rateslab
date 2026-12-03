@@ -16,11 +16,12 @@
  *  참이고 시뮬에서는 거짓이다(`AXIS_NOTE` 머리의 실측). 한 면에서 참인 문장을
  *  공용 부품에 박으면 다른 면이 그 문장으로 자기를 반박한다.
  *
- * ## 뭘 안 그리는가
+ * ## 색 — **슬리브마다 제 색** [지시 2026-12-03 개정 3판]
  *
- * 방향색(`--sr-up`/`--sr-down`)도 기준색(`--sr-ref-*`)도 아니다 — 띠의 색은
- * **누구인가**를 뜻하지 좋고 나쁨이 아니고, 셋은 한 가지(한 북의 DV01)의 세
- * 조각이라 같은 색의 농도 셋이 맞다. 짙은 쪽이 Momentum(지시).
+ * 2판은 중립 회색 농도 셋이었다(그때의 지시). 오너가 그 지시를 **거뒀다**:
+ * 슬리브는 색으로 구별된다. 색은 `SLEEVE_TOKEN` 한 곳에서 오고 슬리브가 서는
+ * 모든 자리가 그것을 쓴다 — 선·띠·범례·표 줄의 점. 두 벌이 되면 같은 슬리브가
+ * 화면마다 다른 색이 된다.
  */
 
 import { useMemo } from 'react';
@@ -34,18 +35,44 @@ export const KEY_LABEL: Record<string, string> = {
   rv: 'RV', mr: 'MR', momentum: 'Momentum',
 };
 
-/** 슬리브 띠의 **중립 회색 셋** [지시: 「three Rateslab neutral grays, darkest =
- *  Momentum」]. 키가 셋이 아닐 때는 아래 사다리로 이어 간다. */
-const SLEEVE_INK: Record<string, string> = {
-  momentum: 'color-mix(in srgb, var(--color-fg) 55%, var(--sr-card))',
-  mr: 'color-mix(in srgb, var(--color-fg) 32%, var(--sr-card))',
-  rv: 'color-mix(in srgb, var(--color-fg) 14%, var(--sr-card))',
+/** 슬리브 **신원색** — 이 리포에 **이미 있는 계열 팔레트**에서 고른다.
+ *
+ *  `direction.css` 의 「계열 구분색 넷」(`--sr-flow-1..4`, Morgan Stanley 차트
+ *  팔레트 · 2026-10-19 · 라이트/다크 ΔE 검증됨)이 그 팔레트다. 새 hex 를 안
+ *  들인 까닭이 그것이고, CLAUDE.md 규칙 3(「hex 는 `direction.css` 에만」)을
+ *  건드릴 일도 없다.
+ *
+ *  ★**`--sr-flow-1`(네이비)을 건너뛴다.** 이 화면은 같은 카드 안에서 폭포와
+ *   시나리오 막대를 **부호색**(양수 빨강 `--sr-up` · 음수 파랑 `--sr-down`)으로
+ *   칠한다 [지시 #A3]. 거기에 파란 슬리브가 서면 「파랑 = 손실」과 「파랑 =
+ *   RV」가 한 화면에서 싸운다. 그래서 무채색 아닌 셋을 고르면 제이드·바이올렛
+ *   둘뿐이라, 셋째로 `--sr-ref-cd`(앰버)를 빌린다 — 기준색을 빌리지 말라는
+ *   `direction.css` 의 경고는 「한 화면에 기준선과 계열이 같이 설 때」의 말이고
+ *   이 화면에는 **기준선이 하나도 없다**(CD·정책금리·롤·선물 전부 없다).
+ *   ⚠이 화면에 기준선을 들이는 날 이 선택을 다시 본다.
+ *
+ *  대비: 앰버 4.72 · 바이올렛 7.4 · 제이드 5.3 (흰 바탕, WCAG 1.4.11 의 3:1 위). */
+export const SLEEVE_TOKEN: Record<string, string> = {
+  rv: 'var(--sr-ref-cd)',
+  mr: 'var(--sr-flow-3)',
+  momentum: 'var(--sr-flow-2)',
 };
-const INK_LADDER = [14, 32, 55, 44, 24, 64, 36, 20];
+/** 키가 셋이 아닐 때 이어 가는 사다리 — 남은 계열색부터. */
+const INK_LADDER = [
+  'var(--sr-flow-1)', 'var(--sr-flow-4)', 'var(--sr-ref-policy)', 'var(--sr-ref-roll)',
+];
 
 export const inkFor = (key: string, i: number) =>
-  SLEEVE_INK[key]
-  ?? `color-mix(in srgb, var(--color-fg) ${INK_LADDER[i % INK_LADDER.length]}%, var(--sr-card))`;
+  SLEEVE_TOKEN[key] ?? INK_LADDER[i % INK_LADDER.length]!;
+
+/** 슬리브 신원색 **점** — 색이 유일한 단서가 되지 않게 늘 이름 옆에 선다
+ *  (WCAG 2.2 §1.4.1). 표 줄과 막대 줄이 같이 쓴다. */
+export function SleeveDot({ k, i }: { k: string; i: number }) {
+  return (
+    <Box width={8} height={8} borderRadius={100} flexShrink={0}
+      style={{ background: inkFor(k, i) }} />
+  );
+}
 
 /** 축 밑 한 줄 — **지시가 글자까지 못 박았다** [2026-12-03].
  *
@@ -69,8 +96,17 @@ export const AXIS_NOTE = '위험 비중은 매주 1/3씩 동일';
 export const AXIS_NOTE_SIM =
   `${AXIS_NOTE} (변동성은 시작일 기준 과거 60영업일로 고정)`;
 
-/** DV01 의 자 — 「1.23억원/bp」. `eokAbs` 가 억까지 적고 단위 낱말을 여기서 붙인다. */
-export const dv01Text = (v: number) => `${eokAbs(v)}원/bp`;
+/** DV01 의 자 — 이 리포의 DV01 단위는 **억원/bp**(`flow/FlowTable::unitWord`).
+ *
+ *  ★다만 **1억 아래는 만원/bp 로 적는다**. 실물 적재물의 북 DV01 이 하루
+ *   900만원/bp 대라(실측 2026-12-03: 세 슬리브 합 최대 0.0878억), 억으로 적으면
+ *   축이 「0.09억원/bp」가 되어 유효숫자가 **한 자**다 — 눈금이 아니라 반올림을
+ *   읽게 된다. 경계는 1억 하나뿐이라 두 자가 한 화면에 섞일 일이 없다(축 천장이
+ *   단위를 정하고 툴팁이 그것을 따라간다). */
+export const dv01Text = (v: number) =>
+  (Math.abs(v) >= 1e8
+    ? `${eokAbs(v)}원/bp`
+    : `${Math.round(Math.abs(v) / 1e4).toLocaleString('en-US')}만원/bp`);
 
 /** 그릴 수 없을 때의 **한 줄의 말** — 깨진 그림 대신.
  *  없는 수를 0 으로 깔면 「그 주에 아무것도 안 들었다」가 되는데 그건 다른 말이다. */
@@ -207,8 +243,7 @@ export function Dv01Area({
       <HStack gap={1.5} flexWrap="wrap" alignItems="center">
         {keys.map((k, j) => (
           <HStack key={k} gap={0.5} alignItems="center">
-            <Box width={10} height={10} borderRadius={100}
-              style={{ background: inkFor(k, j) }} />
+            <SleeveDot k={k} i={j} />
             <Text font="legal" as="span" color="fgMuted" noWrap>
               {KEY_LABEL[k] ?? k}
             </Text>

@@ -42,11 +42,11 @@ import { ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 import { useFillHeight } from '@/ui/useFillHeight';
 
-import { AXIS_NOTE, Dv01Area } from './Dv01Area';
+import { AXIS_NOTE, Dv01Area, SleeveDot, inkFor } from './Dv01Area';
 import { BT } from './data';
 import {
-  CalmarCell, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
-  eok, eokAbs, eokLoss, plain, recoveryText,
+  BOOK_INK, CalmarCell, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
+  eok, eokAbs, eokLoss, plain, recoveryText, signInk,
 } from './fmt';
 
 /* 행 높이는 **캐논 `ROW_H`(60)** 다 — 이 표의 이름 칸이 바로 그 「2줄 스택」
@@ -87,13 +87,13 @@ const SLEEVE_PHRASE: Record<string, string> = {
   momentum: '등록 IRS 추세 반 · 테마 반',
 };
 
-/** 그 줄에만 붙는 **긴 근거** — 지금은 RV 의 베이시스 발견 하나다.
- *
- *  ★이 사실이 사는 자리는 **RV 줄의 서브라인과 그 줄의 뜻풀이, 둘뿐이다**
- *   [지시 2026-12-03]. 종전 판은 같은 글을 폭포의 「금리 변동」 막대 뜻풀이로도
- *   달아 뒀는데, 그러면 한 발견이 두 자리에서 서로를 보증하는 것처럼 읽히고
- *   폭포는 **엔진이 준 칸**만 말해야 한다(칸 이름을 코드가 모른다). */
-const SLEEVE_HELP: Record<string, string> = { rv: BT.honesty.rvBasis };
+/* 그 줄에만 붙는 **긴 근거**(RV 의 베이시스 발견)는 이제 적재물의
+   `sleeves[].basisNote` 에서 온다 [굽는 쪽이 2026-12-03 에 옮겼다]. 화면이
+   그 문장을 짓지 않는다 — 종전 판은 `honesty.rvBasis` 를 이름으로 집어
+   `rv` 줄에 붙였고, 그건 화면이 「어느 슬리브의 발견인가」를 안다는 뜻이었다.
+
+   ★이 사실이 사는 자리는 **RV 줄의 서브라인과 그 줄의 뜻풀이, 둘뿐이다**
+    [지시]. 폭포는 **엔진이 준 칸**만 말한다. */
 
 type Row = {
   kind: 'variant' | 'sleeve';
@@ -104,6 +104,8 @@ type Row = {
   m: { annPnl: number | null; maxDrawdown: number | null; annVol: number | null;
        calmar: number | null; recovery: number | null };
   turnover: number | null;
+  /** 슬리브 줄이면 `BT.sleeves` 안의 자리(신원색을 그 순서가 준다), 아니면 `null`. */
+  sleeveIndex: number | null;
 };
 
 export function BacktestView() {
@@ -140,13 +142,14 @@ export function BacktestView() {
       .map((v) => ({
         kind: 'variant', id: v.id, name: `${METHOD_LABEL[v.method]} ${cost}x`,
         phrase: v.sub, help: `${METHOD_LABEL[v.method]} · 비용 ${cost}x — ${v.sub}`,
-        m: v.metrics, turnover: v.turnover,
+        m: v.metrics, turnover: v.turnover, sleeveIndex: null,
       }));
-    const ss: Row[] = BT.sleeves.map((s): Row => ({
+    const ss: Row[] = BT.sleeves.map((s, i): Row => ({
+      sleeveIndex: i,
       kind: 'sleeve', id: s.key, name: `${s.label} 단독`,
       phrase: SLEEVE_PHRASE[s.key] ?? s.sub.split(' — ')[0],
       /* 전문과 엔진 사유가 **이 줄의 뜻풀이**로 붙는다(각주가 아니다 — 지시). */
-      help: [s.sub, s.engineNote, SLEEVE_HELP[s.key]].filter(Boolean).join('\n'),
+      help: [s.sub, s.engineNote, s.basisNote].filter(Boolean).join('\n'),
       /* `metrics` 는 **결합 북과 같은 사전 변동성으로 맞춘** 수다(각주 참조).
          Calmar 는 척도 불변이라 안 바뀌고, 바뀌는 건 연손익·최대낙폭·변동성뿐. */
       m: s.metrics, turnover: null,
@@ -180,7 +183,13 @@ export function BacktestView() {
     const series: number[][] = [main];
     if (other) series.push(cum(other.daily));
     for (const s of BT.sleeves) if (show[s.key]) series.push(cum(s.dailyScaled));
-    const top = Math.max(0, ...series.flat());
+    /* ★천장에 **8% 여유**를 준다 [지시 2026-12-03 #A6]. 이 띠 계열의 값이
+       자동 범위의 꼭대기를 정하는데, 그 값을 자료 최대에 딱 맞추면 그 위의
+       눈금(예: 1.20억)이 패널 맨 위 선에 걸려 **글자가 반쯤 잘린다**(실측
+       1920×911). 라이브러리의 `scaleMargins`(top 0.08)는 열다섯 화면이 같이
+       쓰는 캐논이라 거기를 못 건드린다 — 여유는 **우리 자료 쪽에서** 준다.
+       띠는 어차피 바닥까지 칠해지므로 그림은 안 바뀐다. */
+    const top = Math.max(0, ...series.flat()) * 1.08;
 
     /* ── 낙폭 띠 — **계열 하나, 라벨 하나** ───────────────────────────────
        구간 밖은 `null` 이라 면이 끊긴다(`TimeLine.values` 의 그 성질). */
@@ -211,16 +220,23 @@ export function BacktestView() {
       const sl = BT.sleeves.find((x) => x.key === overlay);
       /* 슬리브를 겹칠 때도 **같은 척도**로 — 표와 그림이 다른 크기를 말하면 안 된다. */
       const s = v ? v.daily : sl?.dailyScaled;
+      /* 겹친 줄이 슬리브면 그 슬리브의 색, 방식이면 뮤트 잉크. */
+      const ink = sl
+        ? (p: Parameters<TimeLine['color']>[0]) =>
+            p.resolve(inkFor(sl.key, BT.sleeves.indexOf(sl)))
+        : (p: Parameters<TimeLine['color']>[0]) => p.fgMuted;
       if (s) out.push({ id: `겹침 ${v ? METHOD_LABEL[v.method] : sl?.label}`,
-                        values: cum(s), color: (p) => p.fgMuted, width: 1, format: tick });
+                        values: cum(s), color: ink, width: 1, format: tick });
     }
-    for (const s of BT.sleeves) {
-      if (!show[s.key]) continue;
-      /* 슬리브는 **얇은 회색**이다(지시) — 기준색을 쓰면 셋이 서로 다른 뜻을
-         가진 것처럼 보이는데, 여기서는 전부 「슬리브 단독」 한 가지다. */
+    /* 슬리브는 **제 신원색**이다 [지시 2026-12-03 #A1] — DV01 띠·범례·표 줄의
+       점과 **같은 색**이라야 「이 선이 누구인가」를 범례 없이도 안다.
+       ★캔버스는 `var()` 를 못 읽는다(CLAUDE.md 규칙 7) — 색은 산 DOM 에서
+        푸는 `p.resolve` 를 지난다. */
+    BT.sleeves.forEach((s, i) => {
+      if (!show[s.key]) return;
       out.push({ id: s.label, values: cum(s.dailyScaled),
-                 color: (p) => p.dim('var(--color-fgMuted)', 55), width: 1, format: tick });
-    }
+                 color: (p) => p.resolve(inkFor(s.key, i)), width: 1, format: tick });
+    });
     return out;
   }, [sel, other, overlay, show, main, ddSpan, cost]);
 
@@ -251,13 +267,16 @@ export function BacktestView() {
     return { laid, sum, lo, hi, span: hi - lo || 1 };
   }, [wf]);
 
-  const H = 96;
+  /* 128 — 종전 96 에서 올렸다. 엔진이 **일곱 칸**을 주고 그중 둘(캐리 +6.77억 ·
+     조달 −6.25억)이 북 전체 합(+1.10억)의 여섯 배라, 누적 경로가 천장까지
+     올라갔다 내려온다. 같은 자(선형)로 그리니 합계 막대는 범위의 1/7 쯤인데,
+     96px 에서는 그게 13px 이라 막대라기보다 선이었다 [코디네이터 실측
+     2026-12-03]. 축을 쪼개거나 일부만 다른 자로 그리는 것은 금지다 — 키우는
+     것이 유일하게 정직한 수다. 머리의 회색 줄 둘을 뜻풀이로 내리면서(#A7)
+     생긴 높이를 여기 쓴다. */
+  const H = 128;
   const y = (v: number) => ((bars.hi - v) / bars.span) * H;
 
-  /** 합계 막대의 **중립 짙은 색** [지시: 「합계 bar in dark neutral」] —
-   *  부호색을 쓰면 합계가 성분 셋과 같은 층으로 읽힌다. */
-  const TOTAL_INK = 'color-mix(in srgb, var(--color-fg) 55%, var(--sr-card))';
-  const STEP_INK = 'color-mix(in srgb, var(--color-fgMuted) 30%, var(--sr-card))';
   /** 성분 → 합계로 잇는 **점선**. 열 사이 빈틈(16) + 막대 인셋(8+8) = 32px. */
   const CONNECT = {
     position: 'absolute' as const,
@@ -265,6 +284,13 @@ export function BacktestView() {
     width: 32,
     borderTop: '1px dashed var(--color-bgLine)',
   };
+  /* `.sr-wf-col` 의 CSS 최소폭은 **120px** 이고, 그 수는 「−12억 3,456만원」
+     (108px)짜리 라벨을 담으려고 잡힌 것이다(그 규칙의 주석). 이 폭포의 라벨은
+     「+6.77억」(≈52px)과 한글 두세 자라 그 하한이 과하다 — 일곱 칸이면
+     7×120+6×16 = 936px 를 요구해 **카드(≈845px) 안에서 가로로 구른다**(패널
+     가로 스크롤 금지). 88 로 낮추면 여덟 칸까지 안 구르고, 한 칸이 ≈107px 라
+     최장 라벨(56px)의 두 배가 남는다. 그보다 많아지면 종전대로 구른다. */
+  const COL_MIN = { minWidth: 88 } as const;
 
   return (
     <VStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}>
@@ -355,14 +381,21 @@ export function BacktestView() {
                       onClick={() => setOverlay(overlay === r.id ? null : r.id)}
                       data-on={on ? '' : undefined}>
                       <TableCell>
-                        <VStack as="span" gap={0} alignItems="flex-start">
-                          <Text font={on ? 'label1' : 'label2'} as="span" noWrap>
-                            {r.name}
-                          </Text>
-                          <Text font="legal" as="span" color="fgMuted" noWrap>
-                            {r.phrase}
-                          </Text>
-                        </VStack>
+                        {/* 슬리브 줄에만 **신원색 점** — 그림의 그 색이다.
+                            결합 북 줄에는 안 붙는다(색이 아니라 잉크다). */}
+                        <HStack as="span" gap={0.75} alignItems="center">
+                          {r.sleeveIndex === null ? null : (
+                            <SleeveDot k={r.id} i={r.sleeveIndex} />
+                          )}
+                          <VStack as="span" gap={0} alignItems="flex-start">
+                            <Text font={on ? 'label1' : 'label2'} as="span" noWrap>
+                              {r.name}
+                            </Text>
+                            <Text font="legal" as="span" color="fgMuted" noWrap>
+                              {r.phrase}
+                            </Text>
+                          </VStack>
+                        </HStack>
                       </TableCell>
                       <Num tone={r.m.annPnl ?? 0}>{eok(r.m.annPnl)}</Num>
                       <Num tone={-1}>{eokLoss(r.m.maxDrawdown)}</Num>
@@ -377,9 +410,16 @@ export function BacktestView() {
             </Table>
           </Box>
 
-          {/* 각주 **한 줄** [지시]. 나머지는 머리와 열 머리의 뜻풀이에 있다. */}
-          <VStack paddingX={2} paddingTop={0.5} width="100%">
-            <Text font="legal" as="p" color="fgMuted">{BT.sameScale}</Text>
+          {/* 각주는 **한 줄이다** [지시 2026-12-03 #A7]. 적재물의 문장은 두
+              절이라 992px 카드에서 두 줄로 접혔다 — 앞 절만 세우고 전문은
+              그 줄의 뜻풀이로 남긴다(자르는 것이 아니다 · 말줄임 금지).
+              ★`noWrap` 이 **가드**다: 적재물이 더 긴 앞 절을 주면 글자가 카드
+               밖으로 비어져 나와 눈에 띈다(조용히 두 줄이 되는 쪽이 나쁘다). */}
+          <VStack paddingX={2} paddingTop={0.5} width="100%" minWidth={0}>
+            <Text font="legal" as="p" color="fgMuted" noWrap
+              title={BT.sameScale}>
+              {BT.sameScale.split(' — ')[0]}
+            </Text>
           </VStack>
 
           {/* ── 슬리브 DV01 겹친면 [지시 2026-12-03 #5] ──────────────────────
@@ -389,7 +429,7 @@ export function BacktestView() {
               움직이는 것은 몫이 아니라 **크기**(DV01)다. */}
           <CardHead
             title="슬리브 DV01"
-            detail={`같은 위험을 지려고 슬리브마다 얹는 크기예요 — 짙은 쪽이 Momentum 이에요.`}
+            detail="같은 위험을 지려고 슬리브마다 얹는 크기예요 — 색은 범례의 그 색이에요."
             titleHelp={BT.sameScale} />
           <Dv01Area
             keys={BT.keys}
@@ -448,7 +488,7 @@ export function BacktestView() {
                   머리에 한 번 선다 — 막대마다 같은 글을 달면 한 사실이 네
                   자리에서 서로를 보증하는 것처럼 읽힌다(지시 #4). */}
               {bars.laid.map((b, i) => (
-                <div key={b.key} className="sr-wf-col"
+                <div key={b.key} className="sr-wf-col" style={COL_MIN}
                   title={`${b.label} ${eok(b.value)}`}>
                   {/* 앞 칸의 끝 높이에서 이 칸의 시작으로 잇는 점선. */}
                   {i > 0 ? (
@@ -457,7 +497,7 @@ export function BacktestView() {
                   <div className="sr-wf-bar" style={{
                     top: y(Math.max(b.from, b.to)),
                     height: Math.max(1, Math.abs(y(b.to) - y(b.from))),
-                    background: STEP_INK,
+                    background: signInk(b.value),
                   }} />
                   <span className="sr-wf-val" style={{ top: y(Math.max(b.from, b.to)) - 16 }}>
                     {eok(b.value)}
@@ -465,13 +505,13 @@ export function BacktestView() {
                   <span className="sr-wf-label">{b.label}</span>
                 </div>
               ))}
-              <div className="sr-wf-col"
+              <div className="sr-wf-col" style={COL_MIN}
                 title={`앞 칸들을 더한 값이에요 — ${BT.honesty.noDenominator}`}>
                 <div style={{ ...CONNECT, top: y(bars.sum) }} />
                 <div className="sr-wf-bar" style={{
                   top: y(Math.max(0, bars.sum)),
                   height: Math.max(1, Math.abs(y(bars.sum) - y(0))),
-                  background: TOTAL_INK,
+                  background: BOOK_INK,
                 }} />
                 <span className="sr-wf-val" style={{ top: y(Math.max(0, bars.sum)) - 16 }}>
                   {eok(bars.sum)}

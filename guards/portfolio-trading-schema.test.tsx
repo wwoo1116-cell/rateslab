@@ -21,10 +21,10 @@
  * ② 폭포에 **`creditSpread`·`basis` 칸 다루기가 없다** — RV 베이시스 발견은
  *    RV 줄 하나에만 산다(지시 #4).
  * ③ 배분 그림이 **DV01 겹친면**이고 축이 억원/bp 다(지시 #5).
- * ④ 축 밑 「1/3씩 동일」이 **두 면에서 서로 다른 문장**이다 [코디네이터 최종
- *    문구 2026-12-03]. 시뮬은 변동성을 시작일에 **얼려서** 1/3 이 되는 것이라
- *    괄호가 붙고, 백테스트는 평소대로 재서 되는 것이라 괄호가 없다. 같은 글자를
- *    두 면에 돌려 쓰면 「같은 방법으로 1/3 이 됐다」로 읽힌다.
+ * ④ 축 밑 「1/3씩 동일」은 **백테스트에만** 선다 [코디네이터 재정정 2026-12-03].
+ *    시뮬 쪽 문구는 상수(`AXIS_NOTE_SIM`)로 살아 있지만, 변동성을 얼리는
+ *    배분기가 **다시 구워져 수가 확인되기 전까지는 화면에 안 올린다** —
+ *    momentum 0.998 인 그림 옆의 「1/3씩 동일」은 거짓이다.
  * ⑤ 시뮬에 **Calmar 도 드로다운 스톱 손잡이도 없다**(지시 #1·#3).
  */
 
@@ -105,8 +105,9 @@ const { Providers } = await import('../src/app/providers');
 const { BacktestView } = await import('../src/pm/trading/BacktestView');
 const { SimulationView } = await import('../src/pm/trading/SimulationView');
 const { BT, SIM } = await import('../src/pm/trading/data');
-const { eok } = await import('../src/pm/trading/fmt');
-const { AXIS_NOTE, AXIS_NOTE_SIM } = await import('../src/pm/trading/Dv01Area');
+const { eok, niceTicks } = await import('../src/pm/trading/fmt');
+const { AXIS_NOTE, AXIS_NOTE_SIM, SLEEVE_TOKEN } =
+  await import('../src/pm/trading/Dv01Area');
 
 function rtl(ui: React.ReactElement) {
   return render(<Providers>{ui}</Providers>);
@@ -218,19 +219,18 @@ describe('배분 그림 — **DV01 겹친면** [지시 #5]', () => {
     u.unmount();
   });
 
-  it('시뮬: 주간 칸 수가 경로 길이이고, 축 밑 문장이 **괄호가 붙은 판**이다', () => {
+  it('시뮬: 주간 칸 수가 경로 길이이고, 축 밑 문장이 **아직 없다**', () => {
     const u = rtl(<SimulationView />);
     const sc = SIM.combos.A!.scenarios[0]!;
     const cols = [...document.querySelectorAll('.sr-fb-area .sr-fb-col')];
     expect(cols.length).toBe(sc.path.length);
     /* 코디네이터 정정 — 시뮬의 실측 몫은 14주째 momentum 0.998 이다.
        그 그림 옆에 「1/3씩 동일」을 적으면 화면이 화면을 반박한다. */
-    /* 시뮬은 **얼린 변동성**이라는 괄호가 붙은 판이다. 백테스트의 민판을 여기
-       돌려 쓰면 「같은 방법으로 1/3 이 됐다」로 읽힌다(두 면의 추정 방법이
-       다르다). 그래서 괄호 없는 그 문장 **단독으로는** 안 선다. */
-    expect(screen.getAllByText(AXIS_NOTE_SIM).length).toBe(1);
+    /* 둘 **다** 없다 — 민판도, 괄호 붙은 판도. 상수는 남겨 두되(돌아올 때
+       한 줄이면 되게) 화면에는 안 올린다. */
     expect(screen.queryByText(AXIS_NOTE)).toBeNull();
-    expect(AXIS_NOTE_SIM).toContain('60영업일');
+    expect(screen.queryByText(AXIS_NOTE_SIM)).toBeNull();
+    expect(seen()).not.toMatch(/1\/3씩 동일/);
     u.unmount();
   });
 
@@ -307,6 +307,112 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
        가리키고 있으면 그림이 빈다. */
     expect(document.querySelectorAll('.sr-fb-area .sr-fb-col').length)
       .toBe(three[0]!.path.length);
+    u.unmount();
+  });
+});
+
+describe('색 — 신원은 슬리브가, 부호는 막대가 [지시 #A1·#A2·#A3]', () => {
+  it('슬리브 색이 **한 곳**에서 오고 빨강·파랑이 아니다', () => {
+    /* 빨강·파랑은 부호의 색이다(데스크 규약). 슬리브가 그 둘을 쓰면 같은
+       카드에서 「파랑 = 손실」과 「파랑 = RV」가 싸운다. */
+    for (const k of BT.keys) {
+      const t = SLEEVE_TOKEN[k];
+      expect(t, `${k} 에 신원색이 없어요`).toBeTruthy();
+      expect(t).not.toContain('--sr-up');
+      expect(t).not.toContain('--sr-down');
+      /* 토큰이어야 한다 — 이 리포의 hex 는 `direction.css` 에만 산다
+         (CLAUDE.md 규칙 3 · `guards/color-source`). */
+      expect(t).toMatch(/^var\(--sr-/);
+    }
+    /* 셋이 서로 다르다. */
+    expect(new Set(BT.keys.map((k) => SLEEVE_TOKEN[k])).size).toBe(BT.keys.length);
+  });
+
+  it('폭포 막대가 **부호색**이고 회색이 하나도 없다', () => {
+    const u = rtl(<BacktestView />);
+    const wf = BT.variants.find((v) => v.id === 'A@1.0')!.waterfall;
+    const fills = [...document.querySelectorAll('.sr-waterfall .sr-wf-bar')]
+      .map((n) => (n as HTMLElement).style.background);
+    expect(fills.length).toBe(wf.bars.length + 1);
+    wf.bars.forEach((b, i) => {
+      expect(fills[i]).toBe(b.value > 0 ? 'var(--sr-up)'
+        : b.value < 0 ? 'var(--sr-down)' : 'var(--color-fgMuted)');
+    });
+    /* 합계만 짙은 잉크 — 성분과 같은 층으로 안 읽히게. */
+    expect(fills[fills.length - 1]).toBe('var(--color-fg)');
+    for (const f of fills) expect(f).not.toContain('fgMuted 30%');
+    u.unmount();
+  });
+
+  it('시뮬 막대도 부호색이고, 슬리브 이름 옆에 **신원색 점**이 선다', () => {
+    const u = rtl(<SimulationView />);
+    const sc = SIM.combos[SIM.defaultCombo]!.scenarios[0]!;
+    const rows = [...document.querySelectorAll('.sr-fb-track .sr-fb-box')]
+      .map((n) => (n as HTMLElement).style.background);
+    /* 시나리오마다 결합 북 1 + 슬리브 n. */
+    const per = 1 + SIM.keys.length;
+    expect(rows.length).toBe(SIM.combos[SIM.defaultCombo]!.scenarios.length * per);
+    expect(rows[0]).toBe('var(--color-fg)');
+    SIM.keys.forEach((k, i) => {
+      const v = sc.bySleeve[k] ?? 0;
+      expect(rows[1 + i]).toBe(v > 0 ? 'var(--sr-up)'
+        : v < 0 ? 'var(--sr-down)' : 'var(--color-fgMuted)');
+    });
+    /* 점은 색이 유일한 단서가 되지 않게 **이름 옆에** 선다. */
+    const dots = [...document.querySelectorAll<HTMLElement>('[style*="background"]')]
+      .map((n) => n.style.background)
+      .filter((b) => b.startsWith('var(--sr-'));
+    for (const k of SIM.keys) {
+      expect(dots.includes(SLEEVE_TOKEN[k]!), `${k} 점이 없어요`).toBe(true);
+    }
+    u.unmount();
+  });
+});
+
+describe('눈금과 머리 [지시 #A5·#A7]', () => {
+  it('둥근 눈금이 **0 을 반드시 담고** 단계가 1·2·2.5·5 의 배수다', () => {
+    for (const [lo, hi] of [[-113e6, 510e6], [-1, 1], [0, 7.3e8], [-3e8, 0]]) {
+      const t = niceTicks(lo!, hi!);
+      expect(t).toContain(0);
+      expect(t[0]).toBeLessThanOrEqual(lo!);
+      expect(t[t.length - 1]!).toBeGreaterThanOrEqual(hi!);
+      const step = t[1]! - t[0]!;
+      const m = step / 10 ** Math.floor(Math.log10(step));
+      expect([1, 2, 2.5, 5, 10]).toContain(Number(m.toFixed(6)));
+      /* 칸 간격이 고르다 — 축이 거짓말을 안 한다. */
+      for (let i = 1; i < t.length; i += 1) {
+        expect(t[i]! - t[i - 1]!).toBeCloseTo(step, 6);
+      }
+    }
+  });
+
+  it('시뮬 가로축 글자에 **0.00억**이 있다 — 0 선의 이름표', () => {
+    const u = rtl(<SimulationView />);
+    expect(screen.getAllByText('0.00억').length).toBeGreaterThan(0);
+    u.unmount();
+  });
+
+  it('카드 제목 밑의 **회색 줄이 없다** — 그 글은 제목의 뜻풀이로 갔다', () => {
+    const u = rtl(<BacktestView />);
+    const h3 = [...document.querySelectorAll('h3')];
+    expect(h3.length).toBeGreaterThan(0);
+    for (const n of h3) {
+      /* 제목 뒤에 형제 글줄이 붙어 있으면 그것이 그 회색 줄이다. */
+      expect(n.parentElement?.parentElement?.children.length).toBe(1);
+      expect(n.getAttribute('title')).toBeTruthy();
+    }
+    u.unmount();
+  });
+
+  it('백테스트 각주가 **한 줄**이다 — 앞 절만 세우고 전문은 뜻풀이로', () => {
+    const u = rtl(<BacktestView />);
+    const head = BT.sameScale.split(' — ')[0]!;
+    const foot = screen.getByText(head);
+    /* 접힐 글자가 애초에 없다 — 전문(두 절)이 화면에 안 선다.
+       (`noWrap` 자체는 CDS 클래스라 jsdom 에서 계산이 안 된다.) */
+    expect(head.length).toBeLessThan(BT.sameScale.length);
+    expect(document.body.textContent).not.toContain(BT.sameScale);
+    expect(foot.getAttribute('title')).toBe(BT.sameScale);
     u.unmount();
   });
 });

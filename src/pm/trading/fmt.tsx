@@ -159,10 +159,13 @@ export function CalmarCell({ v, on }: { v: number | null; on?: boolean }) {
 }
 
 /** 카드 머리 — Credit RV 의 그 리듬이다(얼라인 규칙 5: paddingX 2 ·
- *  paddingTop 1.5 · paddingBottom 0.5 · label1 + legal 뮤트).
+ *  paddingTop 1.5 · paddingBottom 0.5).
  *
- *  `title` 은 **각주의 대신**이다 — 카드마다 각주는 한 줄뿐이라(지시) 나머지
- *  근거는 뜻풀이로 들어간다. */
+ *  ★**제목 밑의 회색 줄이 없다** [지시 2026-12-03 #A7]. `detail` 은 지우는 것이
+ *   아니라 **제목의 뜻풀이로 들어간다** — 카드 넷이 저마다 두 줄짜리 머리를
+ *   이고 있으면 그림과 표가 그만큼 눌리고, 그 설명은 한 번 읽으면 끝인 글이다.
+ *   프롭 이름을 그대로 둔 까닭: 호출부 여섯이 「이 카드가 무엇인가」를 적는
+ *   자리라는 뜻은 안 바뀌었고, 바뀐 것은 **어디에 서느냐**뿐이다. */
 export function CardHead({
   title, detail, titleHelp, aside,
 }: {
@@ -171,19 +174,52 @@ export function CardHead({
   titleHelp?: string;
   aside?: React.ReactNode;
 }) {
+  const help = [detail, titleHelp].filter(Boolean).join('\n');
   return (
     <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}
       width="100%" minWidth={0}>
       <HStack gap={1} alignItems="center" width="100%" minWidth={0}>
-        <Text font="label1" as="h3" noWrap title={titleHelp}>{title}</Text>
+        <Text font="label1" as="h3" noWrap title={help || undefined}>{title}</Text>
         {aside ? <HStack gap={1} alignItems="center"
           style={{ marginInlineStart: 'auto' }}>{aside}</HStack> : null}
       </HStack>
-      {detail ? (
-        <Text font="legal" as="span" color="fgMuted">{detail}</Text>
-      ) : null}
     </VStack>
   );
+}
+
+/** 막대 **채움색은 부호가 정한다** — 양수 빨강 · 음수 파랑(데스크 규약)
+ *  [지시 2026-12-03 #A3]. 회색 막대는 이 두 그림에 없다.
+ *
+ *  ★0 은 방향이 아니다 — 뮤트 잉크로 둔다. 부호색을 주면 「조금 벌었다」로
+ *   읽힌다. */
+export const signInk = (v: number) =>
+  (v > 0 ? 'var(--sr-up)' : v < 0 ? 'var(--sr-down)' : 'var(--color-fgMuted)');
+
+/** 합계·결합 북의 **짙은 잉크** — 부호색을 쓰면 성분과 같은 층으로 읽힌다. */
+export const BOOK_INK = 'var(--color-fg)';
+
+/** **둥근 눈금** [지시 2026-12-03 #A5]. 자료 범위를 그대로 n 등분하면
+ *  −1.13 / 0.43 / 1.99 … 같은 수가 서고 **0 선의 이름표가 아예 없다** —
+ *  0 이 어디인지가 손익 축에서 제일 중요한 한 칸인데.
+ *
+ *  고르는 단계는 1·2·2.5·5·10 × 10^k (축 눈금의 관례적 사다리)이고, 범위를
+ *  그 단계의 배수로 **바깥쪽으로 넓힌다**. `lo ≤ 0 ≤ hi` 이면 0 은 단계의
+ *  배수라 **반드시 눈금에 든다**(호출부가 0 을 범위에 넣고 부른다). */
+export function niceTicks(lo: number, hi: number, target = 5): number[] {
+  const span = Math.max(hi - lo, Number.EPSILON);
+  const raw = span / Math.max(1, target - 1);
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = (([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw)) ?? 10) * pow;
+  const from = Math.floor(lo / step) * step;
+  const to = Math.ceil(hi / step) * step;
+  const out: number[] = [];
+  /* 누적 덧셈이라 끝에서 1e-9 쯤 어긋난다 — 0 자리는 **딱 0 으로** 눌러
+     적는다(「−0.00억」이 서면 손실로 읽힌다). */
+  for (let i = 0; from + i * step <= to + step / 2; i += 1) {
+    const v = from + i * step;
+    out.push(Math.abs(v) < step / 2 ? 0 : v);
+  }
+  return out;
 }
 
 /** 메타 줄 한 칸 — 회색 라벨 + 짙은 값(지시의 그 문법). */

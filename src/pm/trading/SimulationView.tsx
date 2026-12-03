@@ -42,11 +42,11 @@ import { Text } from '@coinbase/cds-web/typography';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 
-import { AXIS_NOTE_SIM, AreaNote, Dv01Area, KEY_LABEL } from './Dv01Area';
+import { AreaNote, Dv01Area, KEY_LABEL, SleeveDot } from './Dv01Area';
 import { SIM } from './data';
 import {
-  CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
-  eok, eokAbs, eokLoss,
+  BOOK_INK, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
+  eok, eokAbs, eokLoss, niceTicks, signInk,
 } from './fmt';
 import type { SimScenario } from './types';
 
@@ -56,10 +56,6 @@ const ROW = { height: DENSE_ROW_H } as const;
  *  글자까지 못 박았다]. 각주도 툴팁도 아니다: 이 화면의 모든 수가 이 성질에
  *  기대고 있어서, 읽는 사람이 찾아가야 하는 자리에 두면 안 된다. */
 const RAMP_NOTE = '시나리오 경로는 매끄러운 램프예요 — 추세 추종에 유리하고 평균회귀에 불리해요.';
-
-/** 결합 북의 막대 — 짙은 중립. 슬리브는 회색(지시). */
-const BOOK_INK = 'color-mix(in srgb, var(--color-fg) 62%, var(--sr-card))';
-const PART_INK = 'color-mix(in srgb, var(--color-fgMuted) 34%, var(--sr-card))';
 
 /** 눈금 글자 — 억. 음수만 부호를 받는다. */
 const tick = (v: number) => (v < 0 ? eokLoss(v) : eokAbs(v));
@@ -88,27 +84,6 @@ export function SimulationView() {
 
   /** DV01 패널이 보는 시나리오 — **배열의 첫째가 기본**이다(이름을 안 박는다). */
   const wSc = scenarios.find((s) => s.key === wKey) ?? scenarios[0];
-
-  /** 가로 눈금 — **모든 시나리오·모든 줄이 한 축**이다. 축이 줄마다 다르면
-   *  막대 길이를 눈으로 못 견준다. */
-  const span = useMemo(() => {
-    let lo = 0, hi = 0;
-    for (const sc of scenarios) {
-      for (const v of [sc.total, ...Object.values(sc.bySleeve)]) {
-        lo = Math.min(lo, v);
-        hi = Math.max(hi, v);
-      }
-    }
-    return { lo, hi, w: hi - lo || 1 };
-  }, [scenarios]);
-
-  const x = (v: number) => ((v - span.lo) / span.w) * 100;
-
-  /** 격자 — 끝값 둘 + 사이 셋. 0 은 따로 그린다(짙게). */
-  const grid = useMemo(() => {
-    const n = 4;
-    return Array.from({ length: n + 1 }, (_, i) => span.lo + (span.w * i) / n);
-  }, [span]);
 
   /** 머리줄이 집는 것 — **배열의 첫째**(엔진이 Base 를 앞에 놓는다)와 나머지.
    *  가장 깊은 낙폭도 같이 — 그건 「어느 시나리오를 견뎌야 하나」의 답이다. */
@@ -166,84 +141,12 @@ export function SimulationView() {
 
       <HStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}
         alignItems="stretch">
-        {/* ── 왼쪽 — 시나리오별 손익 ─────────────────────────────────────── */}
-        <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
-          <CardHead
-            title="시나리오별 손익"
-            detail="짙은 막대가 결합 북, 아래 회색 셋이 슬리브예요 — 모든 줄이 한 가로축을 써요."
-            titleHelp={ASSUME_HELP} />
-
-          {/* 가로축 글자 — 트랙과 **같은 칸 배치**라 눈금이 막대와 맞는다. */}
-          <HStack gap={1} paddingX={2} width="100%" alignItems="center">
-            <Box width={NAME_W} flexShrink={0} />
-            {/* ★눈금 글자는 **격자선 자리에** 놓는다. `space-between` 으로 두면
-                글자 폭이 제각각이라 가운데 셋의 중심이 제 선에서 최대 15px 쯤
-                밀린다(실측) — 눈금이 가리키는 곳이 아닌 데 서면 눈금이 아니다.
-                양 끝만 안으로 당겨 카드 밖으로 안 나가게 한다. */}
-            <Box flexGrow={1} minWidth={0} className="sr-plot" height={16}>
-              {grid.map((g, i) => (
-                <span key={i} style={{
-                  position: 'absolute', top: 0, left: `${x(g)}%`,
-                  transform: i === 0 ? 'none'
-                    : i === grid.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
-                  fontSize: 13, color: 'var(--color-fgMuted)',
-                  fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
-                }}>
-                  {tick(g)}
-                </span>
-              ))}
-            </Box>
-            <Box width={VAL_W} flexShrink={0} />
-          </HStack>
-
-          {/* 시나리오가 여덟이면 이 열은 카드 높이를 넘는다 — 그때는 **제 안에서
-              구른다**(창은 안 구른다). 셋~다섯이면 다 보인다. */}
-          <VStack gap={1} paddingX={2} paddingBottom={1.5} paddingTop={0.5}
-            width="100%" minWidth={0} minHeight={0} flexGrow={1} overflow="auto">
-            {scenarios.map((sc) => (
-              <VStack key={sc.key} gap={0.25} width="100%" minWidth={0}>
-                <Text font="label1" as="h4">{sc.label}</Text>
-                <Text font="legal" as="p" color="fgMuted">{sc.shock}</Text>
-                {[{ k: '__book', v: sc.total, book: true },
-                  ...SIM.keys.map((k) => ({ k, v: sc.bySleeve[k] ?? 0, book: false }))]
-                  .map((row) => (
-                    <HStack key={row.k} gap={1} width="100%" alignItems="center">
-                      <Box width={NAME_W} flexShrink={0}>
-                        <Text font={row.book ? 'label2' : 'legal'} as="span"
-                          color={row.book ? undefined : 'fgMuted'} noWrap>
-                          {row.k === '__book' ? '결합 북' : (KEY_LABEL[row.k] ?? row.k)}
-                        </Text>
-                      </Box>
-                      <Box flexGrow={1} minWidth={0} height={row.book ? 16 : 12}
-                        className="sr-fb-track"
-                        title={`${sc.label} · ${row.k === '__book' ? '결합 북' : (KEY_LABEL[row.k] ?? row.k)} ${eok(row.v)}`}>
-                        {/* 격자 — 끝값 둘과 사이 셋. 0 만 짙다. */}
-                        {grid.map((g, i) => (
-                          <div key={i} style={{
-                            position: 'absolute', top: 0, bottom: 0, left: `${x(g)}%`,
-                            borderLeft: '1px solid var(--color-bgLine)',
-                          }} />
-                        ))}
-                        <div style={{
-                          position: 'absolute', top: 0, bottom: 0, left: `${x(0)}%`,
-                          borderLeft: '1px solid var(--color-fgMuted)',
-                        }} />
-                        <div className="sr-fb-box" style={{
-                          left: `${Math.min(x(0), x(row.v))}%`,
-                          width: `${Math.max(0.3, Math.abs(x(row.v) - x(0)))}%`,
-                          background: row.book ? BOOK_INK : PART_INK,
-                        }} />
-                      </Box>
-                      <Box width={VAL_W} flexShrink={0} justifyContent="flex-end">
-                        <Text font={row.book ? 'label2' : 'legal'} as="span"
-                          tabularNumbers noWrap>{eok(row.v)}</Text>
-                      </Box>
-                    </HStack>
-                  ))}
-              </VStack>
-            ))}
-          </VStack>
-        </VStack>
+        {/* ── 왼쪽 — 시나리오별 손익 ───────────────────────────────────
+            ★**통째로 갈릴 자리다**: 다음 판에서 여기가 시뮬레이션 탭의 입력
+             패널(기간·시나리오·목표 금리·결합 방식 + 실행 단추)로 바뀐다
+             [코디네이터 2026-12-03, 배분기 수리 뒤]. 그래서 축 계산도 격자도
+             **이 부품 안에** 있다 — 부모는 한 줄만 지운다. */}
+        <ScenarioBars scenarios={scenarios} help={ASSUME_HELP} />
 
         {/* ── 오른쪽 — 표 + DV01 경로 ────────────────────────────────────── */}
         <VStack className="sr-card" flexGrow={1} minWidth={0} minHeight={0}>
@@ -286,7 +189,8 @@ export function SimulationView() {
 
           <CardHead
             title="경로 위 슬리브 DV01"
-            detail={`같은 위험을 지려고 슬리브마다 얹는 크기예요 — 짙은 쪽이 ${KEY_LABEL.momentum} 이에요.`} />
+            detail="같은 위험을 지려고 슬리브마다 얹는 크기예요 — 색은 범례의 그 색이에요."
+            titleHelp={ASSUME_HELP} />
           {/* ★시나리오 스위치는 **제 줄**이다. 카드 머리 오른쪽에 붙였더니 여섯
               칸이 92px 씩으로 눌려 「크레딧 와이드닝」이 두 줄로 접혔고, 그만큼
               머리가 높아져 그림이 눌렸다(실측 2026-12-03). 개수가 변수(3~8)라
@@ -333,11 +237,132 @@ function SimDv01({ sc }: { sc: SimScenario }) {
       }}
       axisLeft={`오늘 ${SIM.start}`}
       axisRight={SIM.horizon.end}
-      note={AXIS_NOTE_SIM}
+      /* ★축 밑 한 줄을 **안 준다** [코디네이터 재정정 2026-12-03]. 「위험 비중은
+         매주 1/3씩 동일」은 변동성을 시작일에 얼리는 배분기가 **실제로 다시
+         구워져 수가 확인된 뒤**에야 참이다. 그 전에 적으면 momentum 0.998 인
+         그림 옆에서 화면이 화면을 반박한다. 문구는 `AXIS_NOTE_SIM` 에 그대로
+         있고, 돌아올 때는 이 자리에 `note={AXIS_NOTE_SIM}` 한 줄이다. */
       trailing={
         <Text font="legal" as="span" color="fgMuted" noWrap>
           {`재배분 ${sc.reallocations}회 · 버퍼로 건너뛴 주 ${sc.bufferSkipped}`}
         </Text>
       } />
+  );
+}
+
+/** 시나리오별 손익 막대 — 왼쪽 카드 **전부**.
+ *
+ * 막대 채움은 **부호색**이다 [지시 2026-12-03 #A3]: 양수 빨강 · 음수 파랑,
+ * 결합 북만 짙은 잉크. 종전 판은 회색 둘이었는데, 그러면 「Bear 가 +4.66억」
+ * 같은 줄에서 색이 아무 말도 안 한다.
+ *
+ * 슬리브의 **신원색**은 이름 옆 점이 진다 — 막대는 부호를 말하고 점은 누구인지를
+ * 말한다. 한 막대에 두 뜻을 싣지 않는다.
+ */
+function ScenarioBars({ scenarios, help }: {
+  scenarios: readonly SimScenario[];
+  help: string;
+}) {
+  /** 가로 눈금 — **모든 시나리오·모든 줄이 한 축**이다. 축이 줄마다 다르면
+   *  막대 길이를 눈으로 못 견준다. 0 을 늘 범위에 넣고 부른다(그래야 0 이
+   *  눈금에 든다 — `niceTicks` 머리의 그 조건). */
+  const grid = useMemo(() => {
+    let lo = 0, hi = 0;
+    for (const sc of scenarios) {
+      for (const v of [sc.total, ...Object.values(sc.bySleeve)]) {
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+    }
+    return niceTicks(lo, hi);
+  }, [scenarios]);
+
+  /* 축은 **눈금이 정한다** — 자료 끝이 아니라. 그래야 양 끝 글자가 축 끝에
+     서고 중간 눈금이 둥근 수가 된다 [지시 #A5]. */
+  const lo = grid[0] ?? 0;
+  const hi = grid[grid.length - 1] ?? 1;
+  const w = hi - lo || 1;
+  const x = (v: number) => ((v - lo) / w) * 100;
+
+  return (
+    <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
+      <CardHead
+        title="시나리오별 손익"
+        detail="짙은 막대가 결합 북, 아래 셋이 슬리브예요 — 모든 줄이 한 가로축을 쓰고, 막대 색은 부호예요."
+        titleHelp={help} />
+
+      {/* 가로축 글자 — 트랙과 **같은 칸 배치**라 눈금이 막대와 맞는다. */}
+      <HStack gap={1} paddingX={2} paddingTop={1} width="100%" alignItems="center">
+        <Box width={NAME_W} flexShrink={0} />
+        {/* ★눈금 글자는 **격자선 자리에** 놓는다. `space-between` 으로 두면
+            글자 폭이 제각각이라 가운데 것들의 중심이 제 선에서 최대 15px 쯤
+            밀린다(실측) — 눈금이 가리키는 곳이 아닌 데 서면 눈금이 아니다.
+            양 끝만 안으로 당겨 카드 밖으로 안 나가게 한다. */}
+        <Box flexGrow={1} minWidth={0} className="sr-plot" height={16}>
+          {grid.map((g, i) => (
+            <span key={g} style={{
+              position: 'absolute', top: 0, left: `${x(g)}%`,
+              transform: i === 0 ? 'none'
+                : i === grid.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
+              fontSize: 13, color: 'var(--color-fgMuted)',
+              fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
+            }}>
+              {tick(g)}
+            </span>
+          ))}
+        </Box>
+        <Box width={VAL_W} flexShrink={0} />
+      </HStack>
+
+      {/* 시나리오가 여덟이면 이 열은 카드 높이를 넘는다 — 그때는 **제 안에서
+          구른다**(창은 안 구른다). 셋~다섯이면 다 보인다. */}
+      <VStack gap={1} paddingX={2} paddingBottom={1.5} paddingTop={0.5}
+        width="100%" minWidth={0} minHeight={0} flexGrow={1} overflow="auto">
+        {scenarios.map((sc) => (
+          <VStack key={sc.key} gap={0.25} width="100%" minWidth={0}>
+            <Text font="label1" as="h4" title={sc.shock}>{sc.label}</Text>
+            <Text font="legal" as="p" color="fgMuted">{sc.shock}</Text>
+            {[{ k: '__book', v: sc.total, book: true, i: -1 },
+              ...SIM.keys.map((k, i) => ({ k, v: sc.bySleeve[k] ?? 0, book: false, i }))]
+              .map((row) => {
+                const name = row.book ? '결합 북' : (KEY_LABEL[row.k] ?? row.k);
+                return (
+                  <HStack key={row.k} gap={1} width="100%" alignItems="center">
+                    <HStack width={NAME_W} flexShrink={0} gap={0.5} alignItems="center">
+                      {row.book ? null : <SleeveDot k={row.k} i={row.i} />}
+                      <Text font={row.book ? 'label2' : 'legal'} as="span"
+                        color={row.book ? undefined : 'fgMuted'} noWrap>{name}</Text>
+                    </HStack>
+                    <Box flexGrow={1} minWidth={0} height={row.book ? 16 : 12}
+                      className="sr-fb-track"
+                      title={`${sc.label} · ${name} ${eok(row.v)}`}>
+                      {/* 격자 — 둥근 눈금 자리마다. 0 만 짙다. */}
+                      {grid.map((g) => (
+                        <div key={g} style={{
+                          position: 'absolute', top: 0, bottom: 0, left: `${x(g)}%`,
+                          borderLeft: '1px solid var(--color-bgLine)',
+                        }} />
+                      ))}
+                      <div style={{
+                        position: 'absolute', top: 0, bottom: 0, left: `${x(0)}%`,
+                        borderLeft: '1px solid var(--color-fgMuted)',
+                      }} />
+                      <div className="sr-fb-box" style={{
+                        left: `${Math.min(x(0), x(row.v))}%`,
+                        width: `${Math.max(0.3, Math.abs(x(row.v) - x(0)))}%`,
+                        background: row.book ? BOOK_INK : signInk(row.v),
+                      }} />
+                    </Box>
+                    <Box width={VAL_W} flexShrink={0} justifyContent="flex-end">
+                      <Text font={row.book ? 'label2' : 'legal'} as="span"
+                        tabularNumbers noWrap>{eok(row.v)}</Text>
+                    </Box>
+                  </HStack>
+                );
+              })}
+          </VStack>
+        ))}
+      </VStack>
+    </VStack>
   );
 }
