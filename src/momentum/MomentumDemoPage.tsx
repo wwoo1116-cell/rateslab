@@ -55,7 +55,7 @@ import { fmtKrw, fmtSize } from '@/lib/krw';
    선 화면이고, 캐논 규칙 1 이 「새로 만들기 전에 찾는다」다. 그 파일은 이 레인의
    것이 아니라 읽기만 한다. */
 import {
-  CalmarCell, CardHead, Meta, Num, Th, eok, eokAbs, eokLoss, signed,
+  CalmarCell, CardHead, Meta, Num, Th, eok, eokAbs, signed,
 } from '@/pm/trading/fmt';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import { directionClass, directionGlyph, signalTint, unsignedDelta } from '@/table/tint';
@@ -746,7 +746,12 @@ export function MomentumDemoPage() {
                       <Num tone={r.s.annPnl}>{eok(r.s.annPnl)}</Num>
                       {/* 색은 **값이 진다** — 못 박아 두면 낙폭이 0 인 구간까지
                           손실색을 입는다(없었던 손실이 있었던 것이 된다). */}
-                      <Num tone={r.s.maxDrawdown}>{eokLoss(r.s.maxDrawdown)}</Num>
+                      {/* `eok` 이다 — `eokLoss` 는 없어졌다 [통합 2026-12-03].
+                          그 함수는 `Math.abs` 뒤에 「−」를 붙여 **부호를 안 봤고**,
+                          그래서 부호가 틀린 자료를 멀쩡한 손실로 세탁했다. 이 층은
+                          낙폭을 음수로 담으므로(`demoData::statsOf`) 손익 칸과
+                          **같은 자**를 쓰는 것이 맞다. */}
+                      <Num tone={r.s.maxDrawdown}>{eok(r.s.maxDrawdown)}</Num>
                       <Num>{`${r.trades}`}</Num>
                       <CalmarCell v={r.s.calmar} />
                     </TableRow>

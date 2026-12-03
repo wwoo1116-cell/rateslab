@@ -71,9 +71,14 @@ describe('Momentum 개정면 — 수의 출처', () => {
     expect(all).toBeTruthy();
     expect(all?.days).toBe(native?.days);
     expect(all?.annPnl).toBeCloseTo(native?.annPnl as number, 1);
-    /* ★구운 JSON 은 낙폭을 **크기**로 담고 이 층은 **음수**로 담는다
-       [오너 2026-12-03 · 결함 D1]. 같은 수의 두 표기라 부호를 뒤집어 맞댄다. */
-    expect(all?.maxDrawdown).toBeCloseTo(-(native?.maxDrawdown as number), 1);
+    /* ★**부호를 안 뒤집는다** [통합 2026-12-03]. 이 줄은 한때
+       `-(native.maxDrawdown)` 이었다 — 그때는 구운 JSON 이 낙폭을 «크기»로 담고
+       이 층만 음수로 담았기 때문이다. 오너의 규약 통일로 **굽는 쪽도 음수**가
+       되었으므로(`portfolio_backtest.py` 의 `round(-mdd, 2)`) 뒤집으면 도리어
+       어긋난다 — 실제로 이 줄이 병합 직후 빨개져서 그 사실을 잡았다.
+       ⇒ 한 규약이면 비교도 그냥 같음이다. 부호 변환이 남아 있는 자리는
+       규약이 아직 둘이라는 뜻이니 그때는 **자료를** 고칠 것. */
+    expect(all?.maxDrawdown).toBeCloseTo(native?.maxDrawdown as number, 1);
   });
 
   it('낙폭은 **언제나 음수(또는 0)** 다 — 크기로 담지 않는다', () => {

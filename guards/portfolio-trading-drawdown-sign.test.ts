@@ -106,3 +106,63 @@ describe('낙폭은 **음수**다 — 적재물 둘 전부', () => {
     expect(counted).toBeGreaterThan(20);
   });
 });
+
+/* ── 소스 쪽 — **셈하는 자리**를 훑는다 [OWNER 2026-12-03, 세 번째 재발 뒤] ──
+ *
+ * 위 세 시험은 **적재물**을 잰다. 그런데 이 규약은 하루에 **세 번** 따로 깨졌다:
+ * 시뮬 굽는 쪽, 백테스트 굽는 쪽, 그리고 Momentum 의 `demoData::statsOf` —
+ * 마지막 것은 적재물을 안 거치고 **화면에서 바로** 셈하므로 위 시험들에 안 걸린다.
+ *
+ * 그래서 「낙폭을 스스로 세는 파일」을 훑어 **두 모양**을 금지한다:
+ *   ① `mdd = Math.max(…)` 꼴 — 낙폭을 **크기**(양수)로 쌓는 자리
+ *   ② `mdd > 0` 을 칼마의 문지기로 쓰는 자리 — 부호를 뒤집는 날 **영영 거짓**이
+ *      되어 칼마가 조용히 전부 `null` 이 된다(`portfolio_backtest.py:92` 의 그 덫)
+ *
+ * ★**주석을 먼저 지우고 훑는다.** 안 그러면 이 덫을 «설명한» 글이 걸리고, 그러면
+ *  다음 사람은 덫을 고치는 대신 **설명을 지워** 초록을 얻는다. 그 실패는 이 리포가
+ *  이미 한 번 겪었다. 이 파일 자신도 대상에서 뺀다 — 가드가 제 설명에 걸리면
+ *  가드를 못 적는다.
+ */
+describe('낙폭을 **스스로 세는** 소스도 음수 규약을 지킨다', () => {
+  /** 주석을 뺀 코드만 — 블록(`/* … *\/`)과 줄(`//`) 둘 다. */
+  const codeOf = (text: string) => text
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+
+  it('`Math.max` 로 낙폭을 쌓거나 `> 0` 으로 칼마를 지키는 자리가 **없다**', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) { walk(p); continue; }
+        if (/\.(ts|tsx)$/.test(p)) files.push(p);
+      }
+    };
+    walk('src');
+
+    const offenders: string[] = [];
+    let scanned = 0;
+    for (const f of files) {
+      const code = codeOf(readFileSync(f, 'utf8'));
+      /* 「낙폭을 셈하는 파일」인가 — 이름만 스치는 파일은 대상이 아니다. */
+      if (!/\bmdd\b|maxDrawdown|drawdown/i.test(code)) continue;
+      scanned += 1;
+      /* ① 크기로 쌓기: `mdd = Math.max(` · `Math.max(mdd` · `Math.max(…, dd)` 꼴. */
+      if (/\b(mdd|maxDd|maxDrawdown)\s*=\s*Math\.max\s*\(/.test(code)
+        || /Math\.max\s*\(\s*(mdd|maxDd|maxDrawdown)\b/.test(code)) {
+        offenders.push(`${f}: 낙폭을 Math.max 로 쌓아요 — 크기(양수)가 돼요. Math.min 으로 음수를 쌓으세요`);
+      }
+      /* ② 칼마의 문지기가 `> 0`: 부호를 뒤집는 날 영영 거짓이 된다. */
+      if (/\b(mdd|maxDd|maxDrawdown)\s*>\s*0\s*\?/.test(code)) {
+        offenders.push(`${f}: 칼마 문지기가 \`> 0\` 이에요 — 음수 규약에서는 영영 거짓이라 칼마가 전부 null 이 돼요. \`!== 0\` 을 쓰세요`);
+      }
+    }
+    /* 훑은 파일이 0 이면 가드가 **공허**하다 — 정규식이 낡았다는 뜻이다. */
+    expect(scanned, '낙폭을 셈하는 파일을 하나도 못 찾았어요 — 이 가드가 공허해요')
+      .toBeGreaterThan(2);
+    expect(offenders).toEqual([]);
+  });
+});
