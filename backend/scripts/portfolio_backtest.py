@@ -109,18 +109,95 @@ def _rescale_cost(net: list[float], gross: list[float], mult: float) -> list[flo
     return [g + mult * (n - g) for n, g in zip(net, gross)]
 
 
-def momentum_sleeve() -> dict:
-    from scripts.pf0 import adapter_momentum as am
+def risk_shares(keys: list[str], dates: list[str], daily: dict[str, list[float]],
+                mult: dict[str, list[float]]) -> dict[str, list[float]]:
+    """명목 배수 → **위험 몫**. 날마다 셋을 더하면 1 이다 [출력 계약].
 
-    pos = am.load(end=None).drop_duplicates("date").set_index("date")
-    net = pos["native_pnl"].astype(float).dropna().sort_index()
-    gross = pos["native_gross"].astype(float).reindex(net.index).fillna(0.0)
+    ## 왜 명목이 아니라 위험인가
+
+    `allocate.weights` 가 내는 수는 **명목 배수**(`TARGET_SIGMA / σ`)다. 그것을
+    정규화해 그리면 「모멘텀 85%」 같은 그림이 나오는데, 그건 **명목의 몫**이고
+    배분 규칙이 맞추려는 양이 아니다 — 변동성이 작은 슬리브가 같은 위험을 지려면
+    명목이 커야 하므로, 그 85%는 「모멘텀에 위험이 쏠렸다」가 아니라 **「모멘텀이
+    제일 조용하다」**는 뜻이다. 둘을 같은 글자로 적으면 화면이 거꾸로 읽힌다.
+
+    위험 몫은 **사전 변동성 기여**의 비율이다:
+
+        몫_k(i) = |배수_k(i)| · σ_k(i)  ÷  Σ_j |배수_j(i)| · σ_j(i)
+
+    σ 는 `allocate._sigma_before` — **그날을 안 보는** 그 창이다(사전 규율).
+    되맞추는 날에는 배수가 `TARGET_SIGMA/σ_k` 이므로 분자가 전부 `TARGET_SIGMA`
+    로 같아져 **몫이 정확히 1/3** 이다(그게 「사전 변동성 동일」의 정의다).
+    주 중간과 버퍼로 건너뛴 주에는 배수가 지난주 것인데 σ 는 오늘 것이라 몫이
+    1/3 에서 **벗어난다** — 그 벌어짐이 이 그림이 말하는 것이다.
+
+    ⚠분모가 0 인 날(창 첫 주 — 되돌아볼 봉이 없어 σ 가 전부 0)은 **고르게**
+     나눈다. 그날은 아무것도 안 들고 있어서 위험이 없는데, 계약이 「날마다 합이
+     1」이라 0 셋을 적을 수 없다. 「위험이 셋에 고르게 있다」가 아니라 **「나눌
+     위험이 없다」**는 뜻이고, 그 며칠의 손익은 0 이다.
+    """
+    from scripts.pf0 import allocate as al
+
+    out = {k: [0.0] * len(dates) for k in keys}
+    for i in range(len(dates)):
+        c = {k: abs(mult[k][i]) * al._sigma_before(daily[k], i, al.VOL_LOOKBACK)
+             for k in keys}
+        tot = sum(c.values())
+        for k in keys:
+            out[k][i] = round((c[k] / tot) if tot > 0 else 1.0 / len(keys), 6)
+    return out
+
+
+def momentum_sleeve() -> dict:
+    """등록 IRS 모멘텀 — **Rateslab 엔진**으로 다시 가격한다.
+
+    ## 어느 모멘텀 북인가 [실측으로 가름 2026-12-03]
+
+    등록된 모멘텀 북이 **둘**이고 둘은 다른 상품을 친다:
+
+      A `app/momentum.py` — **국채선물** 3Y/10Y, 추세+거시 50/50
+      B `scripts/pf0/adapter_momentum` — **IRS** 3Y/10Y, 추세 0.5 + 네 테마 0.125
+
+    여기서 쓰는 것은 **B** 다. 까닭은 A 가 창을 못 채운다는 **실측**이다:
+    `momentum.build_book` 이 `p["t"] <= FREEZE` 로 자르고(`momentum.py:416`)
+    `FREEZE = "2026-09-08"` 이라, 2026-12-02 로 끝나는 창의 **마지막 한 분기가
+    통째로 빈다**. 게다가 A 의 등록 각주가 스스로 「2026-09-15 에 따로 동결된
+    IRS 모멘텀 슬리브는 계기도 거시 다리 구성도 다른 **별개의 북**이고 여기
+    숫자로 그 북을 읽지 말라」고 적는다(`momentum.py:323`) — 그 «별개의 북» 이
+    바로 B 이고, PF0 가 처음부터 소비하는 쪽이다.
+
+    ⚠**모멘텀 규칙은 동결이다** — 읽기만 하고 재적합하지 않는다. 바꾼 것은
+     「얼마」(회계)뿐이고 「언제·얼마나」(신호·크기)는 한 글자도 안 건드렸다.
+
+    ## `net`/`gross` 의 뜻이 바뀌었다
+
+    `gross` 는 이제 **엔진의 비용 전 손익**이고 `net` 은 거기에 **등록된 비용**을
+    한 번 얹은 것이다. 그래서 `_rescale_cost` 가 종전 그대로 돌고
+    (`gross + m×(net−gross)` = 엔진손익 + m×등록비용) 비용 배수가 **등록된 비용
+    칸만** 탄다 — 엔진에는 비용 고리가 없으므로(`rateslab` 머리) 그 자리가 맞다.
+    """
+    from scripts.pf0 import adapter_momentum as am
+    from scripts.pf0 import rateslab as rl
+
+    raw = am.load(end=None)
+    pos = raw.drop_duplicates("date").set_index("date")
+    nat = pos["native_pnl"].astype(float).dropna().sort_index()
+    nat_gross = pos["native_gross"].astype(float).reindex(nat.index).fillna(0.0)
+    #: 등록된 비용 칸(음수) — 엔진이 안 세는 것이라 등록 엔진에서 그대로 가져온다.
+    reg_cost = nat - nat_gross
+
+    eng, diag = rl.momentum_engine(raw)
+    idx = [d for d in nat.index if d in eng.index]
+    gross = eng.loc[idx, "total"].astype(float)
     return {
         "key": "momentum", "label": "Momentum",
         "sub": "등록 IRS 50/50 — 추세 0.5 + 네 테마 각 0.125 · 2026-11-30 재등록 · 재적합 없음",
-        "dates": list(net.index),
-        "net": [float(x) for x in net.to_numpy()],
+        "dates": list(idx),
+        "net": [float(x) for x in (gross + reg_cost.reindex(idx).fillna(0.0)).to_numpy()],
         "gross": [float(x) for x in gross.to_numpy()],
+        "theta": [float(x) for x in eng.loc[idx, "theta"].to_numpy()],
+        "diag": diag,
+        "research": [float(x) for x in nat.reindex(idx).fillna(0.0).to_numpy()],
     }
 
 
@@ -130,6 +207,9 @@ def mr_sleeve() -> dict:
     by_net: dict[str, float] = {}
     by_gross: dict[str, float] = {}
     ids: list[str] = []
+    #: 엔진 실가격으로 잰 계열 / 연구 계산값으로 남은 계열. `leg["real"]` 이 정본이다.
+    real_ids: list[str] = []
+    approx_ids: list[str] = []
     for f in sorted(CACHE_DIR.glob("mr-plan-1y-*.json")):
         row = (json.loads(f.read_text(encoding="utf-8")).get("payload") or {})
         sid, cond = row.get("id"), row.get("cond")
@@ -137,6 +217,7 @@ def mr_sleeve() -> dict:
             continue
         ids.append(sid)
         leg = app_main._mr_plan_leg(sid, cond, accounting=True)
+        (real_ids if leg["real"] else approx_ids).append(sid)
         for p in leg["r"]["points"]:
             d = p["date"]
             by_net[d] = by_net.get(d, 0.0) + p["dailyPnl"]
@@ -152,24 +233,59 @@ def mr_sleeve() -> dict:
         "net": [by_net[d] for d in dates],
         "gross": [by_gross[d] for d in dates],
         "n": len(ids),
+        "realIds": real_ids,
+        "approxIds": approx_ids,
     }
 
 
 def rv_sleeve_factory():
-    """비용 배수마다 다시 세는 RV — 포지션이 있어 엔진이 직접 센다."""
+    """RV — **Rateslab 엔진**(민평 + 스왑)이 가격한다.
+
+    종전에는 `pf0/engine.pnl` 의 한 줄 근사(`−DV01×dy + carry − cost`)였다. 지금은
+    월초 보유마다 `cashbond.book_recon`(현금채권 매수) + `backtest.book_recon`
+    (IRS 헤지)이 실제로 값매기고, 이 함수는 **비용만** 종전 자리에서 얹는다 —
+    엔진에 비용 고리가 없다(`rateslab` 머리의 그 절).
+
+    ## 앵커 — 코드가 하는 것은 **KDB** 다 [불일치 보고 2026-12-03]
+
+    브리프는 「크레딧 싼 칸을 **국고 대비** 산다」고 적었지만 화면의 지표는
+    섹터마다 앵커가 갈린다(`rv.SPREAD_BASE`): MSB·KDB·SPB 는 국고 대비,
+    **BD·CB1·CARD·OFB 는 특은채(KDB) 대비**다. 이 슬리브가 실제로 고르는 네
+    섹터가 뒤쪽이라 **순위의 앵커는 KDB** 다.
+
+    그리고 북에는 **앵커 다리가 아예 없다** — 「대비」는 *순위를 매기는 자*이고,
+    포지션은 「크레딧 매수 + IRS 테너매칭 페이」다. 국고 **매도** 다리를 넣는
+    길도 없다: `cashbond.run_backtest` 가 `direction != 1` 을 거절한다
+    (`cashbond.py:427` — 「현금채권은 매수만 됩니다」, 대차료가 없어서다).
+    그래서 없는 다리를 지어내지 않고 **코드가 하는 그대로** 둔다.
+    """
     from scripts.pf0 import adapter_rv as arv
     from scripts.pf0 import attribute as at
     from scripts.pf0 import engine as eng
+    from scripts.pf0 import rateslab as rl
 
     pos = arv.load()
     y = eng.yields()
+    #: 엔진 가격은 **비용과 무관**하므로 한 번만 돈다(배수 셋이 같은 표를 쓴다).
+    f, diag = rl.rv_engine(pos)
 
     def at_cost(mult: float):
-        p = eng.pnl(pos, y, mult)["total"].dropna().sort_index()
+        cost = rl.cost_series(pos, mult).reindex(f.index).fillna(0.0)
+        p = (f["total"] - cost).dropna().sort_index()
         b = at.rv_buckets(pos, y, mult)
+        # ★폭포의 **캐리·롤과 비용 칸을 엔진의 것으로 바꿔 끼운다.** `rv_buckets`
+        #  가 낸 캐리는 어댑터의 근사(크레딧−RP, CD−IRS)이고, 엔진은 캐리·롤다운·
+        #  개시·조달·풀투파를 실제로 센다 — 그 합이 `theta` 다. 안 바꿔 끼우면
+        #  폭포의 「금리」 칸이 잔차라서 **엔진이 센 롤다운을 금리라고 적는다.**
+        #  ⚠`creditSpread`·`basis` 두 칸은 **그대로 PF0 의 선형 분해**다(금리
+        #   이동을 국고를 가운데 넣어 가른 항등식). 엔진의 전면 재평가와 같은
+        #   양이 아니므로 둘의 합이 엔진 「금리」 칸과 꼭 맞지는 않는다 — 그
+        #   사실을 폭포의 각주가 적는다.
+        b["carryRoll"] = f["theta"].reindex(b["_dates"]).fillna(0.0)
+        b["cost"] = -cost.reindex(b["_dates"]).fillna(0.0)
         return p, b
 
-    return at_cost
+    return at_cost, diag
 
 
 # ── 굽기 ───────────────────────────────────────────────────────────────────
@@ -195,7 +311,7 @@ def build() -> dict:
     from scripts.pf0 import attribute as at
 
     mom, mr = momentum_sleeve(), mr_sleeve()
-    rv_at = rv_sleeve_factory()
+    rv_at, rv_diag = rv_sleeve_factory()
     rv0, _b0 = rv_at(1.0)
 
     # ── 공통 창 = 교집합 ∩ [FLOOR, ∞) ─────────────────────────────────────
@@ -209,11 +325,29 @@ def build() -> dict:
         m = dict(zip(series_dates, values))
         return [float(m[d]) for d in dates]
 
+    # ★`engineNote` = **봉쇄 규약의 그 문구 그대로**다 [지시 — "exactly"]. 어느
+    #  계열이 못 쟀는지는 **이 자리에 안 적는다**: 문구가 길어지면 화면이 그것을
+    #  툴팁 한 줄로 못 세우고, 무엇보다 지시가 못박은 문장이라 손대면 그 계약이
+    #  깨진다. 못 잰 계열의 목록은 굽는 쪽 로그와 인계 보고가 진다.
+    #
+    #  엔진이 못 재는 다리를 **조용히 떨구거나 지어내지 않는다** — 연구 계산값으로
+    #  남기고 화면이 그렇게 적는다. 전부 엔진으로 잰 슬리브는 `null` 이다(빈
+    #  문자열이 아니다 — 빈 문자열은 「적을 말이 있는데 비었다」로 읽힌다).
+    from scripts.pf0 import rateslab as rl
+
+    mr_note = rl.ENGINE_NOTE if mr["approxIds"] else None
+    if mr["approxIds"]:
+        print("  [engineNote] MR {}/{}계열이 연구 계산값입니다: {}".format(
+            len(mr["approxIds"]), mr["n"], "·".join(mr["approxIds"])))
     sleeves_meta = [
         {"key": "rv", "label": "RV",
-         "sub": "크레딧 싼 3칸 매수 vs 국고 · IRS 테너 매칭 DV01 헤지 · 월초 리밸런스"},
-        {"key": "mr", "label": mr["label"], "sub": mr["sub"]},
-        {"key": "momentum", "label": mom["label"], "sub": mom["sub"]},
+         "sub": ("크레딧 싼 3칸 매수(순위 앵커 KDB) · IRS 테너 매칭 DV01 헤지 · "
+                 "월초 리밸런스"),
+         "engineNote": None},
+        {"key": "mr", "label": mr["label"], "sub": mr["sub"],
+         "engineNote": mr_note},
+        {"key": "momentum", "label": mom["label"], "sub": mom["sub"],
+         "engineNote": None},
     ]
     keys = [s["key"] for s in sleeves_meta]
 
@@ -234,6 +368,9 @@ def build() -> dict:
         rv_buckets[c] = rv_b
 
     # ── 변형 여섯 ─────────────────────────────────────────────────────────
+    #: 변형별 **명목 배수** — 폭포와 항등식이 쓴다. 페이로드의 `weights` 는
+    #: 위험 몫이라 이 수가 아니다(`risk_shares` 머리).
+    mults: dict[str, dict[str, list[float]]] = {}
     variants = []
     for mid, mlabel, vt in METHODS:
         for c in COSTS:
@@ -247,15 +384,18 @@ def build() -> dict:
             no_buf["w"] = {k: [round(x, 6) for x in no_buf["w"][k]] for k in keys}
             no_buf["gross"] = [round(x, 6) for x in no_buf["gross"]]
             st_nb = al.apply_stop(keys, dates, daily, no_buf["w"], no_buf["gross"])
+            vid = "{}@{}".format(mid, c)
+            mults[vid] = w["w"]
             variants.append({
-                "id": "{}@{}".format(mid, c), "method": mid, "cost": c,
+                "id": vid, "method": mid, "cost": c,
                 "label": mlabel,
                 "sub": ("슬리브를 주간 사전 변동성 동일로" if not vt
                         else "거기에 북 전체 총위험을 목표 변동성에 맞춤"),
                 "daily": st["daily"],
                 "metrics": metrics(st["daily"]),
                 "turnover": al.turnover(keys, w["w"]),
-                "weights": w["w"],
+                "weights": risk_shares(keys, dates, daily, w["w"]),
+                "weightBasis": "risk",
                 "gross": w["gross"],
                 "resets": w["resets"], "skipped": w["skipped"],
                 "stopDate": st["stopDate"],
@@ -297,7 +437,9 @@ def build() -> dict:
         c = variant["cost"]
         b = rv_buckets[c]
         bd = [str(x) for x in b["_dates"]]
-        wv = variant["weights"]
+        # ★**명목 배수**로 싣는다 — `variant["weights"]` 는 위험 몫이라 이 자리에
+        #  쓰면 안 된다(합이 1 이라 폭포가 북의 1/3 크기로 나온다).
+        wv = mults[variant["id"]]
 
         def pick(col):
             if b[col] is None:
@@ -325,7 +467,10 @@ def build() -> dict:
             "cost": round(cost, 2), "total": round(total, 2),
             "note": ("크레딧 스프레드·베이시스 칸은 **RV 몫만**이에요 — 모멘텀은 "
                      "IRS 아웃라이트라 구성상 0 이고, MR 은 엔진이 그보다 더 "
-                     "쪼개지 않아 그 두 칸에 안 실려요."),
+                     "쪼개지 않아 그 두 칸에 안 실려요. 그리고 그 두 칸은 금리 "
+                     "이동을 **선형으로** 가른 값이라(국고를 가운데 넣은 항등식) "
+                     "엔진이 전면 재평가로 낸 「금리 변동」 칸과 **딱 안 맞아요** "
+                     "— 그 차이가 선형화 잔차예요."),
         }
 
     for v in variants:
@@ -337,6 +482,11 @@ def build() -> dict:
     body = {
         "generated": dt.date.today().isoformat(),
         "mode": "backtest",
+        #: 손익을 **누가 셌는가** — 이 면의 수는 데스크의 Rateslab 엔진이 센 것이다
+        #: (`cashbond.book_recon` · `backtest.book_recon` · MR 은 `_mr_real_accounting`).
+        #: 종전 판은 `pf0/engine.pnl` 의 한 줄 근사였고, 둘이 같은 화면에 섞이면
+        #: 화면이 어느 쪽인지 말해야 한다.
+        "engine": "rateslab",
         "inSample": True,
         "window": {"start": dates[0], "end": dates[-1], "days": len(dates),
                    "floor": FLOOR},
@@ -347,7 +497,22 @@ def build() -> dict:
         "defaultVariant": "A@1.0",
         "bestByCalmar": best["id"],
         "buckets": [{"key": k, "label": at.LABELS[k]} for k in at.BUCKETS],
-        "assumptions": al.ASSUMPTIONS,
+        "assumptions": al.ASSUMPTIONS + [
+            "손익은 **Rateslab 엔진**이 세요 — 현금채권은 `cashbond`, IRS 는 "
+            "`backtest`, MR 은 계획면의 실가격 회계예요. 평가·캐리·롤다운·조달·"
+            "풀투파가 다 들어가요.",
+            "★**엔진에는 거래비용 고리가 없어요** — `backtest.py` 에 비용 항이 "
+            "아예 없어요. 그래서 비용 배수(0.5·1.0·2.0배)는 엔진이 아니라 각 "
+            "슬리브가 **원래 쓰던 비용 칸**에 걸려요: RV 는 `costs.yaml` 의 왕복 "
+            "bp, MR·모멘텀은 제 등록 엔진이 이미 뺀 그 칸이에요. 엔진 안에 비용을 "
+            "지어 넣지 않았어요.",
+            "엔진 이음매는 **전략이 실제로 치는 날**에만 둬요 — RV 는 월초, "
+            "모멘텀은 부호가 뒤집히는 날이에요. 주간 재배분은 일별 손익 계열의 "
+            "되가중이라(손익이 명목에 선형이에요) 이음매가 아니에요. 이음매마다 "
+            "**개시 하룻밤**이 붙는데, 날마다 끊으면 그 몫이 손익을 삼켜요.",
+            "`weights` 는 **위험 몫**이에요(사전 변동성 기여) — 명목 비중이 "
+            "아니에요. 날마다 셋을 더하면 1 이에요.",
+        ],
         "sameScale": (
             "슬리브 단독 줄은 결합 북과 **같은 사전 변동성**(일간 σ {:,.0f}원)으로 "
             "맞춰서 보여줘요 — 안 맞추면 크기 차이가 성적 차이로 읽혀요. "
@@ -359,14 +524,23 @@ def build() -> dict:
             "calmarDefn": "Calmar = 연손익 ÷ |최대낙폭| (둘 다 원)",
             "rvBasis": ("RV 손익의 금리 칸은 **국고−IRS 베이시스가 거의 다**예요 — "
                         "실측 분산 몫 102.4%(크레딧 스프레드 38.1%, 둘이 서로 상쇄). "
-                        "크레딧 북이라고 읽으면 안 돼요. 폭포의 그 칸이 이 사실이에요."),
+                        "크레딧 북이라고 읽으면 안 돼요. 폭포의 그 칸이 이 사실이에요. "
+                        "그리고 **순위의 앵커는 국고가 아니라 특은채(KDB)**예요 — "
+                        "이 슬리브가 고르는 네 섹터(은행채·회사채·카드·기타금융)가 "
+                        "`rv.SPREAD_BASE` 에서 KDB 대비로 묶여 있어요. 북에는 앵커 "
+                        "**다리가 없어요**(크레딧 매수 + IRS 페이뿐이에요) — 현금채권은 "
+                        "매수만 되니까 국고 매도 다리는 애초에 못 세워요."),
             "mrSelection": ("MR 조건은 2025-12-02~2026-12-02 격자에서 골랐어요. 창이 "
                             "그보다 앞까지 가니 앞 구간은 **미래를 본 문턱**으로 돈 거예요."),
             "mrSource": ("MR 만 PF0 원천이 아니에요 — PF0 의 MR 레인이 2026-09-16 에 "
                          "멈춰서, 「오늘까지」를 지키려고 Rateslab 25계열을 썼어요."),
-            "momentumFresh": ("모멘텀은 거시 사본이 2026-09-07→12-02 로 갱신된 뒤 다시 "
-                              "구웠어요. 겹치는 2,388봉은 **0원 차이**, 새로 생긴 60봉 "
-                              "합이 −2,910,332원이에요."),
+            "momentumFresh": ("모멘텀은 등록된 북이 **둘**이에요. 여기 쓴 것은 "
+                              "**IRS 3Y/10Y** 슬리브(2026-09-15 동결)예요 — 국채선물 "
+                              "북(`app/momentum.py`)은 2026-09-08 동결일 이후를 "
+                              "사전등록 잠금이 잘라내서 이 창의 **마지막 한 분기가 "
+                              "통째로 비어요**. 선물 북 스스로도 「IRS 슬리브는 별개의 "
+                              "북이니 여기 숫자로 읽지 말라」고 적어요. 규칙은 동결이고 "
+                              "**재적합은 안 했어요** — 바꾼 건 회계뿐이에요."),
             "noDenominator": ("원화 손익이에요. AUM 이 없어서 퍼센트 수익률을 만들려면 "
                               "자본을 지어내야 해요 — 안 지어냈어요."),
         },
