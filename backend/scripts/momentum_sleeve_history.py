@@ -131,6 +131,18 @@ def fetch_rates(dates: set[str]) -> dict[str, dict[str, float]]:
     return out
 
 
+def _rereg_start() -> str:
+    """재등록이 시작하는 날 — **레인 모듈의 상수**다.
+
+    임포트는 함수 안이다(`app/sleeve.py::_lane` 과 같은 사정 — 그 모듈이 뜰 때
+    CSV·외부 폴더를 읽는다). 굽기는 오프라인이라 실패하면 시끄럽게 실패하는 쪽이
+    맞다: 이 날짜를 못 가져오면 면의 「등록 후」가 통째로 틀린 창을 센다.
+    """
+    from scripts import sleeve_monitor as sm
+
+    return sm.REREG_START
+
+
 def read_ledger() -> list[dict]:
     """**실제로 친 것** — 원장을 면이 읽을 모양으로 옮긴다. 셈하지 않는다.
 
@@ -238,6 +250,11 @@ def build() -> dict:
             "rule": "app/sleeve.py::band_width · clip_to_band · MIN_TICKET",
         },
         "tenors": list(TENORS),
+        #: ★**살아 있는 등록이 시작하는 날** — 레인의 상수를 그대로 싣는다
+        #:  (`scripts/sleeve_monitor.REREG_START`). 면이 「등록 후」를 가르는 선이
+        #:  이것이고, 화면에도 시험에도 **날짜 글자를 적지 않기 위해** 여기 온다.
+        #:  옛 동결일(2026-09-15)은 그날부터 **무효**라 성적의 경계가 아니다.
+        "reregStart": _rereg_start(),
         "bandFrac": sl.BAND_FRAC,
         "bandFrom": sl.BAND_FROM,
         "minTicket": sl.MIN_TICKET,

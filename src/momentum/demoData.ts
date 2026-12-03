@@ -56,12 +56,29 @@ export interface HistTrade {
   rate: number | null;
   /** 부호가 바뀌었나 — 방향 전환이냐 크기 조정이냐. */
   flip: boolean;
+  /** **어디서 온 줄인가** — `ledger` 는 실제로 친 것, `replay` 는 규칙을 되돌려
+   *  세운 것. 화면이 구간마다 출처를 말할 수 있어야 하므로 줄이 스스로 진다. */
+  source?: 'ledger' | 'replay';
+}
+
+/** 원장 한 줄 — **실제로 친 것**. 굽기가 옮겨 적기만 한다. */
+export interface LedgerRow {
+  date: string;
+  run: string | null;
+  /** 살아 있는 등록의 줄인가. 거짓이면 **무효가 된 등록**의 이력이다. */
+  scored: boolean;
+  registration: string | null;
+  legs: Record<string, {
+    dv01: number; pv01: number; heldFace: number; order: number;
+  }>;
 }
 
 export interface MomentumHistory {
   generated: string;
   source: Record<string, string>;
   tenors: string[];
+  /** 살아 있는 등록이 시작하는 날 — 레인 상수 `sleeve_monitor.REREG_START`. */
+  reregStart: string;
   bandFrac: number;
   bandFrom: string;
   minTicket: number;
@@ -75,6 +92,7 @@ export interface MomentumHistory {
   band: number[];
   bandLast: number;
   trades: HistTrade[];
+  ledger: LedgerRow[];
 }
 
 /* JSON 임포트의 추론 타입은 리터럴까지 들어와 다루기 나쁘다 — 캐스트는 **여기
@@ -186,9 +204,82 @@ export function statsOf(from: string, to: string): WindowStats | null {
   };
 }
 
-/** 그 테너의 거래 — 새것부터. */
+/** ★**살아 있는 등록이 시작하는 날** — 성적의 창도 그림의 선도 전부 이 날이다.
+ *
+ *  2026-09-15 동결은 **무효**다 [오너 2026-11-30 — W4 입력이 CRS 제외로 사라졌고,
+ *  규칙을 바꾸는 것은 개정 1 §1(2)가 「그날부터 무효」라 정한 그 일이다]. 서버는
+ *  진작 그렇게 말하고 있었다(`app/sleeve.py` 의 `scored = d >= REREG_START` ·
+ *  `registration = REG_VOID`) — 이 면만 안 듣고 있었다.
+ *
+ *  ⚠**날짜를 여기 적지 않는다.** 굽기가 레인 상수를 싣고(`reregStart`) 이 줄은
+ *  그것을 읽기만 한다 — 그래야 등록이 또 바뀌는 날 화면이 혼자 옛 날짜를 말하지
+ *  않는다. `guards/momentum-demo-lineage` 가 그 구조를 잰다. */
+export const REREG_FROM = HIST.reregStart;
+
+/** 칼마를 세울 **최소 표본**(영업일). 그보다 짧으면 「표본 부족」이다.
+ *
+ *  이유는 오늘의 3봉이 아니라 **비율의 성질**이다: 칼마는 분모가 그 창의 최대낙폭
+ *  이라, 창이 짧으면 아직 안 난 낙폭이 분모에 안 들어가고 수가 제멋대로 커지거나
+ *  (낙폭 없음) 작아진다. 20 영업일은 「한 달」의 영업일 수이고, 그보다 짧은 창에서
+ *  비율을 세우는 것은 이 데스크의 어느 판정문에도 없다. */
+export const MIN_LIVE_BARS = 20;
+
+/** 살아 있는 등록 창의 **영업일 수** — 그림의 「N일째」와 성적의 표본이 같은 수다. */
+export function liveBars(): number {
+  return HIST.dates.filter((d) => d >= REREG_FROM).length;
+}
+
+/** 그 테너의 거래 — 새것부터. **구간마다 출처가 다르다**:
+ *
+ *      재등록 뒤   원장(`ledger`) — 실제로 친 것. `scored` 줄만 본다.
+ *      재등록 전   재현(`replay`) — 등록 규칙을 되돌려 세운 것
+ *
+ *  ⚠무효가 된 등록의 원장 줄(2026-09-15~11-28)은 **라이브 거래가 아니다** — 그
+ *   등록은 채점되지 않으므로 그 체결을 「등록 후 거래」로 세우면 무효를 되살린다.
+ *   그 줄들이 있다는 사실은 화면의 ⓘ 가 말한다. */
 export function tradesOf(tenor: string): HistTrade[] {
-  return HIST.trades.filter((t) => t.tenor === tenor).slice().reverse();
+  const replay = HIST.trades.filter((t) => t.tenor === tenor && t.date < REREG_FROM);
+  const rateAt = new Map(HIST.dates.map((d, i) => [d, HIST.rate[tenor]?.[i] ?? null]));
+  const live: HistTrade[] = [];
+  for (const r of HIST.ledger) {
+    const leg = r.legs[tenor];
+    if (!leg || !r.scored || Math.abs(leg.order) < HIST.minTicket) continue;
+    /* 「치기 전」은 **그 줄 자신**에서 난다(보유 − 친 크기). 앞 원장 줄을
+       보면 무효가 된 등록의 줄을 라이브 거래의 출발점으로 집게 된다. */
+    const from = leg.heldFace - leg.order;
+    live.push({
+      date: r.date,
+      tenor,
+      faceFrom: from,
+      faceTo: leg.heldFace,
+      dv01From: (from * leg.pv01) / 1e8,
+      dv01To: (leg.heldFace * leg.pv01) / 1e8,
+      order: leg.order,
+      rate: rateAt.get(r.date) ?? null,
+      flip: from < 0 !== leg.heldFace < 0 || from === 0,
+      source: 'ledger',
+    });
+  }
+  return [...replay.map((t) => ({ ...t, source: 'replay' as const })), ...live].reverse();
+}
+
+/** 북 전체의 최근 거래 — 표가 읽는 것. 같은 구간 규칙을 지난다. */
+export function recentTrades(n: number): HistTrade[] {
+  return HIST.tenors
+    .flatMap((k) => tradesOf(k))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .slice(0, n);
+}
+
+/** 보유 순 DV01 — **재등록 뒤는 원장**, 그 전은 재현. 원장에 줄이 없는 날은
+ *  `null` 이다(재현으로 메우지 않는다 — 메우면 두 출처가 한 선에서 섞인다). */
+export function heldSeries(tenor: string): (number | null)[] {
+  const byDate = new Map(
+    HIST.ledger.filter((r) => r.scored && r.legs[tenor])
+      .map((r) => [r.date, (r.legs[tenor]!.heldFace * r.legs[tenor]!.pv01) / 1e8]),
+  );
+  return HIST.dates.map((d, i) =>
+    (d < REREG_FROM ? (HIST.heldDv01[tenor]?.[i] ?? null) : (byDate.get(d) ?? null)));
 }
 
 /** **다음 거래까지의 손익** — 이 거래일(포함)부터 다음 거래일 전날까지의 합.
@@ -196,7 +287,9 @@ export function tradesOf(tenor: string): HistTrade[] {
  *  마지막 거래는 「지금까지」다(다음 거래가 아직 없다). 계열이 시작하기 전의
  *  구간은 `null` — ② 의 창(2023-11-13~) 밖이라 **없는 수**다. */
 export function pnlUntilNext(tenor: string, date: string): number | null {
-  const all = HIST.trades.filter((t) => t.tenor === tenor).map((t) => t.date);
+  /* 「다음 거래」는 **화면에 선 그 목록**의 다음 줄이다 — `HIST.trades`(재현 전
+     구간)를 보면 재등록 뒤에 없는 거래를 다음으로 집는다. */
+  const all = tradesOf(tenor).map((t) => t.date).reverse();
   const i = all.indexOf(date);
   if (i < 0) return null;
   const next = all[i + 1];
@@ -216,11 +309,14 @@ export function pnlUntilNext(tenor: string, date: string): number | null {
 /** 지금 방향이 며칠째인가 — 보유 DV01 의 **부호가 안 바뀌고 이어진 봉 수**
  *  (`app/sleeve.py::_hold_days` 와 같은 셈법). 0 은 방향이 아니라 끊는다. */
 export function holdBars(tenor: string): { bars: number; since: string; side: number } {
-  const xs = HIST.heldDv01[tenor] ?? [];
+  /* 그림이 그리는 **그 계열**을 센다 — 재등록 뒤는 원장, 그 전은 재현. 값이 없는
+     날에서 끊는다(모르는 날을 「같은 방향이 이어졌다」로 세지 않는다). */
+  const xs = heldSeries(tenor);
   const side = Math.sign(xs[xs.length - 1] ?? 0);
   let n = 0;
   for (let i = xs.length - 1; i >= 0; i -= 1) {
-    if (Math.sign(xs[i]!) !== side) break;
+    const v = xs[i];
+    if (v == null || Math.sign(v) !== side) break;
     n += 1;
   }
   return { bars: n, since: HIST.dates[HIST.dates.length - n] ?? '', side };
