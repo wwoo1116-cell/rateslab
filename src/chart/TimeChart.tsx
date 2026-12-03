@@ -81,6 +81,15 @@ export type TimeMarker = {
   /** `dates` 의 순번. */
   index: number;
   color: (p: LwPalette) => string;
+  /** 글리프. 기본은 `'circle'` — **기존 호출부는 한 자도 안 바뀐다** [2026-12-03].
+   *
+   * ★왜 손잡이가 생겼나: 방향을 **색으로만** 말하는 표시점이 생길 참이었다
+   *  (모멘텀 매매 이력의 매수/매도 점). 그건 WCAG 2.2 §1.4.1 「색 단독 금지」에
+   *  걸리고, 그 조항은 이 리포가 **스스로 인용해 둔** 외부 표준이다
+   *  (CLAUDE.md 규칙 8). 모양이 붙으면 색을 못 보는 사람도 방향을 읽는다.
+   *
+   * 라이브러리가 받는 넷만 연다 — 넓은 문자열을 받으면 오타가 조용히 원이 된다. */
+  shape?: 'circle' | 'square' | 'arrowUp' | 'arrowDown';
 };
 
 export function TimeChart({
@@ -285,7 +294,9 @@ export function TimeChart({
           .map((m, i) => ({
             time: sDates[m.index] as Time,
             position: 'inBar' as const,
-            shape: 'circle' as const,
+            /* 기본이 종전 그대로라 기존 두 호출부(StrategyWindow·PreviewPane)는
+               픽셀 한 점도 안 움직인다. */
+            shape: m.shape ?? ('circle' as const),
             color: (src.markers?.[i]?.color ?? m.color)(palette),
             size: 0.6,
           })),

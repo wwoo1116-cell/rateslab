@@ -122,10 +122,13 @@ export function sameLines(
 
 /** 고·저 표시점. */
 export function sameMarkers(
-  a: readonly { index: number }[] | undefined,
-  b: readonly { index: number }[] | undefined,
+  a: readonly { index: number; shape?: string }[] | undefined,
+  b: readonly { index: number; shape?: string }[] | undefined,
 ): boolean {
-  return sameEach(a, b, (x, y) => x.index === y.index);
+  /* ★`shape` 도 같이 본다 [2026-12-03]. 순번만 보면, 같은 날의 점이 **모양만**
+     바뀐 경우(매수 ▲ → 매도 ▼)를 「안 바뀌었다」로 읽어 그림이 안 다시 그려진다 —
+     손잡이를 열면서 비교기를 안 고치면 그 손잡이는 가끔만 듣는다. */
+  return sameEach(a, b, (x, y) => x.index === y.index && x.shape === y.shape);
 }
 
 /** 가로 상수선 — 0선·σ 밴드. */
