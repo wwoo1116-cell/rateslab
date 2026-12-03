@@ -22,10 +22,22 @@
  *
  * ## 모드 둘
  *
- *     백테스트    미리 구운 변형 여섯 — `portfolio-backtest.json`
- *     시뮬레이션  경로마다 전략·배분을 다시 돌린 결과 — `portfolio-sim.json`
+ *     백테스트    미리 구운 변형 여섯 — 744영업일
+ *     시뮬레이션  시나리오마다 경로 하나 · 결합 방식과 스톱의 조합 넷
  *
- * 둘 다 **엔진을 안 부른다**(지시). 면은 JSON 만 읽는다.
+ * 둘 다 **엔진을 안 부른다**(지시). 면은 JSON 만 읽는다 — `data.ts` 한 곳에서.
+ *
+ * ## 이 파일이 지는 것은 **틀** 셋뿐이다 [지시 2026-12-03]
+ *
+ *   ① 제목 **하나** — 「Portfolio」 머리를 따로 두지 않는다. 탭 이름이 이미 그
+ *      말을 하고, 두 벌이면 같은 낱말이 세로로 두 번 선다.
+ *   ② 모드 스위치가 제목 **바로 오른쪽**에 붙는다(종전에는 줄 반대쪽 끝이라
+ *      제목과 스위치가 서로 무관한 것처럼 보였다).
+ *   ③ 높이를 **채운다** — `flexGrow` + `minHeight={0}`. 바깥 셸이 `100vh ·
+ *      overflow: hidden` 이므로(`app/page.tsx:484`) 창은 안 구르고, 대신 안쪽이
+ *      안 자라면 카드가 회색 바탕 위에 떠서 밑에 빈 띠가 남는다.
+ *
+ * 메타 줄·손잡이·카드는 모드마다 다르므로 **모드 화면이** 진다.
  */
 
 import { useState } from 'react';
@@ -36,6 +48,7 @@ import { Text } from '@coinbase/cds-web/typography';
 import { Segmented } from '@/ui/ControlCard';
 
 import { BacktestView } from './BacktestView';
+import { SEG_LIGHT } from './fmt';
 import { SimulationView } from './SimulationView';
 
 export type Mode = 'backtest' | 'sim';
@@ -43,16 +56,16 @@ export type Mode = 'backtest' | 'sim';
 export function PortfolioTrading() {
   const [mode, setMode] = useState<Mode>('backtest');
   return (
-    <VStack gap={1} width="100%" minWidth={0}>
+    <VStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}>
       <HStack gap={2} alignItems="center" width="100%" minWidth={0}>
         <Text font="title3" as="h1" noWrap>Portfolio Trading</Text>
-        <Box flexGrow={1} />
-        <Box width={200}>
+        {/* 240px — 「백테스트」·「시뮬레이션」이 한 줄에 서는 최소폭 실측. */}
+        <Box width={240} style={SEG_LIGHT}>
           <Segmented label="모드" value={mode} fill
             onChange={(v) => setMode(v as Mode)}
             options={[
-              { value: 'backtest', label: '백테스트', title: '지난 자료로 돌린 결과' },
-              { value: 'sim', label: '시뮬레이션', title: '경로를 만들어 앞을 보는 결과' },
+              { value: 'backtest', label: '백테스트', title: '지난 744영업일 자료로 돌린 결과' },
+              { value: 'sim', label: '시뮬레이션', title: '시나리오마다 경로 하나를 앞으로 돌린 결과' },
             ]} />
         </Box>
       </HStack>

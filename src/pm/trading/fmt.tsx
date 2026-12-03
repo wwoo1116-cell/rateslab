@@ -6,11 +6,41 @@
  * 되면 한쪽만 낡는다(캐논 규칙 1).
  */
 
-import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
+import { HStack, VStack } from '@coinbase/cds-web/layout';
 import { TableCell } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
 import { directionClass } from '@/table/tint';
+import { tintFor } from '@/theme/tint';
+
+/** 결합 방식의 이름 — **화면에서는 「A Composite」다** [지시 2026-12-03:
+ *  「Method is written "A Composite" — never 콤포지트」].
+ *
+ *  ★구운 JSON 의 `label` 을 안 쓴다. 굽는 쪽이 「A 콤포지트」라 적어 두었고,
+ *   그 글자를 화면이 그대로 세우면 지시가 깨진다. 이름은 `method` 에서 **면이**
+ *   만든다 — 그러면 JSON 이 다시 구워져도 화면의 말이 안 바뀐다. */
+export const METHOD_LABEL: Record<'A' | 'C', string> = {
+  A: 'A Composite',
+  C: 'C 변동성 타이밍',
+};
+
+/** 세그먼트의 **밝은 결** [지시 2026-12-03: 「light track, white selected pill ·
+ *  No black pills anywhere」].
+ *
+ * CDS `SegmentedTabs` 기본은 `activeBackground='bgInverse'` = **검정 알약**이고
+ * (`esm/tabs/SegmentedTabs.js:23`) 이 리포 캐논도 「활성 컨트롤은 잉크」라 적는다
+ * (`type.css` 의 `.sr-tabs-neutral` 머리). 이 화면만 반대로 간다.
+ *
+ * 고치는 자리가 **CDS 변수**인 까닭: 알약 배경은 `Box background="bgInverse"` 가
+ * 인라인 스타일로 흘리는 그 커스텀 프로퍼티라 스타일시트 규칙으로는 못 이긴다
+ * (글자는 `color="fgInverse"` 쪽의 그것)
+ * — `.sr-spans`/`.sr-tabs-neutral` 가 `PeriodSelector` 에 대해 이미 같은 수리를
+ * 했고 그 주석에 근거가 있다. 공용 `ui/ControlCard::Segmented` 를 고치면 아홉
+ * 화면의 활성색이 같이 바뀌므로, 이 화면이 **제 서브트리에서만** 덮는다. */
+export const SEG_LIGHT = {
+  '--color-bgInverse': 'var(--sr-card)',
+  '--color-fgInverse': 'var(--color-fg)',
+} as React.CSSProperties;
 
 /** 억 단위. 지시의 표가 「연손익(억)」·「최대낙폭(억)」이라 적는다.
  *
@@ -22,6 +52,28 @@ export function eok(v: number | null | undefined, digits = 2): string {
   const n = v / 1e8;
   const sign = n > 0 ? '+' : n < 0 ? '−' : '';
   return `${sign}${Math.abs(n).toFixed(digits)}억`;
+}
+
+/** **부호가 없는** 억 — 변동성·회전 금액처럼 방향이 없는 칸 [지시 2026-12-03:
+ *  「Volatility and turnover are unsigned」].
+ *
+ *  변동성에 `+` 를 붙이면 「올랐다」로 읽힌다 — σ 는 방향이 없다. */
+export function eokAbs(v: number | null | undefined, digits = 2): string {
+  if (v === null || v === undefined) return 'n/a';
+  return `${Math.abs(v / 1e8).toFixed(digits)}억`;
+}
+
+/** **늘 음수인** 억 — 최대낙폭 [지시 2026-12-03: 「Max drawdown is a LOSS in
+ *  both modes: render negative, negative color」].
+ *
+ *  ★자료층은 낙폭을 **크기**(양수)로 담는다. 그 수를 `eok` 에 그냥 넣으면
+ *   「+0.26억」이 **음수 색**으로 서서 글자와 색이 서로를 반박했다(실측
+ *   2026-12-03, 종전 판 `<Num tone={-1}>{eok(maxDrawdown)}</Num>`).
+ *   0 만 부호를 안 받는다 — 낙폭이 없었던 것은 손실이 아니다. */
+export function eokLoss(v: number | null | undefined, digits = 2): string {
+  if (v === null || v === undefined) return 'n/a';
+  const n = Math.abs(v / 1e8);
+  return n === 0 ? `${n.toFixed(digits)}억` : `−${n.toFixed(digits)}억`;
 }
 
 /** 부호를 늘 붙이는 소수 — 칼마·회전율처럼 억이 아닌 칸. */
@@ -53,8 +105,16 @@ export function Th({
       justifyContent={num ? 'flex-end' : undefined}>
       {/* `title` 은 머리칸의 뜻풀이 — CDS `TableCell` 이 그 프롭을 안 받아서
           글자에 붙인다. (가드 `direction-cue` 가 이 `title=` 을 「색 아닌
-          단서」로도 센다.) */}
-      <Text font="caption" as="span" color="fgMuted" noWrap title={title}>
+          단서」로도 센다.)
+
+          ★`textTransform="none"` 은 장식이 아니다 — CDS 테마의 `caption` 은
+           **uppercase** 다(`defaultTheme.textTransform.caption`). 한글 머리는
+           그대로지만 라틴 머리만 대문자가 돼서 「Calmar」가 **「CALMAR」**로
+           섰다(실측 2026-12-03 · 1920×911). 지시가 글자를 못 박았고
+           (「Metric header reads "Calmar"」), 참조 화면인 Credit RV 의
+           `.sr-rv-th` 도 대문자가 아니다. */}
+      <Text font="caption" as="span" color="fgMuted" noWrap textTransform="none"
+        title={title}>
         {children}
       </Text>
     </TableCell>
@@ -75,28 +135,54 @@ export function Num({
   );
 }
 
-/** 칼마 칸 — **값에 따라 바탕을 깐다**(Credit RV 의 Score 열과 같은 문법).
+/** 칼마 칸 — **Credit RV 의 Score 열 그 자체다**.
  *
- * 농도는 |칼마| 를 2.5 에서 자른 비율이다. 색은 방향색이고, 글자에도 부호가
- * 있으므로 색이 유일한 단서가 아니다. */
+ * 바탕은 캐논 한 곳(`theme/tint::tintFor`)이고 스케일은 2.5 다(|칼마| 가 그
+ * 위로 가는 일이 드물다). 랭킹 표의 그 칸과 같은 함수·같은 농도 곡선이다.
+ *
+ * ★**글자는 잉크다** — 종전 판은 틴트 위에 방향색 글자를 올렸는데 그건
+ *  `theme/tint.ts` 머리가 「어떤 농도에서도 4.5:1 을 못 넘는다」고 실측해
+ *  금지한 조합이다(라이트에서 파랑 위 파랑). 부호는 글자가 이미 지므로
+ *  (`signed`) 색이 유일한 단서도 아니다. */
 export function CalmarCell({ v, on }: { v: number | null; on?: boolean }) {
   if (v === null || v === undefined) {
     return <Num>n/a</Num>;
   }
-  const strength = Math.min(Math.abs(v) / 2.5, 1);
-  const pct = Math.round(10 + strength * 26);
   return (
-    <TableCell className="sr-num" justifyContent="flex-end">
-      <Box paddingX={1} borderRadius={100}
-        style={{
-          background: `color-mix(in srgb, var(--sr-${v >= 0 ? 'up' : 'down'}) ${pct}%, var(--sr-card))`,
-        }}>
-        <Text font={on ? 'label1' : 'label2'} as="span" tabularNumbers noWrap
-          className={directionClass(v)}>
-          {signed(v, 2)}
-        </Text>
-      </Box>
+    <TableCell className="sr-num" justifyContent="flex-end"
+      style={{ background: tintFor(v, 2.5) }}>
+      <Text font={on ? 'label1' : 'label2'} as="span" tabularNumbers noWrap>
+        {signed(v, 2)}
+      </Text>
     </TableCell>
+  );
+}
+
+/** 카드 머리 — Credit RV 의 그 리듬이다(얼라인 규칙 5: paddingX 2 ·
+ *  paddingTop 1.5 · paddingBottom 0.5 · label1 + legal 뮤트).
+ *
+ *  `title` 은 **각주의 대신**이다 — 카드마다 각주는 한 줄뿐이라(지시) 나머지
+ *  근거는 뜻풀이로 들어간다. */
+export function CardHead({
+  title, detail, titleHelp, aside,
+}: {
+  title: string;
+  detail?: string;
+  titleHelp?: string;
+  aside?: React.ReactNode;
+}) {
+  return (
+    <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}
+      width="100%" minWidth={0}>
+      <HStack gap={1} alignItems="center" width="100%" minWidth={0}>
+        <Text font="label1" as="h3" noWrap title={titleHelp}>{title}</Text>
+        {aside ? <HStack gap={1} alignItems="center"
+          style={{ marginInlineStart: 'auto' }}>{aside}</HStack> : null}
+      </HStack>
+      {detail ? (
+        <Text font="legal" as="span" color="fgMuted">{detail}</Text>
+      ) : null}
+    </VStack>
   );
 }
 

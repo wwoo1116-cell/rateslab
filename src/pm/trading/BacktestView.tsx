@@ -2,19 +2,32 @@
 
 /* Portfolio Trading / **백테스트** 모드 [2026-12-03].
  *
- * 수는 전부 `src/data/portfolio-backtest.json` 에서 온다 — 면이 엔진을 **안 부른다**
+ * 수는 전부 `data.ts` 가 읽어 주는 JSON 에서 온다 — 면이 엔진을 **안 부른다**
  * (지시). 손잡이를 돌리는 것은 「미리 구운 변형 여섯 중 하나를 고르는 것」이다.
  *
  * ## 왼쪽 카드가 지는 것 — **대가를 숨기지 않는다**
  *
- * 표는 칼마 내림차순이고 슬리브 단독이 구분선 아래 선다. 그래서 「섞어서 얻은 것」이
+ * 결합 방식 둘이 위, 슬리브 단독이 구분선 아래 선다. 그래서 「섞어서 얻은 것」이
  * 눈에 바로 든다 — 그리고 비용 1.0x(데스크 규약)에서는 **거의 안 얻는다**는 것도
  * 같이 보인다. 그 사실을 감추려고 기본 변형을 0.5x 로 두지 않았다.
  *
- * ## 오른쪽 카드 — 최대낙폭 구간을 **칠한다**
+ * ★**방식은 지금 고른 비용에서만 견준다** [지시]. 비용이 다른 변형을 같은 표에
+ *  세우면 「C 가 이긴다」가 방식의 성질인지 비용의 성질인지 구별이 안 된다.
  *
- * 낙폭 차트를 따로 두지 말라는 지시라, 누적 손익 위에 그 구간을 옅은 회색으로
- * 깔고 라벨을 단다. 같은 사실을 두 그림으로 말하지 않는다.
+ * ★**각주는 카드마다 한 줄** [지시]. 나머지 근거는 뜻풀이(`title`)로 들어간다 —
+ *  종전 판은 왼쪽 카드 밑에 다섯 줄이 쌓여 있었고, 그 줄들이 백틱에 싸인 코드
+ *  이름(`momentum.VOL_WINDOW`·PF0)을 화면에 세우고 있었다.
+ *
+ * ## 오른쪽 카드 — 최대낙폭 구간을 **한 띠로** 칠한다
+ *
+ * 낙폭 차트를 따로 두지 말라는 지시라, 누적 손익 위에 그 구간을 옅은 회색 띠로
+ * 깔고 라벨을 **하나** 단다. 같은 사실을 두 그림으로 말하지 않는다.
+ *
+ * 띠를 그리는 수법: `TimeChart` 에는 「구간을 칠하라」는 손잡이가 없고 세로선
+ * (`markLines`)만 있다. 그래서 **면이 바닥까지 차는 성질**을 쓴다 — 구간에서만
+ * 값이 서는 계열 하나를 전역 최고점 높이로 두고 `area: 'solid'` 를 걸면,
+ * `dottedArea.ts` 가 「면의 밑변은 **패널 바닥**이다」라 적어 둔 그 규칙 때문에
+ * 정확히 그 구간만 바닥까지 칠해진다. 차트 모듈을 안 고치고 얻는 띠다.
  */
 
 import { useMemo, useState } from 'react';
@@ -25,28 +38,64 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import type { ScalePriceLine } from '@/chart/ScaleChart';
 import { TimeChart, type TimeLine } from '@/chart/TimeChart';
-import backtestJson from '@/data/portfolio-backtest.json';
-import { fmtKrw } from '@/lib/krw';
-import { DENSE_ROW_H } from '@/table/rowHeight';
-import { directionVar } from '@/theme/tint';
+import { ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
+import { useFillHeight } from '@/ui/useFillHeight';
 
-import { CalmarCell, Headline, Meta, Num, Th, eok, plain, recoveryText, signed } from './fmt';
-import type { Backtest } from './types';
+import { BT } from './data';
+import {
+  CalmarCell, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
+  eok, eokAbs, eokLoss, plain, recoveryText,
+} from './fmt';
 
-const BT = backtestJson as unknown as Backtest;
+/* 행 높이는 **캐논 `ROW_H`(60)** 다 — 이 표의 이름 칸이 바로 그 「2줄 스택」
+   (이름 + 뮤트 서브라인)이고, CLAUDE.md 캐논표가 그 짝을 못 박는다.
+   `DENSE_ROW_H`(32)는 Credit RV 의 120행 표를 한 화면에 세우려고 생긴 예외인데
+   (그 파일 머리), 여기는 **다섯 줄**이라 그 예외가 설 이유가 없었다 — 32 로
+   두니 카드 아래가 170px 비었다(실측 2026-12-03 · 1920×911). */
+const ROW = { height: ROW_H } as const;
 
-/* 행 높이는 `table/rowHeight.DENSE_ROW_H`(32) 다 — 까닭은 그 파일에 적었다.
-   한 줄로 요약하면: `ROW_H`(60)는 두 줄 이름칸용이라 이 표가 한 화면에 안
-   들어가고, 32 는 WCAG §2.5.8 의 24px 을 넘는 가장 가까운 눈금이다
-   (이 표의 행은 **누른다** — 오른쪽 그림에 겹쳐 그린다). */
-const ROW = { height: DENSE_ROW_H } as const;
+/** 구분선 — 결합 북과 슬리브 단독은 **다른 층**이다(`.sr-rv-total` 이 합계 줄에
+ *  쓰는 그 문법: 굵기가 아니라 **선**. 숫자 열이 전부 tabular-nums 라 굵기를
+ *  바꾸면 자릿수가 위 행과 어긋나 보인다).
+ *
+ *  ★인라인인 까닭: 종전 판은 `className="sr-pt-divider"` 였는데 **그 클래스에
+ *   CSS 가 없었다**(2026-12-03 확인 — `type.css` 전수 0건). 구분선이 화면에
+ *   아예 없으면서 코드만 있었던 자리다. CSS 는 이 레인의 소유가 아니라
+ *   토큰으로 인라인에 적는다. */
+const DIVIDER = {
+  ...ROW,
+  borderTop: '2px solid var(--color-bgLine)',
+} as const;
 
 const COST_OPTS = [
   { value: '0.5', label: '0.5x', title: '등록 비용의 절반' },
   { value: '1.0', label: '1.0x', title: '각 슬리브의 등록 비용 그대로 (데스크 규약)' },
   { value: '2.0', label: '2.0x', title: '등록 비용의 두 배' },
 ];
+
+/** 슬리브 줄의 **한 구절** 서브라인 [지시: 「ONE short phrase — no dates, no
+ *  leading ·」]. RV 의 구절은 지시가 글자까지 못 박았다.
+ *
+ *  ★구운 JSON 의 `sub` 를 안 세우는 까닭: 그쪽은 날짜가 들어간 두세 절 문장이라
+ *   («조건은 2025-12-02~2026-12-02 격자에서 고름») 32px 행에서 이름줄보다 길다.
+ *   그 전문은 **줄의 뜻풀이**로 남는다 — 지우는 것이 아니다. */
+const SLEEVE_PHRASE: Record<string, string> = {
+  rv: '손익 변동 대부분이 국고−IRS 베이시스',
+  mr: '평균회귀 25계열 동일가중',
+  momentum: '등록 IRS 추세 반 · 테마 반',
+};
+
+type Row = {
+  kind: 'variant' | 'sleeve';
+  id: string;
+  name: string;
+  phrase: string;
+  help: string;
+  m: { annPnl: number | null; maxDrawdown: number | null; annVol: number | null;
+       calmar: number | null; recovery: number | null };
+  turnover: number | null;
+};
 
 export function BacktestView() {
   const [method, setMethod] = useState<'A' | 'C'>('A');
@@ -55,34 +104,53 @@ export function BacktestView() {
   const [show, setShow] = useState<Record<string, boolean>>({
     rv: false, mr: false, momentum: false,
   });
+  const [plotRef, plotH] = useFillHeight(300);
 
   const id = `${method}@${cost}`;
   const sel = BT.variants.find((v) => v.id === id) ?? BT.variants[0];
   const other = BT.variants.find(
     (v) => v.method !== sel.method && v.cost === sel.cost) ?? null;
-  const best = BT.variants.find((v) => v.id === BT.bestByCalmar) ?? sel;
+  /** Calmar 1등 — **지금 고른 비용 안에서만** [지시: 「Methods are compared only
+   *  at the currently selected cost」].
+   *
+   *  ★`BT.bestByCalmar` 는 **여섯 전부**의 1등이라 C@0.5(2.17)를 가리킨다.
+   *   그 수를 비용 1.0x 화면에 적었더니 「1등은 C (2.17)」인데 표의 C 1.0x 는
+   *   +0.90 이었다 — 머리와 표가 서로를 반박했다(실측 2026-12-03). */
+  const best = BT.variants
+    .filter((v) => v.cost === sel.cost)
+    .sort((a, b) => (b.metrics.calmar ?? -Infinity) - (a.metrics.calmar ?? -Infinity))[0]
+    ?? sel;
 
-  /** 같은 비용의 변형 둘 + 슬리브 셋을 칼마 내림차순으로. */
-  const rows = useMemo(() => {
-    const vs = BT.variants
-      .filter((v) => v.cost === sel.cost)
-      .map((v) => ({ kind: 'variant' as const, id: v.id, label: v.label, sub: v.sub,
-                     m: v.metrics, turnover: v.turnover }));
-    const ss = BT.sleeves.map((s) => ({
-      kind: 'sleeve' as const, id: s.key, label: s.label, sub: s.sub,
+  /** 같은 비용의 방식 둘(A→C) + 구분선 + 슬리브 셋(칼마 내림차순). */
+  const rows = useMemo<Row[]>(() => {
+    /* 방식 줄은 **A·C 고정 순서**다 [지시: 「rows A, C, then a divider」].
+       칼마로 뒤집으면 스크린샷마다 두 줄의 자리가 바뀐다. */
+    const vs: Row[] = (['A', 'C'] as const)
+      .map((m) => BT.variants.find((v) => v.method === m && v.cost === sel.cost))
+      .filter((v): v is NonNullable<typeof v> => v !== undefined)
+      .map((v) => ({
+        kind: 'variant', id: v.id, name: `${METHOD_LABEL[v.method]} ${cost}x`,
+        phrase: v.sub, help: `${METHOD_LABEL[v.method]} · 비용 ${cost}x — ${v.sub}`,
+        m: v.metrics, turnover: v.turnover,
+      }));
+    const ss: Row[] = BT.sleeves.map((s): Row => ({
+      kind: 'sleeve', id: s.key, name: `${s.label} 단독`,
+      phrase: SLEEVE_PHRASE[s.key] ?? s.sub.split(' — ')[0],
+      /* 전문과 엔진 사유가 **이 줄의 뜻풀이**로 붙는다(각주가 아니다 — 지시). */
+      help: s.engineNote ? `${s.sub}\n${s.engineNote}` : s.sub,
       /* `metrics` 는 **결합 북과 같은 사전 변동성으로 맞춘** 수다(각주 참조).
          Calmar 는 척도 불변이라 안 바뀌고, 바뀌는 건 연손익·최대낙폭·변동성뿐. */
-      m: s.metrics, turnover: null as number | null,
-    }));
-    const by = (a: { m: { calmar: number | null } }, b: { m: { calmar: number | null } }) =>
-      (b.m.calmar ?? -Infinity) - (a.m.calmar ?? -Infinity);
-    return [...vs.sort(by), ...ss.sort(by)];
-  }, [sel.cost]);
+      m: s.metrics, turnover: null,
+    })).sort((a, b) => (b.m.calmar ?? -Infinity) - (a.m.calmar ?? -Infinity));
+    return [...vs, ...ss];
+  }, [sel.cost, cost]);
 
   const cum = (xs: number[]) => {
     let r = 0;
     return xs.map((x) => (r += x));
   };
+
+  const main = useMemo(() => cum(sel.daily), [sel]);
 
   /** 최대낙폭 구간 — 고점에서 바닥까지. 칠할 자리를 그림에 준다. */
   const ddSpan = useMemo(() => {
@@ -95,44 +163,68 @@ export function BacktestView() {
     return { from: bestPeak, to: trough, depth: mdd };
   }, [sel]);
 
+  /** 눈금·크로스헤어 글자 — **억**이다(지시). 음수만 부호를 받는다. */
+  const tick = (v: number) => (v < 0 ? eokLoss(v) : eokAbs(v));
+
   const lines = useMemo<TimeLine[]>(() => {
     const out: TimeLine[] = [];
-    const main = cum(sel.daily);
+    const series: number[][] = [main];
+    if (other) series.push(cum(other.daily));
+    for (const s of BT.sleeves) if (show[s.key]) series.push(cum(s.dailyScaled));
+    const top = Math.max(0, ...series.flat());
+
+    /* ── 낙폭 띠 — **계열 하나, 라벨 하나** ───────────────────────────────
+       구간 밖은 `null` 이라 면이 끊긴다(`TimeLine.values` 의 그 성질). */
     out.push({
-      id: `${sel.label} ${sel.cost}x`,
+      id: '낙폭 구간',
+      values: main.map((_, i) => (i >= ddSpan.from && i <= ddSpan.to ? top : null)),
+      color: (p) => p.dim('var(--color-fgMuted)', 14),
+      areaColor: (p) => p.dim('var(--color-fgMuted)', 14),
+      width: 1, area: 'solid',
+      format: tick,
+    });
+
+    /* 고른 변형 = **짙은 실선**. 방향색이 아니다 — 이 그림의 주선은 「누구인가」를
+       뜻하고, 좋고 나쁨은 같은 카드의 라벨이 적는다(지시: 「solid dark」). */
+    out.push({
+      id: `${METHOD_LABEL[sel.method]} ${cost}x`,
       values: main,
-      color: (p) => (main[main.length - 1] >= 0 ? p.up : p.down),
-      width: 2, area: 'solid', beacon: true,
+      color: (p) => p.fg,
+      width: 2, beacon: true,
+      format: tick,
     });
     if (other) {
-      out.push({ id: `${other.label} ${other.cost}x`, values: cum(other.daily),
-                 color: (p) => p.fgMuted, width: 1, dash: true });
+      out.push({ id: `${METHOD_LABEL[other.method]} ${cost}x`, values: cum(other.daily),
+                 color: (p) => p.fgMuted, width: 1, dash: true, format: tick });
     }
     if (overlay) {
       const v = BT.variants.find((x) => x.id === overlay);
       const sl = BT.sleeves.find((x) => x.key === overlay);
       /* 슬리브를 겹칠 때도 **같은 척도**로 — 표와 그림이 다른 크기를 말하면 안 된다. */
-      const series = v ? v.daily : sl?.dailyScaled;
-      if (series) out.push({ id: `겹침 ${overlay}`, values: cum(series),
-                             color: (p) => p.refPolicy, width: 1 });
+      const s = v ? v.daily : sl?.dailyScaled;
+      if (s) out.push({ id: `겹침 ${v ? METHOD_LABEL[v.method] : sl?.label}`,
+                        values: cum(s), color: (p) => p.fgMuted, width: 1, format: tick });
     }
     for (const s of BT.sleeves) {
       if (!show[s.key]) continue;
-      out.push({ id: s.label, values: cum(s.dailyScaled), color: (p) => p.refCd,
-                 width: 1, dash: true });
+      /* 슬리브는 **얇은 회색**이다(지시) — 기준색을 쓰면 셋이 서로 다른 뜻을
+         가진 것처럼 보이는데, 여기서는 전부 「슬리브 단독」 한 가지다. */
+      out.push({ id: s.label, values: cum(s.dailyScaled),
+                 color: (p) => p.dim('var(--color-fgMuted)', 55), width: 1, format: tick });
     }
     return out;
-  }, [sel, other, overlay, show]);
+  }, [sel, other, overlay, show, main, ddSpan, cost]);
 
   const zero: ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
   const wf = sel.waterfall;
 
-  /** 폭포 막대 — 칸 넷 + 합계. `null` 칸은 **안 그린다**(0 막대는 없는 주장이다). */
+  /** 폭포 막대 — 칸 셋 + 합계. 떠 있는 막대라 합쳐지는 것이 보인다. */
   const bars = useMemo(() => {
-    const steps: { label: string; u: number }[] = [
-      { label: '금리 변동', u: wf.rate },
-      { label: '캐리·롤', u: wf.carryRoll },
-      { label: '거래비용', u: wf.cost },
+    const steps: { label: string; u: number; help: string }[] = [
+      { label: '금리 변동', u: wf.rate, help: BT.honesty.rvBasis },
+      { label: '캐리·롤', u: wf.carryRoll, help: '보유 기간의 캐리와 커브 롤다운이에요.' },
+      { label: '거래비용', u: wf.cost,
+        help: `비용 ${cost}x — 거래 한 번에 0.5bp, 왕복 1bp 가정이에요.` },
     ];
     let acc = 0;
     const laid = steps.map((s) => {
@@ -143,33 +235,50 @@ export function BacktestView() {
     const lo = Math.min(0, ...laid.flatMap((b) => [b.from, b.to]), wf.total);
     const hi = Math.max(0, ...laid.flatMap((b) => [b.from, b.to]), wf.total);
     return { laid, lo, hi, span: hi - lo || 1 };
-  }, [wf]);
+  }, [wf, cost]);
 
   const H = 96;
   const y = (v: number) => ((bars.hi - v) / bars.span) * H;
 
+  /** 합계 막대의 **중립 짙은 색** [지시: 「합계 bar in dark neutral」] —
+   *  부호색을 쓰면 합계가 성분 셋과 같은 층으로 읽힌다. */
+  const TOTAL_INK = 'color-mix(in srgb, var(--color-fg) 55%, var(--sr-card))';
+  const STEP_INK = 'color-mix(in srgb, var(--color-fgMuted) 30%, var(--sr-card))';
+  /** 성분 → 합계로 잇는 **점선**. 열 사이 빈틈(16) + 막대 인셋(8+8) = 32px. */
+  const CONNECT = {
+    position: 'absolute' as const,
+    left: -24,
+    width: 32,
+    borderTop: '1px dashed var(--color-bgLine)',
+  };
+
   return (
-    <VStack gap={1} width="100%" minWidth={0}>
-      {/* ── 메타 줄 ─────────────────────────────────────────────────────── */}
-      <HStack gap={2} width="100%" minWidth={0} alignItems="center" flexWrap="wrap">
+    <VStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}>
+      {/* ── 메타 한 줄 + 오른쪽 손잡이 ──────────────────────────────────── */}
+      <HStack gap={2} width="100%" minWidth={0} alignItems="center">
         <Meta label="기간" value={`${BT.window.start} ~ ${BT.window.end} · ${BT.window.days}영업일`} />
         <Meta label="슬리브" value="RV · MR · Momentum" />
-        <Meta label="배분" value="사전 변동성 동일 · 주간" />
-        <Meta label="RV 헤지" value="IRS 테너 매칭" />
-        <Box paddingX={1} borderRadius={100} background="bgAlternate">
-          <Text font="label2" as="span" color="fgMuted">표본내</Text>
-        </Box>
+        <Meta label="배분" value="주간 · 사전 변동성 동일" />
+        {/* 「표본 표본내」로 겹쳐 읽히던 자리 — 라벨은 **무엇을 말하는가**이고
+            값이 그 답이다(실측 2026-12-03). */}
+        <Meta label="검증" value="표본내" />
         <Box flexGrow={1} />
-        <HStack gap={1} alignItems="center">
+        <HStack gap={1} alignItems="center" style={SEG_LIGHT}>
+          {/* 300px — 176 에서 「C 변동성 타이밍」이 두 줄로 접혀 겹쳤다(실측). */}
           <Box width={300}>
             <Segmented label="결합 방식" value={method} fill
               onChange={(v) => setMethod(v as 'A' | 'C')}
               options={[
-                { value: 'A', label: 'A 콤포지트', title: '슬리브를 주간 사전 변동성 동일로' },
-                { value: 'C', label: 'C 변동성 타이밍', title: '거기에 북 전체 총위험을 목표에 맞춤' },
+                { value: 'A', label: METHOD_LABEL.A, title: '슬리브를 주간 사전 변동성 동일로' },
+                { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
               ]} />
           </Box>
-          <Box width={168}>
+          {/* 184px — **실측**이다 [2026-12-03 · 1920×911]. 168 에서는 「0.5x
+              1.0x 2.0x」가 179px 를 요구해 상자를 11px 뚫었고, 그 11px 이 그대로
+              올라가 **페이지 전체가 1,872→1,883 으로 가로 스크롤**했다(패널 안
+              가로 스크롤 금지). CDS `Box` 는 `overflow: visible` 이라 조용하다 —
+              CLAUDE.md 얼라인 7 의 「안 채우는 것은 상자를 뚫는다」 그 자리다. */}
+          <Box width={184}>
             <Segmented label="비용" value={cost} fill onChange={setCost}
               options={COST_OPTS} />
           </Box>
@@ -179,38 +288,40 @@ export function BacktestView() {
       {/* ── 머리 한 줄 ──────────────────────────────────────────────────── */}
       <Headline
         label="지금 결합 북은"
-        statement={`${sel.label} · 비용 ${sel.cost}x — Calmar ${plain(sel.metrics.calmar)}`}
+        statement={`${METHOD_LABEL[sel.method]} · 비용 ${cost}x — Calmar ${plain(sel.metrics.calmar)}`}
         detail={
-          `연손익 ${eok(sel.metrics.annPnl)} · 최대낙폭 ${eok(sel.metrics.maxDrawdown)}`
+          `연손익 ${eok(sel.metrics.annPnl)} · 최대낙폭 ${eokLoss(sel.metrics.maxDrawdown)}`
           /* 「회복」을 라벨로 붙이면 「회복 회복 안 됨」이 된다(실측) — 값이 이미
              문장이다. 수가 있을 때만 라벨을 붙인다. */
           + (sel.metrics.recovery === null
             ? ' · 낙폭을 아직 회복 못 했어요'
             : ` · 회복 ${recoveryText(sel.metrics.recovery)}`)
-          + ` · Calmar 1등은 ${best.label} ${best.cost}x (${plain(best.metrics.calmar)})`
+          + ` · 비용 ${cost}x 안에서 Calmar 1등은 ${METHOD_LABEL[best.method]}`
+          + ` (${plain(best.metrics.calmar)})`
           + (sel.stopDate ? ` · 스톱 ${sel.stopDate} 발동` : ' · 스톱 미발동')
         } />
 
-      {/* ── 카드 둘 ─────────────────────────────────────────────────────── */}
-      <HStack gap={1} width="100%" minWidth={0} alignItems="flex-start">
-        {/* 왼쪽 — 칼마 순위 */}
-        {/* ★왼쪽 카드의 최소폭은 **실측**이다 — 방식 비교 표가 959px 을 쓰는데
-            반반으로 두면 933px 라 제 안에서 26px 굴렀다(2026-12-03 · 1920×911).
-            지시가 「패널 안 가로 스크롤 없음」이라 그것이 결함이다. */}
-        <VStack gap={0.5} width={992} flexShrink={0}>
-          {/* ★「전략 × 상품」 탭을 **걷었다** [OWNER 2026-12-03]: MR·모멘텀 엔진이
-              손익을 상품별로 안 가른다. 그 표는 칸의 대부분이 `n/a` 였고, 지시가
-              「안 도는 것은 화면에 안 올린다」다. 빈 표를 두느니 없앤다. */}
-          <Text font="label1" as="h2" noWrap>결합 북 — Calmar 순위</Text>
+      {/* ── 카드 둘 — 위 끝이 같고 바닥까지 찬다 ────────────────────────── */}
+      <HStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}
+        alignItems="stretch">
+        {/* 왼쪽 — 칼마 순위.
+            ★최소폭은 **실측**이다 — 방식 비교 표가 959px 을 쓰는데 반반으로 두면
+             933px 라 제 안에서 26px 굴렀다(2026-12-03 · 1920×911). */}
+        <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
+          <CardHead
+            title="Calmar 순위"
+            detail={`결합 방식 둘이 위, 슬리브 단독이 구분선 아래예요 — 비용 ${cost}x 안에서만 견줘요.`}
+            titleHelp={[BT.honesty.calmarDefn, ...BT.assumptions].join('\n')} />
 
-          <Table>
+          <Box overflow="auto" minHeight={0} flexGrow={1}>
+            <Table>
               <TableHeader>
                 <TableRow>
                   <Th>방식</Th>
                   <Th num>연손익</Th>
-                  <Th num>최대낙폭</Th>
+                  <Th num title="고점 대비 최대 낙폭 — 손실이라 늘 음수예요.">최대낙폭</Th>
                   <Th num>회복</Th>
-                  <Th num>변동성</Th>
+                  <Th num title="연환산 변동성 — 방향이 없어서 부호를 안 붙여요.">변동성</Th>
                   <Th num>회전율</Th>
                   <Th num title={BT.honesty.calmarDefn}>Calmar</Th>
                 </TableRow>
@@ -221,106 +332,114 @@ export function BacktestView() {
                   const divider = prev && prev.kind === 'variant' && r.kind === 'sleeve';
                   const on = r.kind === 'variant' && r.id === sel.id;
                   return (
-                    <TableRow key={r.id} style={ROW}
+                    <TableRow key={r.id} style={divider ? DIVIDER : ROW}
+                      title={r.help}
                       onClick={() => setOverlay(overlay === r.id ? null : r.id)}
-                      data-on={on ? '' : undefined}
-                      className={divider ? 'sr-pt-divider' : undefined}>
+                      data-on={on ? '' : undefined}>
                       <TableCell>
                         <VStack as="span" gap={0} alignItems="flex-start">
                           <Text font={on ? 'label1' : 'label2'} as="span" noWrap>
-                            {r.kind === 'sleeve' ? `· ${r.label}` : r.label}
-                            {r.kind === 'variant' ? ` ${sel.cost}x` : ' 단독'}
+                            {r.name}
                           </Text>
-                          <Text font="legal" as="span" color="fgMuted" noWrap>{r.sub}</Text>
+                          <Text font="legal" as="span" color="fgMuted" noWrap>
+                            {r.phrase}
+                          </Text>
                         </VStack>
                       </TableCell>
                       <Num tone={r.m.annPnl ?? 0}>{eok(r.m.annPnl)}</Num>
-                      <Num tone={-1}>{eok(r.m.maxDrawdown)}</Num>
+                      <Num tone={-1}>{eokLoss(r.m.maxDrawdown)}</Num>
                       <Num>{recoveryText(r.m.recovery)}</Num>
-                      <Num>{eok(r.m.annVol)}</Num>
-                      <Num>{r.turnover === null ? 'n/a' : signed(r.turnover, 2)}</Num>
+                      <Num>{eokAbs(r.m.annVol)}</Num>
+                      <Num>{r.turnover === null ? 'n/a' : plain(r.turnover, 2)}</Num>
                       <CalmarCell v={r.m.calmar} on={on} />
                     </TableRow>
                   );
                 })}
               </TableBody>
-          </Table>
+            </Table>
+          </Box>
 
-          <Text font="legal" as="p" color="fgMuted">
-            {BT.honesty.calmarDefn} · 행을 누르면 오른쪽 그림에 겹쳐 그려요.
-          </Text>
-          <Text font="legal" as="p" color="fgMuted">{BT.sameScale}</Text>
-          <Text font="legal" as="p" color="fgMuted">{BT.honesty.rvBasis}</Text>
-          {BT.assumptions.map((a) => (
-            <Text key={a} font="legal" as="p" color="fgMuted">{a}</Text>
-          ))}
+          {/* 각주 **한 줄** [지시]. 나머지는 머리와 열 머리의 뜻풀이에 있다. */}
+          <VStack paddingX={2} paddingBottom={1.5} paddingTop={0.5} width="100%">
+            <Text font="legal" as="p" color="fgMuted">{BT.sameScale}</Text>
+          </VStack>
         </VStack>
 
         {/* 오른쪽 — 누적 손익 + 손익 원천.
             ★`flexBasis={0}` 를 **안 쓴다**: 왼쪽이 고정폭이라 남는 자리를 그대로
              먹으면 된다. 둘 다 `flexGrow` 로 두었더니 왼쪽 내용이 넓어 오른쪽이
              454px 으로 눌렸고, 폭포(최소 528px)가 제 안에서 굴렀다(실측). */}
-        <VStack gap={0.5} flexGrow={1} minWidth={0}>
-          <HStack gap={1} alignItems="center" width="100%" flexWrap="wrap">
-            <Text font="label1" as="h2" noWrap>누적 손익</Text>
-            <Box flexGrow={1} />
-            {BT.sleeves.map((s) => (
-              <Box key={s.key} paddingX={0.5}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <input type="checkbox" checked={!!show[s.key]}
-                    onChange={(e) => setShow({ ...show, [s.key]: e.target.checked })} />
-                  <Text font="legal" as="span" color="fgMuted" noWrap>{s.label}</Text>
-                </label>
-              </Box>
-            ))}
-          </HStack>
-          <Box className="sr-plot" width="100%" minWidth={0}>
+        <VStack className="sr-card" flexGrow={1} minWidth={0} minHeight={0}>
+          <CardHead
+            title="누적 손익"
+            detail="짙은 실선이 고른 방식, 점선이 같은 비용의 다른 방식이에요. 옅은 띠가 최대낙폭 구간이에요."
+            aside={BT.sleeves.map((s) => (
+              <label key={s.key}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <input type="checkbox" checked={!!show[s.key]}
+                  onChange={(e) => setShow({ ...show, [s.key]: e.target.checked })} />
+                <Text font="legal" as="span" color="fgMuted" noWrap>{s.label}</Text>
+              </label>
+            ))} />
+          {/* 남는 높이를 **재서** 차트에 준다 — 상수 높이를 두면 카드 밑에 빈 띠가
+              남는다(`ui/useFillHeight.ts` 머리의 그 428px 판례). */}
+          <Box ref={plotRef} className="sr-plot" width="100%" minWidth={0}
+            minHeight={220} flexGrow={1} paddingX={2}>
             <TimeChart
-              height={300}
-              accessibilityLabel={`누적 손익 — ${sel.label} ${sel.cost}x`}
+              height={plotH}
+              accessibilityLabel={`누적 손익 — ${METHOD_LABEL[sel.method]} 비용 ${cost}x`}
               dates={BT.dates}
               lines={lines}
               priceLines={zero}
               precision={0}
               markLines={[
-                { index: ddSpan.from, label: '낙폭 시작', tone: 'muted' },
-                { index: ddSpan.to,
-                  label: `최대낙폭 구간 ${eok(-ddSpan.depth)}`, tone: 'down' },
+                { index: ddSpan.from,
+                  label: `최대낙폭 구간 ${eokLoss(ddSpan.depth)}`, tone: 'muted' },
               ]}
-              hoverLabel={(i) => `${BT.dates[i]} · 누적 ${fmtKrw(cum(sel.daily)[i])}`} />
+              hoverLabel={(i) => `${BT.dates[i]} · 누적 ${tick(main[i])}`} />
           </Box>
 
-          <Text font="label1" as="h2">손익 원천 — {sel.label} {sel.cost}x · 전 기간</Text>
-          <Box className="sr-waterfall" height={H + 44}>
-            {bars.laid.map((b) => (
-              <div key={b.label} className="sr-wf-col">
+          <CardHead
+            title="손익 원천"
+            detail={`전 기간 합 ${eok(wf.total)} — 막대에 커서를 두면 그 칸이 무엇인지 나와요.`}
+            titleHelp={
+              `그중 RV 몫: 크레딧 스프레드 ${eok(wf.creditSpread)} · `
+              + `국고−IRS 베이시스 ${eok(wf.basis)}.\n${wf.note}`
+            } />
+          <Box paddingX={2} paddingBottom={1.5} width="100%" minWidth={0}>
+            <Box className="sr-waterfall" height={H + 44} width="100%">
+              {bars.laid.map((b, i) => (
+                <div key={b.label} className="sr-wf-col" title={b.help}>
+                  {/* 앞 칸의 끝 높이에서 이 칸의 시작으로 잇는 점선. */}
+                  {i > 0 ? (
+                    <div style={{ ...CONNECT, top: y(b.from) }} />
+                  ) : null}
+                  <div className="sr-wf-bar" style={{
+                    top: y(Math.max(b.from, b.to)),
+                    height: Math.max(1, Math.abs(y(b.to) - y(b.from))),
+                    background: STEP_INK,
+                  }} />
+                  <span className="sr-wf-val" style={{ top: y(Math.max(b.from, b.to)) - 16 }}>
+                    {eok(b.u)}
+                  </span>
+                  <span className="sr-wf-label">{b.label}</span>
+                </div>
+              ))}
+              <div className="sr-wf-col"
+                title={`성분 셋을 더한 값이에요 — ${BT.honesty.noDenominator}`}>
+                <div style={{ ...CONNECT, top: y(wf.total) }} />
                 <div className="sr-wf-bar" style={{
-                  top: y(Math.max(b.from, b.to)),
-                  height: Math.max(1, Math.abs(y(b.to) - y(b.from))),
-                  background: `color-mix(in srgb, ${directionVar(b.u)} 28%, var(--sr-card))`,
+                  top: y(Math.max(0, wf.total)),
+                  height: Math.max(1, Math.abs(y(wf.total) - y(0))),
+                  background: TOTAL_INK,
                 }} />
-                <span className="sr-wf-val" style={{ top: y(Math.max(b.from, b.to)) - 16 }}>
-                  {eok(b.u)}
+                <span className="sr-wf-val" style={{ top: y(Math.max(0, wf.total)) - 16 }}>
+                  {eok(wf.total)}
                 </span>
-                <span className="sr-wf-label">{b.label}</span>
+                <span className="sr-wf-label sr-wf-total">합계</span>
               </div>
-            ))}
-            <div className="sr-wf-col">
-              <div className="sr-wf-bar" style={{
-                top: y(Math.max(0, wf.total)),
-                height: Math.max(1, Math.abs(y(wf.total) - y(0))),
-                background: `color-mix(in srgb, ${directionVar(wf.total)} 28%, var(--sr-card))`,
-              }} />
-              <span className="sr-wf-val" style={{ top: y(Math.max(0, wf.total)) - 16 }}>
-                {eok(wf.total)}
-              </span>
-              <span className="sr-wf-label sr-wf-total">합계</span>
-            </div>
+            </Box>
           </Box>
-          <Text font="legal" as="p" color="fgMuted">
-            {`그중 RV 몫: 크레딧 스프레드 ${eok(wf.creditSpread)} · 국고−IRS 베이시스 ${eok(wf.basis)}. `}
-            {wf.note}
-          </Text>
         </VStack>
       </HStack>
     </VStack>
