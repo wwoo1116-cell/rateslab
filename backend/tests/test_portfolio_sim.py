@@ -4,9 +4,9 @@
 지시가 못박은 여섯:
 
     ①  충격 0 이면 출발 북의 **캐리만** 남는다 (평가 성분이 0)
-    ②  주마다 위험 몫의 합이 100% — 시나리오 넷 × 조합 넷 전부
+    ②  주마다 위험 몫이 **셋 다 정확히 1/3** — 시나리오 넷 × 조합 둘 전부
     ③  스톱은 **문턱을 넘은 첫 종가**에만 걸린다 — 더 일찍도, 두 번도 아니다
-    ④  심은 결함(0주차에 배분을 얼림)이 적어도 한 시험을 **빨갛게** 만든다
+    ④  σ 를 «경로 손익»에서 재는 심은 결함이 한 시험을 **빨갛게** 만든다
     ⑤  되살린 충격 커브가 1Y 이상에서 평행하고, 램프가 **영업일**을 쓴다
     ⑥  `hash` 가 몸통과 맞는다 (JSON 왕복에서도)
 
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JSON_PATH = ROOT / "src" / "data" / "portfolio-sim.json"
 KEYS = ["rv", "mr", "momentum"]
 CASES = {"base", "bull", "bear", "crisis"}
-COMBOS = {"A|stop", "A|nostop", "C|stop", "C|nostop"}
+COMBOS = {"A", "C"}
 
 
 @pytest.fixture(scope="module")
@@ -299,26 +299,24 @@ def test_3a_the_stop_fires_on_the_first_close_past_the_threshold_and_only_once()
     assert st["stopDate"] == dates[hit]
 
 
-def test_3b_stop_and_nostop_are_identical_until_the_stop(sim):
-    """같은 경로·같은 비중이므로 스톱 전까지는 손익이 **한 자도** 같아야 한다."""
-    for mid in ("A", "C"):
-        on = {s["key"]: s for s in sim["combos"][mid + "|stop"]["scenarios"]}
-        off = {s["key"]: s for s in sim["combos"][mid + "|nostop"]["scenarios"]}
-        for key in CASES:
-            a, b = on[key], off[key]
-            if a["stopDate"] is None:
-                assert a["daily"] == b["daily"], (mid, key, "스톱이 안 걸렸는데 다르다")
-                continue
-            i = [r["date"] for r in a["path"]]
-            assert a["stopDate"] not in (None,)
-            # 스톱 전 구간이 같다(발동일 이전까지).
-            same = 0
-            for x, y in zip(a["daily"], b["daily"]):
-                if x != y:
-                    break
-                same += 1
-            assert same >= 1, (mid, key, "첫날부터 갈렸다 — 스톱이 과거를 바꿨다")
-            assert a["daily"][same:] != b["daily"][same:], (mid, key, i[:1])
+def test_3b_only_the_stop_enabled_variant_ships(sim):
+    """스톱 차원을 걷었다 [OWNER 2026-12-03] — 조합은 **둘**이고 끈 판은 안 실린다.
+
+    ★굽는 쪽이 끈 판을 **같이 돌려 대사한다**(`portfolio_sim.build` 의 그 자리).
+     여기서는 걷혔다는 사실과, 걸린 자리가 **글로 적혀 있는지**를 잰다 — 조용히
+     켠 판만 싣고 끝내면 보는 사람이 「스톱이 없는 북」으로 읽는다.
+    """
+    assert set(sim["combos"]) == {"A", "C"}
+    assert sim["defaultCombo"] == "A"
+    for cid in sim["combos"]:
+        assert "|" not in cid, "조합 이름에 스톱 차원이 남아 있다: {}".format(cid)
+    fired = [(cid, sc["label"]) for cid, c in sim["combos"].items()
+             for sc in c["scenarios"] if sc["stopDate"]]
+    if fired:
+        blob = " ".join(sim["assumptions"])
+        for _cid, lab in fired:
+            assert lab in blob, (
+                "{} 에서 스톱이 걸렸는데 가정 목록이 그 자리를 안 적는다".format(lab))
 
 
 def test_3d_an_inert_stop_is_reported_not_hidden(sim):
@@ -339,33 +337,121 @@ def test_3c_the_stop_threshold_is_declared_an_assumption(sim):
         "스톱 문턱 1.5배가 가정이라는 사실이 안 적혀 있다")
 
 
-# ── ④ 배분이 **정말** 움직인다 + 심은 결함 ────────────────────────────────
+# ── ④ 얼린 σ · 1/3 · DV01 이 산다 + 심은 결함 ─────────────────────────────
 
-def allocation_moves(body: dict) -> None:
-    """주간 위험 몫이 얼지 않았는지 — ④ 의 검사자. 심은 결함이 이걸 빨갛게 만든다."""
-    for cid, c in body["combos"].items():
+def test_4a_risk_shares_are_exactly_one_third_every_week(sim):
+    """위험 몫이 **1/3 에서 1e-9 안**이다 — 시나리오 넷 × 조합 둘 × 주 전부.
+
+    σ 를 **시작일 기준 과거 60영업일로 얼렸으므로**(`frozen_sigma`) `|배수_k|·σ_k`
+    가 셋 다 `TARGET_SIGMA` 로 같다 ⇒ 되맞춘 주뿐 아니라 **모든 주**가 1/3 이다.
+    앞판은 이 자리에 명목 몫을 싣고 있었고 모멘텀이 78.7% → 99.8% 로 갔다.
+    """
+    for cid, c in sim["combos"].items():
         for sc in c["scenarios"]:
             w = sc["weights"]
-            changes = max(sum(1 for i in range(1, len(w[k]))
-                              if abs(w[k][i] - w[k][i - 1]) > 1e-9) for k in KEYS)
-            assert changes >= 3, (
-                "{}/{}: 비중이 지평 내내 {}번만 바뀌었다 — 배분이 얼어 있다"
-                .format(cid, sc["key"], changes))
+            for i in range(len(w[KEYS[0]])):
+                for k in KEYS:
+                    assert abs(w[k][i] - 1.0 / 3.0) < 1e-6, (
+                        "{}/{}/{} 주{}: 위험 몫이 {} — 1/3 이 아니다"
+                        .format(cid, sc["key"], k, i, w[k][i]))
 
 
-def test_4a_allocation_is_dynamic_not_frozen(sim):
-    allocation_moves(sim)
+def test_4a2_reset_weeks_exist_and_are_labelled(sim):
+    """되맞춤이 **적어도 한 주**는 있고 꼬리표가 그 주를 적는다.
+
+    σ 가 얼면 목표가 안 움직여 버퍼가 내내 건너뛴다 — 그래서 **지평의 첫 주는
+    늘 친다**(북을 세우는 주다). 0 번으로 적히면 화면이 「한 번도 안 되맞췄다」로
+    읽히는데 그건 거짓이다.
+    """
+    for cid, c in sim["combos"].items():
+        for sc in c["scenarios"]:
+            assert sc["reallocations"] >= 1, (cid, sc["key"],
+                                              "지평 안 재배분이 0 번이다")
+            assert sc["path"][0]["trigger"] and "재배분" in sc["path"][0]["trigger"], (
+                cid, sc["key"], "첫 주가 재배분으로 안 적혀 있다")
 
 
-def test_4b_planted_defect_frozen_allocation_goes_red():
-    """0주차 비중으로 얼리면 ④ 가 **빨개진다.** 실제로 얼려 보고 못 박는다."""
-    share = {k: 1.0 / len(KEYS) for k in KEYS}
-    frozen = {"combos": {"A|stop": {"scenarios": [{
-        "key": "base",
-        "weights": {k: [share[k]] * 25 for k in KEYS},
-    }]}}}
-    with pytest.raises(AssertionError, match="얼어 있다"):
-        allocation_moves(frozen)
+def dv01_moves(body: dict) -> None:
+    """북의 **총 DV01** 이 주마다 움직이는지 — ④ 의 검사자.
+
+    ★슬리브 셋 중 주마다 움직이는 것은 **MR 하나**이고 그것이 설계다:
+      · RV   매달 고르기가 바뀌어도 총 DV01 이 **구성상 일정**하다(단위 DV01 짜리
+             세 칸 + 합이 1 인 테너매칭 헤지) — 바뀌는 것은 어느 섹터냐이다.
+      · 모멘텀 **총위험을 기준일에 묶었다**(가정 — `signal.mom_dv01` 의 그 절).
+             테너 배분과 부호는 날마다 돌지만 |DV01| 의 합은 그 동결로 일정하다.
+    그래서 「슬리브마다 움직인다」로 잴 수 없다. 잴 수 있는 것은 **MR 이 움직이고
+    북 합계가 움직인다**는 것이고, 배분이 통째로 얼면 둘이 같이 죽는다.
+    """
+    for cid, c in body["combos"].items():
+        for sc in c["scenarios"]:
+            d = sc["dv01"]
+            tot = [sum(d[k][i] for k in KEYS) for i in range(len(d[KEYS[0]]))]
+            moves = sum(1 for i in range(1, len(tot)) if abs(tot[i] - tot[i - 1]) > 1.0)
+            assert moves >= 3, (
+                "{}/{}: 북 총 DV01 이 지평 내내 {}번만 바뀌었다 — 배분이 얼어 있다"
+                .format(cid, sc["key"], moves))
+            mr = d["mr"]
+            assert max(mr) - min(mr) > 0.0, (
+                "{}/{}: MR 의 DV01 이 상수다 — 25계열의 z 규칙이 안 돌았다"
+                .format(cid, sc["key"]))
+
+
+def test_4a3_dv01_series_is_alive(sim):
+    dv01_moves(sim)
+
+
+def test_4b_planted_defect_sigma_from_the_path_goes_red(mod):
+    """★**심은 결함**: 배분 층이 σ 를 «경로의 손익»에서 재면 1/3 이 깨진다.
+
+    이게 2026-12-03 에 Crisis 를 Bear 보다 작게 만든 그 결함이다 [OWNER 지시로
+    영구 가드]. 직선 램프 위에서 σ 가 꺼지므로 `TARGET_SIGMA/σ` 가 터지고, 위험
+    몫이 1/3 에서 **멀리** 벗어난다. 여기서는 배분 층만 떼어 **실제로 심어 보고**
+    빨개지는 것을 확인한다 — 굽기를 다시 안 돌린다(엔진 호출이 없다).
+    """
+    from scripts.pf0 import allocate as al
+
+    n = 180
+    dates = [(dt.date(2026, 1, 5) + dt.timedelta(days=i)).isoformat()
+             for i in range(n * 2) if (dt.date(2026, 1, 5) + dt.timedelta(days=i)).weekday() < 5]
+    dates = dates[:n]
+    # 앞 60봉은 «실제 과거» 처럼 요동치고, 뒤는 램프처럼 **거의** 같은 폭이다.
+    #
+    # ★「거의」가 중요하다: 폭이 **정확히** 상수면 σ 가 0 이 되어 `TARGET_SIGMA/σ`
+    #  가 0 으로 떨어지고(0 나눗셈 가드) 비중이 전부 0 이 된다 — 그러면 위험 몫이
+    #  「나눌 위험이 없다」의 1/3 폴백으로 돌아와 **결함이 안 보인다**(실측
+    #  2026-12-03: 이탈 0.0176). 실제 슬리브 손익도 정확한 상수가 아니라 아주
+    #  매끈한 계열이므로, 그 모양으로 심는다.
+    import math
+    real = {"rv": [math.sin(i) * 3e6 for i in range(60)],
+            "mr": [math.cos(i) * 8e6 for i in range(60)],
+            "momentum": [math.sin(i * 0.7) * 5e5 for i in range(60)]}
+    ramp = {"rv": [4e5 * (1 - i / 4000.0) for i in range(n - 60)],
+            "mr": [-9e5 * (1 - i / 4000.0) for i in range(n - 60)],
+            "momentum": [1.2e4 * (1 - i / 4000.0) for i in range(n - 60)]}
+    daily = {k: real[k] + ramp[k] for k in KEYS}
+    sigma = mod.frozen_sigma(al, real)
+
+    good = mod.weights_frozen(al, dates, daily, sigma, buffer_pp=al.BUFFER_PP,
+                              vol_timing=False, warm_n=60)
+    shares, starts = mod.weekly_shares(al, dates, good["w"], sigma)
+    for row in shares[1:]:
+        for k in KEYS:
+            assert abs(row[k] - 1.0 / 3.0) < 1e-9, ("얼린 σ 가 1/3 을 안 준다", row)
+
+    # ★결함을 심는다 — σ 를 **경로 손익에서** 다시 잰다(= `allocate.weights` 그대로).
+    bad = al.weights(KEYS, dates, daily, buffer_pp=al.BUFFER_PP, vol_timing=False)
+    # ① 명목이 터진다 — 이게 Crisis 를 Bear 보다 작게 만든 그 자리다.
+    blow = max(bad["w"][k][i] / good["w"][k][i]
+               for i in starts if i >= 60 for k in KEYS if good["w"][k][i] > 0)
+    assert blow > 10.0, (
+        "경로에서 σ 를 재도 명목이 안 터졌다 — 심은 결함이 안 먹었다(최대 배율 "
+        "{:.2f}배). 램프가 너무 거칠어 σ 가 안 꺼졌는지 보라".format(blow))
+    # ② 위험 몫이 1/3 에서 벗어난다 — 화면이 「셋이 똑같다」라고 적는 그 수가 깨진다.
+    bad_shares, _ = mod.weekly_shares(al, dates, bad["w"], sigma)
+    worst = max(abs(r[k] - 1.0 / 3.0) for r in bad_shares[6:] for k in KEYS)
+    assert worst > 0.02, (
+        "경로에서 σ 를 재도 위험 몫이 1/3 이었다 — 최대 이탈 {:.6f}".format(worst))
+
 
 
 # ── ⑧ 주 경계는 실제 달력에서 ─────────────────────────────────────────────
@@ -405,14 +491,14 @@ def test_6_hash_matches_the_body_through_a_json_round_trip(sim, mod):
 def test_contract_shape(sim):
     assert sim["mode"] == "sim" and sim["engine"] == "rateslab"
     assert sim["keys"] == KEYS
-    assert sim["defaultCombo"] == "A|stop"
+    assert sim["defaultCombo"] == "A"
     assert sim["horizon"]["days"] > 100
     assert dt.date.fromisoformat(sim["horizon"]["end"]) > dt.date.fromisoformat(sim["start"])
     for cid, c in sim["combos"].items():
         for sc in c["scenarios"]:
             for f in ("key", "label", "shock", "total", "bySleeve", "maxDrawdown",
-                      "calmar", "weights", "daily", "reallocations",
-                      "bufferSkipped", "stopDate", "path"):
+                      "weights", "dv01", "riskScale", "daily",
+                      "reallocations", "bufferSkipped", "stopDate", "path"):
                 assert f in sc, (cid, sc.get("key"), f)
             assert sc["terminalOnly"] is False, "이 엔진에는 일별 경로가 있다"
             assert set(sc["bySleeve"]) == set(KEYS)
@@ -424,8 +510,31 @@ def test_contract_shape(sim):
             assert sum(sc["bySleeve"].values()) == pytest.approx(
                 sc["total"], abs=max(1.0, abs(sc["total"]) * 1e-6)), (
                 cid, sc["key"], sum(sc["bySleeve"].values()), sc["total"])
-            if sc["maxDrawdown"] == 0.0:
-                assert sc["calmar"] is None, "낙폭 0 은 「무한히 좋다」가 아니라 못 잰 것이다"
+            assert "calmar" not in sc, "칼마는 이 면에서 걷혔다"
+            # dv01 — `path` 와 한 칸씩 맞물리고, 쌓이는 그림이라 **음수가 없다**.
+            for k in KEYS:
+                assert len(sc["dv01"][k]) == len(sc["path"]), (
+                    cid, sc["key"], k, len(sc["dv01"][k]), len(sc["path"]))
+                assert all(x >= 0.0 for x in sc["dv01"][k]), (
+                    cid, sc["key"], k, "쌓는 DV01 에 음수가 있다")
+            if cid == "A":
+                assert sc["riskScale"] is None, "A 에는 북 배율이 없다"
+            else:
+                assert sc["riskScale"] is not None
+                assert len(sc["riskScale"]) == len(sc["path"]), (cid, sc["key"])
+                assert all(x > 0.0 for x in sc["riskScale"]), (cid, sc["key"])
+
+
+def test_6b_the_bake_is_reproducible(sim, mod):
+    """**두 번 구운 해시가 같다.** 적재된 판이 첫 번째 구움이고 이게 두 번째다.
+
+    ⚠느리다(엔진 호출은 디스크 캐시라 SQL 은 안 탄다). 재현성이 깨지는 자리는
+     보통 「시간·난수·사전 순서」인데 셋 다 조용히 깨지므로 수로 받는다.
+    """
+    body = mod.build(verbose=False)
+    assert body["hash"] == sim["hash"], (
+        "같은 자료로 두 번 구웠는데 해시가 갈린다 — generated/시간이 몸통에 "
+        "끼었는지 보라 (적재 {} vs 재구움 {})".format(sim["hash"][:16], body["hash"][:16]))
 
 
 def test_banned_words_are_gone(sim):
@@ -436,6 +545,7 @@ def test_banned_words_are_gone(sim):
                  "percentile", "분위수", "paths", "경로 수"):
         assert word not in blob, "금지된 말이 남아 있다: {}".format(word)
     assert "**" not in json.dumps(sim, ensure_ascii=False), "마크다운 강조가 남아 있다"
+    assert "calmar" not in blob, "칼마가 적재물에 남아 있다 [OWNER 2026-12-03 걷기]"
     for key in ("pool", "method", "methodNote", "whyNotMethod1", "paths",
                 "lossProb", "HORIZONS", "horizons", "scenarios"):
         assert key not in sim, "옛 계약의 칸이 남아 있다: {}".format(key)
