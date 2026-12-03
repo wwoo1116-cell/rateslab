@@ -31,6 +31,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+/* 이 가드는 **적재물을 손으로 갈아 끼운다** — 칸 타입을 세우는 것이 목적이 아니다.
+   타입은 `src/pm/trading/types.ts` 가 지고, 여기서 재는 것은 「스키마가 바뀌어도
+   화면이 서는가」다. 다른 가드 넷(`model-anchor-targets`·`model-irf-reference`·
+   `model-method-ledger`·`model-method-rendered`)이 같은 까닭으로 같은 줄을 둔다. */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 /* ── 적재물 옮겨 담기 ──────────────────────────────────────────────────────
    `vi.mock` 은 호이스팅되므로 팩토리 안에서 원본을 읽는다(비동기 팩토리). */
 vi.mock('../src/pm/trading/data', async () => {
