@@ -66,7 +66,9 @@ describe('critique repairs, 2026-08-19', () => {
    * 실제로 그 혼동이 났다. 화면이 그 이름과 동결일을 적는지 잰다. */
   it('Momentum 면은 어느 등록 북을 비추는지 적는다', () => {
     // 이름은 **서버가** 낸다 — 동결일을 클라이언트가 다시 적으면 두 번째 진실이 된다.
-    const page = read('src/momentum/MomentumPage.tsx');
+    /* 2026-12-03: 그 면은 `MomentumLegacyPage.tsx` 로 이름이 바뀌었다 —
+       `MomentumPage.tsx` 는 깃발만 보는 스위치다. 명제는 그 면의 것이다. */
+    const page = read('src/momentum/MomentumLegacyPage.tsx');
     expect(page).toContain('sheet.registry.freeze');
     expect(page).toContain('sheet.registry?.instrument');
     expect(page).toContain('sheet.registry?.note');

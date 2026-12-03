@@ -1,0 +1,293 @@
+{
+ "building": false,
+ "available": true,
+ "asof": "2026-12-02",
+ "registry": {
+  "book": "IRS 50/50 슬리브",
+  "instrument": "IRS 3Y · 10Y",
+  "freeze": "2026-09-15",
+  "note": "2026-09-08 등록(선물·합성)과 **별개의 북**이에요 — 그 면은 2026-09-21 에 내려갔고, 수는 판정문에 그대로 있어요."
+ },
+ "standalone": {
+  "legs": [
+   {
+    "tenor": "3Y",
+    "dv01": 95447.08074008586,
+    "pv01": 28268.26741720721,
+    "face": 337647438.1375993,
+    "faceAfter": 337647438.1375993,
+    "side": 1,
+    "signedFace": 337647438.1375993,
+    "prevSigned": -191166393.67381477,
+    "delta": 528813831.81141406,
+    "band": 734011688.8530405,
+    "order": 0.0,
+    "heldAfter": -191166393.67381477,
+    "trade": false
+   },
+   {
+    "tenor": "10Y",
+    "dv01": 126369.4633938937,
+    "pv01": 83168.79397323636,
+    "face": 151943364.03935266,
+    "faceAfter": 151943364.03935266,
+    "side": 1,
+    "signedFace": 151943364.03935266,
+    "prevSigned": -529578104.4898437,
+    "delta": 681521468.5291964,
+    "band": 734011688.8530405,
+    "order": 0.0,
+    "heldAfter": -529578104.4898437,
+    "trade": false
+   }
+  ],
+  "faceTotal": 489590802.17695194,
+  "marginNeed": 24479540.1088476,
+  "turnover": 1210335300.3406105
+ },
+ "linked": true,
+ "linkedWhy": null,
+ "scored": true,
+ "registration": "rereg-2026-11-30",
+ "freeze": "2026-09-15",
+ "mult": 11.889136764356689,
+ "legs": [
+  {
+   "tenor": "3Y",
+   "dv01": 95447.08074008586,
+   "pv01": 28268.26741720721,
+   "face": 337647438.1375993,
+   "faceAfter": 337647438.1375993,
+   "side": 1,
+   "signedFace": 337647438.1375993,
+   "prevSigned": -191166393.67381477,
+   "delta": 528813831.81141406,
+   "band": 734011688.8530405,
+   "order": 0.0,
+   "heldAfter": -191166393.67381477,
+   "trade": false
+  },
+  {
+   "tenor": "10Y",
+   "dv01": 126369.4633938937,
+   "pv01": 83168.79397323636,
+   "face": 151943364.03935266,
+   "faceAfter": 151943364.03935266,
+   "side": 1,
+   "signedFace": 151943364.03935266,
+   "prevSigned": -529578104.4898437,
+   "delta": 681521468.5291964,
+   "band": 734011688.8530405,
+   "order": 0.0,
+   "heldAfter": -529578104.4898437,
+   "trade": false
+  }
+ ],
+ "faceTotal": 489590802.17695194,
+ "faceAfter": 489590802.17695194,
+ "turnover": 1210335300.3406105,
+ "minTicket": 100000000.0,
+ "bandFrac": 0.2795,
+ "bandFrom": "2026-09-29",
+ "scale": 1.0,
+ "marginNeed": 24479540.1088476,
+ "mrMargin": null,
+ "headroom": null,
+ "headroomNoShrink": null,
+ "scaleNoShrink": 1.0,
+ "kMr": 0.9537491439525946,
+ "kMrLive": 0.9537892180265561,
+ "marginSource": {
+  "source": "none",
+  "rule": "W4 없음 (재등록 2026-11-30)",
+  "convention": "n/a",
+  "asof": null,
+  "lot_uk": null,
+  "stale": {},
+  "stale_held": 0
+ },
+ "histDays": 2449,
+ "histHitDays": 0,
+ "ledger": {
+  "rows": 10,
+  "last": "2026-12-02",
+  "lastRun": "2026-12-03",
+  "scoredRows": 3
+ },
+ "signals": {
+  "available": true,
+  "signal": "macross",
+  "lookbacks": [
+   20,
+   40,
+   60,
+   120,
+   250
+  ],
+  "rows": [
+   {
+    "tenor": "3Y",
+    "asof": "2026-12-02",
+    "rate": 371.25,
+    "cells": [
+     {
+      "lookback": 20,
+      "signal": 0.0972,
+      "rate": -0.0972,
+      "tstat": 0.39
+     },
+     {
+      "lookback": 40,
+      "signal": 1.0,
+      "rate": -1.0,
+      "tstat": 9.89
+     },
+     {
+      "lookback": 60,
+      "signal": 1.0,
+      "rate": -1.0,
+      "tstat": 18.58
+     },
+     {
+      "lookback": 120,
+      "signal": 1.0,
+      "rate": -1.0,
+      "tstat": 4.77
+     },
+     {
+      "lookback": 250,
+      "signal": -1.0,
+      "rate": 1.0,
+      "tstat": -19.3
+     }
+    ],
+    "composite": 0.4194,
+    "compositeRate": -0.4194,
+    "blend": -0.0403,
+    "blendRate": 0.0403,
+    "agree": 4,
+    "of": 5,
+    "holdDays": 9
+   },
+   {
+    "tenor": "10Y",
+    "asof": "2026-12-02",
+    "rate": 374.0,
+    "cells": [
+     {
+      "lookback": 20,
+      "signal": 0.3666,
+      "rate": -0.3666,
+      "tstat": 1.47
+     },
+     {
+      "lookback": 40,
+      "signal": 1.0,
+      "rate": -1.0,
+      "tstat": 11.76
+     },
+     {
+      "lookback": 60,
+      "signal": 1.0,
+      "rate": -1.0,
+      "tstat": 21.9
+     },
+     {
+      "lookback": 120,
+      "signal": 1.0,
+      "rate": -1.0,
+      "tstat": 7.07
+     },
+     {
+      "lookback": 250,
+      "signal": -1.0,
+      "rate": 1.0,
+      "tstat": -15.64
+     }
+    ],
+    "composite": 0.4733,
+    "compositeRate": -0.4733,
+    "blend": -0.0133,
+    "blendRate": 0.0133,
+    "agree": 4,
+    "of": 5,
+    "holdDays": 9
+   }
+  ],
+  "themes": [
+   {
+    "theme": "cycle",
+    "sign": -1,
+    "holdDays": 175,
+    "asof": "2026-12-02"
+   },
+   {
+    "theme": "policy",
+    "sign": -1,
+    "holdDays": 259,
+    "asof": "2026-12-02"
+   },
+   {
+    "theme": "trade",
+    "sign": 1,
+    "holdDays": 68,
+    "asof": "2026-12-02"
+   },
+   {
+    "theme": "risk",
+    "sign": -1,
+    "holdDays": 379,
+    "asof": "2026-12-02"
+   }
+  ],
+  "macroSign": -0.5,
+  "macroRate": 0.5,
+  "historyDays": 60
+ },
+ "perf": {
+  "available": true,
+  "window": {
+   "start": "2017-01-09",
+   "end": "2026-09-08"
+  },
+  "refVol": 18477031.7,
+  "rows": [
+   {
+    "leg": "trend",
+    "annPnl": 15642715.53,
+    "annVol": 18477031.7,
+    "maxDrawdown": 24997051.3,
+    "maxDrawdownVolMatched": 24997051.3,
+    "ulcer": 8597425.71,
+    "ulcerVolMatched": 8597425.71,
+    "martin": 1.819,
+    "sharpe": 0.847,
+    "days": 2388
+   },
+   {
+    "leg": "macro",
+    "annPnl": 7651122.86,
+    "annVol": 8275367.36,
+    "maxDrawdown": 13235698.55,
+    "maxDrawdownVolMatched": 29552334.16,
+    "ulcer": 5837244.88,
+    "ulcerVolMatched": 13033253.25,
+    "martin": 1.311,
+    "sharpe": 0.925,
+    "days": 2388
+   },
+   {
+    "leg": "blend",
+    "annPnl": 11646919.19,
+    "annVol": 11641222.37,
+    "maxDrawdown": 11942757.19,
+    "maxDrawdownVolMatched": 18955629.94,
+    "ulcer": 4944912.16,
+    "ulcerVolMatched": 7848600.08,
+    "martin": 2.355,
+    "sharpe": 1.0,
+    "days": 2388
+   }
+  ]
+ }
+}

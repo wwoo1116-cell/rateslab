@@ -38,6 +38,14 @@ export interface SleeveLeg {
   delta: number;
   /** 1억 미만이면 거짓 — 호가 단위와 수수료를 못 이긴다. */
   trade: boolean;
+  /* ── 아래 셋은 **무거래 밴드**가 들어오며 서버가 더 낸 칸이다 [2026-09-29/30]
+     — 타입만 늦게 따라왔다(2026-12-03). `app/sleeve.py::_legs` 가 정본이다. */
+  /** 그날의 무거래 밴드 폭(₩) — 0 이면 밴드 없음(`bandFrom` 이전). */
+  band?: number;
+  /** **실제로 치는 크기** — `delta` 를 밴드로 깎은 것. 밴드 안이면 0 이다. */
+  order?: number;
+  /** 오늘 끝날 **보유** = 어제 보유 + 주문. 내일의 「어제」가 이 값이다. */
+  heldAfter?: number;
 }
 
 /** 평균회귀 증거금이 어디서 왔나 — 어느 규칙·어느 기준일인지.
@@ -84,6 +92,11 @@ export interface SignalRow {
   cells: SignalCell[];
   composite: number;
   compositeRate: number;
+  /** ★**50/50 혼합은 엔진이 낸다** [OWNER 2026-12-02 1.2] — 화면이 셈하지 않는다.
+   *  공간을 **이름에** 적는다: `blend` 는 신호, `blendRate` 는 금리다. 두 다리
+   *  중 하나라도 없으면 `null` 이고 0 으로 메우지 않는다. */
+  blend?: number | null;
+  blendRate?: number | null;
   /** 다섯 룩백 중 합성과 **같은 방향**인 것의 수 — 갈리면 「모른다」에 가깝다. */
   agree: number;
   of: number;

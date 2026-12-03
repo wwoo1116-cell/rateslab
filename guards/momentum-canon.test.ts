@@ -31,7 +31,7 @@ const src = (rel: string) => stripComments(fs.readFileSync(path.join(root, rel),
 const raw = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 describe('Momentum 캐논', () => {
-  const page = src('src/momentum/MomentumPage.tsx');
+  const page = src('src/momentum/MomentumLegacyPage.tsx');
 
   it('공용 부품을 임포트한다 — 같은 것을 두 번 만들지 않는다', () => {
     for (const mod of [
@@ -82,7 +82,7 @@ describe('Momentum 캐논', () => {
   });
 
   it('명구 의무 — 이웃 둘과 같은 문법으로 한 줄이 선다', () => {
-    expect(raw('src/momentum/MomentumPage.tsx')).toMatch(/단독 전략이 아니에요/);
+    expect(raw('src/momentum/MomentumLegacyPage.tsx')).toMatch(/단독 전략이 아니에요/);
   });
 
   /* ── 2026-09-09 채점 재점검이 남긴 불변식 셋 ─────────────────────────────
