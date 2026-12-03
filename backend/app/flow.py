@@ -296,16 +296,28 @@ RANK_FLOOR = 500.0
 #: (기하평균 41,560). 지금 여유는 아래쪽 15% · 위쪽 24%.
 CASH_RANK_FLOOR = 40_000.0
 
-#: 현물 면의 만기물 — `ALL` 이 기본이고 10-19 이전 화면과 같은 수다(§현물 만기물 ①).
-CASH_TENORS = ("ALL",) + ktb_issuance.TENORS
-
 #: 장기 합산이 접는 만기물과 그 줄의 열쇠 [트레이더 2026-10-21].
-#: `CASH_TENORS` 에 **없는 열쇠**를 일부러 쓴다 — 이것은 고를 수 있는 만기물이
-#: 아니라 «보여 주는 합»이고, 고르기는 `ALL` 로 간다(세 줄의 합에 해당하는 단일
-#: 바구니가 원천에 없으므로 **없는 것을 만들어 내지 않는다**).
 LONG_FOLD_KEYS = ("20Y", "30Y", "50Y")
 LONG_FOLD_KEY = "LONG"
-CASH_TENOR_LABEL = {"ALL": "전체", **ktb_issuance.LABEL}
+
+#: 현물 면의 만기물 — `ALL` 이 기본이고 10-19 이전 화면과 같은 수다(§현물 만기물 ①).
+#:
+#: ★`LONG` 이 **고를 수 있는 만기물이 됐다** [2026-12-03 · 깃발 `SAURON_DEMO_2026_12_03`
+#: 의 Flow 개정]. 10-21 의 주석은 「세 줄의 합에 해당하는 단일 바구니가 원천에
+#: 없으므로 없는 것을 만들어 내지 않는다」였고, 그때는 합이 **표의 한 줄**로만
+#: 쓰여서 그 말이 맞았다. 개정판은 만기물 손잡이가 `전체·2년·3년·5년·10년·
+#: 20년+·물가` 일곱 칸이고 **20년+ 가 오른쪽 그림을 몰아야** 한다 — 고를 수
+#: 없으면 그 칸이 죽는다.
+#:
+#: 지어내는 것이 아니다: `assemble_cash` 가 **세 바구니를 더해** 만들고, 그것은
+#: `cash_matrix` 의 `fold` 줄이 이미 내던 바로 그 합이다(둘이 같다는 것을
+#: `test_flow` 가 맞댄다). ⚠`ALL` 과 **겹치므로** 바구니 전부를 도는 자리
+#: (`sum_cash_buckets`·`_cash_dv01_scales`)가 이 열쇠를 세지 않아야 한다 —
+#: 전자는 `ALL` 을 만든 **뒤에** 더하고, 후자는 `CASH_TENOR_YEARS` 에 없어서
+#: 저절로 빠진다.
+CASH_TENORS = ("ALL",) + ktb_issuance.TENORS + (LONG_FOLD_KEY,)
+CASH_TENOR_LABEL = {"ALL": "전체", **ktb_issuance.LABEL,
+                    LONG_FOLD_KEY: "20년 이상"}
 #: 만기물을 못 푼 종목이 모이는 바구니. 합계엔 들고 만기물 표에선 빠진다.
 CASH_OTHER = "기타"
 #: 이동평균 창(영업일). 0 은 끔.
@@ -695,6 +707,118 @@ def percentile_of(hist: list[int], today: int) -> float | None:
     return round(100.0 * (below + 0.5 * ties) / len(w), 1)
 
 
+#: 「지금 자리」를 재는 누적 창(영업일) — 20일. `MA_WINDOWS` 의 그 수다.
+CUM_WINDOW = 20
+#: 극단으로 보는 꼬리 몫(%). 상위 10% · 하위 10%.
+EXTREME_TAIL = 10
+
+
+def rolling_sum(vals: list[int], n: int) -> list[int | None]:
+    """`n` 봉 누적 — **창이 안 찬 앞머리는 `None`**.
+
+    `moving_average` 와 같은 규율이다(0 으로 채우면 선이 지어낸 값에서 시작한다).
+    20일 누적은 평균 × 20 이지만 **화면이 곱하면 안 된다**(§16) — 그림에 서는
+    수는 여기서 낸다.
+    """
+    out: list[int | None] = []
+    run = 0
+    for i, v in enumerate(vals):
+        run += v
+        if i >= n:
+            run -= vals[i - n]
+        out.append(run if i >= n - 1 else None)
+    return out
+
+
+def range_of(vals: list[int | None], look: int = WINDOW) -> dict[str, int] | None:
+    """직전 `look` 개 안의 **최저·최고와 지금** — 「52주 어디쯤인가」의 세 숫자.
+
+    ★**자리(%)는 안 낸다.** 그 수는 화면이 `lib/range.ts::rangePosition` 으로
+    뽑는다 — 트랙 위의 **그리는 좌표**라 옆에 인쇄되는 세 숫자와 산술로 묶여
+    있어야 하고, 그 묶음을 지키는 것이 그 파일의 존재 이유다(두 트랙이 갈려
+    순위 백분위가 선형 자리 자리에 섰던 2026-08-20 의 그 결함).
+
+    창이 `MIN_OBS` 미만이면 `None` — 「없다」를 0 으로 그리지 않는다.
+    """
+    w = [v for v in vals[-look:] if v is not None]
+    if len(w) < MIN_OBS:
+        return None
+    return {"now": w[-1], "lo": min(w), "hi": max(w)}
+
+
+def window_pct(vals: list[int], span: int | None) -> float | None:
+    """**구간 합**이 같은 길이 창의 **전 구간** 분포에서 몇 번째 백분위인가.
+
+    행렬의 칸은 「고른 구간의 합」이라, 그 칸이 평소보다 센지 묻는 비교 대상도
+    **같은 길이의 창**이어야 한다. 일별 분포와 견주면 길이가 다른 둘을 맞대는
+    것이고, 그때 나오는 수는 늘 가운데에 붙는다.
+
+    ## ★창을 **직전 1년으로 자르지 않는다** — 실측이 그 설계를 막았다
+
+    첫 판은 다른 수들과 맞추려고 `hist[-WINDOW:]`(252개)로 잘랐다. **안 된다.**
+    길이 252짜리 창 252개는 하루씩 밀린 것들이라 251일을 공유하고, 그러면 오늘의
+    창이 그 묶음의 최소나 최대가 되기 쉽다 — 실측(2026-12-03, 실자료 2,066봉 ·
+    8만기물 × 10주체 = 80칸):
+
+        1Y 구간   252개로 자름   **22/80 칸이 0 또는 100**  · 가운데(30~70) 18
+                  전 구간        7/80                       · 가운데       26
+        3M 구간   252개로 자름   12/80                      · 가운데       22
+                  전 구간        5/80                       · 가운데       25
+
+    즉 자르면 표의 네 칸 중 하나가 **천장·바닥에 붙어** 색이 정보를 잃는다.
+    겹침 자체는 전 구간에서도 있지만, 창의 수가 1,800개면 분포가 여러 해를
+    덮어서 오늘이 그 안의 한 자리가 된다.
+
+    그래서 이 수의 이름은 「1년 중」이 **아니다** — 「제 역사의 같은 길이 창 중」
+    이고, 화면도 그렇게 적는다(같은 뜻의 다른 말을 쓰면 다음 사람이 창 길이를
+    252로 되돌린다).
+
+    구간이 전구간이면 `None` — 비교할 창이 하나뿐이라 백분위라는 개념이 없다.
+    """
+    n = len(vals)
+    if not span or span <= 0 or span >= n:
+        return None
+    run = [v for v in rolling_sum(vals, span) if v is not None]
+    if len(run) < 2:
+        return None
+    #: `percentile_of` 는 제 안에서 `hist[-WINDOW:]` 로 자르므로 **쓸 수 없다**
+    #: (위 §실측). 동점은 같은 규약(중간 순위)을 그대로 쓴다.
+    hist = run[:-1]
+    if len(hist) < MIN_OBS:
+        return None
+    today = run[-1]
+    below = sum(1 for v in hist if v < today)
+    ties = sum(1 for v in hist if v == today)
+    return round(100.0 * (below + 0.5 * ties) / len(hist), 1)
+
+
+def extreme_flags(vals: list[int | None], look: int = WINDOW,
+                  tail: int = EXTREME_TAIL) -> list[int]:
+    """날마다 **제 직전 1년 분포의 상·하위 `tail`%** 에 들었나 — `+1`·`-1`·`0`.
+
+    그림의 음영이 읽는 배열이다. 음영을 「값이 크다」로 깔면 자가 없는 색칠이
+    되고(수준이 해마다 커진다), **자기 1년 분포**로 깔면 「요즘 기준으로도
+    드문 자리」가 된다 — 행렬의 칸 색과 같은 자다.
+
+    창은 **오늘을 뺀다**(`percentile_of` 와 같은 까닭). 창이 안 차면 `0` 이고,
+    그것은 「극단이 아니다」가 아니라 「못 잰다」인데 둘 다 음영이 없는 것이
+    맞다 — 못 재는 자리에 음영을 깔 수는 없다.
+    """
+    out = [0] * len(vals)
+    for i, v in enumerate(vals):
+        if v is None:
+            continue
+        w = [x for x in vals[max(0, i - look):i] if x is not None]
+        p = percentile_of(w, v) if len(w) >= MIN_OBS else None
+        if p is None:
+            continue
+        if p >= 100 - tail:
+            out[i] = 1
+        elif p <= tail:
+            out[i] = -1
+    return out
+
+
 def sigma_of(hist: list[int], today: int) -> tuple[float | None, float]:
     """(편차, 일평균 |순매수|) — 창은 **오늘을 뺀** 직전 `WINDOW` 봉.
 
@@ -933,6 +1057,12 @@ def cash_matrix(d: FlowData, span: int | None = None,
     total = {c: 0 for c, _ in CASH_COLS}
     total_supply = 0.0
     pending_total = 0
+    #: ★칸 색을 재는 **봉마다의 계열** [2026-12-03]. 칸은 구간 합이고, 그 합이
+    #: 평소보다 센지는 같은 길이 창의 1년 분포가 말한다(`window_pct`). 합만
+    #: 들고는 못 재므로 계열을 같이 모은다 — 합계 줄과 장기 합산 줄도 그래서
+    #: 봉마다 더해 둔다(두 줄의 색이 **그 줄의 수**에서 나와야 한다).
+    tot_series = {c: [0] * len(dates) for c, _ in CASH_COLS}
+    long_series = {c: [0] * len(dates) for c, _ in CASH_COLS}
     #: 봉마다의 **잔차** — 표가 닫혔나를 날 단위로 재려고 모은다(`_matrix_check`).
     #: 합만 재면 반올림이 쌓여 「깨진 하루」가 그 속에 숨는다.
     resid = [0] * len(dates)
@@ -956,9 +1086,21 @@ def cash_matrix(d: FlowData, span: int | None = None,
         vals = {c: sum(cols[c][cut]) for c, _ in CASH_COLS}
         for c, v in vals.items():
             total[c] += v
+        for c, _ in CASH_COLS:
+            src = cols[c]
+            tgt = tot_series[c]
+            lng = long_series[c] if key in LONG_FOLD_KEYS else None
+            for i in range(len(dates)):
+                tgt[i] += src[i]
+                if lng is not None:
+                    lng[i] += src[i]
         rows.append({
             "key": key, "label": ktb_issuance.LABEL[key],
             "supply": round(s), "cols": vals,
+            #: ★칸 색의 자 — 「이 칸의 구간 합이 1년 안에서 몇 번째인가」.
+            #: 50 이 평소, 100 이 가장 큰 순매수, 0 이 가장 큰 순매도다.
+            #: 전구간을 고르면 `None`(비교할 창이 하나뿐이다).
+            "pct": {c: window_pct(cols[c], span) for c, _ in CASH_COLS},
         })
 
     #: ★장기 합산 줄 — **서버가 더한다** [트레이더 2026-10-21 — 「보험에서
@@ -982,6 +1124,9 @@ def cash_matrix(d: FlowData, span: int | None = None,
             "label": " · ".join(ktb_issuance.LABEL[k] for k in long_keys),
             "supply": sum(r["supply"] for r in src),
             "cols": {c: sum(r["cols"][c] for r in src) for c, _ in CASH_COLS},
+            #: 접은 줄의 색도 **그 줄의 수**에서 난다 — 세 줄의 백분위를 평균하면
+            #: 어느 줄도 말하지 않은 수가 된다.
+            "pct": {c: window_pct(long_series[c], span) for c, _ in CASH_COLS},
             #: 어느 줄을 접은 것인지 — 화면이 그 줄들을 숨길 때 쓴다.
             "of": long_keys,
         }
@@ -1000,7 +1145,8 @@ def cash_matrix(d: FlowData, span: int | None = None,
         "rows": rows,
         #: 장기 합산 줄(위 블록). 없으면 `None` — 화면은 그때 토글을 안 그린다.
         "fold": fold,
-        "total": {"label": "합계", "supply": round(total_supply), "cols": total},
+        "total": {"label": "합계", "supply": round(total_supply), "cols": total,
+                  "pct": {c: window_pct(tot_series[c], span) for c, _ in CASH_COLS}},
         "pending": pending_total,
         #: ★**표가 닫혔나** — 화면이 눈으로 더하지 않아도 되게 서버가 센다.
         #:
@@ -1296,6 +1442,11 @@ def assemble_cash(rows: list[tuple[str, str, list[int]]],
     }
     out[CASH_OTHER] = (dates, buckets.get(CASH_OTHER, {c: [0] * len(dates) for c, _ in CASH_COLS}))
     out["ALL"] = (dates, sum_cash_buckets({k: (dates, bc) for k, bc in buckets.items()}, dates))
+    #: ★`LONG` = 20·30·50년 세 바구니의 합 [2026-12-03] — `CASH_TENORS` 머리의 그
+    #: 까닭. **`ALL` 을 만든 뒤에** 넣는다: `sum_cash_buckets` 가 바구니 전부를
+    #: 돌므로 먼저 넣으면 초장기가 `ALL` 에 두 번 들어간다.
+    out[LONG_FOLD_KEY] = (dates, sum_cash_buckets(
+        {k: out[k] for k in LONG_FOLD_KEYS if k in out}, dates))
     return out
 
 
@@ -1406,6 +1557,11 @@ def _series_row(key: str, label: str, group: str, dates: list[str],
         #: 누적이 되돌아온 정도(0~1). 「왜 못 쓰나」를 화면이 말할 때 쓴다.
         "retrace": retrace,
         "avgAbs": round(avg),
+        #: ★**20일 누적의 52주 범위** [2026-12-03] — 「지금 자리」 띠가 읽는 세
+        #: 숫자다(`range_of`). 위 `cot` 와 **다른 수**다: 저쪽은 순포지션 수준의
+        #: 3년 min-max 이고 이쪽은 **최근 20일 사는 속도**의 1년 min-max 다.
+        #: 창이 안 차면 `None` — 화면이 그 줄의 띠를 안 그린다.
+        "d20Range": range_of(rolling_sum(vals, CUM_WINDOW)),
     }
 
 
@@ -1490,7 +1646,8 @@ def _cash_board(d: FlowData, tenor: str = "ALL", pd_share: float | None = None,
     pd: dict[str, Any] | None = None
     if pd_share is not None:
         iss = ktb_issuance.load()
-        supply, pending = ktb_issuance.align_supply(dates, ktb_issuance.supply_table(iss.rows)[tenor])
+        supply, pending = ktb_issuance.align_supply(
+            dates, _supply_of(ktb_issuance.supply_table(iss.rows), tenor))
         cols = apply_pd(cols, supply, pd_share)
         year = dates[-1][:4]
         pd = {
@@ -1524,9 +1681,14 @@ def _cash_board(d: FlowData, tenor: str = "ALL", pd_share: float | None = None,
     native = cols
     dv_scale: list[float] | None = None
     if unit == "dv01":
-        if tenor == "ALL":
+        if tenor in ("ALL", LONG_FOLD_KEY):
+            #: ★`LONG` 도 **바구니마다 환산한 뒤 더한다** — 합 바구니에 배수
+            #: 하나를 곱하면 20년과 50년의 DV01 차(2.3배)가 뭉개진다. `ALL` 이
+            #: 이미 그 규율이고(`cash_dv01_sum`), 다른 것은 **어느 바구니를
+            #: 더하나**뿐이다.
+            want = (CASH_TENOR_YEARS.keys() if tenor == "ALL" else LONG_FOLD_KEYS)
             buckets = {b: c for b, (dts, c) in d.cash.items()
-                       if b in CASH_TENOR_YEARS and dts == dates}
+                       if b in want and b in CASH_TENOR_YEARS and dts == dates}
             got = cash_dv01_sum(buckets, d.cashDv01)
             if got:
                 cols = got
@@ -1594,11 +1756,47 @@ def _cash_board(d: FlowData, tenor: str = "ALL", pd_share: float | None = None,
                   if (daily or picked) else None),
         #: 테너 × (발행 + 주체) — 화면 왼쪽의 그 표 [OWNER 2026-10-20].
         "matrix": cash_matrix(d, span=span, pd_share=pd_share),
+        #: ★고른 만기물의 **입찰일** [2026-12-03] — 그림 위 눈금이 읽는다.
+        "auctions": auction_days(dates, tenor),
         "pd": pd,
         "tenors": [{"key": k, "label": CASH_TENOR_LABEL[k]} for k in CASH_TENORS],
         "excluded": excluded,
         "basis": basis,
     }
+
+
+def _supply_of(table: dict[str, dict[str, float]], tenor: str) -> dict[str, float]:
+    """공급표에서 고른 만기물 한 장 — `LONG` 은 **세 만기물을 더한다**.
+
+    `ktb_issuance.supply_table` 은 `ALL` + 여덟 만기물만 든다(그 모듈은 합
+    바구니를 모른다). 더하는 자리는 여기다 — 발행 모듈에 `LONG` 을 들이면
+    입찰 전수 표에도 없는 만기물이 생긴다.
+    """
+    if tenor != LONG_FOLD_KEY:
+        return table[tenor]
+    out: dict[str, float] = {}
+    for k in LONG_FOLD_KEYS:
+        for day, v in table.get(k, {}).items():
+            out[day] = out.get(day, 0.0) + v
+    return out
+
+
+def auction_days(dates: list[str], tenor: str) -> list[str]:
+    """고른 만기물의 **입찰일** — 현물 날짜축에 얹은 것.
+
+    그림 위의 눈금이 읽는다. 날짜축에 **얹어서** 내는 까닭은 그림의 x 가 봉
+    색인이라, 날것 입찰일을 넘기면 휴일 하나에 눈금이 한 칸 비낀다
+    (`span_slice` 머리의 그 규율과 같은 말).
+
+    ⚠**매입(바이백)은 입찰이 아니다** — 공급에서 음수라 `> 0` 으로 가른다.
+    원천을 못 읽으면 **빈 목록**이고 화면은 눈금을 안 그린다(지어내지 않는다).
+    """
+    try:
+        table = ktb_issuance.supply_table(ktb_issuance.load().rows)
+    except Exception:                                   # noqa: BLE001
+        return []
+    aligned, _pending = ktb_issuance.align_supply(dates, _supply_of(table, tenor))
+    return [d for d, v in zip(dates, aligned) if v > 0]
 
 
 def holdings_for(h: dict[str, Any] | None, tenor: str,
@@ -1619,7 +1817,14 @@ def holdings_for(h: dict[str, Any] | None, tenor: str,
     total = 0.0
     raw: dict[str, float] = {}
     for col, by in h["cols"].items():
-        face = sum(by.values()) if tenor == "ALL" else by.get(tenor, 0.0)
+        if tenor == "ALL":
+            face = sum(by.values())
+        elif tenor == LONG_FOLD_KEY:
+            #: 합 바구니라 잔고도 합이다 — `by.get("LONG")` 은 없어서 0 이 되고,
+            #: 그 0 은 「안 들고 있다」로 읽힌다(이 모듈이 지키는 그 구별).
+            face = sum(by.get(k, 0.0) for k in LONG_FOLD_KEYS)
+        else:
+            face = by.get(tenor, 0.0)
         raw[col] = face
         total += face
     for col, _ in CASH_COLS:
@@ -1728,6 +1933,10 @@ def _chart(dates: list[str], cols: dict[str, list[int]], picked: list[str],
     if key is not None and key not in cols:
         raise FlowError(f"모르는 주체예요: {key}")
     wins = [w for w in MA_WINDOWS if w]
+    #: ★20일 누적과 그 **극단 음영** [2026-12-03]. 개정판 그림은 축이 하나이고
+    #: (막대 = 일별 · 선 = 20일 누적) 음영은 그 선이 제 1년 분포의 상·하위 10%
+    #: 에 있는 날만 깔린다 — 셋 다 여기서 낸다(§16: 화면은 곱하지도 세지도 않는다).
+    cum20 = rolling_sum(cols[key], CUM_WINDOW) if key is not None else None
     return {
         "dates": dates,
         "cum": [{"key": k, "label": lab.get(k, k), "values": cumulative(cols[k])}
@@ -1737,6 +1946,12 @@ def _chart(dates: list[str], cols: dict[str, list[int]], picked: list[str],
         "ma": {"key": key, "label": f"{lab.get(key, key)} {ma}일 이동평균", "window": ma,
                "values": moving_average(cols[key], ma)}
         if key is not None and ma else None,
+        #: ★20일 누적 — 평균 × 20 이지만 **화면이 곱하지 않는다**(§16).
+        "cum20": {"key": f"{key}-cum{CUM_WINDOW}", "window": CUM_WINDOW,
+                  "label": f"{CUM_WINDOW}일 누적", "values": cum20}
+        if cum20 is not None else None,
+        #: ★음영이 읽는 배열 — `+1` 상위 10% · `-1` 하위 10% · `0` 아니면.
+        "extreme": extreme_flags(cum20) if cum20 is not None else None,
         #: 창 넷 전부 — 차례가 곧 색 배정이다(화면의 `INK`).
         "mas": [{"key": f"{key}-ma{w}", "window": w, "label": f"{w}일",
                  "values": moving_average(cols[key], w)}

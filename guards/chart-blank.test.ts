@@ -52,7 +52,9 @@ const BLANK_SITES: Record<string, string> = {
 /** 그림 자리이지만 **빌 수가 없는** 곳과 그 근거. 여기에 `ChartBlank` 를
  *  깔면 죽은 코드다 — 근거가 깨지는 날 이 표를 고친다. */
 const NEVER_EMPTY: Record<string, string> = {
-  'src/flow/FlowPage.tsx':
+  /* 2026-12-03 에 `FlowPage.tsx` 가 깃발 스위치가 되고 오늘의 화면이 이 이름으로
+     옮겨졌다(`guards/flow-demo.test.tsx` §깃발). 근거는 그대로다. */
+  'src/flow/FlowLegacyPage.tsx':
     'backend `_cash_board`/`_fut_board` 가 `if not dates: raise` 로 빈 보드를 막는다. ' +
     '`win` 은 `got` 이 있을 때만 서고, slice 는 최소 한 봉을 남긴다. `?? []` 는 ' +
     '옛 서버 대비 방어일 뿐 빈 그림의 경로가 아니다.',

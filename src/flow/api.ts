@@ -13,7 +13,15 @@ import { flowBoardUrl, flowHistoryUrl, flowIssuanceUrl, flowLabUrl } from '@/lib
 export type FlowSide = 'fut' | 'cash';
 export type FutTenor = '3Y' | '10Y';
 /** 현물 만기물 — `ALL` 이 분리 전 화면과 같은 수다(`flow.py` §현물 만기물 ①). */
-export type CashTenor = 'ALL' | '2Y' | '3Y' | '5Y' | '10Y' | '20Y' | '30Y' | '50Y' | '물가';
+export type CashTenor =
+  | 'ALL' | '2Y' | '3Y' | '5Y' | '10Y' | '20Y' | '30Y' | '50Y' | '물가'
+  /** ★20·30·50년 **합 바구니** [2026-12-03 · 깃발 `SAURON_DEMO_2026_12_03`].
+   *
+   *  10-21 에는 **고를 수 없는** 열쇠였다(표의 한 줄로만 쓰여서). 개정판은 만기물
+   *  손잡이가 「20년+」 칸을 들고 그 칸이 오른쪽 그림을 몰아야 하므로, 서버가
+   *  바구니를 더해 내고(`flow.assemble_cash`) 여기서 고를 수 있다. 서버의
+   *  `CASH_TENORS` 와 같은 열쇠다. */
+  | 'LONG';
 export type FlowTenor = FutTenor | CashTenor;
 /** 이동평균 창(영업일). 0 은 끔. 서버의 `MA_WINDOWS` 와 같다. */
 export type MaWindow = 0 | 5 | 20 | 60 | 120;
@@ -79,6 +87,18 @@ export interface FlowRow {
     /** 한 잔고표가 흐름 **두 열**을 덮을 때 그 두 이름(보험기금). */
     merged: string[] | null;
   } | null;
+  /** ★**20일 누적의 52주 범위** — 「지금 자리」 띠가 읽는 세 숫자
+   *  [2026-12-03 · 깃발 `SAURON_DEMO_2026_12_03`].
+   *
+   *  `now` 는 같은 줄의 `d20` 과 **같은 수**다(서버 시험이 맞댄다). 위 `cot` 와
+   *  는 다른 측정이다: 저쪽은 순포지션 **수준**의 3년 min-max, 이쪽은 최근 20일
+   *  **사는 속도**의 1년 min-max 다.
+   *
+   *  ⚠**자리(%)는 안 온다** — 트랙 위의 그리는 좌표는 `lib/range.ts::
+   *  rangePosition` 이 낸다. 그 함수가 옆에 인쇄되는 세 숫자와 산술로 묶여 있고,
+   *  그 묶음이 깨졌던 것이 그 파일의 존재 이유다.
+   *  ⚠창이 안 차면 `null`. 없을 수 있다(옛 서버). */
+  d20Range?: { now: number; lo: number; hi: number } | null;
 }
 
 export interface FlowSeries {
@@ -111,6 +131,20 @@ export interface FlowChart {
   price?: FlowSeries | null;
   /** ★미결제약정 — **시장 전체**다(주체별이 아니다). 현물 면은 `null`. */
   oi?: FlowSeries | null;
+  /** ★**20일 누적** — 개정판 그림의 선 [2026-12-03].
+   *
+   *  `mas` 의 20일 평균 × 20 과 거의 같지만 **화면이 곱하지 않는다**(§16) —
+   *  평균은 소수 한 자리로 깎여 오므로 곱하면 조금씩 어긋난다(서버 시험이 그
+   *  어긋남의 크기를 적어 뒀다). 창 길이 미만 자리는 `null`.
+   *  ⚠없을 수 있다(옛 서버). */
+  cum20?: (FlowSeries & { window: number; values: (number | null)[] }) | null;
+  /** ★음영이 읽는 깃발 — `+1` 상위 10% · `-1` 하위 10% · `0` 아니면.
+   *
+   *  「그 날의 20일 누적이 **제 직전 1년 분포**의 꼬리에 있나」다. 음영을 「값이
+   *  크다」로 깔면 자가 없는 색칠이 된다(수준이 해마다 커진다) — 행렬 칸의 색과
+   *  같은 자다. 창이 안 차면 `0` 이고, 그것은 「극단이 아니다」가 아니라 「못
+   *  잰다」인데 둘 다 음영이 없는 것이 맞다. ⚠없을 수 있다(옛 서버). */
+  extreme?: number[] | null;
 }
 
 /** 가격 × 미결제약정 2×2 — 선물 면에서만 선다(현물엔 미결제가 없다).
@@ -162,19 +196,43 @@ export interface FlowMatrixBoard {
   /** `pd` 가 참인 열은 **가정이 섞인 칸**이다 — PD 노브가 켜지면 금융투자·은행에
    *  공급을 비율로 더하므로 「실제로 산 수」가 아니다. 표가 그 사실을 적어야 한다. */
   cols: { key: string; label: string; pd: boolean }[];
-  rows: { key: CashTenor; label: string; supply: number; cols: Record<string, number> }[];
+  rows: {
+    key: CashTenor; label: string; supply: number; cols: Record<string, number>;
+    /** ★칸 색의 자 — 「이 칸의 구간 합이 **같은 길이 창**을 전 구간에서 굴린
+     *  분포의 몇 번째 백분위인가」 [2026-12-03]. 50 이 평소 · 100 이 가장 큰
+     *  순매수 · 0 이 가장 큰 순매도. 칠하는 부품은 `table/tint.ts::flowPctTint` 다.
+     *
+     *  ⚠**구간이 「전체」면 `null`** — 비교할 창이 하나뿐이라 백분위라는 개념이
+     *  없다.
+     *  ⚠**창을 직전 1년으로 자르지 않는다** — 길이가 같은 창들은 하루씩 밀린
+     *  것이라 서로 겹치고, 252개로 자르면 표의 **네 칸 중 하나가 0 이나 100 에
+     *  붙는다**(실측 2026-12-03 · 서버 `window_pct` 머리의 그 표).
+     *  ⚠없을 수 있다(옛 서버). */
+    pct?: Record<string, number | null>;
+  }[];
   /** ★장기 합산 줄 — **서버가 더한다**(`flow.py::LONG_FOLD_KEYS`).
    *
-   *  화면은 더하지 않는다(§16 · `guards/strategy-flow`). 토글이 켜지면 `of` 의
-   *  줄들을 빼고 이 줄을 그 자리에 끼운다. 열쇠(`LONG`)는 **고를 수 있는 만기물이
-   *  아니다** — 고르기는 `ALL` 로 간다. 접을 줄이 둘 미만이면 `null`. */
+   *  화면은 더하지 않는다(§16 · `guards/strategy-flow`). `of` 의 줄들을 빼고 이
+   *  줄을 그 자리에 끼운다. 접을 줄이 둘 미만이면 `null`.
+   *
+   *  ⚠**열쇠(`LONG`)의 뜻이 2026-12-03 에 바뀌었다** — 종전에는 「고를 수 있는
+   *  만기물이 아니다(고르기는 `ALL` 로 간다)」였는데, 개정판은 그 열쇠로 서버에
+   *  물을 수 있다(위 `CashTenor` 의 그 블록). 오늘의 표(`FlowMatrix`)는 여전히
+   *  `ALL` 로 돌린다 — 깃발이 꺼진 쪽의 행동을 안 바꾼다. */
   fold?: {
     key: string; label: string; supply: number;
     cols: Record<string, number>;
+    /** 접은 줄의 백분위 — **세 줄의 평균이 아니라 합한 계열에서** 난다
+     *  [2026-12-03]. 평균하면 어느 줄도 말하지 않은 수가 된다. */
+    pct?: Record<string, number | null>;
     /** 이 줄이 접은 만기물들. */
     of: CashTenor[];
   } | null;
-  total: { label: string; supply: number; cols: Record<string, number> };
+  total: {
+    label: string; supply: number; cols: Record<string, number>;
+    /** 합계 줄의 백분위 — 합한 계열에서 난다(위 `fold.pct` 와 같은 규율). */
+    pct?: Record<string, number | null>;
+  };
   /** 현물 자료가 그 날에 아직 안 닿아 발행 열에 못 얹은 입찰 건수. */
   pending: number;
   /** 표가 닫혔나 — 주체 합은 PD 끔이면 0, 켬이면 발행과 같아야 한다. 서버가 센다. */
@@ -251,6 +309,12 @@ export interface FlowBoard {
   excluded: { id: string; label: string; why: string }[];
   /** 「무엇을 보고 있나」를 **서버가** 말한다. 화면이 지어내지 않는다. */
   basis: string;
+  /** ★고른 만기물의 **입찰일** — 그림 위 눈금이 읽는다 [2026-12-03].
+   *
+   *  현물 날짜축에 **얹은** 날이다(`flow.auction_days`). 날것 입찰일을 쓰면
+   *  그림의 x 가 봉 색인이라 휴일 하나에 눈금이 한 칸 비낀다.
+   *  ⚠매입(바이백)은 안 든다 — 입찰이 아니다. ⚠없을 수 있다(옛 서버). */
+  auctions?: string[];
 }
 
 /** `/api/flow/board` 의 손잡이 — 서버 질의와 1:1. */

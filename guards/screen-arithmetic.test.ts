@@ -44,7 +44,9 @@ const NOT_ARITHMETIC: Record<string, { folds: number; why: string }> = {
     folds: 1,
     why: '접어서 축의 최댓값을 얻는다 — 축 범위 가두기이고 화면에 수로 서지 않는다',
   },
-  'src/flow/FlowPage.tsx': {
+  /* 2026-12-03 에 깃발 스위치가 되며 오늘의 화면이 이 이름으로 옮겨졌다 —
+     접는 자리(그 `Balance` 막대)는 같은 한 곳이다. */
+  'src/flow/FlowLegacyPage.tsx': {
     folds: 1,
     why: '한쪽 수급의 |값| 합을 접지만 그 수는 **막대 폭**에만 쓰인다(`flex:` 하나) — 화면에 수로 서지 않는 자리 계산이다. 2026-10-28 에 쓰임을 따라가 확인했다',
   },
@@ -137,7 +139,7 @@ describe('화면은 셈하지 않는다 (코퍼스 전체)', () => {
 
   it('「셈이 아니다」로 분류한 것은 셋뿐이다 — 이 예외가 늘면 규칙이 녹는다', () => {
     expect(Object.keys(NOT_ARITHMETIC).sort()).toEqual([
-      'src/flow/FlowPage.tsx',
+      'src/flow/FlowLegacyPage.tsx',
       'src/lab/model/model/WiringGraph.tsx',
       'src/terminal/apps/TimelineApp.tsx',
     ]);

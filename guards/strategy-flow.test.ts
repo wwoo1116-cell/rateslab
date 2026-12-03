@@ -23,7 +23,12 @@ const ROOT = process.cwd();
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 
 const PAGE = read('src/app/page.tsx');
-const FLOW_PAGE = read('src/flow/FlowPage.tsx');
+/* ★`FlowPage.tsx` 가 2026-12-03 에 **깃발 스위치**가 됐다(깃발
+   `SAURON_DEMO_2026_12_03`). 오늘의 화면은 `FlowLegacyPage.tsx` 로 git mv 된
+   것이고 수출 이름 한 줄 말고는 한 글자도 안 바뀌었다 — 이 아래 단언 쉰 개는
+   **그 화면**을 재는 것이므로 경로만 따라간다. 스위치 자체와 개정판은
+   `guards/flow-demo.test.tsx` 가 잰다. */
+const FLOW_PAGE = read('src/flow/FlowLegacyPage.tsx');
 const FLOW_TABLE = read('src/flow/FlowTable.tsx');
 const FLOW_MATRIX = read('src/flow/FlowMatrix.tsx');
 const FLOW_LAB = read('src/flow/FlowLabWindow.tsx');
