@@ -64,6 +64,9 @@ if str(BACKEND) not in sys.path:
 from app import sleeve as sl                                # noqa: E402
 
 CSV_PATH = BACKEND / "output" / "sleeve_execution_daily.csv"
+#: **실제로 친 것**의 기록 — 아침 주문표가 남긴다(`app/sleeve.py::LEDGER_PATH`).
+#: 되돌려 세운 경로(위)와 **다른 것**이다: 이쪽은 사건이고 저쪽은 재현이다.
+LEDGER_PATH = BACKEND / "output" / "sleeve_daily_ledger.json"
 OUT_PATH = ROOT / "src" / "momentum" / "history.json"
 SERIES_BASE = "http://localhost:8200"
 TENORS = ("3Y", "10Y")
@@ -125,6 +128,53 @@ def fetch_rates(dates: set[str]) -> dict[str, dict[str, float]]:
             blob = json.load(r)
         out[k] = {p["t"]: float(p["v"]) for p in blob["points"]
                   if p["t"] in dates and p.get("v") is not None}
+    return out
+
+
+def _rereg_start() -> str:
+    """재등록이 시작하는 날 — **레인 모듈의 상수**다.
+
+    임포트는 함수 안이다(`app/sleeve.py::_lane` 과 같은 사정 — 그 모듈이 뜰 때
+    CSV·외부 폴더를 읽는다). 굽기는 오프라인이라 실패하면 시끄럽게 실패하는 쪽이
+    맞다: 이 날짜를 못 가져오면 면의 「등록 후」가 통째로 틀린 창을 센다.
+    """
+    from scripts import sleeve_monitor as sm
+
+    return sm.REREG_START
+
+
+def read_ledger() -> list[dict]:
+    """**실제로 친 것** — 원장을 면이 읽을 모양으로 옮긴다. 셈하지 않는다.
+
+    `signed_face` 가 그날 끝난 **보유**이고(`sleeve_daily` 가 적는 것이 목표가
+    아니라 보유다 — `app/sleeve.py::_legs` 의 `heldAfter` 주석), `order` 가 그날
+    **친 크기**다. 둘 다 체결이지 주문 의향이 아니다.
+
+    ⚠`registration` 이 줄마다 다르다 — `void-2026-09-15` 은 **무효가 된 등록**의
+     이력이고 채점되지 않는다(`scripts/sleeve_monitor.py:60-73`). 살아 있는 등록은
+     `scored: true` 가 붙은 줄들이다. 면이 「등록 후」를 가를 때 **그 깃발**을 보고,
+     날짜를 이름표에서 뜯어내지 않는다.
+    """
+    if not LEDGER_PATH.exists():
+        return []
+    rows = json.loads(LEDGER_PATH.read_text(encoding="utf-8")).get("rows") or []
+    out = []
+    for r in rows:
+        legs = r.get("legs") or {}
+        out.append({
+            "date": r["date"],
+            "run": r.get("run"),
+            "scored": bool(r.get("scored")),
+            "registration": r.get("registration"),
+            "legs": {k: {
+                "dv01": v.get("dv01"),
+                "pv01": v.get("pv01"),
+                # 그날 끝난 보유(₩, 부호 있음) — 내일의 「어제」가 이 값이다.
+                "heldFace": v.get("signed_face"),
+                # 친 크기(₩, 부호 있음). 옛 줄은 밴드 전이라 `delta` 가 그 자리다.
+                "order": v.get("order", v.get("delta")),
+            } for k, v in legs.items()},
+        })
     return out
 
 
@@ -200,6 +250,11 @@ def build() -> dict:
             "rule": "app/sleeve.py::band_width · clip_to_band · MIN_TICKET",
         },
         "tenors": list(TENORS),
+        #: ★**살아 있는 등록이 시작하는 날** — 레인의 상수를 그대로 싣는다
+        #:  (`scripts/sleeve_monitor.REREG_START`). 면이 「등록 후」를 가르는 선이
+        #:  이것이고, 화면에도 시험에도 **날짜 글자를 적지 않기 위해** 여기 온다.
+        #:  옛 동결일(2026-09-15)은 그날부터 **무효**라 성적의 경계가 아니다.
+        "reregStart": _rereg_start(),
         "bandFrac": sl.BAND_FRAC,
         "bandFrom": sl.BAND_FROM,
         "minTicket": sl.MIN_TICKET,
@@ -216,6 +271,9 @@ def build() -> dict:
         #: 라이브 payload 의 `standalone.legs[].band` 와 맞대는 자리(모듈 머리 §자기 점검).
         "bandLast": round(bands[dates[-1]], 2),
         "trades": trades,
+        #: **실제로 친 것**(사건) — 위 `trades` 는 규칙을 되돌려 세운 재현이다.
+        #: 둘은 섞지 않는다: 면이 구간마다 어느 쪽을 쓰는지 말할 수 있어야 한다.
+        "ledger": read_ledger(),
     }
 
 

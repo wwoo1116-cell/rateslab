@@ -67,7 +67,8 @@ import { Stat } from '@/ui/Stat';
 import { ThHelp } from '@/ui/ThHelp';
 
 import {
-  HIST, PNL, cumPnlByDate, holdBars, pnlUntilNext, spanFrom, statsOf, tradesOf,
+  HIST, MIN_LIVE_BARS, PNL, REREG_FROM, cumPnlByDate, heldSeries, holdBars, liveBars,
+  pnlUntilNext, recentTrades, spanFrom, statsOf, tradesOf,
   type HistTrade, type Span,
 } from './demoData';
 import { fetchSleeve, type SleeveLeg, type SleeveSheet } from './api';
@@ -101,11 +102,6 @@ const mm = (v: number) => `${fmtSize(v / 1e4)}만`;
 /** 억 한 수, **부호 없이** — 액면·목표처럼 방향을 낱말이 지는 칸. */
 const uk = (v: number | null | undefined) => (v == null ? '—' : eokAbs(v));
 
-/** 재구성 경로의 **오늘 보유 액면** — 각주가 원장과 맞대는 그 수. */
-function lastHeld(tenor: string): number {
-  const xs = HIST.heldFace[tenor] ?? [];
-  return xs[xs.length - 1] ?? 0;
-}
 
 /** 신호 한 칸 — 캐논 **네 부품 한 벌**(`table/tint.ts`). 옛 면의 그 칸과 같은
  *  부품이고, 행 높이만 조밀 표의 것이다. */
@@ -190,25 +186,20 @@ export function MomentumDemoPage() {
   const from = useMemo(() => spanFrom(span), [span]);
   const dates = useMemo(() => HIST.dates.slice(from), [from]);
   const rates = useMemo(() => (HIST.rate[tenor] ?? []).slice(from), [from, tenor]);
-  const dv01s = useMemo(() => (HIST.heldDv01[tenor] ?? []).slice(from), [from, tenor]);
+  const dv01s = useMemo(() => heldSeries(tenor).slice(from), [from, tenor]);
   const cum = useMemo(() => cumPnlByDate(dates), [dates]);
 
-  /** 동결일 — **서버가 낸다**. 화면이 날짜를 다시 적으면 등록서가 바뀐 날
-   *  화면만 옛 날짜를 말한다(옛 면의 그 규율). */
-  const freeze = sheet?.freeze ?? sheet?.registry?.freeze ?? null;
-  const freezeIdx = useMemo(
-    () => (freeze == null ? -1 : dates.findIndex((d) => d >= freeze)),
-    [dates, freeze],
-  );
+  /** ★갈림은 **재등록**이다 — `sheet.freeze`(옫 동결일)가 아니다. 그 등록은
+   *  2026-11-30 에 무효가 됐고(`REREG_FROM` 의 그 주석), 서버도 `scored` ·
+   *  `registration` 으로 진작 그렇게 말하고 있었다. 날짜는 굽기가 실은 레인 상수다. */
+  const reregIdx = useMemo(() => dates.findIndex((d) => d >= REREG_FROM), [dates]);
+  const liveN = liveBars();
 
   /** 그 테너의 거래 — 새것부터. 그림의 동그라미와 **같은 집합**이다. */
   const trades = useMemo(() => tradesOf(tenor), [tenor]);
   /** 표가 읽는 것은 **북 전체**의 최근 거래다 — 테너 알약과 무관하게 「마지막
    *  여섯 번」을 보여야 하고, 줄을 누르면 그 줄의 테너로 그림이 따라간다. */
-  const recent = useMemo(
-    () => HIST.trades.slice().reverse().slice(0, 6),
-    [],
-  );
+  const recent = useMemo(() => recentTrades(6), []);
   const marks = useMemo(() => {
     const idx = new Map(dates.map((d, i) => [d, i]));
     return trades
@@ -273,11 +264,10 @@ export function MomentumDemoPage() {
   }], [dv01s]);
 
   const pnlLines: TimeLine[] = useMemo(() => {
-    const live = freeze;
-    /* 등록 **전**은 점선(표본내), **후**는 실선(라이브). 두 줄로 가르는 이유는
-       한 계열에 두 선꼴을 못 주기 때문이고, 겹치는 한 점을 공유해 선이 이어진다. */
-    const pre = cum.map((v, i) => (live == null || dates[i]! <= live ? v : null));
-    const post = cum.map((v, i) => (live != null && dates[i]! >= live ? v : null));
+    /* 재등록 **전**은 점선(표본내 재현), **후**는 실선(라이브). 두 줄로 가르는
+       이유는 한 계열에 두 선꼴을 못 주기 때문이고, 겹치는 한 점을 공유해 이어진다. */
+    const pre = cum.map((v, i) => (dates[i]! <= REREG_FROM ? v : null));
+    const post = cum.map((v, i) => (dates[i]! >= REREG_FROM ? v : null));
     const ink = directionVar(cum[cum.length - 1] ?? 0);
     return [
       {
@@ -296,11 +286,16 @@ export function MomentumDemoPage() {
         format: (v) => eok(v, 1),
       },
     ];
-  }, [cum, dates, freeze]);
+  }, [cum, dates]);
 
+  /* 선은 **하나**다. 라벨이 「N일째」까지 지는 까닭 [조정역 2026-12-03]: 실선
+     구간이 세 봉이라 글자가 없으면 **고장난 그림**으로 읽힌다 — 「갓 등록했다」를
+     그림이 스스로 말해야 한다. N 은 센 수이지 적은 수가 아니다. */
   const markLines = useMemo(
-    () => (freezeIdx >= 0 && freeze ? [{ index: freezeIdx, label: `등록 ${freeze}`, tone: 'ink' as const }] : []),
-    [freezeIdx, freeze],
+    () => (reregIdx >= 0
+      ? [{ index: reregIdx, label: `재등록 ${REREG_FROM} · ${liveN}일째`, tone: 'ink' as const }]
+      : []),
+    [reregIdx, liveN],
   );
 
   /** 리드아웃 — **그림 셋을 한 줄이 읽는다**(캐논: 커서가 한 벌이면 읽는 자리도
@@ -334,17 +329,19 @@ export function MomentumDemoPage() {
 
   /* ── 성과 두 줄 — 같은 계열을 **창만 갈라** 센다 ───────────────────────── */
   const perfRows = useMemo(() => {
-    if (!freeze) return [];
-    const prevDay = PNL.dates.filter((d) => d < freeze).pop() ?? freeze;
+    const prevDay = PNL.dates.filter((d) => d < REREG_FROM).pop() ?? REREG_FROM;
     const inSample = statsOf(PNL.dates[0]!, prevDay);
-    const live = statsOf(freeze, PNL.dates[PNL.dates.length - 1]!);
+    const live = statsOf(REREG_FROM, PNL.dates[PNL.dates.length - 1]!);
+    /* ★세는 것도 **화면에 선 그 목록**이다 — `HIST.trades`(재현 전구간)만 세면
+       재등록 뒤 원장 체결이 **0 건**으로 서서 표가 제 아래 그림과 다른 말을 한다. */
+    const everyTrade = HIST.tenors.flatMap((k) => tradesOf(k));
     const count = (a: string, b: string) =>
-      HIST.trades.filter((t) => t.date >= a && t.date <= b).length;
+      everyTrade.filter((t) => t.date >= a && t.date <= b).length;
     return [
-      live && { key: 'live', label: '등록 후', s: live, trades: count(live.start, live.end) },
+      live && { key: 'live', label: '재등록 후', s: live, trades: count(live.start, live.end) },
       inSample && { key: 'in', label: '표본내', s: inSample, trades: count(inSample.start, inSample.end) },
     ].filter(Boolean) as { key: string; label: string; s: NonNullable<ReturnType<typeof statsOf>>; trades: number }[];
-  }, [freeze]);
+  }, []);
 
   if (unavailable) {
     return (
@@ -373,7 +370,10 @@ export function MomentumDemoPage() {
       {/* ── 조건 줄 — **어느 등록인지**가 숫자보다 먼저 읽힌다 ─────────────── */}
       <HStack className="sr-rv-bar" flexShrink={0} gap={1.5} alignItems="center" flexWrap="wrap">
         <Text font="label1" as="h2" noWrap>Momentum</Text>
-        <Cond k="등록" v={sheet.registry ? `${sheet.registry.book} · ${sheet.registry.freeze} 동결` : '—'} />
+        {/* ★옆 칸이 `registry.freeze`(2026-09-15) 를 「동결」로 세우고 있었다 —
+            그 등록은 **무효**다. 살아 있는 등록은 재등록이고, 그 날짜는
+            굽기가 실은 레인 상수다(`REREG_FROM`). 옵 날짜는 ⓘ 가 말한다. */}
+        <Cond k="등록" v={sheet.registry ? `${sheet.registry.book} · ${REREG_FROM} 재등록` : '—'} />
         <Cond k="계기" v={sheet.registry?.instrument ?? '—'} />
         <Cond k="기준일" v={sheet.asof ?? '—'} strong />
         <Cond k="상태" v={sheet.scored ? '채점 창' : '연습'} />
@@ -389,12 +389,17 @@ export function MomentumDemoPage() {
           <ThHelp
             label="ⓘ 규칙 설명"
             help={
-              '등록된 규칙이 낸 값이에요 — 새 판단이 아니에요. 「주문」은 목표가 아니라 '
-              + '어제와의 차이예요: 매일 크기가 바뀌는 연속 북이라 진입이라는 사건이 없고, '
-              + `데스크가 실제로 치는 것은 그 차이예요. 차이가 무거래 밴드(평균 목표 액면의 ${
-                (HIST.bandFrac * 100).toFixed(2)}% · ${HIST.bandFrom} 부터) 안이거나 `
-              + '최소 티켓 1억 미만이면 안 쳐요. 크기를 이 화면이 권하는 것이 아니고, '
-              + '자본을 북들 사이에 나누는 것은 Portfolio 탭의 일이에요.'
+              `왼쪽 그림의 원천은 구간마다 달라요. ${REREG_FROM} 재등록 후(실선 구간)의 `
+              + `보유와 거래는 **원장**이에요 — 실제로 친 것만 적혀 있어요. 그 전(점선 구간)은 `
+              + `등록된 집행 규칙을 되돌려 세운 **재현**이에요(표본내). `
+              + `— ${sheet.freeze} 동결은 ${REREG_FROM} 에 규칙이 바뀜 때 **무효가 됐고 영영 채점되지 `
+              + `않아요**. 그때까지의 원장 ${HIST.ledger.filter((r) => !r.scored).length}줄은 무효가 된 등록의 `
+              + `이력으로 남고, 이 화면은 그걸 라이브 거래로 세지 않아요. `
+              + `— 등록된 규칙이 낸 값이에요, 새 판단이 아니에요. 「주문」은 목표가 아니라 `
+              + `어제와의 차이예요: 매일 크기가 바뀜는 연속 북이라 진입이라는 사건이 없어요. `
+              + `차이가 무거래 밴드(평균 목표 액면의 ${(HIST.bandFrac * 100).toFixed(2)}% · ${HIST.bandFrom} 부터) `
+              + `안이거나 최소 티켓 ${uk(sheet.minTicket)} 미만이면 안 쳐요. 자본을 북들 사이에 나누는 것은 `
+              + `Portfolio 탭의 일이에요.`
             }
           />
         </Box>
@@ -424,7 +429,7 @@ export function MomentumDemoPage() {
                   {legs.some((l) => l.trade)
                     ? `금일 주문 ${legs.filter((l) => l.trade).map((l) => `${l.tenor} ${sideWord(l.order ?? l.delta)} ${uk(Math.abs(l.order ?? l.delta))}`).join(' · ')}`
                     : '금일 주문 없음 · 차이가 무거래 밴드 안'}
-                  {' · 등록 후 손익 '}
+                  {` · 재등록(${REREG_FROM}) 후 ${liveN}일 손익 `}
                   {live ? eok(live.s.total) : '—'}
                   {` · ${tenor} ${sideWord(hold.side)} 진입 후 ${hold.bars}일째`}
                 </Text>
@@ -459,6 +464,15 @@ export function MomentumDemoPage() {
                 />
               </HStack>
               <HStack gap={1.5} alignItems="center" style={{ marginInlineStart: 'auto' }}>
+                {/* ★세로선의 **글자**는 그림 안에서 잘린다 — `verticalLines.ts` 가
+                    라벨을 선의 `px + 3` 에 **왼쪽 맞춤**으로 찍는데 재등록이 마지막
+                    세 봉이라 그 자리가 캔버스 밖이다(실측 2026-12-03 · 1,920×911).
+                    그 파일은 열다섯 차트가 같이 쓰므로 안 건드리고, 같은 글자를
+                    **그림 바로 위 이 줄**이 진다. 없으면 세 봉짜리 실선이 「고장난
+                    그림」으로 읽힌다 [조정역 2026-12-03]. */}
+                <Text font="label2" as="span" noWrap tabularNumbers>
+                  {`재등록 ${REREG_FROM} · ${liveN}일째`}
+                </Text>
                 <Text font="legal" as="span" color="fgMuted" noWrap>
                   {`● 이 창의 ${tenor} 거래 ${trades.filter((t) => t.date >= (dates[0] ?? '')).length}건`}
                 </Text>
@@ -500,7 +514,7 @@ export function MomentumDemoPage() {
                 />
               </Box>
               <Text font="legal" as="span" color="fgMuted" paddingX={2} noWrap>
-                누적 손익 — 점선은 등록 전 표본내, 실선은 등록 후
+                {`누적 손익 — 점선은 재등록 전 표본내, 실선은 ${REREG_FROM} 부터`}
               </Text>
               {/* ⓒ 누적 손익 */}
               <Box className="sr-plot" width="100%" flexGrow={1.2} minHeight={0}>
@@ -515,14 +529,11 @@ export function MomentumDemoPage() {
                   {...stack}
                 />
               </Box>
-              {/* 각주는 **카드에 한 줄**이다. 그 한 줄이 「이 보유가 원장이 아니다」를
-                  말해야 한다 — 전 구간 원장이 없어서 등록 집행 규칙을 되돌려 세운
-                  것이고, 벌어진 크기는 **오늘의 두 수를 맞대서** 적는다(손으로 적으면
-                  내일 낡는다). */}
+              {/* 각주는 **카드에 한 줄**이다. 재구성 단서는 걷었다 — 이제 실선
+                  구간이 원장이라 「이 선은 재구성」이 그림 전체에 대해 거짓이 됐고,
+                  구간별 원천은 ⓘ 가 따로 말한다 [오너 2026-12-03 · 항목 6]. */}
               <Text font="legal" as="span" color="fgMuted" paddingX={2} paddingBottom={1}>
-                {`보유 DV01 은 등록 집행 규칙(무거래 밴드 · 최소 티켓 ${uk(sheet.minTicket)})을 전 구간에 되돌려 세운 재구성이에요 — 원장과 ${
-                  legs.map((l) => `${l.tenor} ${uk(Math.abs(lastHeld(l.tenor)))} ↔ ${uk(Math.abs(l.prevSigned))}`).join(' · ')
-                } 로 달라요. 금리·DV01 은 ${HIST.dates[0]} 부터, 손익은 엔진 실가격이라 ${PNL.dates[0]} 부터예요.`}
+                {`금리·DV01 은 ${HIST.dates[0]} 부터, 손익은 엔진 실가격이라 ${PNL.dates[0]} 부터예요.`}
               </Text>
             </VStack>
           </VStack>
@@ -667,6 +678,12 @@ export function MomentumDemoPage() {
                         tabIndex={0}
                         aria-current={on ? 'true' : undefined}
                         data-on={on ? '' : undefined}
+                        /* 줄마다 **어디서 온 줄인지**를 적는다 — 한 표에 두 출처가
+                           서므로 줄 단위로 말할 수 있어야 한다(ⓘ 가 구간을 말하고
+                           이 자리가 그 줄을 말한다). */
+                        title={t.source === 'ledger'
+                          ? `원장 — ${REREG_FROM} 재등록 뒤 실제로 친 것`
+                          : `재현 — 재등록 전, 등록된 집행 규칙을 되돌려 세운 것`}
                         style={{ ...ROW, cursor: 'pointer' }}
                         onClick={pick}
                         onKeyDown={(e: React.KeyboardEvent) => {
@@ -753,7 +770,20 @@ export function MomentumDemoPage() {
                           **같은 자**를 쓰는 것이 맞다. */}
                       <Num tone={r.s.maxDrawdown}>{eok(r.s.maxDrawdown)}</Num>
                       <Num>{`${r.trades}`}</Num>
-                      <CalmarCell v={r.s.calmar} />
+                      {/* ★창이 `MIN_LIVE_BARS` 보다 짧으면 칼마를 **안 세운다**
+                          [오너 2026-12-03]. 오늘이 3봉이라가 아니라 분모가 그 창의
+                          최대낙폭이기 때문이다 — 아직 안 난 낙폭은 분모에 안 들어가
+                          수가 제멋대로 커진다. 규칙이지 오늘의 예외가 아니다. */}
+                      {r.s.days < MIN_LIVE_BARS ? (
+                        <TableCell className="sr-num" justifyContent="flex-end">
+                          <Text font="label2" as="span" noWrap color="fgMuted"
+                            title={`칼마는 ${MIN_LIVE_BARS} 영업일부터 세워요 — 지금 창은 ${r.s.days}일이에요.`}>
+                            표본 부족
+                          </Text>
+                        </TableCell>
+                      ) : (
+                        <CalmarCell v={r.s.calmar} />
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>

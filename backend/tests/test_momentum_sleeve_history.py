@@ -116,3 +116,42 @@ def test_planted_defect_goes_red():
         if changed != traded:
             broke = True
     assert broke, "가드를 빼도 집합이 같다면 ② 가 아무것도 안 재고 있다"
+
+
+def test_ledger_is_carried_verbatim():
+    """⑤ 원장은 **옮겨 적기만** 한다 — 굽기가 체결을 셈하지 않는다."""
+    blob = _blob()
+    raw = json.loads((BACKEND / "output" / "sleeve_daily_ledger.json")
+                     .read_text(encoding="utf-8"))["rows"]
+    assert len(blob["ledger"]) == len(raw)
+    for got, src in zip(blob["ledger"], raw):
+        assert got["date"] == src["date"]
+        assert got["scored"] == bool(src.get("scored"))
+        for k, leg in src["legs"].items():
+            assert got["legs"][k]["heldFace"] == leg["signed_face"]
+            assert got["legs"][k]["order"] == leg.get("order", leg.get("delta"))
+
+
+def test_ledger_covers_the_live_registration_but_not_the_void_one():
+    """⑥ **어느 등록부터 원장이 실물인가** — 이 수가 면의 갈림을 정한다.
+
+    ★이 시험은 명제가 아니라 **실측을 못 박는 자리**다. 2026-12-03 에 「등록 후는
+     원장, 그 전은 재현」을 세우려다 걸린 사실이 이것이다:
+
+         옛 동결일 2026-09-15 뒤   거래일 56 · 원장 5  → **51일 구멍**(09-17~11-27)
+         재등록   2026-11-30 뒤   거래일  3 · 원장 3  → 구멍 없음
+
+     09-15 등록은 `sleeve_monitor.py:60-73` 이 **무효**라 적고 그 줄들은 영영
+     채점되지 않는다. 그래서 「등록 후 = 원장」이 성립하는 등록은 **재등록**뿐이다.
+    """
+    blob = _blob()
+    axis = blob["dates"]
+    have = {r["date"] for r in blob["ledger"]}
+    live_from = min(r["date"] for r in blob["ledger"] if r["scored"])
+    live_days = [d for d in axis if d >= live_from]
+    assert [d for d in live_days if d not in have] == [], "살아 있는 등록 창에 구멍이 있다"
+
+    void_from = min(r["date"] for r in blob["ledger"] if not r["scored"])
+    void_days = [d for d in axis if d >= void_from]
+    gap = [d for d in void_days if d not in have]
+    assert len(gap) > 40, "무효 등록 창의 구멍이 사라졌다 — 면의 갈림을 다시 보라"

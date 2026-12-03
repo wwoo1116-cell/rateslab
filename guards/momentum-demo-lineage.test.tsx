@@ -31,8 +31,9 @@ vi.mock('../src/lib/demoFlag', () => ({ DEMO_2026_12_03: true }));
 
 const { Providers } = await import('../src/app/providers');
 const { MomentumPage } = await import('../src/momentum/MomentumPage');
-const { HIST, PNL, statsOf, cumPnlByDate, holdBars } =
-  await import('../src/momentum/demoData');
+const {
+  HIST, MIN_LIVE_BARS, PNL, REREG_FROM, statsOf, cumPnlByDate, holdBars, tradesOf,
+} = await import('../src/momentum/demoData');
 const bake = (await import('../src/data/portfolio-backtest.json')).default as unknown as {
   sleeves: { key: string; nativeMetrics: { annPnl: number; maxDrawdown: number; days: number } }[];
 };
@@ -41,19 +42,52 @@ const root = path.resolve(import.meta.dirname, '..');
 const src = (rel: string) => stripComments(fs.readFileSync(path.join(root, rel), 'utf8'));
 
 describe('Momentum 개정면 — 수의 출처', () => {
-  it('거래 목록이 **보유 DV01 이 바뀐 날**과 정확히 같다', () => {
+  it('재등록 **전**의 거래는 — 재현 경로의 보유가 바뀜 날과 정확히 같다', () => {
     for (const k of HIST.tenors) {
       const held = HIST.heldFace[k] as number[];
       const changed = new Set(
-        HIST.dates.filter((d, i) => i > 0 && held[i] !== held[i - 1]),
+        HIST.dates.filter((d, i) => i > 0 && d < REREG_FROM && held[i] !== held[i - 1]),
       );
-      const traded = new Set(HIST.trades.filter((t) => t.tenor === k).map((t) => t.date));
-      const onlyChanged = [...changed].filter((d) => !traded.has(d));
-      const onlyTraded = [...traded].filter((d) => !changed.has(d));
-      expect(onlyChanged, `${k}: 보유가 바뀐 날인데 거래가 아니다`).toEqual([]);
-      expect(onlyTraded, `${k}: 거래인데 보유가 안 바뀌었다`).toEqual([]);
+      const traded = new Set(
+        tradesOf(k).filter((t) => t.date < REREG_FROM).map((t) => t.date),
+      );
+      expect([...changed].filter((d) => !traded.has(d)), `${k}: 보유가 바뀜는데 거래가 아니다`)
+        .toEqual([]);
+      expect([...traded].filter((d) => !changed.has(d)), `${k}: 거래인데 보유가 안 바뀜었다`)
+        .toEqual([]);
       expect(changed.size).toBeGreaterThan(0);
+      /* 전구간은 전부 **재현**이라고 줄이 스스로 말해야 한다. */
+      for (const t of tradesOf(k).filter((x) => x.date < REREG_FROM)) {
+        expect(t.source).toBe('replay');
+      }
     }
+  });
+
+  it('재등록 **뒤**의 거래는 — 원장의 체결과 정확히 같다', () => {
+    /* 원장에서 바로 세운다 — 화면이 쓰는 선택기를 안 지나간다
+       (같은 함수로 양쪽을 세면 동어반복이다). */
+    for (const k of HIST.tenors) {
+      const fills = HIST.ledger
+        .filter((r) => r.scored && r.legs[k] && Math.abs(r.legs[k]!.order) >= HIST.minTicket)
+        .map((r) => r.date);
+      const shown = tradesOf(k).filter((t) => t.date >= REREG_FROM);
+      expect(shown.map((t) => t.date).reverse()).toEqual(fills);
+      for (const t of shown) {
+        expect(t.source).toBe('ledger');
+        /* 챜 크기도 원장의 그것이지 재현이 아니다. */
+        const row = HIST.ledger.find((r) => r.date === t.date)!;
+        expect(t.order).toBe(row.legs[k]!.order);
+        expect(t.faceTo).toBe(row.legs[k]!.heldFace);
+      }
+    }
+    /* 무효가 된 등록의 원장 줄은 **라이브 거래가 아니다**. */
+    const voidDates = HIST.ledger.filter((r) => !r.scored).map((r) => r.date);
+    expect(voidDates.length).toBeGreaterThan(0);
+    const ledgerShown = HIST.tenors
+      .flatMap((k) => tradesOf(k))
+      .filter((t) => t.source === 'ledger')
+      .map((t) => t.date);
+    expect(ledgerShown.filter((d) => voidDates.includes(d))).toEqual([]);
   });
 
   it('거래마다 **보유가 그 거래만큼** 움직인다 — 액면과 주문이 닫힌다', () => {
@@ -81,8 +115,32 @@ describe('Momentum 개정면 — 수의 출처', () => {
     expect(all?.maxDrawdown).toBeCloseTo(native?.maxDrawdown as number, 1);
   });
 
+  it('성적의 창은 **무효가 된 등록보다 앞에서 시작하지 않는다**', () => {
+    /* ★재는 것은 수가 아니라 **어디서 오는가**다 [조정역 2026-12-03]:
+       누군가 `freeze` 를 성적의 경계로 되돌리면 이 시험이 빨개져야 한다. */
+    const page = src('src/momentum/MomentumDemoPage.tsx');
+    const data = src('src/momentum/demoData.ts');
+    /* 창의 시작은 **굽기가 실은 레인 상수**에서 온다. */
+    expect(data).toContain('REREG_FROM = HIST.reregStart');
+    expect(HIST.reregStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    /* 성적을 세는 자리가 `freeze` 를 안 본다 — `statsOf(` 의 첫 인자가
+       전부 `REREG_FROM` 이거나 계열의 시작점이다. */
+    for (const m of page.matchAll(/statsOf\(([^,]+),/g)) {
+      expect(m[1]!.trim(), `statsOf 의 창 시작이 ${m[1]} 이다`)
+        .toMatch(/REREG_FROM|PNL\.dates\[0\]/);
+    }
+    expect(page).not.toMatch(/statsOf\(\s*freeze/);
+    /* 그리고 라이브 창은 정말로 재등록에서 시작한다. */
+    const w = statsOf(REREG_FROM, PNL.dates[PNL.dates.length - 1] as string);
+    expect(w?.start).toBe(REREG_FROM);
+    /* 표본이 짧으면 칼마를 안 세운다 — 규칙이지 오늘의 예외가 아니다. */
+    expect(data).toContain('MIN_LIVE_BARS');
+    expect(page).toContain('r.s.days < MIN_LIVE_BARS');
+    expect(MIN_LIVE_BARS).toBeGreaterThan(1);
+  });
+
   it('낙폭은 **언제나 음수(또는 0)** 다 — 크기로 담지 않는다', () => {
-    const freeze = live.freeze as string;
+    const freeze = REREG_FROM;
     const prevDay = PNL.dates.filter((d) => d < freeze).pop() as string;
     for (const w of [
       statsOf(PNL.dates[0] as string, PNL.dates[PNL.dates.length - 1] as string),
@@ -119,10 +177,11 @@ describe('Momentum 개정면 — 수의 출처', () => {
       .map((m) => m[0])
       .filter((n) => !ARITHMETIC.has(n));
     expect(bad).toEqual([]);
-    /* 날짜를 손으로 적지 않는다 — 동결일은 **서버가** 낸다(글자 리터럴을 안 걷은
-       쪽에서 잰다: 지어낸 날짜는 바로 그 글자 리터럴 안에 생긴다). */
+    /* 날짜를 손으로 적지 않는다 — 재등록일도 무효가 된 동결일도 전부 **서버가**
+       낸다(글자 리터럴을 안 걷은 쪽에서 재다: 지어낸 날짜는 그 안에 생긴다). */
     expect(raw).not.toMatch(/20\d\d-\d\d-\d\d/);
-    expect(raw).toMatch(/sheet\?\.freeze/);
+    expect(raw).toMatch(/REREG_FROM/);
+    expect(raw).toMatch(/sheet\.freeze/);
   });
 
   it('화면의 수가 **자료에서 바로 다시 나온다**', async () => {
@@ -130,12 +189,12 @@ describe('Momentum 개정면 — 수의 출처', () => {
     await waitFor(() => expect(document.body.textContent).toContain('성과'));
     const seen = document.body.textContent ?? '';
 
-    const freeze = live.freeze as string;
-    /* ① 등록 후 손익 — 동결일부터의 일별 합. */
+    const freeze = REREG_FROM;
+    /* ① 재등록 후 손익 — 그 날부터의 일별 합. */
     const after = PNL.dates
       .map((d, i) => (d >= freeze ? (PNL.daily[i] as number) : 0))
       .reduce((a, b) => a + b, 0);
-    const eok = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v / 1e8).toFixed(2)}억`;
+    const { eok } = await import('../src/pm/trading/fmt');
     expect(seen, '등록 후 손익').toContain(eok(after));
 
     /* ② 방향이 며칠째인가 — 보유 DV01 의 부호가 이어진 봉 수. */
@@ -147,7 +206,9 @@ describe('Momentum 개정면 — 수의 출처', () => {
     const inSample = statsOf(PNL.dates[0] as string, prevDay);
     const liveWin = statsOf(freeze, PNL.dates[PNL.dates.length - 1] as string);
     expect(seen, '표본내 연손익').toContain(eok(inSample?.annPnl as number));
-    expect(seen, '등록 후 연손익').toContain(eok(liveWin?.annPnl as number));
+    expect(seen, '재등록 후 연손익').toContain(eok(liveWin?.annPnl as number));
+    /* ⑥ 그림의 세로선 라벨 — 재등록과 「N일째」가 같은 수를 말한다. */
+    expect(seen, '재등록 표시').toContain(REREG_FROM);
 
     /* ④ 추세 격자 — 서버가 낸 칸 그대로. */
     for (const r of live.signals.rows) {
