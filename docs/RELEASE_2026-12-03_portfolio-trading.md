@@ -291,6 +291,67 @@ DENY   https://evil-rateslab.vercel.app      (앞에 붙인 라벨)
 
 ---
 
+## 7. **"go" 가 떨어지면 누를 것** — 미리 적어 둔 블록 셋
+
+★**(a) 는 오너가 "go" 라고 하기 전에 돌리지 않는다.** (b) 의 스크립트는
+ **읽기 전용**이라(전부 GET · 백테스트도 질의) 언제 돌려도 안전하다.
+
+### (a) 백엔드 전환 — :8200 · 다운타임 약 15~20초
+
+```powershell
+cd C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2
+
+# 1) 지금 PID 를 적어 둔다 (되돌릴 때 쓴다)
+$old = (Get-NetTCPConnection -LocalPort 8200 -State Listen).OwningProcess
+"현재 :8200 PID = $old"
+
+# 2) 세우고, 깃발을 켜고, 다시 띄운다
+Stop-Process -Id $old -Force
+$env:SAURON_DEMO_2026_12_03 = "1"
+.\backend\serve.ps1                      # -Local 없이 = 공개 서비스용
+
+# 3) 떴는지 + 깃발이 **관측되는지**
+.\backend\release_smoke.ps1 -ExpectFlagOn
+
+# 4) 발표에서 누를 북을 덥힌다
+.\backend\prewarm.ps1
+```
+
+⚠`serve.ps1` 은 포트가 열려 있으면 「already serving」 하고 **빠진다** — 2)의
+ `Stop-Process` 가 먼저 끝나야 한다. 바로 안 뜨면 몇 초 기다렸다 다시 부른다.
+
+### (b) 스모크 — Preview 에서 한 번, 승격 뒤 생산에서 한 번
+
+```powershell
+.\backend\release_smoke.ps1 -ExpectFlagOn
+```
+
+이 스크립트가 **서버 쪽**을 다 본다: 헬스·자료 신선도 · 북 셋이 300ms 안쪽 ·
+`reconDeferred` 가 깃발과 맞는지 · **포워드**(= `df_linear_rate` 가 바꾼 「노드
+사이」를 읽는 수 — 레벨은 0.08bp 안으로 같아 안 드러난다) · `/api/paper/live`.
+끝에 **사람이 브라우저로 볼 목록**을 찍어 준다(화면은 스크립트가 못 본다).
+
+★포워드 수는 **전환 전후가 같아야 한다** — `3c2c0b8b` 는 이미 살아 있다(§3.5).
+ 달라지면 재기동이 무언가를 바꾼 것이므로 멈추고 본다.
+
+### (c) 되돌리기 — 두 줄
+
+```powershell
+# 프런트: Vercel 대시보드 → Deployments → **ce4ce70 의 생산 배포** → Instant Rollback
+#   (빌드 없음 · 즉시 · 그 배포의 환경변수 그대로 — §5 의 그 성질)
+
+# 백엔드: 깃발을 지우고 다시 띄운다
+Remove-Item Env:\SAURON_DEMO_2026_12_03 -ErrorAction SilentlyContinue
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 8200 -State Listen).OwningProcess -Force
+.\backend\serve.ps1
+.\backend\release_smoke.ps1              # -ExpectFlagOn **없이** — 깃발이 꺼진 걸 확인
+```
+
+순서는 **프런트 먼저**다. 백엔드만 먼저 끄면 깃발 켠 화면이 깃발 끈 서버에
+둘째 요청을 보내 서랍이 빈 채로 선다(`src/lib/demoFlag.ts` 머리의 그 표).
+
+---
+
 ## 6. 발표 뒤에 갚을 빚 (이번 릴리스에서 일부러 안 고친 것)
 
 1. ★**엔진에 램프 정의가 둘이고 서로 다르다 — Rateslab 자체의 결함이다.**
