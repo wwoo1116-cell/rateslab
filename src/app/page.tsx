@@ -200,6 +200,16 @@ export default function Home() {
         ? (STRATEGY_ITEMS.find((i) => i.id === strategy)?.label ?? 'Strategy')
         : (SECTIONS.find((s) => s.id === section)?.label ?? 'Main');
 
+  /* Portfolio Trading 은 **자기 제목을 진다** [OWNER 2026-12-03 — 제목은
+     「Portfolio Trading」 하나이고 그 위에 「Portfolio」를 한 번 더 적지
+     않는다]. 껍데기의 h1 을 그대로 두면 h1 이 **둘**이 된다(실측:
+     `["Portfolio", "Portfolio Trading"]`).
+
+     제목만 빼지 않고 **줄을 통째로** 걷는 까닭: 이 탭에서는 오른쪽 손잡이가
+     전부 `null` 이라 제목을 비우면 빈 행이 `gap` 만큼의 **빈 띠**로 남는다 —
+     「1920×911 에 빈 띠 없음」이 이 화면의 합격선이다. */
+  const ptOwnsTitle = DEMO_2026_12_03 && section === 'portfolio' && !isGroupTab;
+
   /* 자료가 없을 때 무엇을 그리나 — **한 자리**에서 정한다 [2026-09-15 디자인 점검].
    *
    * 아래 삼항 사슬에서 `main` 과 `simulation` 은 `data` 가 없으면 `null` 로 떨어져
@@ -540,6 +550,7 @@ const BANNER_H = 34;
             정렬이면 그 블록이 제목과 알약을 위아래로 밀어 셋의 밑선이 갈린다.
             바닥으로 맞추면 컨트롤·알약·제목이 **같은 밑선**에 서고 라벨만 그
             위로 올라간다 — 「얼라인」 3 이 설정 줄에 대해 말하는 그것이다. */}
+        {ptOwnsTitle ? null : (
         <HStack alignItems="flex-end" justifyContent="space-between" gap={2} width="100%">
           <TextTitle3 as="h1">{sectionTitle}</TextTitle3>
           <HStack gap={1} alignItems="flex-end">
@@ -589,6 +600,7 @@ const BANNER_H = 34;
             ) : null}
           </HStack>
         </HStack>
+        )}
 
         {/* A section with no screen yet says WHY, and says what is already in place.
             "아직 없음" with no reason reads as a bug; naming the part that IS done

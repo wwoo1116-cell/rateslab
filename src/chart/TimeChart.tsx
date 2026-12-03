@@ -98,6 +98,7 @@ export function TimeChart({
   precision = 2,
   accessibilityLabel,
   hoverLabel,
+  tickFormat,
 }: {
   /** ISO 날짜들, **오름차순**. */
   dates: readonly string[];
@@ -136,6 +137,17 @@ export function TimeChart({
   precision?: number;
   accessibilityLabel: string;
   hoverLabel?: (i: number) => string;
+  /**
+   * 가로축 눈금 글자를 **이 차트만** 다르게 쓴다. 기본은 캐논의 ISO 다.
+   *
+   * 긴 창(포트폴리오의 744일)에서는 ISO 가 너무 많은 말을 한다 — 「연도만」이
+   * 필요한 자리가 있다. 라이브러리가 눈금의 **종류**(`TickMarkType`)를 같이
+   * 주므로 호출부가 해(=0)만 골라 적을 수 있다.
+   *
+   * ★**모듈 수준 함수로 줄 것** — 인라인 화살표는 매 렌더 참조가 바뀌어
+   *  `applyOptions` 를 매번 부른다(이 파일 아래 계열 색 주석과 같은 사정).
+   */
+  tickFormat?: (time: unknown, tickMarkType: number, locale: string) => string | null;
 }) {
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -209,13 +221,21 @@ export function TimeChart({
       rightPriceScale: {
         minimumWidth: Math.max(scaleWidth ?? 0, CROSSHAIR_LABEL_MIN_W),
       },
-      timeScale: { visible: !hideTimeAxis },
+      /* `tickFormat` 은 **안 주면 없는 키다** — `undefined` 를 실어 보내면
+         캐논의 ISO 눈금(`useLwChart::isoTick`)을 지운다. 크로스헤어 라벨은
+         일부러 ISO 로 남긴다: 축은 «어디쯤»이고 리드아웃은 «그 날»이라
+         둘이 같은 문법일 필요가 없다(캐논 주석이 경계한 것은 한 축이 로케일
+         글자로 가는 것이었다). */
+      timeScale: {
+        visible: !hideTimeAxis,
+        ...(tickFormat ? { tickMarkFormatter: tickFormat } : {}),
+      },
     });
     const report = () => latest.current.onScaleWidth?.(chart.priceScale('right').width());
     report();
     const id = requestAnimationFrame(report);
     return () => cancelAnimationFrame(id);
-  }, [handle, scaleWidth, hideTimeAxis, sDates, sLines]);
+  }, [handle, scaleWidth, hideTimeAxis, sDates, sLines, tickFormat]);
 
   const markerApi = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   /** 크로스헤어를 세울 계열 — 첫 줄(주선)이다.
