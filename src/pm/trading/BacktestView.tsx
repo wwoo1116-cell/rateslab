@@ -151,8 +151,16 @@ export function BacktestView() {
       /* 전문과 엔진 사유가 **이 줄의 뜻풀이**로 붙는다(각주가 아니다 — 지시). */
       help: [s.sub, s.engineNote, s.basisNote].filter(Boolean).join('\n'),
       /* `metrics` 는 **결합 북과 같은 사전 변동성으로 맞춘** 수다(각주 참조).
-         Calmar 는 척도 불변이라 안 바뀌고, 바뀌는 건 연손익·최대낙폭·변동성뿐. */
-      m: s.metrics, turnover: null,
+         배율(`displayScale`)로는 Calmar 가 안 바뀐다 — 척도 불변이라서다.
+
+         ★**비용으로는 바뀐다** [2026-12-03 통합 수리]. 슬리브도 비용을 문다
+          (MR·Momentum 은 등록 비용 열로, RV 는 `costs.yaml` 로). 여기서 비용과
+          무관한 `s.metrics` 를 집었더니 손잡이를 2.0x 로 돌려도 슬리브 줄이
+          1.0x 의 수를 그대로 들고 있었다 — 방식 둘만 음수로 떨어지고 MR 단독은
+          +0.92 로 남아, **표가 그날의 비용을 안 쓰는** 그림이 됐다.
+          실제 2.0x 의 MR 단독은 **+0.03** 이다. 적재물이 `metricsByCost` 로
+          칸을 이미 들고 있었고 면만 안 보고 있었다. */
+      m: s.metricsByCost?.[cost] ?? s.metrics, turnover: null,
     })).sort((a, b) => (b.m.calmar ?? -Infinity) - (a.m.calmar ?? -Infinity));
     return [...vs, ...ss];
   }, [sel.cost, cost]);

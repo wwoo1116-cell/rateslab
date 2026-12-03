@@ -45,6 +45,11 @@ export type Sleeve = {
   metrics: Metrics;
   /** 원래 크기의 지표. Calmar·회복은 `metrics` 와 **같아야** 한다. */
   nativeMetrics: Metrics;
+  /** 비용 수준(`'0.5'`·`'1.0'`·`'2.0'`)마다의 지표 — 표가 **고른 비용의** 줄을
+   *  세운다. 슬리브도 비용을 문다(MR·Momentum 은 등록 비용 열, RV 는
+   *  `costs.yaml`)므로 `metrics` 한 벌만 보면 손잡이를 돌려도 슬리브 줄이
+   *  안 움직인다 — 2026-12-03 에 실제로 그랬다. */
+  metricsByCost?: Record<string, Metrics>;
 };
 
 /** 손익 원천 — **칸 이름을 코드가 모른다** [지시 2026-12-03 개정].
