@@ -4,7 +4,14 @@
 **한 번에 한 번만 낸다** — 중간 릴리스는 없다(2026-12-03 오너 결정). 전부 검증된
 뒤에 `release-2026-12-03` 을 만들고, 그 가지에서만 배포한다.
 
-기점 `cca9c823` · 작업 가지 `demo-speed-portfolio-2026-12-03`(**계속 움직인다**).
+작업 가지 `demo-speed-portfolio-2026-12-03`(**계속 움직인다**) · 배포 가지는
+`release-2026-12-03`(아래 ①-a 에서 만든다).
+
+★**지금 생산은 `ce4ce70`(main, 2026-10-22)** 이다 [오너가 대시보드에서 확인,
+ 2026-12-03]. 이 문서가 예전에 「기점 = 배포 중인 master `cca9c823`」이라
+ 적었던 것은 **틀렸다** — `cca9c823` 는 어느 원격에도 올라간 적이 없다.
+ ⇒ 이번 릴리스는 **6주치(`ce4ce70..release`, 커밋 42개)를 한 번에** 내보낸다.
+ 무엇이 바뀌는지는 §3.5.
 
 ---
 
@@ -131,7 +138,48 @@ cd C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2
 ★**다른 북을 누를 거면 `$books` 에 먼저 넣고 다시 돌려라.** 안 넣은 북은 첫
  클릭에서 450~620ms 가 걸린다(프리웜한 북은 8ms).
 
+## 3.5 이번 릴리스가 **실제로 바꾸는 것** — `ce4ce70..release`
+
+★**생산은 `ce4ce70`(2026-10-22) 이다.** 그러니 이 릴리스는 「오늘 밤에 한 일」이
+아니라 **6주치 전부**를 한 번에 내보낸다. 커밋 **42개** · 파일 **142개**
+(프런트 소스는 **29개** — 나머지는 자료 JSON 과 문서).
+
+`package.json` 은 `measure` 스크립트 한 줄만 늘었다 — **의존성 변경 0**.
+라우트는 `src/app/page.tsx` 하나만 바뀌었다(탭 추가·삭제 없음).
+
+| 탭 | 바뀐 파일 | 사람 눈에 보이는 변화 |
+|---|---|---|
+**Main** | (공용만) `table/tint.ts` · `table/rowHeight.ts` · `theme/type.css` | 방향색이 **정본 하나**로 통일되며 **픽셀이 바뀐다**(`425ae2b6`) · 눌리는 과녁 24px (WCAG 2.2 §2.5.8, `eb60d723`) |
+**Backtest** | `backtest/BacktestWindow.tsx` · `LinkedCharts.tsx` · **새** `legRows.ts` · `lib/api.ts` · **새** `lib/reconTotals.ts` · `ui/window/ReconStack.tsx` | 줄별·다리별 분해 + 낙폭 (`2ff692bd`) · expand 가 다리 DV01 을 싣는다 (`e18a0617`) · **Part A**: 대사를 미루고 캐시 (`0c5c59f0`) — 깃발 ON 에서만 |
+**Simulation** | **프런트 변경 없음** | 화면은 그대로. **다만 수가 움직일 수 있다** — 아래 ⚠ |
+**Strategy** | `mr/BookWindow.tsx` · `mr/OptimizePane.tsx` · `mr/StrategyWindow.tsx` · **새** `mr/reconBlocks.ts` · `flow/FlowPage.tsx` | MR 창들의 대사 블록 · 커브·플라이 열둘을 **엔진 실가격**으로 (`884e12b8`) · (+깃발 ON 이면 **Flow 새 판**) |
+**Portfolio** | `app/page.tsx` · `pm/TraceWindow.tsx` · **새** `pm/trading/*` 7파일 + 자료 JSON 둘 | 깃발 ON = **Portfolio Trading**, OFF = 페이퍼 북 그대로 |
+**Setting** | 변경 없음 | — |
+**Lab** | `lab/IssuancePage.tsx` · **새** `lab/issuance/totals.ts` | 발행 합계 산술이 화면 밖으로 |
+
+⚠**프런트가 안 바뀐 화면도 수가 바뀔 수 있다.** `3c2c0b8b` 가 계산 모듈의
+보간을 **KRX 청산 기준**(`df_linear_rate`)으로 통일했고, `app/forwards.py`·
+`app/dv01.py`·`app/instruments.py` 셋이 그때 옮겨졌다. CLAUDE.md 가 못박듯
+**레벨은 0.08bp 안으로 같아서 가격 점검을 통과하지만 노드 «사이»가 갈린다** —
+롤·세타·포워드가 그 사이를 읽는다(실측 최대 2배). 그래서 아래 스모크가
+Simulation·Lab 의 **롤/포워드 수**를 눈으로 보게 한다.
+
 ## 4. 스모크 — Preview 에서 한 번, 승격 뒤 생산에서 한 번
+
+★**앱 전체를 돈다.** 이번 릴리스가 6주치라 Portfolio 만 보는 것으로는 부족하다.
+
+### 4-A. 전 탭 통과 (먼저)
+
+| # | 무엇 | 합격선 |
+|---|---|---|
+0a | **환경변수 확인** — 페이지에서 직접 | 콘솔에 `process.env.NEXT_PUBLIC_SAURON_DEMO_2026_12_03` 대신, 화면이 **Portfolio Trading** 을 세우면 깃발 ON 이 참이다. API 주소는 개발자도구 Network 에서 요청 호스트가 **생산 백엔드**인지 본다. Preview 와 생산 **양쪽에서** 같은 답이어야 한다 |
+0b | 모든 nav 탭 7개 (Main·Backtest·Simulation·Strategy·Portfolio·Setting·Lab) | 전부 뜬다 · **콘솔 에러 0** · 「불러오지 못했어요」·`NaN`·`undefined` 없음 |
+0c | 각 탭의 하위 탭·구간 손잡이 | 눌리고 수가 바뀐다 |
+0d | Main 표 | 실제 수 (0/빈칸 아님) · 방향색 |
+0e | Simulation 탭 (프런트 무변) | 케이스 넷이 돌고 **롤·포워드 수가 말이 된다**(보간 통일의 영향 구간) |
+0f | Lab → 발행 · 실시간 IRS | 합계가 서고, `/api/paper/live` 의존 화면이 뜬다 |
+
+### 4-B. 이번 릴리스의 새것
 
 | # | 무엇 | 합격선 |
 |---|---|---|
@@ -176,31 +224,53 @@ cd C:\Users\infomax\Desktop\Assistant\Project\02_apps\sauron-v2
 Remove-Item Env:\SAURON_DEMO_2026_12_03; Stop-Process -Id (Get-NetTCPConnection -LocalPort 8200 -State Listen).OwningProcess -Force; .\backend\serve.ps1
 ```
 
-### ⚠ `41a8a01f` 폴백은 **Vercel 롤백이 아니다**
+### ★되돌릴 자리 = `ce4ce70` 배포 — **리허설로 확인했다**
 
-`41a8a01f`(발표 폴백)는 **어느 원격 가지에도 없다** — 로컬 데모 가지에만 있다
-(확인 2026-12-03). Vercel Instant Rollback 은 **생산 트래픽을 받은 적이 있는
-배포**로만 되돌아가므로 `41a8a01f` 로는 못 간다. 그 커밋으로 가려면 가지를
-따로 푸시해 **새로 빌드**해야 하고, 그건 즉시가 아니다.
+생산은 `ce4ce70`(main, 2026-10-22, rateslab.vercel.app)이다. 그 배포는 이미
+생산 트래픽을 받았으므로 **Instant Rollback 대상이 맞다** — 즉시 돌아간다.
 
-⇒ 사고 시 순서는 **① Vercel Instant Rollback(직전 생산 배포) + ② 백엔드 깃발
- 끄기**. `41a8a01f` 는 그 뒤에 쓰는 **느린 폴백**이고, 발표를 로컬에서 돌릴 때의
- 안전판이다. `41a8a01f` 는 절대 고치거나 다시 쓰지 않는다.
+되돌리기가 **정말 되는지**를 2026-12-03 에 리허설로 재 봤다. `ce4ce70` 을
+워크트리로 꺼내 :3252 에 띄우고, **오늘의 백엔드를 깃발 끈 채** :8250 에
+띄워 맞댔다(= 롤백 직후의 상태 그대로). 결과:
 
-### ⚠ 확인이 필요한 불일치 — 생산이 정말 무엇을 돌고 있나
+| 잰 것 | 결과 |
+|---|---|
+nav 탭 7개 전부 | **뜬다** · 콘솔 에러 **0** · 「불러오지 못했어요」/`NaN` **없음** |
+Main·Backtest·Strategy | 실제 수가 찬다(247·193·407개 수치) |
+Portfolio (= 페이퍼 북) | **완전히 찬다** — 장부 개설 2026-09-22 · 5다리·청산 4 · 손익 −1억 1,240만원 |
+응답 모양 (깃발 OFF) | `recon` **있음** · `reconDeferred` **없음** = 옛 모양 그대로 |
+`ce4ce70` 의 의존 | `rate_parallel`·`rate_slope`·`reconDeferred` 를 **한 군데도 안 읽는다**(전수 grep) |
+
+⇒ **Part A 가 옮긴 칸들은 `ce4ce70` 과 무관하다.** 그 커밋보다 나중에 생긴
+ 칸이라 옛 프런트가 집지 않고, 깃발을 끄면 서버도 옛 모양으로 돌려준다.
+ 되돌리기에 걸리는 것이 **없다**.
+
+⚠한 가지 기록: Portfolio(페이퍼 북)가 다 차는 데 **약 13초** 걸린다 —
+ `/api/paper/live` 하나가 8.6초다. 이것은 **지금 생산의 행동 그대로**이고
+ 이번 릴리스가 만든 것이 아니다.
+
+### `41a8a01f` 는 **로컬 안전판**일 뿐이다
+
+`41a8a01f` 는 어느 원격에도 없다(확인 2026-12-03). Vercel 롤백 경로가 아니고,
+원격 폴백으로 쓸 계획도 **접었다** [오너 2026-12-03]. 발표를 이 PC 에서
+로컬로 돌려야 할 때의 안전판으로만 남긴다 — 절대 고치거나 다시 쓰지 않는다.
+
+### CORS — 프리뷰 주소는 **이미 통과한다**
+
+프리뷰는 커밋마다 주소가 바뀌는데 `backend/app/cors.py` 가 그걸 정규식으로
+받는다: `\Ahttps://rateslab(-[a-z0-9-]+)?\.vercel\.app\Z`. 실제로 재 봤다 —
 
 ```
-origin/main    ce4ce707  2026-10-22      ← Vercel Production Branch
-local master   cca9c823  2026-12-02      ← 이 문서가 「배포 중인 master」라 부르던 것
-origin/master  68253792  2026-08-25
+ALLOW  https://rateslab.vercel.app
+ALLOW  https://rateslab-git-release-2026-12-03-wwoo1116.vercel.app
+ALLOW  https://rateslab-abc123xyz-wwoo1116s-projects.vercel.app
+DENY   http://rateslab.vercel.app            (평문)
+DENY   https://rateslab.vercel.app.evil.com  (뒤에 붙인 도메인)
+DENY   https://evil-rateslab.vercel.app      (앞에 붙인 라벨)
 ```
 
-`cca9c823` 는 **어느 원격에도 올라가 있지 않다.** Production Branch 가 `main`
-이라면 지금 생산은 **10-22 의 `ce4ce707`** 을 돌고 있는 셈이고, 그러면 이 문서가
-기점이라 적어 온 `cca9c823`(= 「배포 중인 master」)은 **틀린 말**이다.
-오너가 대시보드의 **현재 Current 배포의 커밋 해시**를 한 번 확인해 주면 이
-줄을 지울 수 있다. 전환 자체는 이 불일치와 무관하지만, **되돌릴 자리**가
-어디인지가 여기에 걸린다.
+⇒ 프리뷰 스모크를 위해 백엔드를 건드릴 일이 **없다**. (`SAURON_ALLOWED_ORIGINS`
+ 는 더하는 변수이지 대체하는 변수가 아니다 — 건드리지 않는다.)
 
 ---
 
