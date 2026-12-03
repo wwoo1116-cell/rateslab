@@ -192,13 +192,15 @@ export type Simulation = {
   start: string;
   horizon: { end: string; days: number };
   keys: string[];
-  /** **넷**이다 — `'A|stop'`·`'A|nostop'`·`'C|stop'`·`'C|nostop'`
-   *  [2026-12-03 저녁].
+  /** **둘**이다 — `'A'` · `'C'` [OWNER 2026-12-03 저녁].
+
+   *  `|stop` 차원을 두 번 걷었다. 두 번째 근거는 첫 번째와 **다르다**: 램프를
+   *  달력일로 바로잡자 Crisis 의 낙폭이 얕아져 스톱이 16칸 중 **0칸**에서 걸렸고,
+   *  `A|stop` 과 `A|nostop` 이 한 원까지 같았다. 2027-05-26 의 그 발동은
+   *  고치기 전 램프의 인공물이었다.
    *
-   *  `|stop` 차원을 한때 걷었다(「16칸 중 0칸에서 걸려 죽은 축이다」). σ 를
-   *  시작일에 얼린 뒤로 크기가 달라져 **Crisis 에서 실제로 걸리므로**(켠 판 8칸 중
-   *  2칸) 손잡이를 되살렸다 — 걸리는 손잡이는 손잡이다. 끈 판은 같은 경로를
-   *  **안 줄인 채로** 끝까지 들고 간 수다. */
+   *  ★**스톱 자체는 늘 켜져 있다** — 걷은 것은 손잡이이지 규칙이 아니다.
+   *   그래서 `stopDate` 칸은 남고, 사용자가 만든 경유점 경로에서는 설 수 있다. */
   combos: Record<string, { scenarios: SimScenario[] }>;
   defaultCombo: string;
   assumptions: string[];

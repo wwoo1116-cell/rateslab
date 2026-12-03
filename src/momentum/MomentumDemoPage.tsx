@@ -789,7 +789,22 @@ export function MomentumDemoPage() {
                           그래서 부호가 틀린 자료를 멀쩡한 손실로 세탁했다. 이 층은
                           낙폭을 음수로 담으므로(`demoData::statsOf`) 손익 칸과
                           **같은 자**를 쓰는 것이 맞다. */}
-                      <Num tone={r.s.maxDrawdown}>{eok(r.s.maxDrawdown)}</Num>
+                      {/* ★낙폭도 **같은 문턱**이다 [OWNER 2026-12-03]. 3영업일
+                          −21만원은 억으로 적으면 D2 규칙이 「0.00억」으로 지워
+                          «손실이 없었다»로 읽힌다 — 진짜 낙폭이 있는데 0 을
+                          적는 것은 연환산이 거짓말하던 것과 같은 종류다.
+                          짧은 창에서 수로 서는 칸은 **거래 수 하나**이고,
+                          나머지 셋은 전부 「표본 부족」 + 툴팁이다. */}
+                      {r.s.days < MIN_LIVE_BARS ? (
+                        <TableCell className="sr-num" justifyContent="flex-end">
+                          <Text font="legal" as="span" color="fgMuted" noWrap
+                            title={`낙폭은 ${MIN_LIVE_BARS} 영업일부터 세워요 — 지금 창은 ${r.s.days}일이에요. 이 창의 낙폭은 ${cumWord(r.s.maxDrawdown)} 이에요.`}>
+                            표본 부족
+                          </Text>
+                        </TableCell>
+                      ) : (
+                        <Num tone={r.s.maxDrawdown}>{eok(r.s.maxDrawdown)}</Num>
+                      )}
                       <Num>{`${r.trades}`}</Num>
                       {/* ★창이 `MIN_LIVE_BARS` 보다 짧으면 칼마를 **안 세운다**
                           [오너 2026-12-03]. 오늘이 3봉이라가 아니라 분모가 그 창의

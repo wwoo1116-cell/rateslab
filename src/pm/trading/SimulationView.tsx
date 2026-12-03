@@ -43,11 +43,11 @@ import { Text } from '@coinbase/cds-web/typography';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 
-import { AreaNote, CumPnlArea, KEY_LABEL, SleeveDot } from './Dv01Area';
+import { AreaNote, CumPnlArea, KEY_LABEL } from './Dv01Area';
 import { SIM } from './data';
+import { SimInputPanel } from './panel/SimInputPanel';
 import {
-  BOOK_INK, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
-  eok, eokTick, niceTicks, signInk,
+  CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th, eok,
 } from './fmt';
 import type { SimScenario } from './types';
 
@@ -77,9 +77,6 @@ export function deepestOf(xs: readonly SimScenario[]): SimScenario | undefined {
     (m, s) => (m === undefined || s.maxDrawdown < m.maxDrawdown ? s : m), undefined);
 }
 
-/** 이름 열·값 열의 폭. 최장 글자(「Momentum」·「−1.65억」)를 담는 실측값이다. */
-const NAME_W = 92;
-const VAL_W = 80;
 
 /** 화면이 세우는 가정문 — **Calmar 를 말하는 줄은 뺀다**(위 머리의 그 근거).
  *  ★한글 「칼마」도 같이 거른다 — 라틴 철자만 걸렀더니 적재물이 한글로 적은
@@ -92,9 +89,22 @@ export function SimulationView() {
      조립하므로, 조합이 하나 늘면 손잡이 칸만 늘고 이 줄은 안 바뀐다. */
   const [method, setMethod] = useState<'A' | 'C'>(
     SIM.defaultCombo.startsWith('C') ? 'C' : 'A');
-  const [stop, setStop] = useState<'stop' | 'nostop'>(
-    SIM.defaultCombo.endsWith('nostop') ? 'nostop' : 'stop');
-  const comboKey = `${method}|${stop}`;
+  /* ★스톱 손잡이가 **다시 걷혔다** [OWNER 2026-12-03 저녁 · 두 번째].
+   *
+   * 한때 되살렸던 근거는 「σ 를 얼린 뒤로 Crisis 에서 실제로 걸린다」였다.
+   * 그런데 W-P2 가 램프를 **달력일**로 바로잡자(엔진이 자명한 경로를 버려
+   * IRS 다리만 영업일 램프에 서 있었다) Crisis 의 낙폭이 얕아져
+   * −16,333,922 → −14,958,003 이 되었고, 문턱에 **안 닿는다**.
+   * ⇒ 16칸 중 0칸. `A|stop` 과 `A|nostop` 이 한 원까지 같았다.
+   * 안 걸리는 손잡이는 손잡이가 아니다 — 2027-05-26 의 그 발동은
+   * **고치기 전 램프의 인공물**이었다.
+   *
+   * ★그래도 스톱 자체는 **늘 켜진 채로 배분기에 남는다** [OWNER]: 화면에
+   *  적힌 가정이고(고점 대비 낙폭 ≥ 직전 60영업일 연환산 변동성 1.5배면
+   *  총위험 절반), **사용자가 만든 경유점 경로는 여전히 걸 수 있다**.
+   *  그래서 「스톱 발동」 열과 점선 표시는 **그대로 둔다** — 지금 프리셋에서
+   *  비어 있을 뿐이지 죽은 칸이 아니다. 문턱은 안 건드렸다. */
+  const comboKey = method;
   /* `?? []` 가 렌더마다 **새 배열**이라 아래 `useMemo` 들이 매번 다시 돌았다
      (eslint `react-hooks/exhaustive-deps` 가 잡았다). 고르기 하나에 여섯
      시나리오의 축을 다시 접는 것은 공짜가 아니다. */
@@ -130,7 +140,7 @@ export function SimulationView() {
         <Meta label="시나리오" value={`${scenarios.length}개 · 경로 하나씩`} />
         <Meta label="배분" value="주간 · 위험 몫 1/3씩 · 버퍼 적용" />
         <Box flexGrow={1} />
-        {/* 손잡이 **둘** — 결합 방식과 낙폭 스톱. 스톱 칸이 돌아온 근거는 위 머리 ②. */}
+        {/* 손잡이는 **하나**다 — 결합 방식. 스톱은 늘 켜져 있어 고를 것이 없다(위 주석). */}
         <HStack gap={1} alignItems="center" style={SEG_LIGHT}>
           <Box width={300}>
             <Segmented label="결합 방식" value={method} fill
@@ -138,22 +148,6 @@ export function SimulationView() {
               options={[
                 { value: 'A', label: METHOD_LABEL.A, title: '슬리브를 주간 사전 변동성 동일로' },
                 { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
-              ]} />
-          </Box>
-          {/* ★라벨이 **글자로** 선다. `Segmented` 의 `label` 은 `accessibilityLabel`
-              로만 가므로(`ui/ControlCard:207`) 화면에는 아무 말도 안 적힌다 —
-              「A Composite | C 변동성 타이밍」은 제 이름이 뜻을 말하지만
-              「끔 | 켬」은 **무엇을 끄는지** 혼자서는 못 말한다. 메타 줄의 문법
-              (회색 라벨 + 값)을 그대로 쓴다. */}
-          <Text font="legal" as="span" color="fgMuted" noWrap>드로다운 스톱</Text>
-          {/* 88px — 「끔」·「켬」 두 칸이 서는 실측 최소폭(한 글자 + 알약 여백). */}
-          <Box width={88}>
-            <Segmented label="드로다운 스톱" value={stop} fill
-              onChange={setStop}
-              options={[
-                { value: 'nostop', label: '끔', title: '같은 경로를 안 줄인 채로 끝까지' },
-                { value: 'stop', label: '켬',
-                  title: '고점 대비 낙폭이 연환산 변동성 1.5배를 넘으면 그 종가부터 총위험 절반' },
               ]} />
           </Box>
         </HStack>
@@ -169,18 +163,19 @@ export function SimulationView() {
           rest.map((s) => `${s.label} ${eok(s.total)}`).join(' · ')
           + `${rest.length > 0 ? ' · ' : ''}가장 깊은 낙폭은 ${deepest.label}`
           + ` ${eok(deepest.maxDrawdown)} · ${METHOD_LABEL[method]}`
-          + ` · 스톱 ${stop === 'stop' ? '켬' : '끔'}`
+          + ' · 낙폭 스톱 늘 켬'
         } />
       <Text font="legal" as="p" color="fgMuted">{RAMP_NOTE}</Text>
 
       <HStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}
         alignItems="stretch">
-        {/* ── 왼쪽 — 시나리오별 손익 ───────────────────────────────────
-            ★**통째로 갈릴 자리다**: 다음 판에서 여기가 시뮬레이션 탭의 입력
-             패널(기간·시나리오·목표 금리·결합 방식 + 실행 단추)로 바뀐다
-             [코디네이터 2026-12-03, 배분기 수리 뒤]. 그래서 축 계산도 격자도
-             **이 부품 안에** 있다 — 부모는 한 줄만 지운다. */}
-        <ScenarioBars scenarios={scenarios} help={ASSUME_HELP} />
+        {/* ── 왼쪽 — **입력 패널** [W-P2, 2026-12-03] ──────────────────
+            예고대로 `ScenarioBars` 가 여기서 패널로 갈렸다. 부모가 지는 것은
+            이 한 줄뿐이고 축·격자·실행은 전부 그 부품 안에 있다.
+            `combo` 를 넘기지 않으면 패널이 제 조합을 들고 돈다 — 넘겨서
+            **한 화면에 조합이 둘**이 되지 않게 한다. */}
+        <SimInputPanel scenarios={scenarios} help={ASSUME_HELP} combo={comboKey}
+          onCombo={(k) => setMethod(k.startsWith('C') ? 'C' : 'A')} />
 
         {/* ── 오른쪽 — 표 + DV01 경로 ────────────────────────────────────── */}
         <VStack className="sr-card" flexGrow={1} minWidth={0} minHeight={0}>
@@ -271,7 +266,21 @@ function SimCum({ sc }: { sc: SimScenario }) {
      `trigger` 에 「낙폭 스톱」을 적고, 그 개수가 `stopDate` 와 한 몸이다
      (`portfolio_sim.build` 의 그 `assert`). 날짜 문자열을 다시 맞춰 보는 길도
      있지만, 그러면 같은 사실을 두 군데서 셈하게 된다. */
-  const stopAt = sc.path.findIndex((p) => (p.trigger ?? '').includes('낙폭 스톱'));
+  /** 점선을 세울 마디 — **`stopDate` 에서 센다** [통합 2026-12-03].
+   *
+   *  종전에는 `trigger` 글자에 「낙폭 스톱」이 들었는지로 찾았다. 그리는 자리를
+   *  **산문**에서 유도하면, 굽는 쪽이 그 문구를 한 글자 바꾸는 날 선이 조용히
+   *  사라지고 표에는 발동일이 그대로 남는다 — 화면이 자기를 반박하는데 아무도
+   *  안 빨개진다. 날짜는 계약이고 문구는 아니다.
+   *
+   *  주 마디라 발동일과 정확히 같은 날이 없을 수 있으므로 **그 날 이후 첫 마디**를
+   *  집는다. 글자 쪽은 못 찾았을 때의 뒷받침으로만 남긴다. */
+  const stopAt = (() => {
+    if (!sc.stopDate) return -1;
+    const byDate = sc.path.findIndex((p) => p.date >= sc.stopDate!);
+    if (byDate >= 0) return byDate;
+    return sc.path.findIndex((p) => (p.trigger ?? '').includes('낙폭 스톱'));
+  })();
   return (
     <CumPnlArea
       keys={SIM.keys}
@@ -295,119 +304,8 @@ function SimCum({ sc }: { sc: SimScenario }) {
   );
 }
 
-/** 시나리오별 손익 막대 — 왼쪽 카드 **전부**.
- *
- * 막대 채움은 **부호색**이다 [지시 2026-12-03 #A3]: 양수 빨강 · 음수 파랑,
- * 결합 북만 짙은 잉크. 종전 판은 회색 둘이었는데, 그러면 「Bear 가 +4.66억」
- * 같은 줄에서 색이 아무 말도 안 한다.
- *
- * 슬리브의 **신원색**은 이름 옆 점이 진다 — 막대는 부호를 말하고 점은 누구인지를
- * 말한다. 한 막대에 두 뜻을 싣지 않는다.
- */
-function ScenarioBars({ scenarios, help }: {
-  scenarios: readonly SimScenario[];
-  help: string;
-}) {
-  /** 가로 눈금 — **모든 시나리오·모든 줄이 한 축**이다. 축이 줄마다 다르면
-   *  막대 길이를 눈으로 못 견준다. 0 을 늘 범위에 넣고 부른다(그래야 0 이
-   *  눈금에 든다 — `niceTicks` 머리의 그 조건). */
-  const grid = useMemo(() => {
-    let lo = 0, hi = 0;
-    for (const sc of scenarios) {
-      for (const v of [sc.total, ...Object.values(sc.bySleeve)]) {
-        lo = Math.min(lo, v);
-        hi = Math.max(hi, v);
-      }
-    }
-    return niceTicks(lo, hi);
-  }, [scenarios]);
-
-  /* 축은 **눈금이 정한다** — 자료 끝이 아니라. 그래야 양 끝 글자가 축 끝에
-     서고 중간 눈금이 둥근 수가 된다 [지시 #A5]. */
-  const lo = grid[0] ?? 0;
-  const hi = grid[grid.length - 1] ?? 1;
-  const w = hi - lo || 1;
-  const x = (v: number) => ((v - lo) / w) * 100;
-
-  return (
-    <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
-      <CardHead
-        title="시나리오별 손익"
-        detail="짙은 막대가 결합 북, 아래 셋이 슬리브예요 — 모든 줄이 한 가로축을 쓰고, 막대 색은 부호예요."
-        titleHelp={help} />
-
-      {/* 가로축 글자 — 트랙과 **같은 칸 배치**라 눈금이 막대와 맞는다. */}
-      <HStack gap={1} paddingX={2} paddingTop={1} width="100%" alignItems="center">
-        <Box width={NAME_W} flexShrink={0} />
-        {/* ★눈금 글자는 **격자선 자리에** 놓는다. `space-between` 으로 두면
-            글자 폭이 제각각이라 가운데 것들의 중심이 제 선에서 최대 15px 쯤
-            밀린다(실측) — 눈금이 가리키는 곳이 아닌 데 서면 눈금이 아니다.
-            양 끝만 안으로 당겨 카드 밖으로 안 나가게 한다. */}
-        <Box flexGrow={1} minWidth={0} className="sr-plot" height={16}>
-          {grid.map((g, i) => (
-            <span key={g} style={{
-              position: 'absolute', top: 0, left: `${x(g)}%`,
-              transform: i === 0 ? 'none'
-                : i === grid.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
-              fontSize: 13, color: 'var(--color-fgMuted)',
-              fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
-            }}>
-              {eokTick(g)}
-            </span>
-          ))}
-        </Box>
-        <Box width={VAL_W} flexShrink={0} />
-      </HStack>
-
-      {/* 시나리오가 여덟이면 이 열은 카드 높이를 넘는다 — 그때는 **제 안에서
-          구른다**(창은 안 구른다). 셋~다섯이면 다 보인다. */}
-      <VStack gap={1} paddingX={2} paddingBottom={1.5} paddingTop={0.5}
-        width="100%" minWidth={0} minHeight={0} flexGrow={1} overflow="auto">
-        {scenarios.map((sc) => (
-          <VStack key={sc.key} gap={0.25} width="100%" minWidth={0}>
-            <Text font="label1" as="h4" title={sc.shock}>{sc.label}</Text>
-            <Text font="legal" as="p" color="fgMuted">{sc.shock}</Text>
-            {[{ k: '__book', v: sc.total, book: true, i: -1 },
-              ...SIM.keys.map((k, i) => ({ k, v: sc.bySleeve[k] ?? 0, book: false, i }))]
-              .map((row) => {
-                const name = row.book ? '결합 북' : (KEY_LABEL[row.k] ?? row.k);
-                return (
-                  <HStack key={row.k} gap={1} width="100%" alignItems="center">
-                    <HStack width={NAME_W} flexShrink={0} gap={0.5} alignItems="center">
-                      {row.book ? null : <SleeveDot k={row.k} i={row.i} />}
-                      <Text font={row.book ? 'label2' : 'legal'} as="span"
-                        color={row.book ? undefined : 'fgMuted'} noWrap>{name}</Text>
-                    </HStack>
-                    <Box flexGrow={1} minWidth={0} height={row.book ? 16 : 12}
-                      className="sr-fb-track"
-                      title={`${sc.label} · ${name} ${eok(row.v)}`}>
-                      {/* 격자 — 둥근 눈금 자리마다. 0 만 짙다. */}
-                      {grid.map((g) => (
-                        <div key={g} style={{
-                          position: 'absolute', top: 0, bottom: 0, left: `${x(g)}%`,
-                          borderLeft: '1px solid var(--color-bgLine)',
-                        }} />
-                      ))}
-                      <div style={{
-                        position: 'absolute', top: 0, bottom: 0, left: `${x(0)}%`,
-                        borderLeft: '1px solid var(--color-fgMuted)',
-                      }} />
-                      <div className="sr-fb-box" style={{
-                        left: `${Math.min(x(0), x(row.v))}%`,
-                        width: `${Math.max(0.3, Math.abs(x(row.v) - x(0)))}%`,
-                        background: row.book ? BOOK_INK : signInk(row.v),
-                      }} />
-                    </Box>
-                    <Box width={VAL_W} flexShrink={0} justifyContent="flex-end">
-                      <Text font={row.book ? 'label2' : 'legal'} as="span"
-                        tabularNumbers noWrap>{eok(row.v)}</Text>
-                    </Box>
-                  </HStack>
-                );
-              })}
-          </VStack>
-        ))}
-      </VStack>
-    </VStack>
-  );
-}
+/* ★`ScenarioBars` 는 **지웠다** [통합 2026-12-03]. 왼쪽 카드가 입력 패널
+   (`panel/SimInputPanel`)로 갈리면서 아무도 안 부르는 부품이 되었고, 린터가
+   그것을 「쓰지 않는 값」으로 잡았다. 안 그리는 부품을 남겨 두면 다음 사람이
+   둘 중 어느 것이 화면인지 물어야 한다 — 그 명제(막대는 부호색, 점은 신원색)는
+   `guards/portfolio-trading-schema` 에서 **누적 손익 선**을 재는 쪽으로 옮겼다. */

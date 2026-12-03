@@ -234,7 +234,16 @@ describe('Momentum 개정면 — 수의 출처', () => {
       .map((d, i) => (d >= freeze ? (PNL.daily[i] as number) : 0))
       .reduce((a, b) => a + b, 0);
     const { eok } = await import('../src/pm/trading/fmt');
-    expect(seen, '등록 후 손익').toContain(eok(after));
+    /* ★짧은 창에서는 **억이 아니라 누적**이 선다 [OWNER 2026-12-03]. `eok(after)`
+       는 −21만원을 「0.00억」으로 적어 «손실이 없었다»로 읽히므로, 그 글자가
+       화면에 **있으면 안 된다**. 서야 하는 것은 `cumWord` 의 만원 표기다. */
+    const liveShort = (statsOf(freeze, PNL.dates[PNL.dates.length - 1] as string)
+      ?.days as number) < MIN_LIVE_BARS;
+    if (liveShort) {
+      expect(seen, '짧은 창의 누적').toContain(cumWord(after));
+    } else {
+      expect(seen, '등록 후 손익').toContain(eok(after));
+    }
 
     /* ② 방향이 며칠째인가 — 보유 DV01 의 부호가 이어진 봉 수. */
     const hold = holdBars('10Y');

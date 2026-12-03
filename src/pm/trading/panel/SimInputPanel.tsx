@@ -195,7 +195,9 @@ function toInputs(sc: Scenario, vias: Via[], combo: string): PanelInputs {
 const methodOf = (k: string): 'A' | 'C' => (k.startsWith('C') ? 'C' : 'A');
 const stopOf = (k: string): 'stop' | 'nostop' =>
   (k.endsWith('nostop') ? 'nostop' : 'stop');
-const STOP_WORD: Record<'stop' | 'nostop', string> = { stop: '켬', nostop: '끔' };
+/* `STOP_WORD` 는 **지웠다** [통합 2026-12-03] — 스톱이 늘 켜져 있어 고를 값이
+   없으므로 「켬/끔」을 글자로 고를 일이 없다. `stopOf` 는 남긴다: 옛 모양의
+   조합 열쇠(`A|stop`)가 들어와도 패널이 안 깨지게 읽어 주는 자리다. */
 
 /**
  * B 패널. `SimulationView` 의 왼쪽 카드(`ScenarioBars`) 자리에 **그대로** 선다 —
@@ -363,7 +365,11 @@ export function SimInputPanel({
                   정하는 칸이 둘이 된다. 대신 지금 값을 글자로 적는다: 돌릴 조합이
                   무엇인지 모르고 실행을 누르게 두지 않는다. 각주는 **한 줄**이다. */}
               <Text as="span" font="legal" color="fgMuted" noWrap>
-                드로다운 스톱 {STOP_WORD[stop]} · 조합 {combo} · σ 는 시작일에 얼려요
+                {/* ★스톱은 **늘 켜져 있다** [OWNER 2026-12-03 저녁]. 손잡이를
+                    되살렸다가 다시 걷은 자리라, 「켬/끔」을 적으면 고를 수 있는
+                    것처럼 읽힌다. 규칙은 남았으니 **적용된다는 사실**을 적고,
+                    고를 수 없다는 것은 손잡이의 부재가 말한다. */}
+                낙폭 스톱 늘 켬 · 조합 {combo} · σ 는 시작일에 얼려요
               </Text>
             </Card>
 

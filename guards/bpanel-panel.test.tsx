@@ -174,10 +174,16 @@ describe('B 패널 — 죽은 손잡이가 없다', () => {
   it('스톱 손잡이를 **또 만들지 않는다** — 부모가 쥔 값을 글자로 적는다', () => {
     /* 같은 것을 정하는 칸이 둘이면 둘이 어긋나는 날이 온다. 패널은 조합 열쇠의
        스톱 칸을 **읽기만** 하고(`stopOf`), 지금 값을 회색 한 줄로 말한다. */
-    expect(SRC).toContain('stopOf');
-    expect(SRC).not.toMatch(/Segmented[\s\S]{0,200}드로다운 스톱/);
+    /* ★조합 차원이 **둘로 접혔다** [OWNER 2026-12-03 저녁]: 달력 램프를 고친 뒤
+       스톱이 16칸 중 0칸에서 걸려 끈 판과 켠 판이 한 원까지 같았다. 손잡이는
+       없어지고 **규칙은 늘 켜진 채로** 남았으므로, 패널이 적어야 하는 것은
+       「켬/끔 중 지금 값」이 아니라 「늘 적용된다」는 사실이다. */
+    expect(SRC).not.toMatch(/Segmented[\s\S]{0,200}(드로다운|낙폭) 스톱/);
     rtl();
-    expect(screen.getByText(/드로다운 스톱 (켬|끔) · 조합 [AC]\|(no)?stop/)).toBeTruthy();
+    expect(screen.getByText(/낙폭 스톱 늘 켬 · 조합 [AC]/)).toBeTruthy();
+    /* 그리고 패널이 제 스톱 알약을 만들지 않는다. */
+    expect(screen.queryByRole('button', { name: '끔' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '켬' })).toBeNull();
   });
 
   it('진행 표기가 **경과 초와 단계 글자**다 — 지어낸 비율이 아니다', () => {

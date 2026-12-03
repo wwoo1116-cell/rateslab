@@ -78,14 +78,16 @@ vi.mock('../src/pm/trading/data', async () => {
       ? Array.from({ length: n }, (_, i) => 0.8 + 0.4 * Math.sin(i / 40)) : null;
   }
 
-  /* 조합 **넷** — `방식|스톱`. [2026-12-03 저녁] 스톱 차원이 돌아왔다.
+  /* 조합 **둘** — `'A'`·`'C'`. [OWNER 2026-12-03 저녁] 스톱 차원이 다시 걷혔다:
+     램프를 달력일로 바로잡자 스톱이 16칸 중 0칸에서 걸렸고 끈 판과 켠 판이 한
+     원까지 같았다. **규칙은 늘 켜진 채로 남고 손잡이만 없다.**
      ★조합 이름이 `'A'`·`'C'` 뿐인 **옛 적재물**도 받는다(그쪽에서 집어 넷으로
       부풀린다) — 가드가 제 지어낸 모양을 고집하면 통합날 수집 단계에서 통째로
       넘어진다. */
   /* ★방식 **C 는 시나리오가 셋**이다(A 는 넷). 지어낸 비대칭이 아니라 가드의
      본체다 — Crisis 가 적재물에서 빠지는 날이 있을 수 있다(코디네이터
      2026-12-03). 개수를 코드가 안다면 C 로 바꾸는 순간 터진다. */
-  const COMBO_IDS = ['A|stop', 'A|nostop', 'C|stop', 'C|nostop'] as const;
+  const COMBO_IDS = ['A', 'C'] as const;
   sim.combos = Object.fromEntries(COMBO_IDS.map((cid) => {
     const m = cid.startsWith('C') ? 'C' : 'A';
     const src = sim.combos[cid] ?? sim.combos[`${m}|stop`] ?? sim.combos[m];
@@ -97,13 +99,18 @@ vi.mock('../src/pm/trading/data', async () => {
         sc.dv01 = dv01Of(sim.keys, sc.weights, len);
         sc.riskScale = m === 'C'
           ? Array.from({ length: len }, (_, i) => 1 - i / (len * 4)) : null;
-        /* 스톱을 끈 판에는 **발동일이 없다** — 적재물의 그 계약. */
-        if (cid.endsWith('nostop')) sc.stopDate = null;
+        /* 스톱은 **늘 켜져** 있다 — 끈 판이 없으므로 발동일을 지우지 않는다.
+           ★실물 프리셋에서는 지금 0칸이 걸리므로(달력 램프 수정 뒤) 픽스처가
+            **마지막 시나리오에 발동일을 하나 심는다**. 규칙은 살아 있고
+            사용자가 만든 경유점 경로는 여전히 걸 수 있으니, 「걸렸을 때 점선과
+            날짜가 서는가」는 계속 재야 한다 — 실물에서 집으면 이 시험이
+            프리셋의 성질에 볼모로 잡힌다. */
+        if (sc.key === 'crisis') sc.stopDate = sc.path[sc.path.length - 2]!.date;
         return sc;
       });
     return [cid, { scenarios }];
   }));
-  sim.defaultCombo = 'A|stop';
+  sim.defaultCombo = 'A';
 
   return { BT: bt, SIM: sim };
 });
@@ -236,7 +243,7 @@ describe('배분 그림 — **DV01 겹친면** [지시 #5]', () => {
 
   it('시뮬: **누적 손익 선 넷**이 서고 마디 수가 경로 길이다', () => {
     const u = rtl(<SimulationView />);
-    const sc = SIM.combos['A|stop']!.scenarios[0]!;
+    const sc = SIM.combos[SIM.defaultCombo]!.scenarios[0]!;
     /* 짚는 칸은 마디마다 하나 — 주 수와 같다. */
     const cols = [...document.querySelectorAll('.sr-fb-area .sr-fb-col')];
     expect(cols.length).toBe(sc.path.length);
@@ -261,11 +268,23 @@ describe('배분 그림 — **DV01 겹친면** [지시 #5]', () => {
 
   it('시뮬: 스톱이 걸린 판에 **점선 한 줄과 그 날짜**가 선다', () => {
     const u = rtl(<SimulationView />);
-    const fired = SIM.combos['A|stop']!.scenarios.find((x) => x.stopDate);
-    expect(fired, '적재물에 스톱이 걸린 시나리오가 없어요 — 이 가드가 공허해져요')
+    /* ★**픽스처**에서 집는다 [OWNER 2026-12-03]. 실물 프리셋에서는 스톱이 지금
+       0칸에서 걸리지만(달력 램프 수정 뒤) 규칙은 살아 있고 **사용자가 만든
+       경유점 경로는 여전히 걸 수 있다** — 그러니 「걸렸을 때 점선과 날짜가
+       서는가」는 계속 재야 한다. 실물에서 집으면 이 시험이 프리셋의 성질에
+       볼모로 잡힌다. */
+    const fired = SIM.combos[SIM.defaultCombo]!.scenarios.find((x) => x.stopDate);
+    expect(fired, '픽스처에 스톱이 걸린 시나리오가 없어요 — 이 가드가 공허해져요')
       .toBeTruthy();
-    /* 기본 시나리오가 그 시나리오가 아니면 스위치로 옮겨 간다. */
-    clickSeg(fired!.label);
+    /* ★**오른쪽 카드의** 시나리오 스위치를 누른다 [통합 2026-12-03]. 왼쪽 입력
+       패널에도 「시나리오」 절이 있어서, 이름만으로 찾으면 패널의 칸을 눌러
+       그림이 안 바뀐다 — 그릴 자리를 고르는 손잡이는 그림 옆에 있는 쪽이다. */
+    const cards = [...document.querySelectorAll('.sr-card')];
+    const right = cards[cards.length - 1]!;
+    const hit = [...right.querySelectorAll('[role="tab"], button')]
+      .find((n) => (n.textContent ?? '').includes(fired!.label));
+    expect(hit, `오른쪽 카드에 「${fired!.label}」 칸이 없어요`).toBeTruthy();
+    fireEvent.click(hit!);
     const dashed = [...document.querySelectorAll<HTMLElement>('.sr-fb-area div')]
       .filter((n) => n.style.borderLeft.includes('dashed'));
     expect(dashed.length).toBe(1);
@@ -307,22 +326,26 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
     u.unmount();
   });
 
-  it('드로다운 스톱 손잡이가 **돌아왔다** — 끔·켬이 조합을 갈아 끼운다', () => {
+  it('드로다운 스톱 **손잡이가 없다** — 규칙은 늘 켜져 있다', () => {
+    /* ★두 번 뒤집힌 자리다. 되살렸다가 [OWNER 2026-12-03 저녁] 다시 걷었다 —
+       램프를 달력일로 바로잡자 스톱이 **16칸 중 0칸**에서 걸렸고 `A|stop` 과
+       `A|nostop` 이 한 원까지 같았다. 안 걸리는 손잡이는 손잡이가 아니다.
+       2027-05-26 의 그 발동은 고치기 전 램프의 인공물이었다.
+
+       ★그래서 이 시험은 **지우지 않고 뒤집는다**: 손잡이가 없다는 것과,
+        스톱이 그래도 **적용된 채로** 화면에 적혀 있다는 것 둘을 잰다.
+        누가 토글을 되살리면 여기서 걸린다. */
     const u = rtl(<SimulationView />);
-    expect(seen()).toMatch(/드로다운 스톱/);
-    expect(Object.keys(SIM.combos).sort())
-      .toEqual(['A|nostop', 'A|stop', 'C|nostop', 'C|stop']);
-    /* ★누르면 **수가 갈려야** 한다. 손잡이가 조합 열쇠를 조립하지 않으면
-       알약만 움직이고 화면은 같은 판을 세운다 — 그게 죽은 손잡이다. */
-    const on = SIM.combos['A|stop']!.scenarios.find((x) => x.stopDate)!;
-    const off = SIM.combos['A|nostop']!.scenarios.find((x) => x.key === on.key)!;
-    expect(on.total).not.toBe(off.total);
-    expect(screen.getAllByText(eok(on.total)).length).toBeGreaterThan(0);
-    clickSeg('끔');
-    expect(screen.getAllByText(eok(off.total)).length).toBeGreaterThan(0);
-    /* 끈 판에는 발동일이 하나도 없으니 표의 그 칸이 **줄마다** 「없음」이다. */
-    expect(screen.getAllByText('없음').length)
-      .toBe(SIM.combos['A|nostop']!.scenarios.length);
+    /* 조합은 둘뿐이고 `|stop` 꼴 열쇠가 없다. */
+    expect(Object.keys(SIM.combos).sort()).toEqual(['A', 'C']);
+    expect(Object.keys(SIM.combos).some((k) => k.includes('|'))).toBe(false);
+    /* 「끔 | 켬」 알약이 화면에 **없다**. */
+    expect(screen.queryByRole('button', { name: '끔' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '켬' })).toBeNull();
+    /* 그래도 **적용되고 있다고 화면이 말한다** — 가정은 적히는 것이 규약이다. */
+    expect(seen()).toMatch(/낙폭 스톱 늘 켬/);
+    /* 그리고 「스톱 발동」 열은 **남아 있다** — 경유점 경로가 걸 수 있으므로. */
+    expect(seen()).toMatch(/스톱 발동/);
     u.unmount();
   });
 
@@ -366,7 +389,12 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
 
   it('표의 열이 **시나리오·손익·최대낙폭·스톱 발동 + 슬리브 셋**이다', () => {
     const u = rtl(<SimulationView />);
-    const th = [...document.querySelectorAll('th')].map((n) => n.textContent ?? '');
+    /* ★**결과 표로 좁힌다** [통합 2026-12-03]. 왼쪽이 입력 패널로 갈리면서 그
+       패널도 제 결과 표를 그린다 — `document` 전체에서 `th` 를 긁으면 두 표가
+       섞여 13칸이 나온다. 재려는 것은 「시나리오 결과」 표의 머리다. */
+    const tables = [...document.querySelectorAll('table')];
+    const results = tables[tables.length - 1]!;
+    const th = [...results.querySelectorAll('th')].map((n) => n.textContent ?? '');
     /* ★「재배분 횟수」가 **없다** [지시 P3]: σ 를 얼린 뒤로 모든 시나리오가
        구성상 1회라, 한 번도 안 변하는 열은 자료가 아니라 잡음이다. */
     expect(th).toEqual(['시나리오', '손익', '최대낙폭', '스톱 발동',
@@ -380,14 +408,19 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
        ① 머리줄 ② 표 ③ 배분 패널의 스위치 ④ 기본 시나리오. 적재물의 조합 C 가
        **셋**이므로 손잡이 하나로 그 넷을 전부 다시 그린다. */
     const u = rtl(<SimulationView />);
-    const four = SIM.combos['A|stop']!.scenarios;
-    const three = SIM.combos['C|stop']!.scenarios;
+    const four = SIM.combos['A']!.scenarios;
+    const three = SIM.combos['C']!.scenarios;
     expect(four.length).toBe(4);
     expect(three.length).toBe(3);
-    expect([...document.querySelectorAll('tbody tr')].length).toBe(four.length);
+    const tbs = [...document.querySelectorAll('table')];
+    expect([...tbs[tbs.length - 1]!.querySelectorAll('tbody tr')].length).toBe(four.length);
 
     clickSeg('C 변동성 타이밍');
-    expect([...document.querySelectorAll('tbody tr')].length).toBe(three.length);
+    /* ★결과 표로 좁힌다 — 왼쪽 입력 패널도 제 결과 표를 그리므로 `document`
+       전체를 긁으면 두 표의 줄이 더해진다(통합 2026-12-03). */
+    const tbs2 = [...document.querySelectorAll('table')];
+    expect([...tbs2[tbs2.length - 1]!.querySelectorAll('tbody tr')].length)
+      .toBe(three.length);
     /* 머리줄도 **C 의 첫째**를 집는다 — 「base」를 코드가 알고 있으면 여기가 는다. */
     expect(screen.getByText(`${three[0]!.label} 손익 ${eok(three[0]!.total)}`))
       .toBeTruthy();
@@ -433,32 +466,24 @@ describe('색 — 신원은 슬리브가, 부호는 막대가 [지시 #A1·#A2·
     u.unmount();
   });
 
-  it('시뮬 막대도 부호색이고, 슬리브 이름 옆에 **신원색 점**이 선다', () => {
+  it('시뮬의 **누적 손익 선**이 신원색이고 결합 북이 짙은 잉크다', () => {
+    /* ★이 시험은 한때 `ScenarioBars` 의 **막대 부호색**을 쟀다 [통합 2026-12-03].
+       그 카드가 입력 패널로 갈리면서 막대가 화면에서 없어졌으므로, 같은 명제를
+       **지금 그 말을 하는 자리**에서 잰다 — 「경로 위 누적 손익」의 선 넷이다.
+       시험을 지우지 않는 까닭: 명제(「신원은 슬리브가, 짙은 잉크는 북이」)는
+       그대로 살아 있고, 사라진 것은 그것을 그리던 부품뿐이다. */
     const u = rtl(<SimulationView />);
-    const sc = SIM.combos[SIM.defaultCombo]!.scenarios[0]!;
-    const rows = [...document.querySelectorAll('.sr-fb-track .sr-fb-box')]
-      .map((n) => (n as HTMLElement).style.background);
-    /* 시나리오마다 결합 북 1 + 슬리브 n. */
-    const per = 1 + SIM.keys.length;
-    expect(rows.length).toBe(SIM.combos[SIM.defaultCombo]!.scenarios.length * per);
-    expect(rows[0]).toBe('var(--color-fg)');
-    SIM.keys.forEach((k, i) => {
-      const v = sc.bySleeve[k] ?? 0;
-      expect(rows[1 + i]).toBe(v > 0 ? 'var(--sr-up)'
-        : v < 0 ? 'var(--sr-down)' : 'var(--color-fgMuted)');
-    });
-    /* 점은 색이 유일한 단서가 되지 않게 **이름 옆에** 선다. */
-    const dots = [...document.querySelectorAll<HTMLElement>('[style*="background"]')]
-      .map((n) => n.style.background)
-      .filter((b) => b.startsWith('var(--sr-'));
-    for (const k of SIM.keys) {
-      expect(dots.includes(SLEEVE_TOKEN[k]!), `${k} 점이 없어요`).toBe(true);
-    }
+    const strokes = [...document.querySelectorAll('.sr-fb-area polyline')]
+      .map((n) => n.getAttribute('stroke'));
+    expect(strokes.length).toBe(1 + SIM.keys.length);
+    /* 결합 북은 **짙은 잉크** — 부호색이 아니다(그 선은 「누구인가」를 말한다). */
+    expect(strokes).toContain('var(--color-fg)');
+    /* 그리고 슬리브 셋은 서로 **다른** 색이다 — 범례가 광고한 셋이 구별된다. */
+    const sleeveInks = strokes.filter((c) => c !== 'var(--color-fg)');
+    expect(new Set(sleeveInks).size).toBe(SIM.keys.length);
     u.unmount();
   });
-});
 
-describe('눈금과 머리 [지시 #A5·#A7]', () => {
   it('둥근 눈금이 **0 을 반드시 담고** 단계가 1·2·2.5·5 의 배수다', () => {
     for (const [lo, hi] of [[-113e6, 510e6], [-1, 1], [0, 7.3e8], [-3e8, 0]]) {
       const t = niceTicks(lo!, hi!);
