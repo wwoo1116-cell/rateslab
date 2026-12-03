@@ -110,6 +110,9 @@ export function SimulationView() {
      시나리오의 축을 다시 접는 것은 공짜가 아니다. */
   const scenarios = useMemo(() => SIM.combos[comboKey]?.scenarios ?? [], [comboKey]);
   const [wKey, setWKey] = useState<string | null>(null);
+  /** 패널이 돌린 **사용자 경로** — 「시나리오 결과」가 한 줄 더 받는다.
+   *  표를 둘로 늘리지 않는 것이 요점이다 [OWNER 2026-12-03]. */
+  const [userRun, setUserRun] = useState<SimScenario | null>(null);
 
   /** DV01 패널이 보는 시나리오 — **배열의 첫째가 기본**이다(이름을 안 박는다). */
   const wSc = scenarios.find((s) => s.key === wKey) ?? scenarios[0];
@@ -174,8 +177,11 @@ export function SimulationView() {
             이 한 줄뿐이고 축·격자·실행은 전부 그 부품 안에 있다.
             `combo` 를 넘기지 않으면 패널이 제 조합을 들고 돈다 — 넘겨서
             **한 화면에 조합이 둘**이 되지 않게 한다. */}
-        <SimInputPanel scenarios={scenarios} help={ASSUME_HELP} combo={comboKey}
-          onCombo={(k) => setMethod(k.startsWith('C') ? 'C' : 'A')} />
+        <SimInputPanel help={ASSUME_HELP} combo={comboKey}
+          onCombo={(k) => setMethod(k.startsWith('C') ? 'C' : 'A')}
+          /* 고르기는 **페이지 것**이다 — 그림 옆 스위치 하나가 패널의 케이스도 정한다. */
+          caseId={wSc.key}
+          onScenarios={(got) => setUserRun(got?.[0] ?? null)} />
 
         {/* ── 오른쪽 — 표 + DV01 경로 ────────────────────────────────────── */}
         <VStack className="sr-card" flexGrow={1} minWidth={0} minHeight={0}>
@@ -204,11 +210,15 @@ ${ASSUME_HELP}`} />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {scenarios.map((sc) => (
+                {[...scenarios, ...(userRun ? [userRun] : [])].map((sc) => (
                   <TableRow key={sc.key} style={ROW}
                     title={sc.engineNote ? `${sc.shock}\n${sc.engineNote}` : sc.shock}>
                     <TableCell>
-                      <Text font="label2" as="span" noWrap>{sc.label}</Text>
+                      {/* 사용자가 돌린 줄은 **이름이 달라야** 한다 — 프리셋과
+                          나란히 서므로 어느 쪽이 구운 것인지 눈으로 갈린다. */}
+                      <Text font="label2" as="span" noWrap>
+                        {sc === userRun ? `${sc.label} (사용자)` : sc.label}
+                      </Text>
                     </TableCell>
                     <Num tone={sc.total}>{eok(sc.total)}</Num>
                     {/* `tone` 은 **그 값**이다 — `-1` 로 박으면 낙폭 0 인 칸도

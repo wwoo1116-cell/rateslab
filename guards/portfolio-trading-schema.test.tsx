@@ -276,15 +276,9 @@ describe('배분 그림 — **DV01 겹친면** [지시 #5]', () => {
     const fired = SIM.combos[SIM.defaultCombo]!.scenarios.find((x) => x.stopDate);
     expect(fired, '픽스처에 스톱이 걸린 시나리오가 없어요 — 이 가드가 공허해져요')
       .toBeTruthy();
-    /* ★**오른쪽 카드의** 시나리오 스위치를 누른다 [통합 2026-12-03]. 왼쪽 입력
-       패널에도 「시나리오」 절이 있어서, 이름만으로 찾으면 패널의 칸을 눌러
-       그림이 안 바뀐다 — 그릴 자리를 고르는 손잡이는 그림 옆에 있는 쪽이다. */
-    const cards = [...document.querySelectorAll('.sr-card')];
-    const right = cards[cards.length - 1]!;
-    const hit = [...right.querySelectorAll('[role="tab"], button')]
-      .find((n) => (n.textContent ?? '').includes(fired!.label));
-    expect(hit, `오른쪽 카드에 「${fired!.label}」 칸이 없어요`).toBeTruthy();
-    fireEvent.click(hit!);
+    /* 시나리오 고르기는 화면에 **하나뿐**이므로 이름만으로 눌러도 된다
+       (그게 하나라는 것은 바로 아래 시험이 못박는다). */
+    clickSeg(fired!.label);
     const dashed = [...document.querySelectorAll<HTMLElement>('.sr-fb-area div')]
       .filter((n) => n.style.borderLeft.includes('dashed'));
     expect(dashed.length).toBe(1);
@@ -323,6 +317,29 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
     for (const w of ['Calmar', 'calmar', 'CALMAR', '칼마']) {
       expect(s.includes(w), `시뮬에 「${w}」가 남아 있어요`).toBe(false);
     }
+    u.unmount();
+  });
+
+  it('한 화면에 **시나리오 칸 하나 · 결과 표 하나**다', () => {
+    /* ★이 시험이 생긴 까닭 [OWNER 2026-12-03]: 왼쪽이 입력 패널로 갈릴 때
+     *  패널이 제 「시나리오」 칸과 제 결과 표를 또 그렸고, 화면에 같은 것을
+     *  정하는 손잡이가 둘, 결과 표가 둘이었다. 나는 처음에 **시험의 질의를
+     *  좁혀서** 통과시켰는데, 그건 시험을 고친 것이지 화면을 고친 것이
+     *  아니었다. 그래서 질의를 페이지 전체로 되돌리고 이 명제를 따로 세운다.
+     *
+     *  고르는 자리는 그림 옆 하나, 결과는 「시나리오 결과」 하나다.
+     *  패널은 `caseId` 로 **받고** 결과는 `onScenarios` 로 **올려 보낸다**. */
+    const u = rtl(<SimulationView />);
+    const caseNames = SIM.combos[SIM.defaultCombo]!.scenarios.map((s) => s.label);
+    const groups = [...document.querySelectorAll('[role="tablist"], [role="group"]')]
+      .filter((g) => {
+        const labels = [...g.querySelectorAll('[role="tab"], button')]
+          .map((b) => (b.textContent ?? '').trim());
+        return caseNames.every((c) => labels.includes(c));
+      });
+    expect(groups.length, '시나리오를 고르는 칸이 하나가 아니에요').toBe(1);
+    expect([...document.querySelectorAll('table')].length, '결과 표가 하나가 아니에요')
+      .toBe(1);
     u.unmount();
   });
 
@@ -389,12 +406,11 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
 
   it('표의 열이 **시나리오·손익·최대낙폭·스톱 발동 + 슬리브 셋**이다', () => {
     const u = rtl(<SimulationView />);
-    /* ★**결과 표로 좁힌다** [통합 2026-12-03]. 왼쪽이 입력 패널로 갈리면서 그
-       패널도 제 결과 표를 그린다 — `document` 전체에서 `th` 를 긁으면 두 표가
-       섞여 13칸이 나온다. 재려는 것은 「시나리오 결과」 표의 머리다. */
-    const tables = [...document.querySelectorAll('table')];
-    const results = tables[tables.length - 1]!;
-    const th = [...results.querySelectorAll('th')].map((n) => n.textContent ?? '');
+    /* ★**페이지 전체에서 긁는다** [OWNER 2026-12-03]. 한때 여기를 「마지막 표」로
+       좁혔는데, 그건 시험을 고친 것이지 화면을 고친 것이 아니었다 — 패널이
+       제 결과 표를 또 그려서 한 화면에 표가 둘이었다. 표가 하나뿐이면 좁힐
+       까닭이 없고, 둘로 늘어나면 **여기가 빨개져야** 한다. */
+    const th = [...document.querySelectorAll('th')].map((n) => n.textContent ?? '');
     /* ★「재배분 횟수」가 **없다** [지시 P3]: σ 를 얼린 뒤로 모든 시나리오가
        구성상 1회라, 한 번도 안 변하는 열은 자료가 아니라 잡음이다. */
     expect(th).toEqual(['시나리오', '손익', '최대낙폭', '스톱 발동',
@@ -412,15 +428,10 @@ describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
     const three = SIM.combos['C']!.scenarios;
     expect(four.length).toBe(4);
     expect(three.length).toBe(3);
-    const tbs = [...document.querySelectorAll('table')];
-    expect([...tbs[tbs.length - 1]!.querySelectorAll('tbody tr')].length).toBe(four.length);
+    expect([...document.querySelectorAll('tbody tr')].length).toBe(four.length);
 
     clickSeg('C 변동성 타이밍');
-    /* ★결과 표로 좁힌다 — 왼쪽 입력 패널도 제 결과 표를 그리므로 `document`
-       전체를 긁으면 두 표의 줄이 더해진다(통합 2026-12-03). */
-    const tbs2 = [...document.querySelectorAll('table')];
-    expect([...tbs2[tbs2.length - 1]!.querySelectorAll('tbody tr')].length)
-      .toBe(three.length);
+    expect([...document.querySelectorAll('tbody tr')].length).toBe(three.length);
     /* 머리줄도 **C 의 첫째**를 집는다 — 「base」를 코드가 알고 있으면 여기가 는다. */
     expect(screen.getByText(`${three[0]!.label} 손익 ${eok(three[0]!.total)}`))
       .toBeTruthy();

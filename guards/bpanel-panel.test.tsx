@@ -24,7 +24,6 @@ import { describe, expect, it } from 'vitest';
 
 import { Providers } from '../src/app/providers';
 import { SimInputPanel } from '../src/pm/trading/panel/SimInputPanel';
-import { SIM } from '../src/pm/trading/data';
 
 const SRC = readFileSync(
   path.resolve(import.meta.dirname, '../src/pm/trading/panel/SimInputPanel.tsx'),
@@ -32,11 +31,15 @@ const SRC = readFileSync(
 const API = readFileSync(
   path.resolve(import.meta.dirname, '../src/pm/trading/panel/api.ts'), 'utf8');
 
-/** 시뮬 탭의 섹션 순서 — 「포지션」 자리가 「결합 방식」이고 「경유점」이 새로 있다. */
+/** 시뮬 탭의 섹션 순서 — 「포지션」 자리가 「결합 방식」이고 「경유점」이 새로 있다.
+ *
+ * ★「시나리오」는 **여기 없다** [OWNER 2026-12-03]. 패널이 제 케이스 칸을
+ *  만들었더니 한 화면에 같은 것을 정하는 손잡이가 둘이 됐다(실측:
+ *  `role="tablist"` 둘, 둘 다 Base|Bull|Bear|Crisis). 고르는 자리는 그림 옆
+ *  하나이고 패널은 그 값을 `caseId` 로 받는다. */
 const SECTIONS = [
   '기간',
   '결합 방식',
-  '시나리오',
   '목표 금리',
   '경로 설계',
   '경유점 (구간별 램프)',
@@ -45,10 +48,9 @@ const SECTIONS = [
 ];
 
 function rtl() {
-  const scenarios = SIM.combos[SIM.defaultCombo]?.scenarios ?? [];
   return render(
     <Providers>
-      <SimInputPanel scenarios={scenarios} help="가정문" />
+      <SimInputPanel help="가정문" />
     </Providers>);
 }
 

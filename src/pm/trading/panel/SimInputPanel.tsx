@@ -44,7 +44,6 @@ import { Button } from '@coinbase/cds-web/buttons';
 import { Collapsible as CdsCollapsible } from '@coinbase/cds-web/collapsible';
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Pressable } from '@coinbase/cds-web/system';
-import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
 import { runErrorMessage } from '@/lib/api';
@@ -61,18 +60,15 @@ import {
   WAYPOINT_STEP_BP,
   waypointClampMax,
   waypointGrid,
-  type CaseId,
   type RateEvent,
   type Scenario,
   type ScenarioCase,
 } from '@/sim/scenario';
-import { DENSE_ROW_H } from '@/table/rowHeight';
 import { CONTROL_H } from '@/ui/controlHeight';
 import { Field, NumField, Segmented } from '@/ui/ControlCard';
 import { IsoDateField } from '@/ui/IsoDateField';
 
-import { KEY_LABEL } from '../Dv01Area';
-import { CardHead, eok, METHOD_LABEL, Num, SEG_LIGHT, Th } from '../fmt';
+import { CardHead, METHOD_LABEL, SEG_LIGHT } from '../fmt';
 import { SIM } from '../data';
 import type { SimScenario } from '../types';
 import { fetchProgress, runPanel, type PanelInputs } from './api';
@@ -81,7 +77,6 @@ import { fetchProgress, runPanel, type PanelInputs } from './api';
 const MAX_EVENTS = 6;
 /** 경유점 여섯. 이보다 많으면 그건 경로 설계가 아니라 커브다. */
 const MAX_VIAS = 6;
-const ROW = { height: DENSE_ROW_H } as const;
 
 /** 설정 카드 한 장 — `SimulationPage` 의 그것(복제, 위 머리의 그 까닭). */
 function Card({ title, aside, children }: {
@@ -204,14 +199,13 @@ const stopOf = (k: string): 'stop' | 'nostop' =>
  * 프롭이 그 부품과 같은 둘(`scenarios`·`help`)이고, 나머지 셋은 선택이다.
  */
 export function SimInputPanel({
-  scenarios,
   help,
   combo: comboProp,
   onCombo,
   onScenarios,
+  caseId,
 }: {
   /** 지금 조합의 **구워진** 시나리오 넷 — 프리셋 줄을 즉시 세우는 자리. */
-  scenarios: readonly SimScenario[];
   /** 가정문 툴팁(`ASSUME_HELP`). */
   help: string;
   /** 부모가 쥔 조합 열쇠(`A|stop`). 안 주면 적재물의 기본 조합으로 선다. */
@@ -221,9 +215,14 @@ export function SimInputPanel({
   onCombo?: (k: string) => void;
   /** 주면 오른쪽 면(표·DV01)이 이 패널의 결과를 따라온다. 안 주면 패널 안에서만 선다. */
   onScenarios?: (s: readonly SimScenario[] | null) => void;
+  /** ★시나리오 고르기는 **페이지가 쥔다** [OWNER 2026-12-03]. 패널이 제 칸을
+   *  또 만들면 같은 것을 정하는 손잡이가 한 화면에 둘이 된다 — 실측으로 그랬다
+   *  (`role="tablist"` 둘, 둘 다 Base|Bull|Bear|Crisis). 고르는 자리는 그림 옆
+   *  하나이고, 패널은 그 값을 **받아서** 돌린다. */
+  caseId?: string;
 }) {
   const asOf = SIM.start;
-  const [scenario, setScenario] = useState<Scenario>(DEFAULT_SCENARIO);
+  const [scenarioState, setScenario] = useState<Scenario>(DEFAULT_SCENARIO);
   const [vias, setVias] = useState<Via[]>([]);
   const [ownCombo, setOwnCombo] = useState<string>();
   const combo = ownCombo ?? comboProp ?? SIM.defaultCombo;
@@ -241,6 +240,14 @@ export function SimInputPanel({
   /** 진행 표기 — **서버가 말하는 단계 글자**와 경과 초. 비율은 안 적는다. */
   const [prog, setProg] = useState<{ label: string | null; secs: number }>();
 
+  /* 부모가 고른 케이스를 **따라간다** — 패널이 제 상태로 또 쥐면 둘이 어긋난다.
+     `useMemo` 로 감싸는 까닭: 렌더마다 새 객체를 만들면 아래 입력 해시
+     `useMemo` 가 매번 다시 돌고, 그러면 「고친 것이 없는데 실행하라」가 뜬다. */
+  const scenario = useMemo(
+    () => (caseId && caseId !== scenarioState.activeCase
+      ? { ...scenarioState, activeCase: caseId as typeof scenarioState.activeCase }
+      : scenarioState),
+    [caseId, scenarioState]);
   const cur = activeCase(scenario);
   const patchCase = (next: Partial<ScenarioCase>) =>
     setScenario({
@@ -270,7 +277,6 @@ export function SimInputPanel({
   const bad = anchorError(cur, scenario.anchorTenor);
 
   /** 구워진 프리셋 줄 — 지금 고른 케이스. */
-  const preset = scenarios.find((s) => s.key === scenario.activeCase) ?? scenarios[0];
 
   const run = useCallback(async () => {
     setRunning(true);
@@ -373,21 +379,10 @@ export function SimInputPanel({
               </Text>
             </Card>
 
-            <Card title="시나리오">
-              <Box style={SEG_LIGHT}>
-                <Segmented label="케이스" value={scenario.activeCase} fill
-                  options={SIM_CASES.map((c) => ({ value: c.id, label: c.label }))}
-                  onChange={(v: CaseId) => setScenario({ ...scenario, activeCase: v })} />
-              </Box>
-              <Text as="span" font="legal" color="fgMuted" noWrap>
-                불은 하락 · 베어는 상승 · 넷은 Rateslab 의 케이스 그대로예요
-              </Text>
-            </Card>
-
-          </VStack>
-
-          {/* ── 오른쪽 열 ───────────────────────────────────────────────── */}
-          <VStack gap={1} flexGrow={1} flexBasis={0} minWidth={0}>
+            {/* ★「시나리오」 칸은 **여기 없다** [OWNER 2026-12-03]. 고르는 자리는
+                그림 옆 하나뿐이고(「경로 위 누적 손익」의 스위치), 패널은 그 값을
+                `caseId` 로 받아 돌린다. 같은 것을 정하는 칸이 둘이면 둘이
+                어긋나는 날이 온다 — 실측에서 화면에 `tablist` 가 둘이었다. */}
             <Card title="목표 금리"
               aside={<Text as="span" font="legal" color="fgMuted">국고</Text>}>
               <Field label="앵커 테너">
@@ -602,54 +597,11 @@ export function SimInputPanel({
           <Text as="p" font="body" className="sr-up">실행하지 못했어요 — {error}</Text>
         ) : null}
 
-        {/* ── 결과 — 프리셋과 **나란히** ──────────────────────────────────
-            한 줄만 세우면 「좋아진 건가」를 물으러 다른 카드로 가야 한다. */}
-        {/* ★`flexShrink={0}` 이 없으면 이 상자가 **2px 로 눌린다**(실측
-            2026-12-03: clientHeight 2 · scrollHeight 84 — 표가 통째로 안 보였다).
-            flex 열 안에서 `overflow:auto` 상자는 남는 자리가 없으면 자기 내용을
-            버리고 0 으로 간다. 결과가 안 보이는 결과 표는 결과 표가 아니다. */}
-        <Box overflow="auto" minHeight={0} flexShrink={0} width="100%">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <Th>경로</Th>
-                <Th num>손익</Th>
-                <Th num>최대낙폭</Th>
-                {/* 슬리브 이름은 **옆 면과 같은 사전**에서 온다 — 여기서
-                    `rv`·`mr` 을 그대로 세우면 같은 화면에 두 이름이 산다. */}
-                {SIM.keys.map((k) => (<Th key={k} num>{KEY_LABEL[k] ?? k}</Th>))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {preset ? (
-                <TableRow style={ROW} title={preset.shock}>
-                  <TableCell>
-                    <Text font="label2" as="span" noWrap>{preset.label} (구움)</Text>
-                  </TableCell>
-                  <Num tone={preset.total}>{eok(preset.total)}</Num>
-                  <Num tone={-1}>{eok(preset.maxDrawdown)}</Num>
-                  {SIM.keys.map((k) => (
-                    <Num key={k} tone={preset.bySleeve[k] ?? 0}>{eok(preset.bySleeve[k] ?? 0)}</Num>
-                  ))}
-                </TableRow>
-              ) : null}
-              {result ? (
-                <TableRow style={ROW} title={result.sc.shock}>
-                  <TableCell>
-                    <Text font="label2" as="span" noWrap>{result.sc.label} (방금)</Text>
-                  </TableCell>
-                  <Num tone={result.sc.total}>{eok(result.sc.total)}</Num>
-                  <Num tone={-1}>{eok(result.sc.maxDrawdown)}</Num>
-                  {SIM.keys.map((k) => (
-                    <Num key={k} tone={result.sc.bySleeve[k] ?? 0}>
-                      {eok(result.sc.bySleeve[k] ?? 0)}
-                    </Num>
-                  ))}
-                </TableRow>
-              ) : null}
-            </TableBody>
-          </Table>
-        </Box>
+        {/* ★결과 표는 **여기 없다** [OWNER 2026-12-03]. 한 화면에 결과 표가
+            둘이면(패널의 「경로」 표 + 오른쪽 「시나리오 결과」) 어느 쪽이 참인지
+            읽는 사람이 물어야 한다 — 실측으로 둘이었다. 돌린 결과는 `onScenarios`
+            로 **올려 보내고**, 오른쪽 표가 「사용자 (방금)」 줄로 받는다.
+            그래야 프리셋과 나란히 보는 일도 거기 한 자리에서 된다. */}
       </VStack>
     </VStack>
   );
