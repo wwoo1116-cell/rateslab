@@ -126,6 +126,29 @@ describe('두 모드를 그려서 읽는다', () => {
     }
   });
 
+  /** **시뮬에만** 폐기된 낱말 [지시 2026-12-03 #1]. 백테스트에는 Calmar 가
+   *  그대로 있다 — 거기는 실제 경로라 낙폭이 분모 구실을 한다. 시뮬 경로는
+   *  매끄러운 램프라 낙폭이 구성상 0 에 붙고, 그러면 손익÷|낙폭| 은 아무 뜻이
+   *  없는 큰 수가 된다(Bear 가 127 로 섰다). */
+  const SIM_BANNED = ['Calmar', 'calmar', 'CALMAR', '칼마'];
+
+  it('시뮬에는 Calmar 가 **글자에도 뜻풀이에도** 없다', () => {
+    const u = rtl(<SimulationView />);
+    const titles = [...document.querySelectorAll('[title]')]
+      .map((n) => n.getAttribute('title') ?? '').join('\n');
+    const s = `${document.body.textContent ?? ''}\n${titles}`;
+    for (const w of SIM_BANNED) {
+      expect(s.includes(w), `시뮬에 「${w}」가 남아 있어요`).toBe(false);
+    }
+    u.unmount();
+  });
+
+  it('백테스트에는 Calmar 가 **그대로** 있다 — 지운 것은 시뮬뿐이다', () => {
+    const u = rtl(<BacktestView />);
+    expect(screen.getAllByText('Calmar').length).toBeGreaterThan(0);
+    u.unmount();
+  });
+
   it('타입에 `sharpe` 칸이 **없다** — 칸이 있으면 언젠가 화면이 그것을 집는다', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');

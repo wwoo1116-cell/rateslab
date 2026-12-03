@@ -3,28 +3,52 @@
  * 면은 엔진을 안 부른다(지시). 두 모드가 각각 JSON 하나를 읽고, 그 임포트가
  * 여기 두 줄에 모여 있다 — 통합날 고칠 곳이 **이 파일뿐**이라는 뜻이다.
  *
- * ## 지금 둘이 서로 다른 데서 오는 까닭
+ * ## 지금 둘 다 구워진 것에서 온다
  *
- *   백테스트  `src/data/portfolio-backtest.json` — **이미 구워져 있고 스키마가
- *             그대로다**(744영업일 · 변형 여섯 · 슬리브 셋). 손으로 지은 픽스처를
- *             하나 더 만들면 레이아웃을 **가짜 크기**로 시험하게 된다.
- *   시뮬      `__fixtures__/sim.json` — 적재물이 **갈아 치워졌다**(백분위·경로수·
- *             부트스트랩이 전부 없어졌다). 구워져 있는 쪽은 옛 모양이라 새 타입과
- *             안 맞는다. 그래서 픽스처로 선다.
+ * 2026-12-03 오후에 시뮬도 `src/data/portfolio-sim.json` 으로 옮겼다(손으로 지은
+ * 픽스처는 레이아웃을 **가짜 크기**로 시험하게 한다). `__fixtures__/sim.json` 은
+ * 그래서 지웠다 — 아무도 안 읽는 145KB 가 남아 있으면 다음 사람이 「어느 쪽이
+ * 정본인가」를 먼저 물어야 한다.
  *
- * ## 통합 절차
+ * ## 아직 안 맞는 칸 넷 [개정 2판 · 통합 대기]
  *
- * Rateslab 이 새 모양으로 `src/data/portfolio-sim.json` 을 구우면 아래 `simJson`
- * 임포트 한 줄을 그 경로로 바꾼다. 타입은 안 바뀐다 — 그게 `types.ts` 를 동결한
- * 이유다.
+ * `types.ts` 는 **동결된 개정 스키마**를 적는다 — `Waterfall.bars` ·
+ * `Variant.dv01`/`riskScale` · `SimScenario.dv01`/`riskScale`, 조합은 `'A'`·`'C'`.
+ * 지금 서 있는 JSON 은 그 넷이 **없는** 옛 모양이고, 그래서 두 면이 그 자리에서
+ * 「한 줄의 말」로 선다(`Dv01Area` 의 그 빈 상태). 적재물이 다시 구워지면 화면은
+ * 손 안 대고 채워진다.
+ *
+ * 그 항등식들은 `guards/portfolio-trading-schema.test.tsx` 가 **적재물을 갈아
+ * 끼워서** 미리 잰다 — 옛 JSON 으로만 재는 가드는 통합날 깨질 것을 못 본다.
  */
 
 import backtestJson from '@/data/portfolio-backtest.json';
-
 import simJson from '@/data/portfolio-sim.json';
+
 import type { Backtest, Simulation } from './types';
 
 /* JSON 임포트의 추론 타입은 리터럴까지 들어와 다루기 나쁘다 — 캐스트는 **여기
    한 번**이고, 그래서 두 면이 같은 타입을 본다(`types.ts` 머리의 그 근거). */
 export const BT = backtestJson as unknown as Backtest;
 export const SIM = simJson as unknown as Simulation;
+
+/** **오늘 밤의 go/no-go 한 자리** [오너 2026-12-03 — 20:00 KST].
+ *
+ * 시뮬 배분기 수리가 20:00 까지 검증되지 않으면 **시뮬 모드를 통째로 감추고**
+ * Portfolio 탭은 백테스트만 싣는다. 그 결정을 20:00 에 «코드를 쓰면서» 내리지
+ * 않도록, 지금 미리 분기를 세워 두고 그날 밤에는 이 **한 글자**만 뒤집는다.
+ *
+ * `false` 면:
+ *   · 모드 스위치가 **안 그려진다**(비활성이 아니라 부재다 — 죽은 손잡이는
+ *     손잡이가 없는 것보다 나쁘다)
+ *   · 화면이 백테스트를 바로 세운다 · 제목은 그대로 「Portfolio Trading」
+ *   · 시뮬 적재물을 **아무도 안 읽는다** — 낡거나 깨진 `portfolio-sim.json` 이
+ *     화면을 못 망친다
+ *
+ * ★**한계 하나**(정직하게): 위 임포트는 정적이라, JSON 이 **아예 지워지면** 이
+ *  깃발과 무관하게 빌드가 깨진다. 깃발이 막아 주는 것은 「내용이 틀렸거나
+ *  낡았을 때」다. 파일을 지우는 것은 통합 쪽에서 안 할 일이라 거기까지 코드를
+ *  더 쓰지 않았다 —
+ *  shortcut: 파일 부재는 못 막는다, 적재물을 지울 계획이 서면 `SimulationView`
+ *  를 `React.lazy` 로 떼어 낸다. */
+export const SIM_READY = true;

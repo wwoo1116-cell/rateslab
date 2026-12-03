@@ -1,0 +1,297 @@
+/* Portfolio Trading — **동결된 스키마 위에서** 두 면을 그려 읽는다
+ * [지시 2026-12-03 개정 2판].
+ *
+ * ## 왜 별도 파일이고, 왜 적재물을 갈아 끼우나
+ *
+ * 개정판의 칸 넷(`Waterfall.bars` · `Variant.dv01`/`riskScale` ·
+ * `SimScenario.dv01`/`riskScale`, 그리고 조합 `'A'`·`'C'`)은 **통합날 들어온다**.
+ * `src/data` 에 지금 서 있는 JSON 은 옛 모양이다. 그 적재물로만 재면 이 가드는
+ * 「칸이 없어서 한 줄의 말이 섰다」만 확인하고 **정작 재야 할 항등식을 못 잰다** —
+ * 초록인 채로 통합날 깨지는 가드다.
+ *
+ * 그래서 이 파일은 `data.ts` 를 **갈아 끼우고**(`vi.mock`), 지금 구워져 있는
+ * 진짜 JSON 을 **동결된 모양으로 옮겨** 넣는다. 수를 손으로 짓지 않는 까닭은
+ * 레이아웃을 가짜 크기로 시험하지 않으려는 것이다 — 744영업일·26주가 그대로다.
+ * 부호와 단위는 옆 파일(`portfolio-trading-signs`)이 **산 적재물로** 잰다.
+ *
+ * ## 이 파일이 지는 사실 다섯
+ *
+ * ① 폭포의 **합계 = 그린 막대들의 합**(지시 #4). 엔진이 「원 단위까지 같다」를
+ *    약속하므로, 눈에 보이는 합계가 성분과 어긋나면 그건 화면의 결함이다.
+ * ② 폭포에 **`creditSpread`·`basis` 칸 다루기가 없다** — RV 베이시스 발견은
+ *    RV 줄 하나에만 산다(지시 #4).
+ * ③ 배분 그림이 **DV01 겹친면**이고 축이 억원/bp 다(지시 #5).
+ * ④ 축 밑 「1/3씩 동일」이 **두 면에서 서로 다른 문장**이다 [코디네이터 최종
+ *    문구 2026-12-03]. 시뮬은 변동성을 시작일에 **얼려서** 1/3 이 되는 것이라
+ *    괄호가 붙고, 백테스트는 평소대로 재서 되는 것이라 괄호가 없다. 같은 글자를
+ *    두 면에 돌려 쓰면 「같은 방법으로 1/3 이 됐다」로 읽힌다.
+ * ⑤ 시뮬에 **Calmar 도 드로다운 스톱 손잡이도 없다**(지시 #1·#3).
+ */
+
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+/* ── 적재물 옮겨 담기 ──────────────────────────────────────────────────────
+   `vi.mock` 은 호이스팅되므로 팩토리 안에서 원본을 읽는다(비동기 팩토리). */
+vi.mock('../src/pm/trading/data', async () => {
+  const btRaw = (await import('../src/data/portfolio-backtest.json')) as unknown as
+    { default: Record<string, any> };
+  const simRaw = (await import('../src/data/portfolio-sim.json')) as unknown as
+    { default: Record<string, any> };
+  const bt = structuredClone(btRaw.default);
+  const sim = structuredClone(simRaw.default);
+
+  /** 슬리브마다 **음수가 아닌** DV01 을 `n` 칸. 위험 몫에 크기를 입혀 만든다 —
+   *  그래야 「몫은 납작한데 크기는 움직인다」는 이 그림의 사실이 재현된다. */
+  const dv01Of = (keys: string[], weights: Record<string, number[]>, n: number) =>
+    Object.fromEntries(keys.map((k) => [k, Array.from({ length: n }, (_, i) =>
+      Math.abs(weights[k]?.[i] ?? 1 / keys.length) * (2e8 + i * 1e5))]));
+
+  const n = bt.dates.length;
+  for (const v of bt.variants) {
+    const w = v.waterfall;
+    /* 옛 다섯 칸 → 순서 있는 배열. `creditSpread`·`basis` 는 RV 몫 쪼개기라
+       엔진의 새 폭포에는 안 실린다(그 발견은 RV 줄의 몫이다). */
+    const bars = [
+      { key: 'rate', label: '금리 변동', value: w.rate },
+      { key: 'carryRoll', label: '캐리·롤', value: w.carryRoll },
+      { key: 'cost', label: '거래비용', value: w.cost },
+    ];
+    /* 합을 `total` 로 둔다 — 「원 단위까지 같다」가 적재물의 약속이다. */
+    v.waterfall = { bars, total: bars.reduce((a, b) => a + b.value, 0), note: w.note };
+    v.dv01 = dv01Of(bt.keys, v.weights, n);
+    v.riskScale = v.method === 'C'
+      ? Array.from({ length: n }, (_, i) => 0.8 + 0.4 * Math.sin(i / 40)) : null;
+  }
+
+  /* 조합 넷 → 둘. `|stop` 차원이 없어졌다(16칸 중 0칸에서 걸렸다). */
+  /* ★조합 **C 는 시나리오가 셋**이다(A 는 넷). 지어낸 비대칭이 아니라 가드의
+     본체다 — Crisis 가 20:00 시한을 놓치면 적재물에서 빠진다(코디네이터
+     2026-12-03). 개수를 코드가 안다면 C 로 바꾸는 순간 터진다. */
+  sim.combos = Object.fromEntries((['A', 'C'] as const).map((m) => {
+    const scenarios = structuredClone(sim.combos[`${m}|stop`].scenarios)
+      .slice(0, m === 'C' ? 3 : 4)
+      .map((sc: Record<string, any>) => {
+        delete sc.calmar;
+        const len = sc.path.length;
+        sc.dv01 = dv01Of(sim.keys, sc.weights, len);
+        sc.riskScale = m === 'C'
+          ? Array.from({ length: len }, (_, i) => 1 - i / (len * 4)) : null;
+        return sc;
+      });
+    return [m, { scenarios }];
+  }));
+  sim.defaultCombo = 'A';
+
+  return { BT: bt, SIM: sim };
+});
+
+const { Providers } = await import('../src/app/providers');
+const { BacktestView } = await import('../src/pm/trading/BacktestView');
+const { SimulationView } = await import('../src/pm/trading/SimulationView');
+const { BT, SIM } = await import('../src/pm/trading/data');
+const { eok } = await import('../src/pm/trading/fmt');
+const { AXIS_NOTE, AXIS_NOTE_SIM } = await import('../src/pm/trading/Dv01Area');
+
+function rtl(ui: React.ReactElement) {
+  return render(<Providers>{ui}</Providers>);
+}
+
+/** 세그먼트 한 칸을 누른다 — CDS `SegmentedTabs` 는 탭 버튼으로 선다. */
+function clickSeg(label: string) {
+  const hit = [...document.querySelectorAll('[role="tab"], button')]
+    .find((n) => (n.textContent ?? '').includes(label));
+  if (!hit) throw new Error(`세그먼트 「${label}」 칸을 못 찾았어요`);
+  fireEvent.click(hit);
+}
+
+/** 화면 글자 + 뜻풀이(`title`) — 둘 다 화면의 글자다. */
+function seen() {
+  const titles = [...document.querySelectorAll('[title]')]
+    .map((n) => n.getAttribute('title') ?? '').join('\n');
+  return `${document.body.textContent ?? ''}\n${titles}`;
+}
+
+/** 「+1.52억」을 수로 되돌린다 — 화면에 **보이는 해상도**로 합을 재려는 것이다. */
+function parseEok(s: string): number {
+  const m = /^([+−-]?)([\d.]+)억$/.exec(s.trim());
+  if (!m) throw new Error(`억 꼴이 아니에요: ${s}`);
+  return (m[1] === '−' || m[1] === '-' ? -1 : 1) * Number(m[2]);
+}
+
+describe('폭포 — 합계가 **그린 막대들의 합**이다 [지시 #4]', () => {
+  it('막대 수·값·합계가 적재물의 `bars` 와 한 자도 안 틀린다', () => {
+    const u = rtl(<BacktestView />);
+    const wf = BT.variants.find((v) => v.id === 'A@1.0')!.waterfall;
+    const cols = [...document.querySelectorAll('.sr-wf-col')];
+    /* 성분 + 합계 한 칸. 이름을 코드가 모르므로 **개수가 적재물에서 온다**. */
+    expect(cols.length).toBe(wf.bars.length + 1);
+
+    const vals = [...document.querySelectorAll('.sr-wf-val')]
+      .map((n) => n.textContent ?? '');
+    expect(vals.length).toBe(wf.bars.length + 1);
+    wf.bars.forEach((b, i) => {
+      expect(vals[i]).toBe(eok(b.value));
+      /* 이름표도 적재물의 것이다 — 화면이 제 낱말을 안 지어낸다. */
+      expect(cols[i]!.textContent).toContain(b.label);
+    });
+
+    /* ① 적재물 수준의 항등식 — 합계 막대가 성분의 합을 적는다. */
+    const sum = wf.bars.reduce((a, b) => a + b.value, 0);
+    expect(vals[vals.length - 1]).toBe(eok(sum));
+    expect(sum).toBeCloseTo(wf.total, 0);
+
+    /* ② **보이는 해상도**에서도 맞아떨어진다 — 억 둘째 자리 반올림이 칸마다
+       최대 0.005억 이므로 그 누적만큼만 허용한다. */
+    const shown = vals.slice(0, -1).map(parseEok);
+    const shownTotal = parseEok(vals[vals.length - 1]!);
+    expect(Math.abs(shown.reduce((a, b) => a + b, 0) - shownTotal))
+      .toBeLessThanOrEqual(0.005 * (wf.bars.length + 1));
+
+    /* 합계 칸만 짙은 중립 — 부호색이면 성분과 같은 층으로 읽힌다. */
+    expect(cols[cols.length - 1]!.textContent).toContain('합계');
+    u.unmount();
+  });
+
+  it('폭포에도 각주에도 **크레딧 스프레드 칸이 없다** — 그 발견은 RV 줄의 몫이다', () => {
+    const u = rtl(<BacktestView />);
+    const wfText = [...document.querySelectorAll('.sr-waterfall [title]')]
+      .map((n) => `${n.getAttribute('title')}\n${n.textContent}`).join('\n');
+    expect(wfText).not.toMatch(/크레딧 스프레드/);
+    expect(wfText).not.toMatch(/베이시스/);
+    /* 대신 RV 줄에 **살아 있다** — 서브라인과 그 줄의 뜻풀이, 둘뿐이다. */
+    expect(screen.getAllByText(/국고−IRS 베이시스/).length).toBeGreaterThan(0);
+    u.unmount();
+  });
+
+  it('소스가 옛 폭포 칸을 **집지 않는다**', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const dir = path.join(import.meta.dirname, '..', 'src', 'pm', 'trading');
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.tsx'))) {
+      /* ★**주석을 걷어 내고** 읽는다. 「`wf.total` 을 따로 안 집는다」라고 적은
+         그 줄이 글자 가드에 걸리면, 다음 사람은 코드가 아니라 **설명을 지워서**
+         초록을 얻는다(`memory/ban-list-read-as-code` 의 그 판례). 재는 것은
+         글자가 아니라 **사용**이다. */
+      const src = fs.readFileSync(path.join(dir, f), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+      for (const bad of ['wf.creditSpread', 'wf.basis', 'wf.rate', 'wf.carryRoll',
+        'wf.cost', 'wf.total']) {
+        expect(src.includes(bad), `${f} 에 \`${bad}\` 가 남아 있어요`).toBe(false);
+      }
+    }
+  });
+});
+
+describe('배분 그림 — **DV01 겹친면** [지시 #5]', () => {
+  it('백테스트: 일별 칸 수가 날짜 수이고 세로축이 억원/bp 다', () => {
+    const u = rtl(<BacktestView />);
+    const cols = [...document.querySelectorAll('.sr-fb-area .sr-fb-col')];
+    expect(cols.length).toBe(BT.dates.length);
+    /* 칸마다 슬리브 띠 셋. 몫이 아니라 크기라 **높이가 날마다 다르다**. */
+    const segs = [...cols[0]!.querySelectorAll('.sr-fb-seg')];
+    expect(segs.length).toBe(BT.keys.length);
+    expect(seen()).toMatch(/억원\/bp/);
+    /* 툴팁에 **위험 몫도 같이** 선다 — `weights` 가 남은 이유. */
+    expect(cols[0]!.getAttribute('title')).toMatch(/위험 몫 \d+\.\d%/);
+    u.unmount();
+  });
+
+  it('백테스트: 축 밑에 「위험 비중은 매주 1/3씩 동일」이 선다', () => {
+    const u = rtl(<BacktestView />);
+    expect(screen.getAllByText(AXIS_NOTE).length).toBe(1);
+    u.unmount();
+  });
+
+  it('시뮬: 주간 칸 수가 경로 길이이고, 축 밑 문장이 **괄호가 붙은 판**이다', () => {
+    const u = rtl(<SimulationView />);
+    const sc = SIM.combos.A!.scenarios[0]!;
+    const cols = [...document.querySelectorAll('.sr-fb-area .sr-fb-col')];
+    expect(cols.length).toBe(sc.path.length);
+    /* 코디네이터 정정 — 시뮬의 실측 몫은 14주째 momentum 0.998 이다.
+       그 그림 옆에 「1/3씩 동일」을 적으면 화면이 화면을 반박한다. */
+    /* 시뮬은 **얼린 변동성**이라는 괄호가 붙은 판이다. 백테스트의 민판을 여기
+       돌려 쓰면 「같은 방법으로 1/3 이 됐다」로 읽힌다(두 면의 추정 방법이
+       다르다). 그래서 괄호 없는 그 문장 **단독으로는** 안 선다. */
+    expect(screen.getAllByText(AXIS_NOTE_SIM).length).toBe(1);
+    expect(screen.queryByText(AXIS_NOTE)).toBeNull();
+    expect(AXIS_NOTE_SIM).toContain('60영업일');
+    u.unmount();
+  });
+
+  it('방식 C 에서만 총위험 배율 **선 하나**가 얹힌다', () => {
+    const u = rtl(<BacktestView />);
+    /* A 는 배율을 안 쓴다 — `riskScale` 이 `null` 이라 선이 없다. */
+    expect(document.querySelectorAll('.sr-fb-area polyline').length).toBe(0);
+    clickSeg('C 변동성 타이밍');
+    expect(document.querySelectorAll('.sr-fb-area polyline').length).toBe(1);
+    u.unmount();
+  });
+});
+
+describe('시뮬 — 없어진 것 둘 [지시 #1·#3]', () => {
+  it('Calmar 라는 낱말이 **글자에도 뜻풀이에도** 없다', () => {
+    const u = rtl(<SimulationView />);
+    const s = seen();
+    for (const w of ['Calmar', 'calmar', 'CALMAR', '칼마']) {
+      expect(s.includes(w), `시뮬에 「${w}」가 남아 있어요`).toBe(false);
+    }
+    u.unmount();
+  });
+
+  it('드로다운 스톱 손잡이가 없고, 조합은 둘뿐이다', () => {
+    const u = rtl(<SimulationView />);
+    const s = seen();
+    expect(s).not.toMatch(/드로다운 스톱/);
+    expect(s).not.toMatch(/스톱 발동/);
+    expect(Object.keys(SIM.combos)).toEqual(['A', 'C']);
+    u.unmount();
+  });
+
+  it('머리줄의 큰 글자가 **첫 시나리오의 손익**이다 — 최고·최저가 아니다', () => {
+    const u = rtl(<SimulationView />);
+    const lead = SIM.combos[SIM.defaultCombo]!.scenarios[0]!;
+    const h = screen.getByText(`${lead.label} 손익 ${eok(lead.total)}`);
+    expect(h).toBeTruthy();
+    u.unmount();
+  });
+
+  it('램프 경고 한 줄이 **카드 위에 글자로** 선다(툴팁도 각주도 아니다)', () => {
+    const u = rtl(<SimulationView />);
+    expect(screen.getAllByText(
+      '시나리오 경로는 매끄러운 램프예요 — 추세 추종에 유리하고 평균회귀에 불리해요.',
+    ).length).toBe(1);
+    u.unmount();
+  });
+
+  it('표의 열이 **시나리오·손익·최대낙폭·재배분 횟수 + 슬리브 셋**이다', () => {
+    const u = rtl(<SimulationView />);
+    const th = [...document.querySelectorAll('th')].map((n) => n.textContent ?? '');
+    expect(th).toEqual(['시나리오', '손익', '최대낙폭', '재배분 횟수',
+      ...SIM.keys.map((k) => ({ rv: 'RV', mr: 'MR', momentum: 'Momentum' }[k] ?? k))]);
+    u.unmount();
+  });
+
+  it('시나리오 개수를 **코드가 모른다** — 넷에서 셋으로 줄여도 같은 화면이다', () => {
+    /* Crisis 가 빠질 수 있다(코디네이터 2026-12-03). 그때 깨질 자리는 넷이다 —
+       ① 머리줄 ② 표 ③ 배분 패널의 스위치 ④ 기본 시나리오. 적재물의 조합 C 가
+       **셋**이므로 손잡이 하나로 그 넷을 전부 다시 그린다. */
+    const u = rtl(<SimulationView />);
+    const four = SIM.combos.A!.scenarios;
+    const three = SIM.combos.C!.scenarios;
+    expect(four.length).toBe(4);
+    expect(three.length).toBe(3);
+    expect([...document.querySelectorAll('tbody tr')].length).toBe(four.length);
+
+    clickSeg('C 변동성 타이밍');
+    expect([...document.querySelectorAll('tbody tr')].length).toBe(three.length);
+    /* 머리줄도 **C 의 첫째**를 집는다 — 「base」를 코드가 알고 있으면 여기가 는다. */
+    expect(screen.getByText(`${three[0]!.label} 손익 ${eok(three[0]!.total)}`))
+      .toBeTruthy();
+    /* 배분 패널의 기본 시나리오도 살아 있는 것 중 하나다 — 빠진 Crisis 를
+       가리키고 있으면 그림이 빈다. */
+    expect(document.querySelectorAll('.sr-fb-area .sr-fb-col').length)
+      .toBe(three[0]!.path.length);
+    u.unmount();
+  });
+});

@@ -48,6 +48,7 @@ import { Text } from '@coinbase/cds-web/typography';
 import { Segmented } from '@/ui/ControlCard';
 
 import { BacktestView } from './BacktestView';
+import { SIM_READY } from './data';
 import { SEG_LIGHT } from './fmt';
 import { SimulationView } from './SimulationView';
 
@@ -55,21 +56,27 @@ export type Mode = 'backtest' | 'sim';
 
 export function PortfolioTrading() {
   const [mode, setMode] = useState<Mode>('backtest');
+  /* `SIM_READY` 가 꺼지면 **스위치를 안 그린다** — 비활성 알약을 남기면 「눌러도
+     아무 일이 없는 칸」이 서고, 그건 손잡이가 없는 것보다 나쁘다. 근거와 한계는
+     `data.ts::SIM_READY` 머리에 있다 [오너 2026-12-03 20:00 go/no-go]. */
+  const sim = SIM_READY && mode === 'sim';
   return (
     <VStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}>
       <HStack gap={2} alignItems="center" width="100%" minWidth={0}>
         <Text font="title3" as="h1" noWrap>Portfolio Trading</Text>
         {/* 240px — 「백테스트」·「시뮬레이션」이 한 줄에 서는 최소폭 실측. */}
-        <Box width={240} style={SEG_LIGHT}>
-          <Segmented label="모드" value={mode} fill
-            onChange={(v) => setMode(v as Mode)}
-            options={[
-              { value: 'backtest', label: '백테스트', title: '지난 744영업일 자료로 돌린 결과' },
-              { value: 'sim', label: '시뮬레이션', title: '시나리오마다 경로 하나를 앞으로 돌린 결과' },
-            ]} />
-        </Box>
+        {SIM_READY ? (
+          <Box width={240} style={SEG_LIGHT}>
+            <Segmented label="모드" value={mode} fill
+              onChange={(v) => setMode(v as Mode)}
+              options={[
+                { value: 'backtest', label: '백테스트', title: '지난 744영업일 자료로 돌린 결과' },
+                { value: 'sim', label: '시뮬레이션', title: '시나리오마다 경로 하나를 앞으로 돌린 결과' },
+              ]} />
+          </Box>
+        ) : null}
       </HStack>
-      {mode === 'backtest' ? <BacktestView /> : <SimulationView />}
+      {sim ? <SimulationView /> : <BacktestView />}
     </VStack>
   );
 }

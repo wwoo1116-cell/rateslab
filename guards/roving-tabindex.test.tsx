@@ -190,7 +190,7 @@ describe('② 전수 등록 — 새 파일이 조용히 빠져나가지 못한�
     expect(BARE_STOP.test(src), '상수 tabIndex={0} 이 남아 있어요').toBe(false);
   });
 
-  /** 그림 축 — `<svg>` 를 손으로 그리는 화면 전부. 셋으로만 갈린다. */
+  /** 그림 축 — `<svg>` 를 손으로 그리는 화면 전부. **넷**으로만 갈린다. */
   const plots = FILES.filter((f) => f.src.includes('<svg')).map((f) => f.rel);
 
   /** 그림 전체가 위젯 하나다 — `role="application"` + 화살표. */
@@ -210,9 +210,34 @@ describe('② 전수 등록 — 새 파일이 조용히 빠져나가지 못한�
    *  목록은 **줄기만 한다** — 여기 적는 것은 수리를 미룬다는 선언이라, 적을 때는
    *  왜 미루는지를 같이 적는다. */
   const KNOWN_GAP: string[] = [];
+  /** **장식** — 그 `<svg>` 에 상호작용이 아예 없다 [2026-12-03 추가].
+   *
+   *  앞의 셋은 「그림 위에서 고르는 화면」을 셋으로 가른 것이고(위젯 하나 ·
+   *  포인터 지름길 · 미룬 자리), 그 셋 다 **마우스로 되는 일이 있다**는 전제를
+   *  공유한다. `pm/trading/Dv01Area.tsx` 의 `<svg>` 는 그 전제가 없다: 총위험
+   *  배율 **선 한 줄**을 겹쳐 그릴 뿐이고 핸들러도 탭 정지도 없다. 마우스로
+   *  되는 일이 없으니 키보드로 못 하는 일도 없다 — §2.1.1 의 반대쪽이다.
+   *
+   *  ★그래서 이 칸은 **도망칠 구멍이 아니다**: 아래 `it.each` 가 「정말로
+   *   상호작용이 없는가」를 잰다. 핸들러를 하나 붙이는 순간 빨개지고, 그때
+   *   고칠 것은 목록이 아니라 그 화면이다. */
+  const DECORATION = ['pm/trading/Dv01Area.tsx'];
 
-  it('그림 축 전부가 셋 중 하나로 분류돼 있다', () => {
-    expect(plots.sort()).toEqual([...ONE_WIDGET, ...POINTER_SHORTCUT, ...KNOWN_GAP].sort());
+  it('그림 축 전부가 넷 중 하나로 분류돼 있다', () => {
+    expect(plots.sort()).toEqual(
+      [...ONE_WIDGET, ...POINTER_SHORTCUT, ...KNOWN_GAP, ...DECORATION].sort());
+  });
+
+  it.each(DECORATION)('%s — 그 그림에 **상호작용이 없다**', (rel) => {
+    const src = FILES.find((f) => f.rel === rel)!.src;
+    const svg = src.slice(src.indexOf('<svg'));
+    const close = svg.indexOf('</svg>');
+    const body = close < 0 ? svg : svg.slice(0, close);
+    for (const bad of ['onClick', 'onKeyDown', 'onPointer', 'onMouse', 'tabIndex']) {
+      expect(body.includes(bad), `장식 그림에 \`${bad}\` 가 붙었어요`).toBe(false);
+    }
+    /* 보조기기에 **없는 것으로** 적힌다 — 뜻은 옆 글자(범례·툴팁)가 진다. */
+    expect(body).toMatch(/aria-hidden/);
   });
 
   it.each(ONE_WIDGET)('%s — 그림이 **위젯 하나**다', (rel) => {

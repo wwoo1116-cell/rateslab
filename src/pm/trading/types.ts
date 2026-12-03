@@ -44,13 +44,17 @@ export type Sleeve = {
   nativeMetrics: Metrics;
 };
 
+/** 손익 원천 — **칸 이름을 코드가 모른다** [지시 2026-12-03 개정].
+ *
+ * 종전 판은 `rate`·`carryRoll`·`creditSpread`·`basis`·`cost` 다섯 칸을 타입에
+ * 박았고, 그래서 화면이 그 다섯을 **이름으로** 집었다. 엔진이 칸을 하나 바꾸면
+ * 화면은 조용히 0 을 그리거나 칸을 빠뜨린다.
+ *
+ * 이제 엔진이 **순서 있는 배열**을 준다. 화면은 받은 대로 돌고, `bars` 의 합이
+ * `total` 과 **원 단위까지 같다**는 것이 적재물의 약속이다 — 그래서 합계 막대가
+ * 눈에 맞아떨어진다(`guards/portfolio-trading-schema` 가 그 항등식을 잰다). */
 export type Waterfall = {
-  rate: number;
-  carryRoll: number;
-  /** RV 몫만. 못 가르면 `null`. */
-  creditSpread: number | null;
-  basis: number | null;
-  cost: number;
+  bars: { key: string; label: string; value: number }[];
   total: number;
   note: string;
 };
@@ -68,6 +72,14 @@ export type Variant = {
    *  `weights[key][i]` 는 i 일에 키들 위에서 1 로 더해진다. */
   weightBasis?: 'risk';
   weights: Record<string, number[]>;
+  /** **총 DV01**(원/bp, 음수 아님) — 슬리브마다 일별. 길이 = `dates.length`.
+   *
+   *  ★위험 몫(`weights`)과 다른 자다. 몫은 사전 변동성 동일 아래서 구성상
+   *   1/3 씩이라 그림으로 그리면 **납작한 띠 셋**이고 아무것도 안 보인다
+   *   [지시 2026-12-03]. 움직이는 것은 몫이 아니라 **크기**다. */
+  dv01: Record<string, number[]>;
+  /** 북 전체 총위험 배율 — **방식 C 만**. A 는 `null`(배율을 안 쓴다). */
+  riskScale: number[] | null;
   gross: number[];
   resets: number[];
   skipped: number[];
@@ -128,9 +140,12 @@ export type SimScenario = {
   bySleeve: Record<string, number>;
   /** 원 단위, **양수로 담긴 낙폭 크기**. 화면이 손실로 적는다(`eokLoss`). */
   maxDrawdown: number;
-  calmar: number | null;
   /** 위험 몫 — `weights[key][i]` 가 키들 위에서 1 로 더해진다. */
   weights: Record<string, number[]>;
+  /** **총 DV01**(원/bp, 음수 아님) — 슬리브마다 주별. 길이 = `path.length`. */
+  dv01: Record<string, number[]>;
+  /** 북 전체 총위험 배율 — **조합 C 만**. A 는 `null`. */
+  riskScale: number[] | null;
   daily: number[];
   reallocations: number;
   bufferSkipped: number;
@@ -149,7 +164,11 @@ export type Simulation = {
   start: string;
   horizon: { end: string; days: number };
   keys: string[];
-  /** `'A|stop'`·`'A|nostop'`·`'C|stop'`·`'C|nostop'`. */
+  /** **`'A'` 와 `'C'` 둘뿐이다** [지시 2026-12-03 개정].
+   *
+   *  `|stop`·`|nostop` 이라는 차원이 없어졌다 — 낙폭 스톱이 **16칸 중 0칸에서**
+   *  걸렸고(적재물의 그 가정문), 안 걸리는 손잡이는 손잡이가 아니다. 스톱은
+   *  백테스트에만 남는다(거기서는 비용 2.0x 에서 실제로 걸린다). */
   combos: Record<string, { scenarios: SimScenario[] }>;
   defaultCombo: string;
   assumptions: string[];

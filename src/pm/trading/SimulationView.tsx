@@ -1,6 +1,6 @@
 'use client';
 
-/* Portfolio Trading / **시뮬레이션** 모드 [2026-12-03 — 적재물 교체].
+/* Portfolio Trading / **시뮬레이션** 모드 [2026-12-03 — 개정 2판].
  *
  * ## 무엇이 바뀌었나
  *
@@ -11,19 +11,26 @@
  * 「경로 수」·「손실 확률」·「하위 5%」 같은 칸도 없다.
  *
  * ★**시나리오 수는 변수다**(3~8). `key` 를 코드에 박지 않는다 — 이름·충격·개수가
- *  전부 배열에서 온다. 종전 판은 `'base'`·`'crisis'` 를 열한 자리에서 집었고,
- *  시나리오가 셋이 되는 날 그 화면은 조용히 빈 카드가 됐을 것이다.
+ *  전부 배열에서 온다. 머리줄이 집는 것도 「`base`」가 아니라 **배열의 첫째**다.
+ *
+ * ## 개정 2판에서 **없어진 것 둘** [지시 2026-12-03]
+ *
+ * ① **Calmar** — 이 화면에서 통째로 없앴다. 경로가 매끄러운 램프라 구성상 낙폭이
+ *    거의 0 이고, 그러면 Calmar(=손익÷|낙폭|)는 분모가 0 에 붙어 **아무 뜻이 없는
+ *    큰 수**가 된다(Bear 가 127 로 섰다). 백테스트에는 그대로 남는다 — 거기는
+ *    실제 경로라 낙폭이 분모 구실을 한다.
+ *    ★`SIM.assumptions` 중 **Calmar 를 말하는 줄도 걸러 낸다**: 그 줄은 「이 칸을
+ *     백테스트와 나란히 읽지 마라」는 주의였고, 칸이 없어진 지금 화면에 남으면
+ *     없는 칸을 가리키는 말이 된다.
+ * ② **드로다운 스톱 손잡이** — 16칸 중 **0칸**에서 걸렸다(적재물의 가정문이
+ *    그렇게 적는다). 안 걸리는 손잡이는 손잡이가 아니다. 그래서 조합이
+ *    `'A'`·`'C'` 둘뿐이고 손잡이 줄은 결합 방식 하나다. 스톱은 백테스트에
+ *    남는다(거기서는 비용 2.0x 에서 실제로 걸린다).
  *
  * ## 경로가 없는 시나리오
  *
- * `terminalOnly` 가 서면 끝값만 있고 주간 경로가 없다. 그때 비중 띠는 **깨진
+ * `terminalOnly` 가 서면 끝값만 있고 주간 경로가 없다. 그때 DV01 띠는 **깨진
  * 그림이 아니라 한 줄의 말**로 선다 — 없는 수를 그린 그림이 제일 나쁜 실패다.
- *
- * ## 손잡이 셋이 아니라 둘이다
- *
- * **기간 손잡이가 없다** [지시] — 엔진의 기간이 하나다. 종전 판은 3·6·12개월을
- * 세워 뒀는데, 그건 굽는 쪽이 세 벌을 구웠기 때문이고 지금은 한 벌이다. 죽은
- * 손잡이를 안 둔다.
  */
 
 import { useMemo, useState } from 'react';
@@ -34,37 +41,21 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
-import { useFillHeight } from '@/ui/useFillHeight';
 
+import { AXIS_NOTE_SIM, AreaNote, Dv01Area, KEY_LABEL } from './Dv01Area';
 import { SIM } from './data';
 import {
-  CalmarCell, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
+  CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
   eok, eokAbs, eokLoss,
 } from './fmt';
 import type { SimScenario } from './types';
 
 const ROW = { height: DENSE_ROW_H } as const;
 
-const KEY_LABEL: Record<string, string> = { rv: 'RV', mr: 'MR', momentum: 'Momentum' };
-
-/** 슬리브 띠의 **중립 회색 셋** [지시: 「three Rateslab neutral grays, darkest =
- *  Momentum」].
- *
- *  ★방향색(`--sr-up`/`--sr-down`)은 여기서 쓰면 안 된다 — 이 그림의 색은
- *   **누구인가**를 뜻하지 좋고 나쁨이 아니다. 기준색(`--sr-ref-*`)도 안 쓴다:
- *   그 넷은 「기준금리·CD·선물·롤」이라는 **다른 뜻**이 붙은 색이고, 여기 셋은
- *   한 가지(위험 몫)의 세 조각이라 같은 색의 농도 셋이 맞다. */
-const SLEEVE_INK: Record<string, string> = {
-  momentum: 'color-mix(in srgb, var(--color-fg) 55%, var(--sr-card))',
-  mr: 'color-mix(in srgb, var(--color-fg) 32%, var(--sr-card))',
-  rv: 'color-mix(in srgb, var(--color-fg) 14%, var(--sr-card))',
-};
-/** 키가 셋이 아닐 때의 사다리 — 자료가 키를 더 주면 농도로 이어 간다. */
-const INK_LADDER = [14, 32, 55, 44, 24, 64, 36, 20];
-
-const inkFor = (key: string, i: number) =>
-  SLEEVE_INK[key]
-  ?? `color-mix(in srgb, var(--color-fg) ${INK_LADDER[i % INK_LADDER.length]}%, var(--sr-card))`;
+/** 경로가 **매끄러운 램프**라는 사실 — 카드의 회색 한 줄 [지시 2026-12-03 #6,
+ *  글자까지 못 박았다]. 각주도 툴팁도 아니다: 이 화면의 모든 수가 이 성질에
+ *  기대고 있어서, 읽는 사람이 찾아가야 하는 자리에 두면 안 된다. */
+const RAMP_NOTE = '시나리오 경로는 매끄러운 램프예요 — 추세 추종에 유리하고 평균회귀에 불리해요.';
 
 /** 결합 북의 막대 — 짙은 중립. 슬리브는 회색(지시). */
 const BOOK_INK = 'color-mix(in srgb, var(--color-fg) 62%, var(--sr-card))';
@@ -77,16 +68,25 @@ const tick = (v: number) => (v < 0 ? eokLoss(v) : eokAbs(v));
 const NAME_W = 92;
 const VAL_W = 80;
 
+/** 화면이 세우는 가정문 — **Calmar 를 말하는 줄은 뺀다**(위 머리의 그 근거). */
+const ASSUME = SIM.assumptions.filter((a) => !/calmar/i.test(a));
+const ASSUME_HELP = ASSUME.join('\n');
+
 export function SimulationView() {
-  const [combo, setCombo] = useState(SIM.defaultCombo);
-  const [method, stopKey] = combo.split('|') as ['A' | 'C', 'stop' | 'nostop'];
+  /* 조합이 `'A'`·`'C'` 둘뿐이라 **고른 값이 곧 방식**이다 — 쪼갤 문자열이 없다. */
+  const [method, setMethod] = useState<'A' | 'C'>(
+    SIM.defaultCombo.startsWith('C') ? 'C' : 'A');
+  /* shortcut: 옛 적재물의 `'A|stop'` 꼴 열쇠도 받는다 — 지금 `src/data` 의 JSON 이
+     아직 그 모양이라 이 줄이 없으면 화면이 「안 구워졌어요」로 선다. 개정 적재물이
+     들어오면 **이 한 줄을 지우고** 바로 `SIM.combos[method]` 를 쓴다. */
+  const comboKey = SIM.combos[method] ? method : `${method}|stop`;
   /* `?? []` 가 렌더마다 **새 배열**이라 아래 `useMemo` 들이 매번 다시 돌았다
      (eslint `react-hooks/exhaustive-deps` 가 잡았다). 고르기 하나에 여섯
      시나리오의 축을 다시 접는 것은 공짜가 아니다. */
-  const scenarios = useMemo(() => SIM.combos[combo]?.scenarios ?? [], [combo]);
+  const scenarios = useMemo(() => SIM.combos[comboKey]?.scenarios ?? [], [comboKey]);
   const [wKey, setWKey] = useState<string | null>(null);
 
-  /** 비중 패널이 보는 시나리오 — **배열의 첫째가 기본**이다(이름을 안 박는다). */
+  /** DV01 패널이 보는 시나리오 — **배열의 첫째가 기본**이다(이름을 안 박는다). */
   const wSc = scenarios.find((s) => s.key === wKey) ?? scenarios[0];
 
   /** 가로 눈금 — **모든 시나리오·모든 줄이 한 축**이다. 축이 줄마다 다르면
@@ -110,19 +110,15 @@ export function SimulationView() {
     return Array.from({ length: n + 1 }, (_, i) => span.lo + (span.w * i) / n);
   }, [span]);
 
-  const [areaRef, areaH] = useFillHeight(140);
+  /** 머리줄이 집는 것 — **배열의 첫째**(엔진이 Base 를 앞에 놓는다)와 나머지.
+   *  가장 깊은 낙폭도 같이 — 그건 「어느 시나리오를 견뎌야 하나」의 답이다. */
+  const lead = scenarios[0];
+  const rest = scenarios.slice(1);
+  const deepest = useMemo(
+    () => [...scenarios].sort((a, b) => b.maxDrawdown - a.maxDrawdown)[0],
+    [scenarios]);
 
-  const extremes = useMemo(() => {
-    if (scenarios.length === 0) return null;
-    const byTotal = [...scenarios].sort((a, b) => b.total - a.total);
-    const deepest = [...scenarios].sort((a, b) => b.maxDrawdown - a.maxDrawdown)[0];
-    return {
-      best: byTotal[0], worst: byTotal[byTotal.length - 1], deepest,
-      stops: scenarios.filter((s) => s.stopDate !== null).length,
-    };
-  }, [scenarios]);
-
-  if (scenarios.length === 0 || !extremes || !wSc) {
+  if (scenarios.length === 0 || !lead || !deepest || !wSc) {
     return (
       <VStack gap={1} width="100%" minWidth={0} paddingY={3}>
         <Text font="title3" as="p">이 조합은 아직 안 구워졌어요.</Text>
@@ -142,37 +138,31 @@ export function SimulationView() {
         <Meta label="시나리오" value={`${scenarios.length}개 · 경로 하나씩`} />
         <Meta label="배분" value="주간 · 사전 변동성 동일 · 버퍼 적용" />
         <Box flexGrow={1} />
+        {/* 손잡이가 **하나**다 — 스톱 칸이 없어졌다(위 머리 ②). */}
         <HStack gap={1} alignItems="center" style={SEG_LIGHT}>
           <Box width={300}>
             <Segmented label="결합 방식" value={method} fill
-              onChange={(v) => setCombo(`${v}|${stopKey}`)}
+              onChange={setMethod}
               options={[
                 { value: 'A', label: METHOD_LABEL.A, title: '슬리브를 주간 사전 변동성 동일로' },
                 { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
               ]} />
           </Box>
-          <Box width={132}>
-            <Segmented label="드로다운 스톱" value={stopKey} fill
-              onChange={(v) => setCombo(`${method}|${v}`)}
-              options={[
-                { value: 'nostop', label: '끔', title: '낙폭에 반응하지 않아요' },
-                { value: 'stop', label: '켬', title: '고점 대비 낙폭이 연환산 변동성의 1.5배를 넘으면 총위험을 절반으로' },
-              ]} />
-          </Box>
         </HStack>
       </HStack>
 
+      {/* ── 머리 한 줄 — **첫 시나리오의 손익**이 큰 글자다 [지시 #2].
+           종전 판은 최고·최저를 큰 글자로 세웠는데, 그러면 화면이 「얼마나 벌 수
+           있나/잃을 수 있나」로 읽힌다. 기준 경로가 먼저다. */}
       <Headline
         label="시나리오마다 경로 하나를 돌리면"
-        statement={
-          `${extremes.best.label} ${eok(extremes.best.total)}`
-          + ` · ${extremes.worst.label} ${eok(extremes.worst.total)}`
-        }
+        statement={`${lead.label} 손익 ${eok(lead.total)}`}
         detail={
-          `가장 깊은 낙폭은 ${extremes.deepest.label} ${eokLoss(extremes.deepest.maxDrawdown)}`
-          + ` · 스톱이 걸린 시나리오 ${extremes.stops}개 / ${scenarios.length}개`
-          + ` · ${METHOD_LABEL[method]} · 스톱 ${stopKey === 'stop' ? '켬' : '끔'}`
+          rest.map((s) => `${s.label} ${eok(s.total)}`).join(' · ')
+          + `${rest.length > 0 ? ' · ' : ''}가장 깊은 낙폭은 ${deepest.label}`
+          + ` ${eokLoss(deepest.maxDrawdown)} · ${METHOD_LABEL[method]}`
         } />
+      <Text font="legal" as="p" color="fgMuted">{RAMP_NOTE}</Text>
 
       <HStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}
         alignItems="stretch">
@@ -181,7 +171,7 @@ export function SimulationView() {
           <CardHead
             title="시나리오별 손익"
             detail="짙은 막대가 결합 북, 아래 회색 셋이 슬리브예요 — 모든 줄이 한 가로축을 써요."
-            titleHelp={SIM.assumptions.join('\n')} />
+            titleHelp={ASSUME_HELP} />
 
           {/* 가로축 글자 — 트랙과 **같은 칸 배치**라 눈금이 막대와 맞는다. */}
           <HStack gap={1} paddingX={2} width="100%" alignItems="center">
@@ -255,12 +245,12 @@ export function SimulationView() {
           </VStack>
         </VStack>
 
-        {/* ── 오른쪽 — 표 + 배분 경로 ────────────────────────────────────── */}
+        {/* ── 오른쪽 — 표 + DV01 경로 ────────────────────────────────────── */}
         <VStack className="sr-card" flexGrow={1} minWidth={0} minHeight={0}>
           <CardHead
             title="시나리오 요약"
             detail="손익과 최대낙폭은 그 경로의 값이에요 — 낙폭은 손실이라 늘 음수예요."
-            titleHelp={SIM.assumptions.join('\n')} />
+            titleHelp={ASSUME_HELP} />
           <Box overflow="auto" minHeight={0}>
             <Table>
               <TableHeader>
@@ -268,9 +258,11 @@ export function SimulationView() {
                   <Th>시나리오</Th>
                   <Th num>손익</Th>
                   <Th num>최대낙폭</Th>
-                  <Th num title="Calmar = 기간 손익 ÷ |최대낙폭|">Calmar</Th>
                   <Th num title="버퍼를 넘어 실제로 친 주의 수">재배분 횟수</Th>
-                  <Th num>스톱 발동</Th>
+                  {/* 슬리브 손익 — 어느 다리에서 난 손익인지를 표에서도 읽는다. */}
+                  {SIM.keys.map((k) => (
+                    <Th key={k} num>{KEY_LABEL[k] ?? k}</Th>
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -282,9 +274,10 @@ export function SimulationView() {
                     </TableCell>
                     <Num tone={sc.total}>{eok(sc.total)}</Num>
                     <Num tone={-1}>{eokLoss(sc.maxDrawdown)}</Num>
-                    <CalmarCell v={sc.calmar} />
                     <Num>{`${sc.reallocations}회`}</Num>
-                    <Num>{sc.stopDate ?? '미발동'}</Num>
+                    {SIM.keys.map((k) => (
+                      <Num key={k} tone={sc.bySleeve[k] ?? 0}>{eok(sc.bySleeve[k] ?? 0)}</Num>
+                    ))}
                   </TableRow>
                 ))}
               </TableBody>
@@ -292,8 +285,8 @@ export function SimulationView() {
           </Box>
 
           <CardHead
-            title="경로 위 슬리브 배분"
-            detail={`위험 비중이에요 — 주마다 셋이 100% 로 더해져요. 짙은 쪽이 ${KEY_LABEL.momentum} 이에요.`} />
+            title="경로 위 슬리브 DV01"
+            detail={`같은 위험을 지려고 슬리브마다 얹는 크기예요 — 짙은 쪽이 ${KEY_LABEL.momentum} 이에요.`} />
           {/* ★시나리오 스위치는 **제 줄**이다. 카드 머리 오른쪽에 붙였더니 여섯
               칸이 92px 씩으로 눌려 「크레딧 와이드닝」이 두 줄로 접혔고, 그만큼
               머리가 높아져 그림이 눌렸다(실측 2026-12-03). 개수가 변수(3~8)라
@@ -303,111 +296,48 @@ export function SimulationView() {
               onChange={setWKey}
               options={scenarios.map((s) => ({ value: s.key, label: s.label }))} />
           </Box>
-          <WeightArea sc={wSc} h={areaH} boxRef={areaRef} />
+          <SimDv01 sc={wSc} />
         </VStack>
       </HStack>
     </VStack>
   );
 }
 
-/** 주간 위험 비중 띠.
- *
- * `weights[key][i]` 는 `path[i]` 와 **같은 주**다 — 주마다 하나씩 들어온다.
- * 길이가 어긋나면 짧은 쪽까지만 그린다(지어내지 않는다).
- */
-function WeightArea({ sc, h, boxRef }: {
-  sc: SimScenario;
-  h: number;
-  boxRef: (node: HTMLElement | null) => void;
-}) {
-  const weeks = useMemo(() => {
-    if (sc.terminalOnly) return [];
-    const lens = SIM.keys.map((k) => sc.weights[k]?.length ?? 0);
-    const n = Math.min(sc.path.length, ...lens);
-    return Array.from({ length: Math.max(0, n) }, (_, i) => {
-      let acc = 0;
-      const segs = SIM.keys.map((k, j) => {
-        const v = sc.weights[k]![i]!;
-        const from = acc;
-        acc += v;
-        return { key: k, from, to: acc, v, ink: inkFor(k, j) };
-      });
-      return { ...sc.path[i]!, segs };
-    });
-  }, [sc]);
-
-  if (weeks.length === 0) {
-    /* 경로가 없다 — **한 줄의 말**로 선다(깨진 그림 대신). */
+/** 주간 DV01 겹친면 — `dv01[key][i]` 가 `path[i]` 와 **같은 주**다. */
+function SimDv01({ sc }: { sc: SimScenario }) {
+  if (sc.terminalOnly) {
     return (
-      <VStack gap={0.25} paddingX={2} paddingBottom={1.5} width="100%"
-        minHeight={0} flexGrow={1} justifyContent="center">
-        {/* 「<이름> 는」으로 쓰면 받침에 따라 은/는 이 갈린다 — 이름이 자료에서
-            오므로 조사를 **고정 낱말 뒤로** 옮긴다(「시나리오」는 받침이 없다). */}
-        <Text font="label2" as="p">{`${sc.label} 시나리오는 끝값만 있어요.`}</Text>
-        <Text font="legal" as="p" color="fgMuted">
-          주간 경로가 없어서 비중 띠를 그릴 자리가 없어요 — 그릴 수 없는 것을 0 으로
-          깔면 「그 주에 아무것도 안 들었다」가 되는데 그건 다른 말이에요.
-        </Text>
-      </VStack>
+      <AreaNote
+        /* 「<이름> 는」으로 쓰면 받침에 따라 은/는 이 갈린다 — 이름이 자료에서
+           오므로 조사를 **고정 낱말 뒤로** 옮긴다(「시나리오」는 받침이 없다). */
+        title={`${sc.label} 시나리오는 끝값만 있어요.`}
+        detail="주간 경로가 없어서 DV01 띠를 그릴 자리가 없어요 — 그릴 수 없는 것을 0 으로 깔면 「그 주에 아무것도 안 들었다」가 되는데 그건 다른 말이에요." />
     );
   }
-
   return (
-    <VStack gap={0.5} paddingX={2} paddingBottom={1.5} width="100%"
-      minWidth={0} minHeight={0} flexGrow={1}>
-      <HStack gap={0.5} width="100%" minWidth={0} minHeight={0} flexGrow={1}
-        alignItems="stretch">
-        {/* 세로축 — 0~100%. 축 이름은 그림 **밖**이다(겹침 금지). */}
-        <VStack width={56} flexShrink={0} justifyContent="space-between">
-          <Text font="legal" as="span" color="fgMuted" noWrap>100%</Text>
-          <Text font="legal" as="span" color="fgMuted" noWrap>위험 비중</Text>
-          <Text font="legal" as="span" color="fgMuted" noWrap>0%</Text>
-        </VStack>
-        <Box ref={boxRef} className="sr-fb-area" width="100%" minWidth={0}
-          minHeight={80} flexGrow={1} height={h}>
-          {weeks.map((w, i) => (
-            <div key={w.week} className="sr-fb-col"
-              style={{ left: `${(i / weeks.length) * 100}%`,
-                       width: `${100 / weeks.length}%` }}
-              title={`${w.week}주 · ${w.date} · IRS 10Y ${w.irs10y.toFixed(2)}%\n`
-                + w.segs.map((s) => `${KEY_LABEL[s.key] ?? s.key} ${(s.v * 100).toFixed(0)}%`)
-                  .join(' · ')
-                + `\n${w.trigger ?? '재배분·방아쇠 없음'}`}>
-              {w.segs.map((s) => (
-                <div key={s.key} className="sr-fb-seg" style={{
-                  bottom: `${s.from * 100}%`,
-                  height: `${(s.to - s.from) * 100}%`,
-                  background: s.ink,
-                }} />
-              ))}
-            </div>
-          ))}
-        </Box>
-      </HStack>
-      {/* 가로축 — 오늘에서 기간 끝까지. 왼쪽 빈 상자가 세로축 열(56)을 비낀다. */}
-      <HStack gap={0.5} width="100%" minWidth={0}>
-        <Box width={56} flexShrink={0} />
-        <HStack width="100%" minWidth={0} flexGrow={1} justifyContent="space-between">
-          <Text font="legal" as="span" color="fgMuted" noWrap>{`오늘 ${SIM.start}`}</Text>
-          <Text font="legal" as="span" color="fgMuted" noWrap>{SIM.horizon.end}</Text>
-        </HStack>
-      </HStack>
-      <HStack gap={1.5} flexWrap="wrap">
-        {SIM.keys.map((k, j) => (
-          <HStack key={k} gap={0.5} alignItems="center">
-            <Box width={10} height={10} borderRadius={100}
-              style={{ background: inkFor(k, j) }} />
-            <Text font="legal" as="span" color="fgMuted" noWrap>
-              {KEY_LABEL[k] ?? k}
-            </Text>
-          </HStack>
-        ))}
-        <Box flexGrow={1} />
+    /* `?? {}`·`?? null` 은 **통합 전**의 보호대다 — 지금 `src/data` 에 서 있는
+       JSON 은 아직 옛 모양이라 두 칸이 없다. 타입은 둘을 필수로 적고(동결된
+       스키마), 적재물이 갈아 끼워지면 이 두 `??` 는 죽은 가지가 된다. 없는 칸을
+       만나면 `Dv01Area` 가 한 줄의 말로 서고 화면이 안 터진다. */
+    <Dv01Area
+      keys={SIM.keys}
+      dv01={sc.dv01 ?? {}}
+      weights={sc.weights}
+      riskScale={sc.riskScale ?? null}
+      labelAt={(i) => {
+        const p = sc.path[i];
+        return p
+          ? `${p.week}주 · ${p.date} · IRS 10Y ${p.irs10y.toFixed(2)}%`
+            + ` · ${p.trigger ?? '재배분·방아쇠 없음'}`
+          : `${i + 1}번째 주`;
+      }}
+      axisLeft={`오늘 ${SIM.start}`}
+      axisRight={SIM.horizon.end}
+      note={AXIS_NOTE_SIM}
+      trailing={
         <Text font="legal" as="span" color="fgMuted" noWrap>
-          {`재배분 ${sc.reallocations}회 · 버퍼로 건너뛴 주 ${sc.bufferSkipped}`
-            + ` · 스톱 ${sc.stopDate ?? '미발동'}`}
+          {`재배분 ${sc.reallocations}회 · 버퍼로 건너뛴 주 ${sc.bufferSkipped}`}
         </Text>
-      </HStack>
-    </VStack>
+      } />
   );
 }

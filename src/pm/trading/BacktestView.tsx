@@ -42,6 +42,7 @@ import { ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 import { useFillHeight } from '@/ui/useFillHeight';
 
+import { AXIS_NOTE, Dv01Area } from './Dv01Area';
 import { BT } from './data';
 import {
   CalmarCell, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
@@ -85,6 +86,14 @@ const SLEEVE_PHRASE: Record<string, string> = {
   mr: '평균회귀 25계열 동일가중',
   momentum: '등록 IRS 추세 반 · 테마 반',
 };
+
+/** 그 줄에만 붙는 **긴 근거** — 지금은 RV 의 베이시스 발견 하나다.
+ *
+ *  ★이 사실이 사는 자리는 **RV 줄의 서브라인과 그 줄의 뜻풀이, 둘뿐이다**
+ *   [지시 2026-12-03]. 종전 판은 같은 글을 폭포의 「금리 변동」 막대 뜻풀이로도
+ *   달아 뒀는데, 그러면 한 발견이 두 자리에서 서로를 보증하는 것처럼 읽히고
+ *   폭포는 **엔진이 준 칸**만 말해야 한다(칸 이름을 코드가 모른다). */
+const SLEEVE_HELP: Record<string, string> = { rv: BT.honesty.rvBasis };
 
 type Row = {
   kind: 'variant' | 'sleeve';
@@ -137,7 +146,7 @@ export function BacktestView() {
       kind: 'sleeve', id: s.key, name: `${s.label} 단독`,
       phrase: SLEEVE_PHRASE[s.key] ?? s.sub.split(' — ')[0],
       /* 전문과 엔진 사유가 **이 줄의 뜻풀이**로 붙는다(각주가 아니다 — 지시). */
-      help: s.engineNote ? `${s.sub}\n${s.engineNote}` : s.sub,
+      help: [s.sub, s.engineNote, SLEEVE_HELP[s.key]].filter(Boolean).join('\n'),
       /* `metrics` 는 **결합 북과 같은 사전 변동성으로 맞춘** 수다(각주 참조).
          Calmar 는 척도 불변이라 안 바뀌고, 바뀌는 건 연손익·최대낙폭·변동성뿐. */
       m: s.metrics, turnover: null,
@@ -218,24 +227,29 @@ export function BacktestView() {
   const zero: ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
   const wf = sel.waterfall;
 
-  /** 폭포 막대 — 칸 셋 + 합계. 떠 있는 막대라 합쳐지는 것이 보인다. */
+  /** 폭포 막대 — **엔진이 준 칸을 받은 순서로** + 합계. 떠 있는 막대라 합쳐지는
+   *  것이 눈에 보인다.
+   *
+   *  ★칸 이름을 코드가 **모른다** [지시 2026-12-03]. 종전 판은 `rate`·`carryRoll`·
+   *   `cost` 셋을 이름으로 집고 `creditSpread`·`basis` 는 뜻풀이로 흘렸다 —
+   *   엔진이 칸을 하나 바꾸면 화면은 조용히 틀린 그림을 그린다.
+   *
+   *  ★합계 막대는 **그린 막대들의 합**이다(`wf.total` 을 따로 안 집는다). 적재물이
+   *   「`bars` 의 합 = `total`, 원 단위까지」를 약속하므로 둘은 같은 수이고, 합을
+   *   쓰면 **눈에 보이는 것과 합계가 어긋날 길이 없다**. 약속이 깨졌는지는 가드가
+   *   따로 잰다(`guards/portfolio-trading-schema`). */
   const bars = useMemo(() => {
-    const steps: { label: string; u: number; help: string }[] = [
-      { label: '금리 변동', u: wf.rate, help: BT.honesty.rvBasis },
-      { label: '캐리·롤', u: wf.carryRoll, help: '보유 기간의 캐리와 커브 롤다운이에요.' },
-      { label: '거래비용', u: wf.cost,
-        help: `비용 ${cost}x — 거래 한 번에 0.5bp, 왕복 1bp 가정이에요.` },
-    ];
     let acc = 0;
-    const laid = steps.map((s) => {
+    const laid = (wf.bars ?? []).map((b) => {
       const from = acc;
-      acc += s.u;
-      return { ...s, from, to: acc };
+      acc += b.value;
+      return { ...b, from, to: acc };
     });
-    const lo = Math.min(0, ...laid.flatMap((b) => [b.from, b.to]), wf.total);
-    const hi = Math.max(0, ...laid.flatMap((b) => [b.from, b.to]), wf.total);
-    return { laid, lo, hi, span: hi - lo || 1 };
-  }, [wf, cost]);
+    const sum = acc;
+    const lo = Math.min(0, ...laid.flatMap((b) => [b.from, b.to]), sum);
+    const hi = Math.max(0, ...laid.flatMap((b) => [b.from, b.to]), sum);
+    return { laid, sum, lo, hi, span: hi - lo || 1 };
+  }, [wf]);
 
   const H = 96;
   const y = (v: number) => ((bars.hi - v) / bars.span) * H;
@@ -313,7 +327,11 @@ export function BacktestView() {
             detail={`결합 방식 둘이 위, 슬리브 단독이 구분선 아래예요 — 비용 ${cost}x 안에서만 견줘요.`}
             titleHelp={[BT.honesty.calmarDefn, ...BT.assumptions].join('\n')} />
 
-          <Box overflow="auto" minHeight={0} flexGrow={1}>
+          {/* `flexGrow` 를 **뗐고** `flexShrink={0}` 을 걸었다 — 표는 제 다섯 줄을
+              다 쓰고, 남는 높이는 아래 DV01 그림이 받는다(빈 띠 금지).
+              ★줄이는 쪽을 안 막으면 flex 가 **표부터** 줄여서 다섯 줄짜리 표가
+               제 안에서 구른다(실측 2026-12-03 — Momentum 줄이 잘렸다). */}
+          <Box overflow="auto" minHeight={0} flexShrink={0}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -360,9 +378,30 @@ export function BacktestView() {
           </Box>
 
           {/* 각주 **한 줄** [지시]. 나머지는 머리와 열 머리의 뜻풀이에 있다. */}
-          <VStack paddingX={2} paddingBottom={1.5} paddingTop={0.5} width="100%">
+          <VStack paddingX={2} paddingTop={0.5} width="100%">
             <Text font="legal" as="p" color="fgMuted">{BT.sameScale}</Text>
           </VStack>
+
+          {/* ── 슬리브 DV01 겹친면 [지시 2026-12-03 #5] ──────────────────────
+              종전 판에는 배분 그림이 아예 없었다. 위험 몫을 그리는 그림이었다면
+              **납작한 띠 셋**이었을 것이다 — 이 북은 사전 변동성 동일로 섞이므로
+              몫이 구성상 1/3 씩이고, 재배분일마다 정확히 그 수라는 것이 실측됐다.
+              움직이는 것은 몫이 아니라 **크기**(DV01)다. */}
+          <CardHead
+            title="슬리브 DV01"
+            detail={`같은 위험을 지려고 슬리브마다 얹는 크기예요 — 짙은 쪽이 Momentum 이에요.`}
+            titleHelp={BT.sameScale} />
+          <Dv01Area
+            keys={BT.keys}
+            /* `?? {}`·`?? null` 은 **통합 전**의 보호대다 — `src/data` 의 JSON 이
+               아직 옛 모양이라 두 칸이 없다. 적재물이 갈아 끼워지면 죽은 가지다. */
+            dv01={sel.dv01 ?? {}}
+            weights={sel.weights}
+            riskScale={sel.riskScale ?? null}
+            labelAt={(i) => BT.dates[i] ?? `${i + 1}번째 날`}
+            axisLeft={BT.window.start}
+            axisRight={BT.window.end}
+            note={AXIS_NOTE} />
         </VStack>
 
         {/* 오른쪽 — 누적 손익 + 손익 원천.
@@ -401,15 +440,16 @@ export function BacktestView() {
 
           <CardHead
             title="손익 원천"
-            detail={`전 기간 합 ${eok(wf.total)} — 막대에 커서를 두면 그 칸이 무엇인지 나와요.`}
-            titleHelp={
-              `그중 RV 몫: 크레딧 스프레드 ${eok(wf.creditSpread)} · `
-              + `국고−IRS 베이시스 ${eok(wf.basis)}.\n${wf.note}`
-            } />
+            detail={`전 기간 합 ${eok(bars.sum)} — 막대에 커서를 두면 그 칸이 무엇인지 나와요.`}
+            titleHelp={wf.note} />
           <Box paddingX={2} paddingBottom={1.5} width="100%" minWidth={0}>
             <Box className="sr-waterfall" height={H + 44} width="100%">
+              {/* 칸의 뜻풀이는 **이름표와 값**이다. 엔진의 각주(`note`)는 카드
+                  머리에 한 번 선다 — 막대마다 같은 글을 달면 한 사실이 네
+                  자리에서 서로를 보증하는 것처럼 읽힌다(지시 #4). */}
               {bars.laid.map((b, i) => (
-                <div key={b.label} className="sr-wf-col" title={b.help}>
+                <div key={b.key} className="sr-wf-col"
+                  title={`${b.label} ${eok(b.value)}`}>
                   {/* 앞 칸의 끝 높이에서 이 칸의 시작으로 잇는 점선. */}
                   {i > 0 ? (
                     <div style={{ ...CONNECT, top: y(b.from) }} />
@@ -420,21 +460,21 @@ export function BacktestView() {
                     background: STEP_INK,
                   }} />
                   <span className="sr-wf-val" style={{ top: y(Math.max(b.from, b.to)) - 16 }}>
-                    {eok(b.u)}
+                    {eok(b.value)}
                   </span>
                   <span className="sr-wf-label">{b.label}</span>
                 </div>
               ))}
               <div className="sr-wf-col"
-                title={`성분 셋을 더한 값이에요 — ${BT.honesty.noDenominator}`}>
-                <div style={{ ...CONNECT, top: y(wf.total) }} />
+                title={`앞 칸들을 더한 값이에요 — ${BT.honesty.noDenominator}`}>
+                <div style={{ ...CONNECT, top: y(bars.sum) }} />
                 <div className="sr-wf-bar" style={{
-                  top: y(Math.max(0, wf.total)),
-                  height: Math.max(1, Math.abs(y(wf.total) - y(0))),
+                  top: y(Math.max(0, bars.sum)),
+                  height: Math.max(1, Math.abs(y(bars.sum) - y(0))),
                   background: TOTAL_INK,
                 }} />
-                <span className="sr-wf-val" style={{ top: y(Math.max(0, wf.total)) - 16 }}>
-                  {eok(wf.total)}
+                <span className="sr-wf-val" style={{ top: y(Math.max(0, bars.sum)) - 16 }}>
+                  {eok(bars.sum)}
                 </span>
                 <span className="sr-wf-label sr-wf-total">합계</span>
               </div>
