@@ -47,14 +47,37 @@ def test_1_hash_matches_the_body(pf, mod):
     assert pf["hash"] == mod.digest(pf), "hash 가 몸통과 안 맞아요"
 
 
+def _mults(pf, v):
+    """그 변형의 **명목 배수**를 배분 규칙에서 다시 유도한다.
+
+    ★페이로드의 `weights` 는 **위험 몫**이라(`weightBasis: "risk"`) 손익을 되짜는
+     식에 바로 못 넣는다 — 날마다 합이 1 이므로 그걸로 더하면 북의 1/3 이 나온다.
+     그래서 이 시험은 지시 그대로 **「배분 규칙 아래에서」** 되짠다: 슬리브 일별만
+     갖고 `allocate.weights` 를 다시 돌려 배수를 세운다. 동어반복이 아닌 까닭은
+     이 파일이 **저장된 배수를 안 읽는다**는 것이다 — 규칙과 저장된 손익이 갈리면
+     여기서 걸린다.
+
+    `allocate` 는 순수 산술이라 SQL 을 안 탄다(이 파일 머리의 그 조건).
+    """
+    from scripts.pf0 import allocate as al
+
+    keys = pf["keys"]
+    daily = {s["key"]: s["daily"] for s in pf["sleeves"]}
+    w = al.weights(keys, pf["dates"], daily, buffer_pp=al.BUFFER_PP,
+                   vol_timing=(v["method"] == "C"))
+    return {k: [round(x, 6) for x in w["w"][k]] for k in keys}, [
+        round(x, 6) for x in w["gross"]]
+
+
 def test_2_combined_is_exactly_the_weighted_sum_each_day(pf):
-    """②  **날마다 정확히** Σ 비중 × 손익 × 총위험배율 × 스톱."""
+    """②  **날마다 정확히** Σ 배수 × 손익 × 총위험배율 × 스톱."""
     keys = pf["keys"]
     daily = {s["key"]: s["daily"] for s in pf["sleeves"]}
     dates = pf["dates"]
     # 슬리브 일별은 비용 1.0x 판이다 ⇒ 그 비용의 변형만 잴 수 있다.
     for v in [x for x in pf["variants"] if x["cost"] == 1.0]:
-        w, gross = v["weights"], v["gross"]
+        w, gross = _mults(pf, v)
+        assert gross == v["gross"], "{}: 총위험 배율이 규칙과 안 맞는다".format(v["id"])
         stop_i = dates.index(v["stopDate"]) if v["stopDate"] else None
         for i in range(len(dates)):
             mult = gross[i] * (STOP_SCALE if (stop_i is not None and i > stop_i) else 1.0)
@@ -65,6 +88,56 @@ def test_2_combined_is_exactly_the_weighted_sum_each_day(pf):
             assert round(want, 6) == v["daily"][i], (
                 "{} {}: 저장 {} != 다시 셈 {}".format(
                     v["id"], dates[i], v["daily"][i], round(want, 6)))
+
+
+def test_2b_weights_are_risk_shares_that_sum_to_one(pf):
+    """⑥  `weights` 는 **위험 몫**이고 날마다 합이 1 이다 [출력 계약].
+
+    둘을 잰다: ① 합이 1 · ② 그 수가 실제로 **배수 × 사전 σ** 의 비율이다.
+    ②가 없으면 「셋을 1/3 로 적어 놓고 위험이라 부르는」 판이 통과한다.
+    """
+    from scripts.pf0 import allocate as al
+
+    keys = pf["keys"]
+    daily_1x = {s["key"]: s["daily"] for s in pf["sleeves"]}
+    for v in pf["variants"]:
+        assert v["weightBasis"] == "risk", v["id"]
+        for i in range(len(pf["dates"])):
+            tot = sum(v["weights"][k][i] for k in keys)
+            assert abs(tot - 1.0) < 2e-6, (
+                "{} {}: 위험 몫 합이 {} 예요".format(v["id"], pf["dates"][i], tot))
+    # ② 1.0x 변형만 — 슬리브 일별이 그 비용 판이라 다시 셈할 수 있는 것이 그것이다.
+    for v in [x for x in pf["variants"] if x["cost"] == 1.0]:
+        m, _g = _mults(pf, v)
+        for i in range(len(pf["dates"])):
+            c = {k: abs(m[k][i]) * al._sigma_before(daily_1x[k], i, al.VOL_LOOKBACK)
+                 for k in keys}
+            s = sum(c.values())
+            for k in keys:
+                want = round((c[k] / s) if s > 0 else 1.0 / len(keys), 6)
+                assert abs(v["weights"][k][i] - want) < 2e-6, (
+                    "{} {} {}: 위험 몫 {} != 다시 셈 {}".format(
+                        v["id"], pf["dates"][i], k, v["weights"][k][i], want))
+
+
+def test_2c_equal_ex_ante_vol_means_a_third_each_on_reset_days(pf):
+    """되맞추는 날의 위험 몫은 **정확히 1/3** 이다 — 그게 「사전 변동성 동일」의 뜻이다.
+
+    ★이 시험이 지키는 것: 명목 배수를 그대로 「비중」이라 실어 보내면 이 자리가
+     1/3 이 아니라 **0.85 같은 수**가 된다(v1 의 그 그림). 위험으로 실었는지를
+     한 수로 가른다.
+    """
+    seen = 0
+    for v in pf["variants"]:
+        for i in v["resets"]:
+            if i == 0:
+                continue                     # 첫 주는 σ 가 없어 고르게 나눈 날이다
+            for k in pf["keys"]:
+                assert abs(v["weights"][k][i] - 1.0 / len(pf["keys"])) < 1e-3, (
+                    "{} {} {}: 되맞춘 날인데 위험 몫이 {}".format(
+                        v["id"], pf["dates"][i], k, v["weights"][k][i]))
+            seen += 1
+    assert seen > 0, "되맞춘 날이 없으면 이 시험이 아무것도 안 쟀다"
 
 
 def test_3_window_is_inside_the_floor_and_self_consistent(pf):
@@ -226,3 +299,28 @@ def test_13_the_scaled_series_is_the_native_series_times_the_scale(pf):
         assert abs(got - want) <= max(1.0, abs(want) * 2e-6), (
             "{}: 총손익이 배율의 곱이 아니다 {} vs {}".format(s["key"], got, want))
         assert len(s["dailyScaled"]) == len(s["daily"]), s["key"]
+
+
+def test_14_engine_marker_and_blocker_note(pf):
+    """출력 계약의 **추가 셋** — `engine` · `engineNote` · `weightBasis`.
+
+    ★`engineNote` 는 **지시가 못박은 문장 그대로**여야 한다("exactly"). 여기에
+     계열 목록이나 개수를 덧붙이면 그 계약이 깨지고, 화면이 툴팁 한 줄로 못
+     세운다. 못 잰 계열의 목록은 굽는 쪽 로그가 진다.
+
+    `null` 과 빈 문자열을 **가른다**: `null` 은 「전부 엔진으로 쟀다」이고 빈
+    문자열은 「적을 말이 있는데 비었다」로 읽힌다.
+    """
+    NOTE = "엔진 미지원 상품 — 연구 계산값"
+    assert pf["engine"] == "rateslab", pf.get("engine")
+    for v in pf["variants"]:
+        assert v["weightBasis"] == "risk", v["id"]
+    seen_note = 0
+    for s in pf["sleeves"]:
+        n = s["engineNote"]
+        assert n is None or n == NOTE, "{}: {!r}".format(s["key"], n)
+        assert n != "", "{}: 빈 문자열은 null 이 아니다".format(s["key"])
+        seen_note += n is not None
+    # MR 의 IRC/IRF 열두 계열은 실가격 경로가 없다 ⇒ 적어도 하나는 붙어 있어야
+    # 이 시험이 뭔가를 쟀다. 전부 엔진이 되는 날이 오면 이 줄이 그 사실을 알린다.
+    assert seen_note >= 1, "봉쇄 쪽지가 하나도 없다 — 전부 엔진으로 쟀다면 이 줄을 고쳐라"
