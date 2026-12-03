@@ -35,6 +35,17 @@ yarn-error.log*
 # ...except the template. 실제 값이 아니라 **키 목록**이고, 이게 리포에
 # 없으면 다음 사람이 무엇을 설정해야 하는지 알 길이 없다.
 !.env.example
+# ...and the production values [OWNER 2026-12-03]. 깃발과 백엔드 주소를
+# **가지가 들고 간다** — 그래야 깃발을 끄는 길이 대시보드 토글이 아니라
+# 「ce4ce70 로 롤백」이나 「되돌림 커밋」이 되고, 둘 다 git 에 남는다.
+#
+# ★비밀이 아니다: 두 값 다 `NEXT_PUBLIC_` 이라 빌드 시각에 번들로 구워지고
+#  이미 공개 중이다(실제로 지금 생산 번들에서 읽어 왔다).
+# ★예외를 **`-f` 로 숨기지 않고 여기 적는 까닭**: `git add -f` 로 한 번 넣으면
+#  다음 사람은 이 파일이 왜 추적되는지 알 길이 없고, 무심코 지우면 Preview
+#  빌드가 `apiBase.ts` 의 「주소 없음」에서 죽는다. 규칙은 보이는 데 적는다.
+#  내용은 `guards/production-env.test.ts` 가 잰다(개발 출처 금지·두 키 필수).
+!.env.production
 
 # vercel
 .vercel
