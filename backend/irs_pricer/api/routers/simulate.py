@@ -85,6 +85,41 @@ class SimulateRequest(BaseModel):
     # 나머지 26초가 실제 손익 계산이다. 팬은 HARDEN-1에서 결과 화면을 떠났고
     # 이 배포는 그리지 않는다. 계산 능력은 남긴다 — 옵트아웃이지 삭제가 아니다.
     includeDistribution: bool = True
+    # 2026-12-03 (추가 전용, 기본 꺼짐) — 이 런이 **실제로 쓴** 일별 충격 커브를
+    # 응답에 같이 싣는다. 켜지 않으면 응답은 **바이트 동일**이다: 열쇠가 응답
+    # dict 에 안 들어가고(orchestrator), 직렬화에서도 빠진다(아래 `exclude`).
+    #
+    # 왜 필요했나: 이 커브가 응답에 없어서 `scripts/pf0sim/shock.py` 가 엔진의
+    # 정의를 파이썬으로 **다시 적어** 전략 신호를 돌렸고, 그 사본이 램프를
+    # 영업일로 정규화해 엔진의 달력일 `_factor` 와 갈려 있었다. 값과 신호가 서로
+    # 다른 커브에 서 있었던 것이다. 이제 원천이 하나다.
+    includeShockedCurves: bool = False
+
+
+class DailyShockedCurve(BaseModel):
+    """엔진이 그날 실제로 쓴 충격 커브 한 줄 (2026-12-03, 추가 전용).
+
+    `swapCurve`·`bondCurves` 의 `val` 은 **이미 팩터가 곱해진** bp 다 — 읽는
+    쪽은 `interpolate_curve_shift` 로 테너만 고르면 엔진과 한 자도 안 갈린다.
+
+    팩터가 다리마다 다른 것이 사실이라 셋을 따로 싣는다(chart.py 의 그 블록
+    머리에 실측이 있다): `bondFactor` = 채권·선물·대사·rate_path 가 쓴 달력일
+    팩터, `swapFactor` = IRS 전면재평가가 쓴 것(경로 팩터가 없으면 **영업일**
+    정규화), `shortFactor` = 잔존 1Y 미만 채권의 금통위 계단.
+
+    `bokCumBp` 는 그날까지 누적된 금통위 bp 다. 짧은 끝(τ≤0.25)은 커브 노드가
+    아니라 이 계단이 정하므로(엔진 `_day_shock`), 노드만 보고 짧은 끝을 읽으면
+    안 된다 — 그 사실을 글이 아니라 수로 싣는다."""
+    model_config = ConfigDict(extra="allow")
+
+    day: int
+    date: str
+    bondFactor: float
+    swapFactor: float
+    shortFactor: float
+    bokCumBp: float
+    swapCurve: list[dict]
+    bondCurves: dict[str, list[dict]]
 
 
 class SimulationChartPoint(BaseModel):
@@ -408,6 +443,9 @@ class SimulateResponse(BaseModel):
     swapContributions: list[SwapContributionRow] = []
     # P1-A1/A2/A3 확장 필드 — 추가 전용: 줄별·다리별 성분 분해.
     lines: list[LineSplit] = []
+    # 2026-12-03 확장 필드 — 추가 전용·**옵트인**. 요청이 켜지 않으면 직렬화에서
+    # 빠지므로(아래 `exclude`) 응답 바이트가 종전과 같다.
+    shockedCurves: list[DailyShockedCurve] = []
 
 
 # The Cloudflare tunnel that fronts this backend in the Vercel deployment enforces
@@ -454,6 +492,7 @@ async def simulate(req: SimulateRequest) -> StreamingResponse:
             sigma_bp=req.sigma_bp,
             funding_stepping=req.fundingStepping,
             want_distribution=req.includeDistribution,
+            want_shocked_curves=req.includeShockedCurves,
         ),
     )
 
@@ -481,6 +520,11 @@ async def simulate(req: SimulateRequest) -> StreamingResponse:
                 return
         # Serialize through the frozen response model so the payload shape and
         # typing match what response_model=SimulateResponse used to emit.
-        yield SimulateResponse.model_validate(result).model_dump_json().encode("utf-8")
+        # ★옵트인 필드는 **직렬화에서도** 빼야 바이트가 같다 — 모델에 필드가
+        #  있으면 pydantic 이 `"shockedCurves":[]` 를 늘 적는다. 기본 경로의
+        #  바이트 동일성은 `tests/test_bpanel_contract.py` 가 잰다.
+        _exclude = None if req.includeShockedCurves else {"shockedCurves"}
+        yield SimulateResponse.model_validate(result).model_dump_json(
+            exclude=_exclude).encode("utf-8")
 
     return StreamingResponse(body_stream(), media_type="application/json")

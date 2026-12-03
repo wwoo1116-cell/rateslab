@@ -32,6 +32,8 @@ from __future__ import annotations
 
 
 
+from functools import lru_cache
+
 from . import curves
 
 #: MR 계열 하나의 명목(원/bp of 그 계열 값) — `mrplan.NOTIONAL`.
@@ -100,8 +102,52 @@ def mr_value(sid: str, kind: str, path, i: int, mkt: dict) -> float:
     raise KeyError(sid)
 
 
+@lru_cache(maxsize=1)
+def _mr_history_cached() -> tuple:
+    """프로세스 메모 + **디스크 캐시** [W-P2 2026-12-03].
+
+    ★실측으로 이게 주문형 런의 제일 큰 몫이었다: 식은 상태 **66초**, 더운 상태
+     5.8초(25계열을 `_mr_plan_leg` 로 다시 값매긴다). 그런데 입력이 `.cache/
+     mr-plan-1y-*.json` **내용뿐**이라 결정적이다 ⇒ 그 내용의 해시를 열쇠로
+     디스크에 재운다. 계획면을 다시 구우면 해시가 갈려 자동으로 다시 센다.
+
+    ⚠**실패는 안 적는다** — 터진 계산을 캐시에 넣으면 다음 굽기가 그 거짓을
+     조용히 재사용한다(`price.cached_leg` 머리의 그 판례).
+    """
+    import hashlib
+    import json
+    from pathlib import Path
+
+    cache = Path(__file__).resolve().parents[2] / ".cache"
+    files = sorted(cache.glob("mr-plan-1y-*.json"))
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f.name.encode("utf-8"))
+        h.update(f.read_bytes())
+    out_dir = cache / "pf0sim-mrhist"
+    hit = out_dir / (h.hexdigest()[:32] + ".json")
+    if hit.is_file():
+        rows = json.loads(hit.read_text(encoding="utf-8"))
+        return tuple({**r, "dirs": tuple(r["dirs"])} for r in rows)
+    rows = _mr_history_read()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp = hit.with_suffix(".tmp")
+    tmp.write_text(json.dumps([{**r, "dirs": list(r["dirs"])} for r in rows]),
+                   encoding="utf-8")
+    tmp.replace(hit)
+    return tuple(rows)
+
+
 def mr_history() -> list[dict]:
-    """25계열의 **역사**(날짜·값·종류·노브) — 경로마다 다시 안 읽는다."""
+    """25계열의 **역사**(날짜·값·종류·노브) — 경로마다 다시 안 읽는다.
+
+    돌려주는 것은 **얕은 사본**이다: 호출부가 사전을 손대도 메모가 안 썩는다.
+    """
+    return [dict(r) for r in _mr_history_cached()]
+
+
+def _mr_history_read() -> list[dict]:
+    """실제로 읽는 쪽 — 위 메모가 감싼다."""
     import json
     from pathlib import Path
 

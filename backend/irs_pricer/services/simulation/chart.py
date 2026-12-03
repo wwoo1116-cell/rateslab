@@ -83,6 +83,9 @@ class ChartRun(NamedTuple):
     futures_daily_recon: dict | None = None
     #: P1-A1/A2/A3 — 줄별(다리별) 성분 분해. 포지션이 없는 런은 빈 목록.
     lines: list[dict] = []
+    #: 2026-12-03 — 이 런이 실제로 쓴 일별 충격 커브. **옵트인**이라 기본은 빈
+    #: 목록이고, 그때 응답에 이 열쇠 자체가 안 실린다(동결 계약 바이트 동일).
+    shocked_curves: list[dict] = []
 
 
 def _build_irs_shock_curve(
@@ -309,6 +312,7 @@ def build_chart_data(
     skip_recon: bool = False,
     funding_rate_fixed: bool = False,
     funding_stepping: bool = False,
+    want_shocked_curves: bool = False,
 ) -> ChartRun:
     """ChartRun (필드 목록·의미는 클래스 doc).
 
@@ -630,6 +634,60 @@ def build_chart_data(
 
     rate_path: list[dict] = []
 
+    # ── 이 런이 **실제로 쓴** 일별 충격 커브 (2026-12-03, 추가 전용·옵트인) ──
+    #
+    # 종전에 응답에 없던 것이고, 없어서 **같은 커브가 두 곳에 살았다**:
+    # `scripts/pf0sim/shock.py` 가 엔진의 정의를 파이썬으로 다시 적어 신호를
+    # 돌렸다. 그 사본이 틀렸다는 것이 2026-12-03 에 드러났다 — 사본은 램프를
+    # **영업일**로 정규화했는데(`qe._ramp_factor` 를 보고 적었다) 채권·선물·
+    # 대사·`rate_path` 가 소비하는 `_factor` 는 **달력일**이다. ⇒ 엔진이 자기
+    # 가 쓴 커브를 직접 돌려주고, 사본은 대조용으로만 남는다.
+    #
+    # ★팩터가 **다리마다 다르다**. 숨기지 않고 셋을 따로 싣는다:
+    #   bondFactor   `_factor(t)` — 채권·선물 평가, 두 대사표, `rate_path`
+    #   swapFactor   IRS 전면재평가가 쓴 것 — 경로 팩터가 없으면 `_ramp_factor`
+    #                (**영업일** 정규화)이고, 있으면 그 배열(= `_factor`)이다
+    #   shortFactor  잔존 1Y 미만 채권의 금통위 계단(`_short_factor`)
+    # `bokCumBp` 는 그날까지 누적된 금통위 bp — 짧은 끝(τ≤0.25)은 노드가 아니라
+    # 이 계단이 정하므로(엔진 `_cum_shock_r`·`_day_shock`), 커브 노드만 보고
+    # 짧은 끝을 읽으면 안 된다는 사실을 수로 싣는다.
+    #
+    # 보간은 안 한다 — `interpolate_curve_shift` 가 선형이라 **노드에 팩터를
+    # 곱한 것**이 곧 그날의 커브이고(스케일과 선형보간은 교환된다), 테너를
+    # 고르는 쪽이 같은 함수로 읽으면 한 자도 안 갈린다.
+    shocked_curves: list[dict] = []
+    if want_shocked_curves:
+        _sw_nodes = list((shock_curves.swapCurve if shock_curves else None) or [])
+        _bond_nodes = {k: list(v or []) for k, v in
+                       ((shock_curves.bondCurves if shock_curves else None) or {}).items()}
+        _qe_biz = qe.biz_day_ranks(base_date, sim_days)
+        _qe_total = int(_qe_biz[-1]) if int(_qe_biz[-1]) > 0 else max(sim_days, 1)
+
+        def _swap_factor(t: int) -> float:
+            """IRS 전면재평가가 그날 쓴 팩터 — `quant_engine` 의 그 세 갈래 그대로."""
+            if _path_factor_arr is not None:
+                return float(_path_factor_arr[min(t, len(_path_factor_arr) - 1)])
+            if shock_type != "ramp":
+                return 1.0 if t > 0 else 0.0
+            return float(_qe_biz[min(t, len(_qe_biz) - 1)]) / _qe_total
+
+        def _scaled(nodes: list[dict], f: float) -> list[dict]:
+            return [{"t": float(n.get("t", 0.0)), "val": float(n.get("val", 0.0)) * f}
+                    for n in nodes]
+
+        def _curve_row(t: int, cur_date: date) -> dict:
+            bf, sf = _factor(t), _swap_factor(t)
+            return {
+                "day": t, "date": cur_date.isoformat(),
+                "bondFactor": bf, "swapFactor": sf, "shortFactor": _short_factor(t),
+                "bokCumBp": sum(e["bp"] for e in _short_evts if e["day"] <= t),
+                "swapCurve": _scaled(_sw_nodes, sf),
+                "bondCurves": {k: _scaled(v, bf) for k, v in _bond_nodes.items()},
+            }
+    else:
+        def _curve_row(t: int, cur_date: date) -> dict:  # pragma: no cover - 옵트인 전용
+            return {}
+
     # Day 0 초기 항목 (모든 P&L = 0)
     chart_data.append({"day": 0, "mtmPnL": 0, "cumulativeCarry": 0, "swapPnL": 0, "totalPnL": 0,
                         "swapThetaPnL": 0, "swapValuationPnL": 0,
@@ -643,6 +701,8 @@ def build_chart_data(
     })
     funding_curve.append(_funding_row(0, base_date, _factor(0)))
     rate_path.append({"day": 0, "bp": _ktb3y_bp(_factor(0))})
+    if want_shocked_curves:
+        shocked_curves.append(_curve_row(0, base_date))
 
     prev_cal        = 0
     prev_short_mult = _short_factor(0)
@@ -797,6 +857,8 @@ def build_chart_data(
         chart_data.append(entry)
         funding_curve.append(_funding_row(t, current_date, multiplier))
         rate_path.append({"day": t, "bp": _ktb3y_bp(multiplier)})
+        if want_shocked_curves:
+            shocked_curves.append(_curve_row(t, current_date))
 
         prev_cal        = t
         prev_short_mult = short_mult
@@ -943,4 +1005,5 @@ def build_chart_data(
         bond_daily_recon=bond_daily_recon,
         futures_daily_recon=futures_daily_recon,
         lines=lines,
+        shocked_curves=shocked_curves,
     )

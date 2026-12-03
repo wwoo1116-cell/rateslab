@@ -94,24 +94,42 @@ def test_5a_shock_curve_is_parallel_from_1y_and_pinned_at_the_short_end(bp):
             assert by_t[t] == pytest.approx(bp, abs=1e-9), (t, by_t[t])
 
 
-def test_5b_the_ramp_counts_business_days_not_calendar_days():
-    """주말·휴일에는 커브가 **안 움직인다** — factor 증분이 영업일마다 같다."""
+def test_5b_the_ramp_is_calendar_linear_and_both_legs_share_it():
+    """램프는 **달력일 선형**이고, 채권 다리와 IRS 다리가 그 하나를 같이 쓴다.
+
+    ## 이 시험은 2026-12-03 에 **뜻이 뒤집혔다** [OWNER 판정 3]
+
+    앞판의 이름은 「the ramp counts business days not calendar days」였고, 영업일
+    증분이 고르다는 것을 재고 있었다. 그런데 엔진에 램프가 **둘** 있었다:
+
+        채권·선물 평가 · 두 대사표 · rate_path  →  `chart.py::_factor` = 달력일
+        IRS 전면재평가                          →  `qe._ramp_factor`   = 영업일
+
+    둘이 최대 0.0152 갈린다(Crisis +250bp 에서 3.8bp). 시뮬 탭이 **그림에 그리는**
+    램프는 달력일 쪽이다(`scenario.ts::lerpDefaultBp` = `target × day/simDays` →
+    `buildWaypoints` → `CurvePreview`) ⇒ 이 레인은 달력일을 참으로 삼고, 경로를
+    늘 명시해 IRS 쪽도 그 하나에 꽂는다(`shock.normaliser` 머리의 그 실측).
+
+    엔진 자체는 **안 고쳤다** — 시뮬 탭의 수가 움직이기 때문이고, 그 갈림은
+    발표 뒤 Rateslab 결함으로 따로 올라간다.
+    """
     from scripts.pf0sim.shock import build_path
 
-    p = build_path("crisis", "Crisis", 250.0, dt.date(2026, 12, 2))
-    f = p.factors
-    total = len(f) - 1
-    assert f[0] == 0.0 and f[-1] == pytest.approx(1.0)
-    steps = {round(f[i] - f[i - 1], 12) for i in range(1, len(f))}
-    assert steps == {round(1.0 / total, 12)}, (
-        "영업일마다 같은 몫이 아니다 — 달력일로 나눈 자리가 있다: {}".format(steps))
-    # 그리고 주말이 **실제로** 건너뛰어졌다: 달력일 간격이 1 이 아닌 자리가 있다.
+    days = 180
+    p = build_path("crisis", "Crisis", 250.0, dt.date(2026, 12, 2), days)
+    # ① 그날 3Y 누적 충격 = 목표 × **달력일** / 기간
+    for i, (_d, cal, _f) in enumerate(p.steps):
+        assert p.bond_bp_at(3.0, i) == pytest.approx(250.0 * cal / days, abs=1e-9), cal
+    # ② 걸음은 **영업일마다 같지 않다** — 주말을 지난 월요일이 사흘치다
     gaps = {p.steps[i][1] - p.steps[i - 1][1] for i in range(1, len(p.steps))}
     assert max(gaps) >= 3, "주말을 건너뛴 자리가 없다 — 달력을 안 쓴 것이다"
-    # 그 자리에서도 bp 증분은 하루치뿐이다.
     i = next(i for i in range(1, len(p.steps))
              if p.steps[i][1] - p.steps[i - 1][1] >= 3)
-    assert p.bp_at(3.0, i) - p.bp_at(3.0, i - 1) == pytest.approx(250.0 / total)
+    step = p.steps[i][1] - p.steps[i - 1][1]
+    assert p.bond_bp_at(3.0, i) - p.bond_bp_at(3.0, i - 1) == pytest.approx(
+        250.0 * step / days), "주말을 지난 날이 하루치만 움직였다 — 영업일 램프다"
+    # ③ 두 다리가 **한 커브**에 선다(이게 정규화 수가 사는 까닭이다)
+    assert max(abs(r["bondFactor"] - r["swapFactor"]) for r in p.daily) <= 1e-9
 
 
 def test_5c_the_horizon_is_one_and_is_the_shipping_default():
@@ -188,6 +206,11 @@ def test_1_zero_shock_leaves_only_carry_on_the_start_book():
     base = dt.date.fromisoformat(mkt["asof"])
     p = shock.build_path("zero", "Zero", 0.0, base)
     irs_curves = [{"t": IRS_YEARS[k], "rate": mkt["irs"][k] / 100.0} for k in IRS_COL]
+    # ★충격 0 의 페이로드는 **영점 커브**다 [2026-12-03]. `p.nodes` 를 쓰면 안 되는
+    #  까닭: 경로를 늘 명시하게 되면서(OWNER 판정 2) 제출 노드가 정규화 수 R 에
+    #  맞춰 스케일된다 — 목표 0 에서도 노드가 0 이 아닐 수 있다. 이 시험이 묻는
+    #  것은 「커브가 안 움직이면 평가가 0 인가」이므로 영점 커브를 직접 넣는다.
+    zero_nodes = shock.shock_nodes(0.0)
 
     dv = {}
     dv["rv"], _ = signal.rv_dv01(p, mkt)
@@ -201,7 +224,7 @@ def test_1_zero_shock_leaves_only_carry_on_the_start_book():
         leg = book.leg_of(key, mkt, base)
         r = run_simulation(
             positions=[FrontendPosition(**leg)],
-            shock_curves=FrontendShockCurves(**p.nodes), daily_shock_curves=None,
+            shock_curves=FrontendShockCurves(**zero_nodes), daily_shock_curves=None,
             funding_rate=None, funding_events=[], sim_days=p.steps[-1][1],
             shock_type="ramp", shock_mode="matrix", base_shock_bp=0.0,
             base_date=mkt["asof"], irs_curves=irs_curves, custom_path=[],

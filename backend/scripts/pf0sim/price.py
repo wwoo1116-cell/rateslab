@@ -124,13 +124,29 @@ def run_leg(leg: dict, path, irs_curves: list[dict]) -> list[float]:
     from irs_pricer.services.simulation_service import (
         FrontendPosition, FrontendShockCurves, run_simulation)
 
+    from .shock import assert_rescaled_payload
+
+    # 값 호출도 같은 **재척도 노드**를 싣는다 ⇒ 전제 셋을 여기서도 못 박는다
+    # (아래 `shock_mode`·`want_distribution` 상수가 그 검사의 입력이다).
+    assert_rescaled_payload(path.nodes, shock_mode="matrix",
+                            want_distribution=False)
+    # ★경로의 **모든** 손잡이가 같이 실려야 한다 — 모양·경유점·금통위 이벤트.
+    #  셋 중 하나라도 빠뜨리면 「신호는 되돌림 경로를 보는데 값은 한 줄 램프로
+    #  난다」가 되고, 그것이 조용하다(2026-12-03 개정의 그 덫).
     resp = run_simulation(
         positions=[FrontendPosition(**leg)],
         shock_curves=FrontendShockCurves(**path.nodes),
-        daily_shock_curves=None, funding_rate=None, funding_events=[],
-        sim_days=path.steps[-1][1], shock_type="ramp", shock_mode="matrix",
-        base_shock_bp=path.shock_bp, base_date=path.base_date.isoformat(),
-        irs_curves=irs_curves, custom_path=[], want_distribution=False)
+        daily_shock_curves=None, funding_rate=None,
+        funding_events=[dict(e) for e in getattr(path, "events", ())],
+        sim_days=path.steps[-1][1], shock_type=getattr(path, "shape", "ramp"),
+        shock_mode="matrix",
+        # ★제출하는 `baseShockBp` 는 **정규화 수 R** 이다(`shock.normaliser`) —
+        #  `path.nodes` 가 이미 그 수에 맞춰 스케일돼 있으므로 둘은 한 벌이다.
+        base_shock_bp=(getattr(path, "base_bp", 0.0) or path.shock_bp),
+        base_date=path.base_date.isoformat(),
+        irs_curves=irs_curves,
+        custom_path=[dict(w) for w in getattr(path, "custom_path", ())],
+        want_distribution=False)
     dv01 = _dv01_base(resp)
     if dv01 == 0.0:
         raise RuntimeError("{}: 엔진 DV01 이 0 이에요".format(leg["id"]))
@@ -144,9 +160,15 @@ def run_leg(leg: dict, path, irs_curves: list[dict]) -> list[float]:
 
 
 def _key(leg: dict, path, irs_curves: list[dict]) -> str:
+    # ⚠열쇠에 **경로의 손잡이 셋**도 든다 — 안 넣으면 되돌림 경로가 한 줄 램프의
+    #  캐시를 조용히 재사용한다(열쇠가 모르는 입력은 거짓을 되돌려 준다).
     blob = json.dumps({"leg": leg, "nodes": path.nodes, "bp": path.shock_bp,
                        "base": path.base_date.isoformat(),
-                       "days": path.steps[-1][1], "curve": irs_curves},
+                       "days": path.steps[-1][1], "curve": irs_curves,
+                       "normbp": getattr(path, "base_bp", 0.0),
+                       "shape": getattr(path, "shape", "ramp"),
+                       "cp": [dict(w) for w in getattr(path, "custom_path", ())],
+                       "ev": [dict(e) for e in getattr(path, "events", ())]},
                       ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
 

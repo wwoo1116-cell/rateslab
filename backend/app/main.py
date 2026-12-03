@@ -70,7 +70,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from irs_pricer.api.routers import credit_curve, market_data, simulate
+from irs_pricer.api.routers import (credit_curve, market_data,
+                                    portfolio_sim_run, simulate)
 from irs_pricer.config import DATA_DIR
 from irs_pricer.core import data_watch, ttl_cache
 from irs_pricer.core.errors import CurveBootstrapError
@@ -4609,3 +4610,6 @@ app.include_router(router)
 app.include_router(market_data.router)
 app.include_router(credit_curve.router)
 app.include_router(simulate.router)
+# Portfolio Trading 시뮬 패널의 주문형 런 [W-P2, 2026-12-03] —
+# `/api/pf-sim/run`. 사전굽기에 없는 입력(경유점 경로 등)만 돈다.
+app.include_router(portfolio_sim_run.router)
