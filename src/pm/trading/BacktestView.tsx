@@ -38,18 +38,6 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import type { ScalePriceLine } from '@/chart/ScaleChart';
 import { TimeChart, type TimeLine } from '@/chart/TimeChart';
-
-/** 가로축은 **연도만** [OWNER 2026-12-03]. 744일 창에 ISO 를 다 적으면 축이
- *  그림보다 시끄럽다. 라이브러리가 눈금의 종류를 같이 주므로(`TickMarkType`,
- *  해=0) 해의 첫 눈금에만 글자를 얹고 나머지는 빈 글자로 둔다 — 눈금 자리는
- *  남고 말만 준다. 크로스헤어는 `hoverLabel` 이 ISO 로 그대로 적는다.
- *
- *  ★모듈 수준에 두는 까닭은 `TimeChart.tickFormat` 의 머리글에 적힌 그것 —
- *   인라인 화살표면 매 렌더 참조가 바뀌어 `applyOptions` 가 매번 돈다. */
-function yearTick(time: unknown, tickMarkType: number): string {
-  const b = time as { year?: number };
-  return tickMarkType === 0 && typeof b?.year === 'number' ? String(b.year) : '';
-}
 import { ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 import { useFillHeight } from '@/ui/useFillHeight';
@@ -408,7 +396,6 @@ export function BacktestView() {
                 { index: ddSpan.from,
                   label: `최대낙폭 구간 ${eokLoss(ddSpan.depth)}`, tone: 'muted' },
               ]}
-              tickFormat={yearTick}
               hoverLabel={(i) => `${BT.dates[i]} · 누적 ${tick(main[i])}`} />
           </Box>
 
