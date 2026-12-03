@@ -93,7 +93,9 @@ def test_4_calmar_recomputed_from_the_json_matches_the_table(pf):
         return out
 
     for blk in list(pf["sleeves"]) + list(pf["variants"]):
-        d = blk["daily"]
+        # ★슬리브의 `metrics` 는 **표시용(배율 먹인)** 계열의 것이다. `daily` 는
+        #  항등식용 원래 크기라, 그걸로 다시 셈하면 다른 수가 나온다.
+        d = blk.get("dailyScaled") or blk["daily"]
         m = blk["metrics"]
         ann = sum(d) * BARS / len(d)
         dd = mdd(d)
@@ -160,7 +162,10 @@ def test_10_planted_defect_dropping_a_last_day_goes_red(pf):
     조용히 통과하면 그 셋이 아무것도 안 지키는 것이다.
     """
     hurt = json.loads(json.dumps(pf))
+    # 하루가 **정말** 빠지면 원래 계열도 표시용 계열도 같이 짧아진다. 한쪽만
+    # 자르면 ④ 가 안 걸리고, 그러면 이 시험이 「잡는다」고 거짓말한다(실측).
     hurt["sleeves"][0]["daily"] = hurt["sleeves"][0]["daily"][:-1]
+    hurt["sleeves"][0]["dailyScaled"] = hurt["sleeves"][0]["dailyScaled"][:-1]
 
     # ③ 길이가 어긋난다
     with pytest.raises(AssertionError):
@@ -181,3 +186,43 @@ def test_11_no_markdown_bold_leaks_to_the_screen(pf):
     """
     blob = json.dumps(pf, ensure_ascii=False)
     assert "**" not in blob, "마크다운 강조가 JSON 에 남아 있다"
+
+
+def test_12_display_scaling_leaves_calmar_untouched(pf):
+    """③  슬리브 단독을 결합 북과 같은 사전 변동성으로 **재서 보여준다**.
+
+    ★칼마는 **척도 불변**이다(연손익·MDD 가 같은 배수로 움직인다). 표시 배율이
+     칼마를 한 자리라도 바꾸면 그건 배율이 아니라 **다른 수를 그린 것**이다.
+     그 하나가 이 손질의 전체 안전 근거라, 여기서 못박는다.
+    """
+    seen = 0
+    vols = []
+    for s in pf["sleeves"]:
+        assert "displayScale" in s and "nativeMetrics" in s, s["key"]
+        assert s["metrics"]["calmar"] == s["nativeMetrics"]["calmar"], (
+            "{}: 배율이 칼마를 바꿨다 {} != {}".format(
+                s["key"], s["metrics"]["calmar"], s["nativeMetrics"]["calmar"]))
+        assert s["metrics"]["recovery"] == s["nativeMetrics"]["recovery"], s["key"]
+        vols.append(s["metrics"]["annVol"])
+        seen += 1
+    assert seen >= 3
+    # 같은 척도라는 말의 뜻: **변동성이 한 수**다. 배율을 6자리로 둥글었으므로
+    # 원 단위로는 몇 원 흩어진다(실측 ±5원) — 상대오차로 본다.
+    lo, hi = min(vols), max(vols)
+    assert hi > 0 and (hi - lo) / hi < 1e-5, (
+        "슬리브 변동성이 안 맞춰졌다: {}".format(sorted(vols)))
+    assert pf.get("sameScale"), "척도를 맞췄다는 사실이 각주로 안 나간다"
+
+
+def test_13_the_scaled_series_is_the_native_series_times_the_scale(pf):
+    """배율이 **곱셈 하나**인지 — 다른 산술이 섞였으면 여기서 걸린다."""
+    for s in pf["sleeves"]:
+        k = s["displayScale"]
+        assert k > 0
+        # 총손익은 배율만큼 커진다. 배율을 6자리로 둥글었으므로 **상대오차**로 본다
+        # (절대 1원으로 보면 4.5억 × 1e-6 = 450원에 걸린다 — 실측).
+        want = s["nativeMetrics"]["annPnl"] * k
+        got = s["metrics"]["annPnl"]
+        assert abs(got - want) <= max(1.0, abs(want) * 2e-6), (
+            "{}: 총손익이 배율의 곱이 아니다 {} vs {}".format(s["key"], got, want))
+        assert len(s["dailyScaled"]) == len(s["daily"]), s["key"]

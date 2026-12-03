@@ -25,8 +25,17 @@ export type Sleeve = {
   key: string;
   label: string;
   sub: string;
+  /** **원래 크기** — 결합 북이 이것으로 섞였으므로 항등식이 이 배열 위에 선다. */
   daily: number[];
+  /** 결합 북과 **같은 사전 변동성**으로 맞춘 계열 — 표·그림이 쓴다.
+   *  자료층이 낸다(화면에서 곱하면 집계가 두 곳에 산다). */
+  dailyScaled: number[];
+  /** `dailyScaled = daily × displayScale`. Calmar 는 척도 불변이라 안 바뀐다. */
+  displayScale: number;
+  /** **배율 먹인** 계열의 지표 — 표가 보여 주는 수. */
   metrics: Metrics;
+  /** 원래 크기의 지표. Calmar·회복은 `metrics` 와 **같아야** 한다. */
+  nativeMetrics: Metrics;
 };
 
 export type Waterfall = {
@@ -72,6 +81,8 @@ export type Backtest = {
   bestByCalmar: string;
   buckets: { key: string; label: string }[];
   assumptions: string[];
+  /** 슬리브를 같은 척도로 맞췄다는 각주. */
+  sameScale: string;
   honesty: {
     sample: string;
     calmarDefn: string;

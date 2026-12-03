@@ -139,42 +139,74 @@ def test_2b_a_zero_buffer_skips_nothing_and_a_huge_buffer_skips_all_but_the_firs
         "선 뒤에 비중이 움직였다")
 
 
-def test_3_stop_fires_on_the_first_close_below_the_trigger_and_nowhere_else():
-    """③  스톱은 **처음** 깬 종가에 걸리고 그 자리에서만 걸린다."""
-    n = 60
+def test_3_stop_fires_on_the_first_close_past_the_trigger_and_nowhere_else():
+    """③  스톱은 **처음** 문턱을 깬 종가에 걸리고 그 자리에서만 걸린다.
+
+    문턱은 북 단위다: 고점 대비 낙폭 ≥ 1.5 × 직전 60영업일 연환산 변동성.
+    자료를 **잔잔하다 꺾이게** 만들어 문턱이 작게 잡히도록 한다 — 그래야 낙폭이
+    그것을 넘을 수 있다(변동성이 크면 문턱도 같이 커져 영영 안 걸린다).
+    """
+    n = 160
     dates = _dates(n)
-    cap = 1_000_000.0
-    # 하루 -2% 씩 떨어지는 한 슬리브 — 두 번째 날에 -4% 라 -3% 를 처음 깬다
-    daily = {"a": [-0.02 * cap] * n}
+    # 앞 120봉: ±100 톱니(잔잔) → 뒤 40봉: 매일 −2,000(한 방향으로 꺾임)
+    daily = {"a": [(100.0 if i % 2 == 0 else -100.0) if i < 120 else -2000.0
+                   for i in range(n)]}
     w = {"a": [1.0] * n}
     got = al.apply_stop(["a"], dates, daily, w, [1.0] * n,
-                        drawdown=0.03, scale=0.5, capital=cap)
-    assert got["stopAt"] == 1, got["stopAt"]
-    assert got["stopDate"] == dates[1]
+                        vol_mult=1.5, scale=0.5, lookback=60)
+    assert got["stopAt"] is not None, "꺾였는데 스톱이 안 걸렸다"
+    hit = got["stopAt"]
+    assert hit >= 120, "잔잔한 구간에서 걸렸다: {}".format(hit)
+    assert got["stopDate"] == dates[hit]
+
     # 걸린 **다음 날부터** 절반이다(그날 손익은 이미 적혔다)
-    assert got["daily"][0] == pytest.approx(-0.02 * cap)
-    assert got["daily"][1] == pytest.approx(-0.02 * cap)
-    assert got["daily"][2] == pytest.approx(-0.01 * cap)
+    assert got["daily"][hit] == pytest.approx(-2000.0)
+    assert got["daily"][hit + 1] == pytest.approx(-1000.0)
+    # 그 앞은 원래 크기 그대로 — 한 번만 걸린다
+    assert got["daily"][hit - 1] == pytest.approx(-2000.0)
 
 
 def test_3b_stop_off_means_the_series_is_untouched():
-    n = 40
+    n = 160
     dates = _dates(n)
-    cap = 1_000_000.0
-    daily = {"a": [-0.02 * cap] * n}
+    daily = {"a": [(100.0 if i % 2 == 0 else -100.0) if i < 120 else -2000.0
+                   for i in range(n)]}
     w = {"a": [1.0] * n}
-    off = al.apply_stop(["a"], dates, daily, w, [1.0] * n, capital=cap, enabled=False)
+    on = al.apply_stop(["a"], dates, daily, w, [1.0] * n)
+    off = al.apply_stop(["a"], dates, daily, w, [1.0] * n, enabled=False)
     assert off["stopAt"] is None
-    assert all(x == pytest.approx(-0.02 * cap) for x in off["daily"])
+    assert off["daily"][-1] == pytest.approx(-2000.0), "껐는데 크기가 줄었다"
+    assert on["stopAt"] is not None, "이 자료는 켜면 걸려야 비교가 된다"
+    assert sum(off["daily"]) < sum(on["daily"]), (
+        "스톱이 손실을 **줄이지** 못했다 — 이 자료에서는 줄어야 한다")
 
 
-def test_3c_a_book_that_never_breaches_never_stops():
-    n = 40
+def test_3c_a_book_that_only_rises_never_stops():
+    """고점을 계속 갈아치우면 낙폭이 0 이라 문턱을 못 넘는다."""
+    n = 160
     dates = _dates(n)
-    daily = {"a": [+1000.0] * n}
+    daily = {"a": [1000.0] * n}
     w = {"a": [1.0] * n}
-    got = al.apply_stop(["a"], dates, daily, w, [1.0] * n, capital=1_000_000.0)
+    got = al.apply_stop(["a"], dates, daily, w, [1.0] * n)
     assert got["stopAt"] is None and got["stopDate"] is None
+
+
+def test_3d_the_threshold_scales_with_the_book_not_with_a_fixed_capital():
+    """★개정의 요점 — 북을 10배로 키우면 문턱도 10배가 되어 **같은 날** 걸린다.
+
+    앞판은 고정 자본(DV01 한도 × 100)이 분모라, 북이 작으면 영영 안 걸리고 크면
+    늘 걸렸다. 북 단위로 재면 크기에 **불변**이다.
+    """
+    n = 160
+    dates = _dates(n)
+    base = [(100.0 if i % 2 == 0 else -100.0) if i < 120 else -2000.0
+            for i in range(n)]
+    w = {"a": [1.0] * n}
+    small = al.apply_stop(["a"], dates, {"a": base}, w, [1.0] * n)
+    big = al.apply_stop(["a"], dates, {"a": [x * 10 for x in base]}, w, [1.0] * n)
+    assert small["stopAt"] == big["stopAt"], (
+        "북 크기를 바꿨더니 스톱 날짜가 달라졌다 — 문턱이 북 단위가 아니다: "
+        "{} vs {}".format(small["stopAt"], big["stopAt"]))
 
 
 def test_5_recovery_is_none_when_it_never_recovers_and_zero_means_no_drawdown():

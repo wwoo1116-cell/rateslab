@@ -32,7 +32,7 @@ import { directionVar } from '@/theme/tint';
 import { Segmented } from '@/ui/ControlCard';
 
 import { CalmarCell, Headline, Meta, Num, Th, eok, plain, recoveryText, signed } from './fmt';
-import type { Backtest, Variant } from './types';
+import type { Backtest } from './types';
 
 const BT = backtestJson as unknown as Backtest;
 
@@ -51,7 +51,6 @@ const COST_OPTS = [
 export function BacktestView() {
   const [method, setMethod] = useState<'A' | 'C'>('A');
   const [cost, setCost] = useState('1.0');
-  const [leftTab, setLeftTab] = useState<'methods' | 'matrix'>('methods');
   const [overlay, setOverlay] = useState<string | null>(null);
   const [show, setShow] = useState<Record<string, boolean>>({
     rv: false, mr: false, momentum: false,
@@ -71,6 +70,8 @@ export function BacktestView() {
                      m: v.metrics, turnover: v.turnover }));
     const ss = BT.sleeves.map((s) => ({
       kind: 'sleeve' as const, id: s.key, label: s.label, sub: s.sub,
+      /* `metrics` 는 **결합 북과 같은 사전 변동성으로 맞춘** 수다(각주 참조).
+         Calmar 는 척도 불변이라 안 바뀌고, 바뀌는 건 연손익·최대낙폭·변동성뿐. */
       m: s.metrics, turnover: null as number | null,
     }));
     const by = (a: { m: { calmar: number | null } }, b: { m: { calmar: number | null } }) =>
@@ -108,14 +109,16 @@ export function BacktestView() {
                  color: (p) => p.fgMuted, width: 1, dash: true });
     }
     if (overlay) {
-      const ov = BT.variants.find((v) => v.id === overlay)
-        ?? BT.sleeves.find((s) => s.key === overlay);
-      if (ov) out.push({ id: `겹침 ${overlay}`, values: cum(ov.daily),
-                         color: (p) => p.refPolicy, width: 1 });
+      const v = BT.variants.find((x) => x.id === overlay);
+      const sl = BT.sleeves.find((x) => x.key === overlay);
+      /* 슬리브를 겹칠 때도 **같은 척도**로 — 표와 그림이 다른 크기를 말하면 안 된다. */
+      const series = v ? v.daily : sl?.dailyScaled;
+      if (series) out.push({ id: `겹침 ${overlay}`, values: cum(series),
+                             color: (p) => p.refPolicy, width: 1 });
     }
     for (const s of BT.sleeves) {
       if (!show[s.key]) continue;
-      out.push({ id: s.label, values: cum(s.daily), color: (p) => p.refCd,
+      out.push({ id: s.label, values: cum(s.dailyScaled), color: (p) => p.refCd,
                  width: 1, dash: true });
     }
     return out;
@@ -194,20 +197,13 @@ export function BacktestView() {
         {/* ★왼쪽 카드의 최소폭은 **실측**이다 — 방식 비교 표가 959px 을 쓰는데
             반반으로 두면 933px 라 제 안에서 26px 굴렀다(2026-12-03 · 1920×911).
             지시가 「패널 안 가로 스크롤 없음」이라 그것이 결함이다. */}
-        <VStack gap={0.5} width={960} flexShrink={0}>
-          <HStack gap={1} alignItems="center" width="100%">
-            <Text font="label1" as="h2" noWrap>결합 북 — Calmar 순위</Text>
-            <Box flexGrow={1} />
-            <Box width={196}>
-              <Segmented label="왼쪽 카드" value={leftTab} fill
-                onChange={(v) => setLeftTab(v as 'methods' | 'matrix')}
-                options={[{ value: 'methods', label: '방식 비교' },
-                          { value: 'matrix', label: '전략 × 상품' }]} />
-            </Box>
-          </HStack>
+        <VStack gap={0.5} width={992} flexShrink={0}>
+          {/* ★「전략 × 상품」 탭을 **걷었다** [OWNER 2026-12-03]: MR·모멘텀 엔진이
+              손익을 상품별로 안 가른다. 그 표는 칸의 대부분이 `n/a` 였고, 지시가
+              「안 도는 것은 화면에 안 올린다」다. 빈 표를 두느니 없앤다. */}
+          <Text font="label1" as="h2" noWrap>결합 북 — Calmar 순위</Text>
 
-          {leftTab === 'methods' ? (
-            <Table>
+          <Table>
               <TableHeader>
                 <TableRow>
                   <Th>방식</Th>
@@ -248,15 +244,16 @@ export function BacktestView() {
                   );
                 })}
               </TableBody>
-            </Table>
-          ) : (
-            <ProductMatrix sel={sel} />
-          )}
+          </Table>
 
           <Text font="legal" as="p" color="fgMuted">
             {BT.honesty.calmarDefn} · 행을 누르면 오른쪽 그림에 겹쳐 그려요.
           </Text>
+          <Text font="legal" as="p" color="fgMuted">{BT.sameScale}</Text>
           <Text font="legal" as="p" color="fgMuted">{BT.honesty.rvBasis}</Text>
+          {BT.assumptions.map((a) => (
+            <Text key={a} font="legal" as="p" color="fgMuted">{a}</Text>
+          ))}
         </VStack>
 
         {/* 오른쪽 — 누적 손익 + 손익 원천.
@@ -326,60 +323,6 @@ export function BacktestView() {
           </Text>
         </VStack>
       </HStack>
-    </VStack>
-  );
-}
-
-/** 전략 × 상품 — 지시의 그 표.
- *
- * ★**못 가르는 칸은 `n/a` 다.** MR 25계열은 제 엔진이 `mtm/carry/cost` 까지만
- *  가르고 상품별로 더 쪼개지 않는다. 0 을 적으면 「그 상품에서 0원 벌었다」는
- *  없는 주장이 되므로, 합계만 적고 칸은 비운다.
- */
-function ProductMatrix({ sel }: { sel: Variant }) {
-  const cols = ['3선', '10선', 'IRS 2Y', 'IRS 3Y', 'IRS 5Y', 'IRS 10Y', '크레딧', '합계'];
-  const wf = sel.waterfall;
-  const rvTotal = (wf.creditSpread ?? 0) + (wf.basis ?? 0);
-  const rows: { label: string; cells: (number | null)[]; note: string }[] = [
-    { label: 'RV', note: '크레딧 매수 + IRS 테너 매칭 헤지',
-      cells: [null, null, null, null, null, null, wf.creditSpread, rvTotal] },
-    { label: 'MR', note: '25계열 — 엔진이 상품별로 안 가른다',
-      cells: [null, null, null, null, null, null, null, null] },
-    { label: 'Momentum', note: 'IRS 3Y·10Y 아웃라이트',
-      cells: [null, null, null, null, null, null, null, null] },
-    { label: '비용', note: '세 슬리브 합',
-      cells: [null, null, null, null, null, null, null, wf.cost] },
-  ];
-  return (
-    <VStack gap={0.5} width="100%" minWidth={0}>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <Th>전략</Th>
-            {cols.map((c) => <Th key={c} num>{c}</Th>)}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((r) => (
-            <TableRow key={r.label} style={ROW}>
-              <TableCell>
-                <VStack as="span" gap={0} alignItems="flex-start">
-                  <Text font="label2" as="span" noWrap>{r.label}</Text>
-                  <Text font="legal" as="span" color="fgMuted" noWrap>{r.note}</Text>
-                </VStack>
-              </TableCell>
-              {r.cells.map((v, i) => (
-                <Num key={cols[i]} tone={v === null ? undefined : v}>{eok(v)}</Num>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <Text font="legal" as="p" color="fgMuted">
-        ★빈 칸은 **0 이 아니라 「못 쟀다」**예요 — MR·모멘텀은 제 엔진이 상품별로
-        가르지 않아서, 그 자리에 수를 적으려면 포지션을 다시 세워야 해요.
-        RV 의 IRS 헤지 손익은 국고−IRS 베이시스 칸에 들어 있어요.
-      </Text>
     </VStack>
   );
 }

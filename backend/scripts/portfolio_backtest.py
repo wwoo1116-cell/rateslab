@@ -266,10 +266,29 @@ def build() -> dict:
             })
 
     # ── 슬리브 단독 ───────────────────────────────────────────────────────
+    #
+    # ★**결합 북과 같은 척도로 보여준다** [OWNER 2026-12-03].
+    #   슬리브는 제 명목으로 돌고(MR 은 계열마다 1bp=100만원 × 25), A/C 는 일간 σ
+    #   100만원짜리 단위 북이다. 그대로 한 표에 세우면 「MR 1.40억 대 C 0.20억」이
+    #   **성적 차이로 읽히는데 사실은 크기 차이**다.
+    #   ⇒ 슬리브마다 `TARGET_SIGMA / σ(전 구간)` 을 곱해 **같은 사전 변동성**에 맞춘다.
+    #
+    # ⚠칼마는 **척도 불변**이라 이 배율로 안 바뀐다(연손익·MDD 가 같은 배수로 움직인다).
+    #   그게 이 표시가 안전한 까닭이고 `test_portfolio_backtest.py` 가 그걸 잰다.
+    #   보이는 수가 바뀌는 칸은 **연손익·최대낙폭·변동성** 셋뿐이다.
     sleeves = []
     for s in sleeves_meta:
         d = per_cost[1.0][s["key"]]
-        sleeves.append({**s, "daily": d, "metrics": metrics(d)})
+        sd = al.pstdev(d)
+        k = round((al.TARGET_SIGMA / sd) if sd > 0 else 1.0, 6)
+        scaled = [round(x * k, 6) for x in d]
+        # ★`daily` 는 **원래 크기**다 — 결합 북이 그것으로 섞였으므로 항등식
+        #  (합산 == Σ 비중 × 손익)이 이 배열 위에서 선다. 표·그림이 쓰는 것은
+        #  `dailyScaled` 다. 화면에서 곱하면 집계가 두 곳에 산다.
+        sleeves.append({**s, "daily": d, "dailyScaled": scaled,
+                        "metrics": metrics(scaled),
+                        "displayScale": k,
+                        "nativeMetrics": metrics(d)})
 
     # ── 폭포 — 선택 변형의 **전 기간** 원천 ────────────────────────────────
     idx = {d: i for i, d in enumerate(dates)}
@@ -329,6 +348,12 @@ def build() -> dict:
         "bestByCalmar": best["id"],
         "buckets": [{"key": k, "label": at.LABELS[k]} for k in at.BUCKETS],
         "assumptions": al.ASSUMPTIONS,
+        "sameScale": (
+            "슬리브 단독 줄은 결합 북과 **같은 사전 변동성**(일간 σ {:,.0f}원)으로 "
+            "맞춰서 보여줘요 — 안 맞추면 크기 차이가 성적 차이로 읽혀요. "
+            "Calmar 는 척도 불변이라 **안 바뀌어요**; 바뀌는 건 연손익·최대낙폭·"
+            "변동성 세 칸이에요."
+            .format(al.TARGET_SIGMA)),
         "honesty": {
             "sample": "표본내",
             "calmarDefn": "Calmar = 연손익 ÷ |최대낙폭| (둘 다 원)",

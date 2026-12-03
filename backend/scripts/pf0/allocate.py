@@ -7,7 +7,7 @@
                     ⇒ 이 파일은 **안 건드린다.** 일별 손익을 받기만 한다.
     슬리브 **사이** 비중을 **주마다** 사전 변동성 동일로 되맞춘다
 
-그 위에 손잡이 셋: **무거래 버퍼** · **낙폭 스톱** · **DV01 한도**.
+그 위에 손잡이 둘: **무거래 버퍼** · **낙폭 스톱**(북 단위).
 
 ## 「사전(ex-ante)」이 무슨 뜻인가 — 그날을 안 본다
 
@@ -23,10 +23,13 @@
 
 C 의 배율도 **그날을 안 본다** — 직전 창의 결합 변동성으로만 잰다.
 
-## ★스톱과 한도는 **가정이다**
+## ★스톱은 **가정이다**
 
-「−3% 에서 총위험 절반」의 3% 도, DV01 한도 1억/bp 도 등록된 수가 아니다.
-화면이 그것을 **가정이라고 적는다**(`ASSUMPTIONS` 를 그대로 내보낸다).
+「직전 변동성의 1.5배에서 총위험 절반」의 1.5 도, 그 변동성을 60영업일로 재는 것도
+등록된 수가 아니다. 화면이 **가정이라고 적는다**(`ASSUMPTIONS` 를 그대로 내보낸다).
+
+⚠앞판은 「자본의 −3%」였고 그 자본을 DV01 한도에서 유도했다 — 북보다 척도가 훨씬
+ 커서 **한 번도 안 걸렸다.** 그 기록은 `apply_stop` 머리에 있다.
 """
 from __future__ import annotations
 
@@ -45,32 +48,33 @@ TARGET_SIGMA = 1_000_000.0
 #: [OWNER 2026-12-03 기본 2.5%p · 「버퍼 적용/미적용 결과를 둘 다 보고」]
 BUFFER_PP = 0.025
 
-#: 낙폭 스톱 — 자본 대비 이만큼 빠지면 총위험을 **절반**으로. ★가정이다.
-STOP_DRAWDOWN = 0.03
+#: 낙폭 스톱 — **북 자신의 단위**로 잰다 [OWNER 2026-12-03 개정].
+#:
+#: ★왜 바꿨나: 앞판은 「자본의 −3%」였고 그 자본을 DV01 한도 1억/bp 의 100배로
+#:  환산했다. 문턱이 낙폭 **3억**인데 경로의 MDD 95분위가 6~9천만이라 **한 번도
+#:  안 걸렸다**(실측 2026-12-03 · 네 조합 전부 발동 0%). 북은 일간 σ 100만원짜리
+#:  단위 크기이고 DV01 한도는 데스크 전체의 것이라 **척도가 달랐다.**
+#:
+#: 지금 규칙: 고점 대비 낙폭이 **북의 직전 연환산 변동성 × 1.5** 를 넘으면 건다.
+#: 변동성은 `STOP_VOL_LOOKBACK` 영업일로 재고, 걸린 뒤 총위험이 `STOP_SCALE` 배다.
+#: ★이 1.5 도 **가정이다** — 등록된 수가 아니고 화면이 그렇게 적는다.
+STOP_VOL_MULT = 1.5
+STOP_VOL_LOOKBACK = 60
 STOP_SCALE = 0.5
 
-#: DV01 한도(원/bp). 데스크가 쓰는 수(`ktb-macro-ta-sql` 레인의 그 한도). ★가정이다.
+#: DV01 한도(원/bp). 데스크가 쓰는 수. 지금은 **스톱에 안 쓴다** — 위 개정으로
+#: 스톱이 북 단위가 됐다. 남겨 두는 것은 화면이 가정으로 적기 위해서다.
 DV01_LIMIT = 100_000_000.0
 
-#: 한도에서 유도하는 자본 — 스톱의 분모다. 1bp 당 한도의 100배를 자본으로 본다
-#: (100bp 움직임 = 자본 전액). ★이 환산 자체가 가정이고, 화면이 그렇게 적는다.
-CAPITAL = DV01_LIMIT * 100
-
 ASSUMPTIONS = [
-    "낙폭 스톱은 **가정이에요** — 자본의 −{:.0%} 에서 총위험을 절반으로 줄여요."
-    .format(STOP_DRAWDOWN),
-    "자본은 DV01 한도 {:,.0f}원/bp 의 100배로 봤어요(100bp = 전액). 이 환산도 가정이에요."
-    .format(DV01_LIMIT),
     "사전 변동성은 직전 {}영업일로 재요 — `momentum.VOL_WINDOW` 와 같은 창이에요."
     .format(VOL_LOOKBACK),
     "무거래 버퍼 기본값은 {:.1%}p 예요 — 모든 슬리브 변화가 그보다 작으면 그 주는 안 쳐요."
     .format(BUFFER_PP),
-    "★스톱 문턱은 낙폭 {:,.0f}원인데 실제 낙폭이 그 근처에 못 가요 — 백테스트에서도 "
-    "시뮬 경로에서도 **한 번도 안 걸려요**(발동 확률 0%). 북은 일간 σ 100만원짜리 "
-    "단위 크기이고 DV01 한도 1억/bp 는 데스크 전체의 한도라, 두 가정의 척도가 "
-    "달라요. 문턱을 작게 고치면 화면이 동적으로 보이지만 그건 제가 수를 고른 "
-    "거예요 — 안 고쳤어요."
-    .format(STOP_DRAWDOWN * CAPITAL),
+    "낙폭 스톱은 **북 자신의 단위**로 재요 — 고점 대비 낙폭이 직전 {}영업일로 잰 "
+    "연환산 변동성의 **{}배**를 넘으면 총위험을 절반으로 줄여요. 그 배수도 "
+    "가정이에요(등록된 수가 아니에요)."
+    .format(STOP_VOL_LOOKBACK, STOP_VOL_MULT),
 ]
 
 
@@ -156,12 +160,19 @@ def weights(keys: list[str], dates: list[str], daily: dict[str, list[float]], *,
 
 def apply_stop(keys: list[str], dates: list[str], daily: dict[str, list[float]],
                w: dict[str, list[float]], gross: list[float], *,
-               drawdown: float = STOP_DRAWDOWN, scale: float = STOP_SCALE,
-               capital: float = CAPITAL, enabled: bool = True) -> dict:
+               vol_mult: float = STOP_VOL_MULT, scale: float = STOP_SCALE,
+               lookback: int = STOP_VOL_LOOKBACK, enabled: bool = True) -> dict:
     """낙폭 스톱 — **그날 종가에** 걸린다(달력과 무관하다).
+
+    문턱은 **북 자신의 단위**다: 고점 대비 낙폭 ≥ `vol_mult` × 직전 `lookback`
+    영업일의 **연환산 변동성**. 앞판은 「자본의 −3%」였는데 그 자본이 DV01 한도에서
+    유도돼 북보다 훨씬 커서 한 번도 안 걸렸다(머리의 그 기록).
 
     한 번 걸리면 그 뒤로 총위험이 `scale` 배다. 되돌리는 규칙은 **없다** — 등록된
     적이 없으므로 지어내지 않는다. 화면이 「스톱 발동일」을 적는다.
+
+    ⚠문턱은 **걸리기 전의** 손익으로 잰다. 걸린 뒤 총위험이 반이 되면 변동성도
+     반이 되는데, 그 줄어든 변동성으로 문턱을 다시 재면 스톱이 제 꼬리를 문다.
     """
     n = len(dates)
     out = [0.0] * n
@@ -174,8 +185,13 @@ def apply_stop(keys: list[str], dates: list[str], daily: dict[str, list[float]],
         out[i] = pnl
         run += pnl
         peak = max(peak, run)
-        if enabled and hit is None and (peak - run) >= drawdown * capital:
-            hit = i                      # 그날 **종가에** 걸린다
+        if enabled and hit is None:
+            lo = max(0, i - lookback + 1)
+            win = out[lo:i + 1]
+            if len(win) >= 20:
+                thr = vol_mult * pstdev(win) * math.sqrt(BARS)
+                if thr > 0 and (peak - run) >= thr:
+                    hit = i              # 그날 **종가에** 걸린다
     return {"daily": [round(x, 6) for x in out], "stopAt": hit,
             "stopDate": (dates[hit] if hit is not None else None)}
 

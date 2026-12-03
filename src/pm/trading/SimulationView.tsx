@@ -300,8 +300,7 @@ function SimReady() {
                 {`재배분 ${wSc.horizons[horizon].rebalance.median}회 / `
                  + `${wSc.horizons[horizon].rebalance.weeks}주 · `
                  + `버퍼로 건너뛴 주 ${wSc.horizons[horizon].rebalance.skippedMedian} · `
-                 + `스톱 발동 확률 ${(wSc.horizons[horizon].stopProb * 100).toFixed(1)}% · `
-                 + `DV01 한도 도달 n/a (이 판은 한도를 자본 환산으로만 써요)`}
+                 + `스톱 발동 확률 ${(wSc.horizons[horizon].stopProb * 100).toFixed(1)}%`}
               </Text>
             </>
           ) : (

@@ -36,14 +36,34 @@ function walk(dir: string, exts: string[], out: string[] = []): string[] {
 
 /** 이 경로의 각 조각이 부모 디렉터리 목록에 **글자 그대로** 있는가.
  * 없으면 실제로 있는 이름을 돌려준다(오타를 눈으로 바로 잇게). */
+/** 디렉터리 목록을 **한 번만** 읽는다 [2026-12-03].
+ *
+ * 이 검사는 임포트마다 조상 디렉터리를 전부 `readdirSync` 하므로 같은
+ * 디렉터리를 수백 번 읽는다. 임포트가 늘자(면 다섯 + JSON 둘) 전체
+ * 실행에서 5초 기본 시한을 넘겼다 — 혼자 돌면 1.0초다.
+ * ★판정은 **한 글자도 안 바뀐다**: 한 번 실행 안에서 디스크는 안 변하고,
+ *  바뀐 것은 같은 답을 두 번 안 묻는 것뿐이다.
+ */
+const DIR_CACHE = new Map<string, string[] | null>();
+
+function entriesOf(dir: string): string[] | null {
+  if (DIR_CACHE.has(dir)) return DIR_CACHE.get(dir) as string[] | null;
+  let out: string[] | null;
+  try {
+    out = readdirSync(dir);
+  } catch {
+    out = null;
+  }
+  DIR_CACHE.set(dir, out);
+  return out;
+}
+
 function caseMismatch(absolute: string): string | null {
   const parts = path.relative(ROOT, absolute).split(path.sep);
   let here = ROOT;
   for (const part of parts) {
-    let entries: string[];
-    try {
-      entries = readdirSync(here);
-    } catch {
+    const entries = entriesOf(here);
+    if (entries === null) {
       return `${rel(here)} 는 디렉터리가 아니다`;
     }
     if (entries.includes(part)) {
