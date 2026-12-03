@@ -215,9 +215,13 @@ ${ASSUME_HELP}`} />
                     title={sc.engineNote ? `${sc.shock}\n${sc.engineNote}` : sc.shock}>
                     <TableCell>
                       {/* 사용자가 돌린 줄은 **이름이 달라야** 한다 — 프리셋과
-                          나란히 서므로 어느 쪽이 구운 것인지 눈으로 갈린다. */}
+                          나란히 서므로 어느 쪽이 구운 것인지 눈으로 갈린다.
+                          ★꼬리표를 **덧붙이지 않는다**: 적재물이 이미 그 줄을
+                           「사용자」라 부르면 이어 붙여 「사용자 (사용자)」가
+                           된다(실측 2026-12-03). 이름은 한 곳이 정한다. */}
                       <Text font="label2" as="span" noWrap>
-                        {sc === userRun ? `${sc.label} (사용자)` : sc.label}
+                        {sc !== userRun || /사용자/.test(sc.label)
+                          ? sc.label : `${sc.label} (사용자)`}
                       </Text>
                     </TableCell>
                     <Num tone={sc.total}>{eok(sc.total)}</Num>
