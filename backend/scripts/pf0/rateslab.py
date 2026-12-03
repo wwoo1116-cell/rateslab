@@ -51,6 +51,7 @@ from app import backtest as bt
 from app import cashbond as cb
 from app import creditmatrix as cm
 from app import funding as fd
+from app import mrcarry as mrc
 from app.curves import TENOR_T
 from app.dataset import load_dataset_merged
 from app.dv01 import pv01
@@ -145,40 +146,82 @@ def stitch(day: dict[str, float], bars: list[str]) -> list[float]:
     return out
 
 
-def _frame(day: dict[str, tuple[float, float]], bars: list[str]) -> pd.DataFrame:
-    """`(손익, 평가)` 사전 → `total`·`valuation`·`theta` 일별 표.
+#: 엔진이 **실제로 싣는** 성분 이름. 지어낸 이름이 하나도 없다 —
+#: 스왑 엔진(`backtest`)은 `carry`·`rolldown`·`startup`, 채권 엔진(`cashbond`)은
+#: `carry`·`rolldown`·`funding`·`pullToPar` 를 싣는다. `rate`(평가)는 **잔차**다.
+#:
+#: ★차례가 화면의 **폭포 차례**다.
+BUCKETS = ("rate", "carry", "rolldown", "startup", "funding", "pullToPar")
 
-    `theta` = 시간이 준 몫 전부(캐리·롤다운·개시·조달·풀투파) = `total − valuation`.
+#: 폭포 막대의 이름표 — Rateslab 말투. `cost` 는 엔진 밖에서 붙는 칸이다.
+LABELS = {
+    "rate": "평가(금리)",
+    "carry": "캐리",
+    "rolldown": "롤다운",
+    "startup": "개시",
+    "funding": "조달",
+    "pullToPar": "풀투파",
+    "cost": "거래비용",
+}
+
+#: MR 의 **커브·플라이** 종류 — 엔진이 접두어를 뗀 id 로 가격한다(아래 함수).
+MR_COMBO = ("irc", "irf")
+
+
+def _components(rows: list[dict]) -> dict[str, dict[str, float]]:
+    """대사 행 → 날짜별 `{성분: 돈}`. **합이 `actual` 과 항등이다.**
+
+    `actual` 이 정본이고 **`rate` 가 잔차를 진다** — `_mr_real_accounting` 이
+    `v = actual - carry - rolldown - funding` 으로 쓰는 그 규칙이고 근거도 같다
+    (서버가 성분마다 따로 반올림하므로 이름을 하나씩 더하면 합이 헤드라인과
+    갈린다 · `splitKrw` 2026-08-14). 한쪽이 잔차를 지면 **막대가 반드시 총계로
+    더해진다** — 폭포가 안 닫히던 자리가 바로 이것이었다.
+
+    `actual is None` 은 **이월 앵커**다 — 오늘의 돈이 아니라서 0 도 아니고
+    빼먹는 것도 아니다(공란 정책).
+
+    ★이름을 **센다**(종전 `_money` 는 안 셌다). 종전 주석의 걱정(「한 칸이 늘면
+     조용히 틀린다」)은 잔차가 막는다: 모르는 이름이 늘면 그 돈이 `rate` 에
+     남으므로 합은 그대로 닫히고 막대만 뭉친다 — 틀리는 것이 아니라 덜 쪼개진다.
     """
-    tot = stitch({d: v[0] for d, v in day.items()}, bars)
-    val = stitch({d: v[1] for d, v in day.items()}, bars)
-    return pd.DataFrame({"total": tot, "valuation": val,
-                         "theta": [a - b for a, b in zip(tot, val)]}, index=bars)
-
-
-def _money(rows: list[dict]) -> dict[str, tuple[float, float]]:
-    """대사 행 → 날짜별 `(그날 손익, 평가)`. `actual` 이 정본이다(엔진의 그 규칙).
-
-    `actual is None` 은 **이월 앵커**다 — 오늘의 돈이 아니라 내일 아침 들고 갈
-    리스크라서 0 도 아니고 빼먹는 것도 아니다(공란 정책).
-
-    ★**시간이 준 몫은 `actual − valuation` 으로 낸다** — 성분을 이름으로 하나씩
-     더하지 않는다. 두 엔진이 싣는 칸이 다르고(채권은 `funding`·`pullToPar`,
-     스왑은 `startup`) 이름을 세는 쪽은 한 칸이 늘면 조용히 틀린다. 실측으로
-     닫힌다: 채권 행 101,068+781−458−98,630 = 2,761 = `actual`.
-    """
-    out: dict[str, tuple[float, float]] = {}
+    out: dict[str, dict[str, float]] = {}
     for r in rows:
         if r.get("actual") is None:
             continue
-        a, v = float(r["actual"]), float(r.get("valuation") or 0.0)
-        p = out.get(r["t"], (0.0, 0.0))
-        out[r["t"]] = (p[0] + a, p[1] + v)
+        cur = out.setdefault(r["t"], {})
+        named = 0.0
+        for b in BUCKETS[1:]:
+            v = r.get(b)
+            if v is None:
+                continue
+            v = float(v)
+            named += v
+            cur[b] = cur.get(b, 0.0) + v
+        cur["rate"] = cur.get("rate", 0.0) + float(r["actual"]) - named
     return out
 
 
-def _part(rows: list[dict], key: str) -> float:
-    return sum(float(r.get(key) or 0.0) for r in rows if r.get("actual") is not None)
+def _add(day: dict[str, dict[str, float]], src: dict[str, dict[str, float]],
+         k: float = 1.0) -> None:
+    """성분 사전을 **날짜로** 얹는다. `k` 는 그 행을 몰고 간 DV01 비율이다."""
+    for d, comp in src.items():
+        cur = day.setdefault(d, {})
+        for b, v in comp.items():
+            cur[b] = cur.get(b, 0.0) + v * k
+
+
+def _frame(day: dict[str, dict[str, float]], bars: list[str]) -> pd.DataFrame:
+    """날짜별 성분 → **봉별** 성분 표 + `total`.
+
+    `stitch` 가 선형이라 성분마다 따로 이월해도 합이 안 샌다. 그래서
+    `total == Sigma 성분` 이 **봉마다 항등**이고, 폭포가 그 위에 선다.
+    """
+    names = [b for b in BUCKETS if any(b in c for c in day.values())]
+    f = pd.DataFrame(
+        {b: stitch({d: c.get(b, 0.0) for d, c in day.items()}, bars) for b in names},
+        index=bars, columns=list(names))
+    f["total"] = f[names].sum(axis=1) if names else 0.0
+    return f
 
 
 # ── 명목 → 액면 ────────────────────────────────────────────────────────────
@@ -234,9 +277,8 @@ def rv_engine(pos: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
                for d, g in by_date.items()}
     segs = runs(members)
 
-    day: dict[str, tuple[float, float]] = {}
-    diag = {"segments": 0, "startup": 0.0, "carry": 0.0, "rolldown": 0.0,
-            "funding": 0.0, "pullToPar": 0.0, "bondRows": 0, "swapRows": 0}
+    day: dict[str, dict[str, float]] = {}
+    diag = {"segments": 0, "bondRows": 0, "swapRows": 0}
     for entry, exit_, _mem in segs:
         g = by_date[entry]
         bonds, swaps = [], []
@@ -273,26 +315,16 @@ def rv_engine(pos: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
                                     with_legs=False, max_days=None)
                 if rec.get("truncated"):
                     raise BlockedLeg(f"RV {entry}: 채권 대사 창이 잘렸습니다")
-                rows = rec["rows"]
-                diag["bondRows"] += len(rows)
-                for d, v in _money(rows).items():
-                    pv = day.get(d, (0.0, 0.0))
-                    day[d] = (pv[0] + v[0], pv[1] + v[1])
-                for k in ("carry", "rolldown", "funding", "pullToPar"):
-                    diag[k] += _part(rows, k)
+                diag["bondRows"] += len(rec["rows"])
+                _add(day, _components(rec["rows"]))
             if swaps:
                 # `since` 로 **부르는 쪽이 창을 정한다** — 서빙용 250일 캡을 안
                 # 건다(`backtest.book_recon` 의 그 손잡이). 상수는 안 건드린다.
                 rec = bt.book_recon(dataset(), swaps, with_krd=False, since=e_d)
                 if rec.get("truncated"):
                     raise BlockedLeg(f"RV {entry}: 스왑 대사 창이 잘렸습니다")
-                rows = rec["rows"]
-                diag["swapRows"] += len(rows)
-                for d, v in _money(rows).items():
-                    pv = day.get(d, (0.0, 0.0))
-                    day[d] = (pv[0] + v[0], pv[1] + v[1])
-                for k in ("carry", "rolldown", "startup"):
-                    diag[k] += _part(rows, k)
+                diag["swapRows"] += len(rec["rows"])
+                _add(day, _components(rec["rows"]))
         except (cb.CashBondError, cm.CreditMatrixError, bt.BacktestError,
                 KeyError, ValueError, IndexError) as exc:
             # **한 건이라도 못 재면 전부 안 바꾼다** — 조용히 근사로 떨어지는
@@ -319,9 +351,8 @@ def momentum_engine(pos: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     bars = sorted(pos["date"].unique())
     piv = pos.pivot_table(index="date", columns="instrument_key",
                           values="dv01_krw_per_bp").sort_index()
-    day: dict[str, tuple[float, float]] = {}
-    diag = {"segments": 0, "startup": 0.0, "carry": 0.0, "rolldown": 0.0,
-            "flat": 0}
+    day: dict[str, dict[str, float]] = {}
+    diag = {"segments": 0, "flat": 0}
     for key in piv.columns:
         tenor = str(key).split(":")[1]
         s = piv[key].astype(float)
@@ -343,22 +374,114 @@ def momentum_engine(pos: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             except (bt.BacktestError, KeyError, ValueError, IndexError) as exc:
                 raise BlockedLeg(f"모멘텀 {tenor} {entry}~{exit_}: "
                                  f"{type(exc).__name__}: {exc}")
-            rows = [r for r in rec["rows"] if r.get("actual") is not None]
+            comp = _components(rec["rows"])
             prev: str | None = None
-            for r in rows:
-                d = r["t"]
+            for d in sorted(comp):
                 # 그 행을 몰고 간 DV01 — 진입 행은 자기 것, 나머지는 전날 것.
                 drive = dv_entry if prev is None else float(s.get(prev, 0.0))
                 k = (drive / dv_entry) if dv_entry else 0.0
-                pv = day.get(d, (0.0, 0.0))
-                day[d] = (pv[0] + float(r["actual"]) * k,
-                          pv[1] + float(r.get("valuation") or 0.0) * k)
-                diag["startup"] += float(r.get("startup") or 0.0) * k
-                diag["carry"] += float(r.get("carry") or 0.0) * k
-                diag["rolldown"] += float(r.get("rolldown") or 0.0) * k
+                _add(day, {d: comp[d]}, k)
                 prev = d
             diag["segments"] += 1
     return _frame(day, bars), diag
+
+
+# ── MR 커브·플라이 ────────────────────────────────────────────────────────
+
+
+def mr_combo_engine(sid: str, kind: str, r: dict, *, since: str,
+                    notional: float) -> tuple[pd.DataFrame, dict]:
+    """MR 의 **IRC-∗ / IRF-∗ 열두 계열**을 엔진 실가격으로 — 접두어를 떼고 부른다.
+
+    `app/main.py::_mr_real_accounting` 은 `kind not in ("bss","fut","fsw")` 에서
+    `False` 를 돌려주고, 그래서 이 열두 계열만 연구 계산값으로 남아 있었다
+    (`engineNote`). **엔진은 이 상품을 알고 있다** — 다만 id 가 다르다
+    [OWNER 2026-12-03 — 「접두어를 뗀 id 로 가격하니 그 사상을 부르는 쪽에서 해라」]:
+
+        IRC-3Y-10Y      → 엔진 스프레드 `3Y-10Y`   (`_legs_for` → [(10Y,+1), (3Y,−1)])
+        IRF-2Y-5Y-10Y   → 엔진 플라이   `2Y-5Y-10Y`(`_legs_for` → [(5Y,+1), (2Y,−1), (10Y,−1)])
+
+    ★**가치 산술은 한 글자도 안 바꾼다.** `app/` 를 안 건드리고, BSS 가 쓰는
+     그 이음매 규약을 그대로 다시 쓴다(거래마다 가격 · 달력 이월 · 미청산 꼬리 ·
+     「한 건이라도 못 재면 전부 안 바꾼다」).
+
+    ## 방향은 **그대로 간다** — 뒤집지 않는다
+
+    MR `irc` 의 `+1` 은 스티프너(「긴 쪽 페이 · 짧은 쪽 리시브」 · `mr.DIR_LEGS`)이고,
+    엔진 스프레드의 `direction=+1` 은 `_legs_for` 의 `+1` 다리(= 긴 쪽)를
+    `pay_fixed` 로 세운다(`backtest.py` `leg.sign *= pos.direction` → `pay_fixed=sign>0`).
+    같은 거래다. `irf` 도 같다(MR `+1` = 벨리 페이 · 윙 리시브 = 엔진 `+1`).
+    ⚠아웃라이트(`engine_direction`)와 **다르다** — 거기서 뒤집는 것은 PF0 의
+     `dv01` 부호 규약이고 MR 의 `direction` 은 호가값 규약이다.
+
+    ## 명목: ₩/bp → 엔진 액면 (`share × 원금`)
+
+    MR 의 명목 노브는 **호가값 1bp 당 원**이고 기준 다리는 스프레드는 긴 쪽,
+    플라이는 벨리다(`mrcarry._tenor_of`). 엔진의 `notional` 은 그 기준 다리의
+    **액면**이고, `_build_legs` 가 나머지를 DV01 비로 맞춘다. 두 쪽의 ₩/bp 를
+    적어 맞추면 배수가 나온다 — `d` 를 기준 다리 pv01 이라 하고 액면 `N` 이면
+
+        스프레드  페이(긴) + 리시브(짧) ⇒ 손익 = N·d·(Δr_긴 − Δr_짧) = N·d·Δ호가
+                  ⇒ ₩/bp = N·d·1e-4                       ⇒ share = 1
+        플라이    윙은 `share=0.5` 로 맞춰지므로(`_build_legs`)
+                  손익 = N·d·Δr_벨리 − ½N·d·Δr_윙1 − ½N·d·Δr_윙2
+                       = ½·N·d·(2Δr_벨리 − Δr_윙들) = ½·N·d·Δ호가
+                  ⇒ ₩/bp = ½·N·d·1e-4                     ⇒ share = 2
+
+    `share = 2` 가 `mrcarry.combo_weights` 의 「벨리 2 · 윙 각 1」과 **같은 북**이다
+    (벨리 DV01 = 2·원금·d 로 둘이 일치한다) — 지어낸 배수가 아니다.
+
+    ## 창은 **부르는 쪽이 준다**(`since`)
+
+    이 열두 계열의 값 계열은 2013 년부터인데 IRS 자료는 **2016-01-04** 부터다
+    (실측). 그 앞의 거래는 엔진이 원리상 못 재므로, 「전부 안 바꾼다」를 전 표본에
+    걸면 열둘이 **모두** 봉쇄된다 — 그런데 이 면이 내보내는 창은
+    `[FLOOR, 끝]` 하나뿐이라 그 앞의 봉은 어차피 한 개도 안 나간다. 그래서 창
+    **안의** 거래만 재고, 그중 **한 건이라도** 못 재면 그 계열 전체를 봉쇄한다.
+    창 밖의 봉은 이 함수가 아예 안 돌려준다(연구 계산값을 섞지 않는다).
+    """
+    if kind not in MR_COMBO:
+        raise BlockedLeg("{}: 커브·플라이가 아니다({})".format(sid, kind))
+    sub = sid.split("-", 1)[1]                 # IRC-3Y-10Y → 3Y-10Y
+    ref = mrc._tenor_of(sid)                   # noqa: SLF001 — 같은 레인
+    share = 2.0 if kind == "irf" else 1.0
+    pts = r["points"]
+    bars = [p["date"] for p in pts if p["date"] >= since]
+    if not bars:
+        raise BlockedLeg("{}: {} 이후 봉이 없다".format(sid, since))
+    legs = [(t["entryDate"], t["exitDate"], int(t["direction"])) for t in r["trades"]]
+    op = r.get("open")
+    if op:
+        # 미청산 다리 — 청산일 = 마지막 봉(`_mr_real_accounting` 의 그 규율).
+        legs.append((op["entryDate"], pts[-1]["date"], int(op["direction"])))
+
+    day: dict[str, dict[str, float]] = {}
+    n = 0
+    for e_iso, x_iso, direction in legs:
+        if x_iso < since:
+            continue                           # 창 밖 — 이 면이 안 내보낸다
+        try:
+            pos = bt.Position(
+                series_id=sub, direction=direction,
+                notional=share * notional_for_dv01(e_iso, ref, notional),
+                entry=dt.date.fromisoformat(e_iso),
+                exit=dt.date.fromisoformat(x_iso))
+            rec = bt.book_recon(dataset(), [pos], with_krd=False,
+                                since=dt.date.fromisoformat(e_iso))
+        except (bt.BacktestError, BlockedLeg, KeyError, ValueError,
+                IndexError) as exc:
+            raise BlockedLeg("{} {}~{}: {}: {}".format(
+                sid, e_iso, x_iso, type(exc).__name__, exc))
+        if rec.get("truncated"):
+            raise BlockedLeg("{} {}: 대사 창이 잘렸다".format(sid, e_iso))
+        _add(day, _components(rec["rows"]))
+        n += 1
+
+    f = _frame(day, bars)
+    # 비용은 **엔진 밖**이다(이 파일 머리) — MR 제 엔진이 봉에 실은 그 칸을 쓴다.
+    f["cost"] = [float(p["barCost"]) for p in pts if p["date"] >= since]
+    return f, {"series": sub, "ref": ref, "share": share, "trades": n,
+               "bars": len(bars)}
 
 
 # ── 비용 ──────────────────────────────────────────────────────────────────

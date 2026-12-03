@@ -229,3 +229,33 @@ def test_6_vol_timing_scales_the_book_and_plain_composite_does_not():
     assert set(a["gross"]) == {1.0}, "A 가 총위험을 건드렸다"
     assert any(x != 1.0 for x in c["gross"]), "C 가 총위험을 안 건드렸다"
     assert max(c["gross"]) <= 3.0, "배율 천장이 안 걸렸다"
+
+
+def test_apply_stop_returns_the_multiplier_it_actually_used():
+    """`mult` 가 **그 손익을 낸 그 배율**이다 — 폭포가 이 수로 총계에 닫힌다.
+
+    ★둥글면 안 된다. 6자리로 둥글었더니 C@2.0 에서 폭포가 **30.5원** 벌어졌다
+     (실측 2026-12-03): 스톱 뒤의 배율은 「6자리 gross × 0.5」라 7자리가 되고,
+     그 한 자리가 북 1.1억에 곱해진다. 그래서 이 시험은 `mult` 로 손익을 **다시
+     세워** 저장된 값과 맞춘다 — 둥글면 여기서 걸린다.
+    """
+    from scripts.pf0 import allocate as al
+
+    n = 240
+    dates = ["2024-{:02d}-{:02d}".format(1 + i // 20, 1 + i % 20) for i in range(n)]
+    # 쭉 내려가는 계열 — 스톱이 반드시 걸린다.
+    daily = {"a": [-40_000.0 + (1 if i % 3 else -1) * 90_000.0 for i in range(n)],
+             "b": [15_000.0 - (1 if i % 5 else -1) * 60_000.0 for i in range(n)]}
+    keys = ["a", "b"]
+    w = {k: [round(1.234567 + 0.1 * (i % 7), 6) for i in range(n)] for k in keys}
+    gross = [round(0.9 + 0.000001 * i, 6) for i in range(n)]
+    got = al.apply_stop(keys, dates, daily, w, gross)
+    assert got["stopAt"] is not None, "스톱이 안 걸리면 이 시험이 아무것도 안 쟀다"
+    assert len(got["mult"]) == n
+    for i in range(n):
+        want = sum(w[k][i] * daily[k][i] for k in keys) * got["mult"][i]
+        assert round(want, 6) == got["daily"][i], (i, want, got["daily"][i])
+    # 스톱 **뒤** 배율이 절반이다(그날 종가에 걸리므로 그 다음 봉부터).
+    hit = got["stopAt"]
+    assert got["mult"][hit] == gross[hit]
+    assert got["mult"][hit + 1] == gross[hit + 1] * al.STOP_SCALE

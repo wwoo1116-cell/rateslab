@@ -192,16 +192,177 @@ def test_a_blocked_leg_raises_instead_of_dropping_it(rl):
 
 
 def test_components_close_on_the_total(rl):
-    """`total == valuation + theta` — 성분을 이름으로 세지 않는 근거."""
+    """`total == Σ 버킷` — **폭포가 서는 자리**다.
+
+    `_components` 가 `rate` 를 잔차로 지우므로 이 항등은 **구성상** 참이어야
+    한다. 깨지는 길은 하나뿐이다: `_frame` 이 성분을 봉에 얹는 산술이 `total`
+    과 갈리는 것. 폭포가 총계와 안 닫히던 결함이 바로 그 모양이었다.
+    """
+    ds = _engine_or_skip(rl)
     import pandas as pd
 
-    ds = _engine_or_skip(rl)
     bars = [d.isoformat() for d in ds.dates
             if dt.date(2024, 1, 2) <= d <= dt.date(2024, 3, 29)]
     pos = pd.DataFrame([{"date": d, "sleeve": "T", "instrument_key": "IRS:10Y",
                          "dv01_krw_per_bp": 500_000.0} for d in bars])
     f, _d = rl.momentum_engine(pos)
-    assert (f["total"] - f["valuation"] - f["theta"]).abs().max() <= 1e-9
+    names = [c for c in f.columns if c != "total"]
+    assert names, "버킷이 하나도 안 섰다"
+    assert (f["total"] - f[names].sum(axis=1)).abs().max() <= 1e-9
+
+
+# ── MR 커브·플라이 열두 계열의 **패리티 관문** ────────────────────────────
+#
+# ★`<= 1e-9`. 느슨하게 하지 않는다 [지시 2026-12-03 — "strict"].
+#
+# 기대쪽을 **이 파일이 손으로 세운다**: 접두어 떼기·방향·기준 만기·배수를
+# 사전으로 박아 두고(`COMBO`), 거래마다 `bt.book_recon` 을 직접 부른다. 양쪽이
+# 같은 함수를 타면 사상을 뒤집어도 둘이 같이 뒤집혀 **조용히 통과한다** —
+# `engine_direction` 에서 실측한 그 덫이다.
+#
+# `rl.stitch` 만 기대쪽에서 다시 쓴다(위의 순수 시험 넷이 그 함수를 따로
+# 잠근다). 이 관문이 재는 것은 **사상과 거래 열거**다.
+
+#: 계열 → (엔진 id, 기준 만기, 액면 배수). 손으로 적었다.
+#:   스프레드 = 긴 쪽 기준·배수 1  ·  플라이 = 벨리 기준·배수 2
+#:   (근거는 `mr_combo_engine` 머리의 ₩/bp 유도)
+COMBO = {
+    "IRC-1Y-2Y": ("1Y-2Y", "2Y", 1.0),
+    "IRC-1Y-3Y": ("1Y-3Y", "3Y", 1.0),
+    "IRC-2Y-3Y": ("2Y-3Y", "3Y", 1.0),
+    "IRC-2Y-5Y": ("2Y-5Y", "5Y", 1.0),
+    "IRC-2Y-10Y": ("2Y-10Y", "10Y", 1.0),
+    "IRC-3Y-5Y": ("3Y-5Y", "5Y", 1.0),
+    "IRC-3Y-10Y": ("3Y-10Y", "10Y", 1.0),
+    "IRC-5Y-10Y": ("5Y-10Y", "10Y", 1.0),
+    "IRF-6M-9M-1Y": ("6M-9M-1Y", "9M", 2.0),
+    "IRF-1Y-1.5Y-2Y": ("1Y-1.5Y-2Y", "1.5Y", 2.0),
+    "IRF-2Y-3Y-5Y": ("2Y-3Y-5Y", "3Y", 2.0),
+    "IRF-2Y-5Y-10Y": ("2Y-5Y-10Y", "5Y", 2.0),
+}
+
+FLOOR = "2023-11-13"
+
+
+@pytest.fixture(scope="module")
+def combo_parity(rl):
+    """열두 계열의 `(엔진 계열, 손으로 센 기대값)` — 한 번만 돈다(~40초)."""
+    import json
+    from pathlib import Path
+
+    from app import backtest as bt
+
+    _engine_or_skip(rl)
+    try:
+        from app import main as app_main
+        from app import mrplan as mrp
+    except Exception as exc:                            # noqa: BLE001
+        pytest.skip("MR 모듈에 못 닿았습니다: {}".format(exc))
+    cache = Path(__file__).resolve().parents[1] / ".cache"
+
+    out = {}
+    for sid, (sub, ref, share) in sorted(COMBO.items()):
+        f = cache / "mr-plan-1y-{}.json".format(sid)
+        if not f.is_file():
+            pytest.skip("MR 계획면 캐시가 없습니다: {}".format(f.name))
+        row = (json.loads(f.read_text(encoding="utf-8")).get("payload") or {})
+        leg = app_main._mr_plan_leg(sid, row["cond"], accounting=True)
+        got, diag = rl.mr_combo_engine(sid, leg["kind"], leg["r"],
+                                       since=FLOOR, notional=mrp.NOTIONAL)
+        assert diag["series"] == sub, (sid, diag["series"], sub)
+
+        r = leg["r"]
+        pts = r["points"]
+        bars = [p["date"] for p in pts if p["date"] >= FLOOR]
+        legs = [(t["entryDate"], t["exitDate"], int(t["direction"]))
+                for t in r["trades"]]
+        op = r.get("open")
+        if op:
+            legs.append((op["entryDate"], pts[-1]["date"], int(op["direction"])))
+        day: dict[str, float] = {}
+        seen = 0
+        for e_iso, x_iso, direction in legs:
+            if x_iso < FLOOR:
+                continue
+            pos = bt.Position(
+                series_id=sub, direction=direction,
+                notional=share * rl.notional_for_dv01(e_iso, ref, mrp.NOTIONAL),
+                entry=dt.date.fromisoformat(e_iso),
+                exit=dt.date.fromisoformat(x_iso))
+            rec = bt.book_recon(rl.dataset(), [pos], with_krd=False,
+                                since=dt.date.fromisoformat(e_iso))
+            for rr in rec["rows"]:
+                if rr.get("actual") is None:
+                    continue
+                day[rr["t"]] = day.get(rr["t"], 0.0) + float(rr["actual"])
+            seen += 1
+        assert seen == diag["trades"], (sid, seen, diag["trades"])
+        out[sid] = (got, rl.stitch(day, bars), bars)
+    return out
+
+
+def _parity(combo_parity, sid: str) -> None:
+    got, want, bars = combo_parity[sid]
+    assert len(bars) == len(want) == len(got.index), sid
+    worst = max(abs(float(got.at[d, "total"]) - w)
+                for d, w in zip(bars, want)) if bars else 0.0
+    assert worst <= 1e-9, "{}: 엔진 직접 호출과 최대 {:.3e}원 갈린다".format(sid, worst)
+    assert abs(float(got["total"].sum()) - sum(want)) <= 1e-9, sid
+
+
+def test_parity_irc_1y_2y(combo_parity):
+    _parity(combo_parity, "IRC-1Y-2Y")
+
+
+def test_parity_irc_1y_3y(combo_parity):
+    _parity(combo_parity, "IRC-1Y-3Y")
+
+
+def test_parity_irc_2y_3y(combo_parity):
+    _parity(combo_parity, "IRC-2Y-3Y")
+
+
+def test_parity_irc_2y_5y(combo_parity):
+    _parity(combo_parity, "IRC-2Y-5Y")
+
+
+def test_parity_irc_2y_10y(combo_parity):
+    _parity(combo_parity, "IRC-2Y-10Y")
+
+
+def test_parity_irc_3y_5y(combo_parity):
+    _parity(combo_parity, "IRC-3Y-5Y")
+
+
+def test_parity_irc_3y_10y(combo_parity):
+    _parity(combo_parity, "IRC-3Y-10Y")
+
+
+def test_parity_irc_5y_10y(combo_parity):
+    _parity(combo_parity, "IRC-5Y-10Y")
+
+
+def test_parity_irf_6m_9m_1y(combo_parity):
+    _parity(combo_parity, "IRF-6M-9M-1Y")
+
+
+def test_parity_irf_1y_15y_2y(combo_parity):
+    _parity(combo_parity, "IRF-1Y-1.5Y-2Y")
+
+
+def test_parity_irf_2y_3y_5y(combo_parity):
+    _parity(combo_parity, "IRF-2Y-3Y-5Y")
+
+
+def test_parity_irf_2y_5y_10y(combo_parity):
+    _parity(combo_parity, "IRF-2Y-5Y-10Y")
+
+
+def test_a_non_combo_kind_is_refused(rl):
+    """BSS·선물을 이 문으로 들이지 않는다 — 그쪽은 `app/` 이 이미 실가격이다."""
+    with pytest.raises(rl.BlockedLeg):
+        rl.mr_combo_engine("BSS-3Y", "bss", {"points": [], "trades": []},
+                           since=FLOOR, notional=1_000_000.0)
 
 
 # ── 재현성 ────────────────────────────────────────────────────────────────

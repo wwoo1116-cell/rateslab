@@ -176,11 +176,16 @@ def apply_stop(keys: list[str], dates: list[str], daily: dict[str, list[float]],
     """
     n = len(dates)
     out = [0.0] * n
+    #: 그날 북에 실제로 걸린 **총위험 배율** — 총위험 타이밍 × 스톱.
+    #: ★돌려준다: 폭포(막대가 총계로 닫혀야 한다)와 DV01 그림이 **이 수**를
+    #:  써야 하고, 부르는 쪽이 다시 유도하면 두 곳이 조용히 갈린다.
+    muls = [1.0] * n
     g = list(gross)
     run = peak = 0.0
     hit: int | None = None
     for i in range(n):
         mult = g[i] * (scale if hit is not None else 1.0)
+        muls[i] = mult
         pnl = sum(w[k][i] * daily[k][i] for k in keys) * mult
         out[i] = pnl
         run += pnl
@@ -193,7 +198,12 @@ def apply_stop(keys: list[str], dates: list[str], daily: dict[str, list[float]],
                 if thr > 0 and (peak - run) >= thr:
                     hit = i              # 그날 **종가에** 걸린다
     return {"daily": [round(x, 6) for x in out], "stopAt": hit,
-            "stopDate": (dates[hit] if hit is not None else None)}
+            "stopDate": (dates[hit] if hit is not None else None),
+            # ★배율은 **안 둥근다** — 위의 `pnl` 이 쓴 그 수 그대로여야 폭포가
+            #  닫힌다. 6자리로 둥글었더니 C@2.0 에서 **30.5원** 벌어졌다(실측
+            #  2026-12-03): 스톱이 걸린 뒤 배율이 `6자리 gross x 0.5` 라 7자리가
+            #  되고, 그 한 자리가 북 1.1억에 곱해진다. 내보내는 쪽이 둥근다.
+            "mult": muls}
 
 
 def recovery_days(daily: list[float]) -> int | None:

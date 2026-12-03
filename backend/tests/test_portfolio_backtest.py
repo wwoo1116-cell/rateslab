@@ -216,16 +216,89 @@ def test_8_recovery_none_is_not_zero(pf):
     assert seen_none > 0 and seen_num > 0, "둘 다 나와야 이 시험이 뭔가를 쟀다"
 
 
-def test_9_waterfall_closes_on_the_total(pf):
-    """폭포가 **총계와 닫힌다** — 안 닫히면 폭포가 거짓말이다."""
+def test_9_waterfall_bars_sum_to_the_total_to_the_won(pf):
+    """⑦  **막대의 합 == 총계**, 여섯 변형 전부, **원 단위로** [지시 2026-12-03].
+
+    종전 판은 PF0 의 **선형** 분해(크레딧 스프레드 / 베이시스)를 엔진의 **잔차**
+    금리 칸 옆에 세워서 막대가 안 더해졌고, 각주가 그걸 적는 것으로 때웠다.
+    지금은 막대가 **엔진 버킷뿐**이라 더해져야 한다 — 안 더해지면 폭포가
+    거짓말이고, 메우는 막대(plug)를 넣는 것은 **금지**다.
+
+    남는 차이는 막대를 전 단위(2자리)로 둥근 것뿐이다 ⇒ 1원 안.
+    """
+    assert len(pf["variants"]) == 6
+    keys = {b["key"] for b in pf["buckets"]}
     for v in pf["variants"]:
         wf = v["waterfall"]
-        got = wf["rate"] + wf["carryRoll"] + wf["cost"]
+        assert [b["key"] for b in wf["bars"]] == [b["key"] for b in pf["buckets"]], (
+            "{}: 막대 차례가 `buckets` 와 다르다".format(v["id"]))
+        for b in wf["bars"]:
+            assert b["key"] in keys and b["label"], (v["id"], b)
+            assert isinstance(b["value"], (int, float))
+        got = sum(b["value"] for b in wf["bars"])
         assert abs(got - wf["total"]) < 1.0, (
-            "{}: 금리+캐리+비용 {:,.2f} != 합계 {:,.2f}".format(v["id"], got, wf["total"]))
+            "{}: 막대 합 {:,.4f} != 총계 {:,.4f} (차 {:,.4f}원)".format(
+                v["id"], got, wf["total"], got - wf["total"]))
         assert abs(wf["total"] - sum(v["daily"])) < 1.0, v["id"]
-        # 크레딧·베이시스는 **RV 몫만**이라 합계와 안 닫힌다 — 그 사실이 적혀 있어야 한다.
         assert wf.get("note"), v["id"]
+
+
+def test_9b_no_linearised_rv_split_in_the_waterfall(pf):
+    """[지시] RV 의 「베이시스가 거의 다」는 폭포에서 **빼냈다** — 막대가 아니다.
+
+    까닭은 양이 다르다는 것이다: 선형 분해는 엔진의 전면 재평가와 같은 물건이
+    아니라서 막대로 세우면 합이 총계와 안 닫힌다(위 시험이 그걸 잡는다). 사실
+    자체는 RV 줄의 설명으로 **살아 있어야** 한다 — 지우는 것이 아니라 옮기는 것이다.
+    """
+    for v in pf["variants"]:
+        ks = {b["key"] for b in v["waterfall"]["bars"]}
+        assert "creditSpread" not in ks and "basis" not in ks, (v["id"], ks)
+        assert "carryRoll" not in ks, "엔진은 캐리와 롤다운을 **따로** 센다"
+    rv = next(s for s in pf["sleeves"] if s["key"] == "rv")
+    assert rv["basisNote"] and "베이시스" in rv["basisNote"], rv.get("basisNote")
+    assert "베이시스" in pf["honesty"]["rvBasis"]
+
+
+def test_9c_dv01_is_daily_gross_and_risk_scale_is_c_only(pf):
+    """⑧  DV01 쌓기 그림의 계약 + `riskScale` [지시 2026-12-03].
+
+        `len(dv01[k]) == len(dates)` · 전부 **음이 아니다**(쌓으므로)
+        `riskScale`  A 는 **null** · C 는 길이가 `dates` 와 같다
+
+    ★위험 몫 그림은 구성상 1/3 이라 아무것도 안 보여 준다 — 그래서 오너가 DV01
+     쌓기로 갈아탄다. 그 그림이 음수 막대를 받으면 쌓기가 거짓이 되므로 부호를
+     여기서 못박는다.
+    """
+    n = len(pf["dates"])
+    assert n == pf["window"]["days"]
+    for v in pf["variants"]:
+        assert set(v["dv01"]) == set(pf["keys"]), (v["id"], sorted(v["dv01"]))
+        for k in pf["keys"]:
+            arr = v["dv01"][k]
+            assert len(arr) == n, "{} {}: {} != {}".format(v["id"], k, len(arr), n)
+            bad = [i for i, x in enumerate(arr) if x < 0]
+            assert not bad, "{} {}: 음수 DV01 {}칸 (첫 칸 {})".format(
+                v["id"], k, len(bad), bad[:1])
+        assert any(x > 0 for k in pf["keys"] for x in v["dv01"][k]), (
+            "{}: DV01 이 전부 0 이면 이 시험이 아무것도 안 쟀다".format(v["id"]))
+        rs = v["riskScale"]
+        if v["method"] == "A":
+            assert rs is None, "A 는 총위험 타이밍이 없다 — null 이어야 한다"
+        else:
+            assert isinstance(rs, list) and len(rs) == n, (v["id"], rs and len(rs))
+            assert all(x >= 0 for x in rs), v["id"]
+
+
+def test_9d_the_banned_method_word_is_nowhere_in_the_payload(pf):
+    """[오너 상시 지시] 방식 이름은 **"A Composite"** — 그 음차는 금지다.
+
+    면이 제 이름표 사전을 들고 있어 화면은 오늘 멀쩡하지만, 금지어가 JSON 안에
+    실려 나가면 다음 사람이 `v.label` 을 그대로 그린다.
+    """
+    blob = json.dumps(pf, ensure_ascii=False)
+    assert "콤포지트" not in blob, "금지된 음차가 페이로드에 실려 있다"
+    labels = {v["label"] for v in pf["variants"]}
+    assert "A Composite" in labels, labels
 
 
 def test_10_planted_defect_dropping_a_last_day_goes_red(pf):
@@ -315,12 +388,14 @@ def test_14_engine_marker_and_blocker_note(pf):
     assert pf["engine"] == "rateslab", pf.get("engine")
     for v in pf["variants"]:
         assert v["weightBasis"] == "risk", v["id"]
-    seen_note = 0
     for s in pf["sleeves"]:
         n = s["engineNote"]
         assert n is None or n == NOTE, "{}: {!r}".format(s["key"], n)
         assert n != "", "{}: 빈 문자열은 null 이 아니다".format(s["key"])
-        seen_note += n is not None
-    # MR 의 IRC/IRF 열두 계열은 실가격 경로가 없다 ⇒ 적어도 하나는 붙어 있어야
-    # 이 시험이 뭔가를 쟀다. 전부 엔진이 되는 날이 오면 이 줄이 그 사실을 알린다.
-    assert seen_note >= 1, "봉쇄 쪽지가 하나도 없다 — 전부 엔진으로 쟀다면 이 줄을 고쳐라"
+    # ★2026-12-03: MR 의 IRC/IRF 열두 계열도 엔진 실가격이 됐다(접두어를 뗀 id).
+    #  그래서 쪽지가 **하나도 없는 것이 정답**이다. 종전 판은 「적어도 하나」를
+    #  요구했고, 그 줄이 이 손질과 함께 뒤집힌다 — 쪽지가 다시 생기면 그건
+    #  **봉쇄가 되살아난 것**이므로 여기서 걸려야 한다.
+    assert all(s["engineNote"] is None for s in pf["sleeves"]), (
+        "봉쇄 쪽지가 생겼다 — 어느 계열이 엔진에서 떨어졌는지 굽는 쪽 로그를 봐라: "
+        "{}".format({s["key"]: s["engineNote"] for s in pf["sleeves"]}))
