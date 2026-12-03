@@ -12,9 +12,17 @@
 /** 원 단위. `null` 은 **못 쟀다**이고 0 이 아니다. */
 export type Metrics = {
   annPnl: number | null;
+  /** **음수**다 — 낙폭은 손실이고 화면은 **있는 그대로** 적는다
+   *  [OWNER 2026-12-03]. `0` 은 「낙폭이 없었다」이고 `null` 은 「못 쟀다」다.
+   *
+   *  ★이 한 줄이 `sleeves[].metrics`·`nativeMetrics`·`metricsByCost` ·
+   *   `noBuffer.metrics` 를 다 덮는다. 화면 쪽에 `Math.abs` 를 두지 않는 것이
+   *   규약의 절반이다 — 그러면 부호가 틀린 적재물이 멀쩡한 손실로 세탁된다. */
   maxDrawdown: number | null;
   annVol: number | null;
-  /** Calmar = 연손익 ÷ |최대낙폭|. MDD 가 0 이면 `null`. */
+  /** Calmar = 연손익 ÷ **|최대낙폭|**. 낙폭이 음수로 담기므로 분모의 절댓값이
+   *  규약의 일부다 — 음수로 나누면 버는 북의 칼마가 음수로 선다.
+   *  낙폭이 **정확히 0** 이면 `null`(「무한히 좋다」가 아니라 못 잰 것이다). */
   calmar: number | null;
   /** 회복 기간(영업일). **`null` = 「회복 안 됨」** · `0` = 「낙폭이 없었다」. */
   recovery: number | null;
@@ -146,10 +154,22 @@ export type SimScenario = {
   shock: string;
   total: number;
   bySleeve: Record<string, number>;
-  /** 원 단위, **양수로 담긴 낙폭 크기**. 화면이 손실로 적는다(`eokLoss`). */
+  /** 원 단위 **음수** — 낙폭은 손실이고 화면은 **있는 그대로** 적는다
+   *  [OWNER 2026-12-03]. `0` 은 「낙폭이 없었다」다.
+   *
+   *  ★두 적재물이 **같은 쪽**이다. 한때 백테스트만 양수로 담았고, 그래서
+   *   「가장 깊은 낙폭」을 고르는 정렬이 **제일 얕은 것**을 집었다(머리줄이
+   *   Crisis −0.15억 대신 Base −0.02억을 적고 있었다). 가장 깊은 것은
+   *   **최솟값**이다 — `SimulationView::deepestOf` 한 곳이 그 셈을 지고
+   *   가드가 같은 함수를 부른다. */
   maxDrawdown: number;
   /** 위험 몫 — `weights[key][i]` 가 키들 위에서 1 로 더해진다. */
   weights: Record<string, number[]>;
+  /** 슬리브마다 **주 끝까지의 누적 손익**(원). 길이 = `path.length`.
+   *
+   *  ★마디가 주 **끝**이라 `cumBySleeve[*].at(-1)` 의 합이 `total` 과 같다 —
+   *   그림의 마지막 점과 표의 손익이 어긋나면 한 화면이 자기를 반박한다. */
+  cumBySleeve: Record<string, number[]>;
   /** **총 DV01**(원/bp, 음수 아님) — 슬리브마다 주별. 길이 = `path.length`. */
   dv01: Record<string, number[]>;
   /** 북 전체 총위험 배율 — **조합 C 만**. A 는 `null`. */
@@ -172,11 +192,13 @@ export type Simulation = {
   start: string;
   horizon: { end: string; days: number };
   keys: string[];
-  /** **`'A'` 와 `'C'` 둘뿐이다** [지시 2026-12-03 개정].
+  /** **넷**이다 — `'A|stop'`·`'A|nostop'`·`'C|stop'`·`'C|nostop'`
+   *  [2026-12-03 저녁].
    *
-   *  `|stop`·`|nostop` 이라는 차원이 없어졌다 — 낙폭 스톱이 **16칸 중 0칸에서**
-   *  걸렸고(적재물의 그 가정문), 안 걸리는 손잡이는 손잡이가 아니다. 스톱은
-   *  백테스트에만 남는다(거기서는 비용 2.0x 에서 실제로 걸린다). */
+   *  `|stop` 차원을 한때 걷었다(「16칸 중 0칸에서 걸려 죽은 축이다」). σ 를
+   *  시작일에 얼린 뒤로 크기가 달라져 **Crisis 에서 실제로 걸리므로**(켠 판 8칸 중
+   *  2칸) 손잡이를 되살렸다 — 걸리는 손잡이는 손잡이다. 끈 판은 같은 경로를
+   *  **안 줄인 채로** 끝까지 들고 간 수다. */
   combos: Record<string, { scenarios: SimScenario[] }>;
   defaultCombo: string;
   assumptions: string[];

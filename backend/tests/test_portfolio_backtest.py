@@ -173,7 +173,12 @@ def test_4_calmar_recomputed_from_the_json_matches_the_table(pf):
         ann = sum(d) * BARS / len(d)
         dd = mdd(d)
         assert math.isclose(m["annPnl"], round(ann, 2), abs_tol=0.02), blk.get("id", blk.get("key"))
-        assert math.isclose(m["maxDrawdown"], round(dd, 2), abs_tol=0.02), blk.get("id", blk.get("key"))
+        # ★낙폭은 **음수로 담는다** [OWNER 2026-12-03] — `_mdd` 는 크기를 돌려주므로
+        #  여기서 뒤집어 견준다. 두 적재물(백테스트·시뮬)과 타입과 두 화면이 한
+        #  규약을 쓰고, 어긋나면 화면의 「가장 깊은 낙폭」 정렬이 제일 얕은 것을
+        #  집는다(실측 2026-12-03).
+        assert math.isclose(m["maxDrawdown"], round(-dd, 2), abs_tol=0.02), blk.get("id", blk.get("key"))
+        # 분모는 **|낙폭|** 이다 — 음수로 나누면 버는 북의 칼마가 음수로 선다.
         want = round(ann / dd, 3) if dd > 0 else None
         assert m["calmar"] == want, (
             "{}: 표의 칼마 {} != 다시 셈 {}".format(blk.get("id", blk.get("key")),

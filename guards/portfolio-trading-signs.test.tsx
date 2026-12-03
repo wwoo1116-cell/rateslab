@@ -1,12 +1,17 @@
 /* Portfolio Trading — **부호와 단위** [지시 2026-12-03].
  *
- * ## 왜 이 가드가 생겼나 (실측 결함 하나)
+ * ## 왜 이 가드가 생겼나 (실측 결함 둘)
  *
- * 자료층은 최대낙폭을 **크기**(양수 원)로 담는다. 종전 화면은 그 수를 부호를
- * 붙이는 `eok` 에 넣고 색만 음수로 줬다 — 그래서 칸에 **「+0.26억」이 파랑으로**
- * 섰다. 글자와 색이 서로를 반박하는 상태이고, 둘 중 어느 쪽을 믿어야 하는지
- * 화면에 적혀 있지 않다. 그건 색 단독 금지(WCAG 2.2 §1.4.1)의 반대쪽 실패다:
- * 단서가 둘인데 **서로 다른 말을 한다.**
+ * ① 자료층이 최대낙폭을 크기(양수)로 담던 때, 화면은 그 수를 부호 붙이는 `eok` 에
+ *    넣고 색만 음수로 줬다 — 칸에 **「+0.26억」이 파랑으로** 섰다. 글자와 색이
+ *    서로를 반박하는 상태이고, 어느 쪽을 믿어야 하는지 화면에 적혀 있지 않다.
+ *    색 단독 금지(WCAG 2.2 §1.4.1)의 반대쪽 실패다: 단서가 둘인데 **다른 말을 한다.**
+ * ② 그 뒤에 들인 `eokLoss`(「`abs` 하고 − 를 붙인다」)는 ①을 가리면서 **더 나쁜
+ *    것을 숨겼다**: 부호가 틀린 적재물이 멀쩡한 손실로 **세탁됐다.** 두 굽는 쪽이
+ *    반대 부호로 담고 있었는데 글자로는 안 드러났고, 드러난 자리는 **정렬**이었다
+ *    (「가장 깊은 낙폭」이 제일 얕은 시나리오를 집었다).
+ *    ⇒ 규약 하나 [OWNER 2026-12-03]: **낙폭은 음수로 담고 있는 그대로 적는다.**
+ *    자가 하나(`eok`)뿐이라 둘 중 하나가 거짓말을 할 자리가 없다.
  *
  * ## 소스를 안 훑고 **그려서** 재는 까닭
  *
@@ -29,7 +34,8 @@ import { Providers } from '../src/app/providers';
 import { BacktestView } from '../src/pm/trading/BacktestView';
 import { SimulationView } from '../src/pm/trading/SimulationView';
 import { BT, SIM } from '../src/pm/trading/data';
-import { eok, eokAbs, eokLoss } from '../src/pm/trading/fmt';
+import { eok, eokAbs, tieDigits } from '../src/pm/trading/fmt';
+import { largestRemainder, sumOf } from '../src/pm/trading/num';
 
 /** **앱의 프로바이더 그대로** 그린다 — `ThemeProvider` 만으로는 안 선다.
  *
@@ -57,19 +63,54 @@ describe('억 — 소수 두 자리, 그리고 부호 규칙', () => {
     expect(eokAbs(null)).toBe('n/a');
   });
 
-  it('최대낙폭은 **크기로 들어와도 손실로 나간다**', () => {
-    /* 자료층이 양수로 담는 그 수. 여기가 이 가드의 본체다. */
-    expect(eokLoss(26_188_446)).toBe(`${MINUS}0.26억`);
-    expect(eokLoss(-26_188_446)).toBe(`${MINUS}0.26억`);
+  it('최대낙폭은 **적재물의 부호를 그대로** 적는다 — 세탁하지 않는다', () => {
+    /* 규약대로 음수로 들어오면 음수로 선다. */
+    expect(eok(-26_188_446)).toBe(`${MINUS}0.26억`);
+    /* ★그리고 **양수로 들어오면 양수로 선다.** 이게 이 가드의 본체다 — 옛
+       `eokLoss` 는 여기서도 「−0.26억」을 돌려줘서 부호가 틀린 적재물을 멀쩡한
+       손실로 세탁했다. 화면이 「+0.26억」을 세우면 그건 자료의 결함이고, 보이는
+       것이 고쳐야 할 자리를 가리켜야 한다. */
+    expect(eok(26_188_446)).toBe('+0.26억');
     /* 0 은 손실이 아니다 — 낙폭이 없었던 것에 음부호를 붙이면 거짓이 된다. */
-    expect(eokLoss(0)).toBe('0.00억');
-    expect(eokLoss(null)).toBe('n/a');
+    expect(eok(0)).toBe('0.00억');
+    expect(eok(null)).toBe('n/a');
+  });
+
+  it('**부호 있는 0** 이 없다 — 「−0.00억」은 결함으로 읽힌다', () => {
+    /* −100,111원 = −0.001억. 반올림하면 0.00억이고, 거기 부호를 붙이면 글자와
+       수가 어긋난다 [코디네이터 실측 2026-12-03 · Bear 칸]. */
+    expect(eok(-100_111)).toBe('0.00억');
+    expect(eok(100_111)).toBe('0.00억');
   });
 
   it('소수는 **정확히 두 자리**다 — 한 자리도 세 자리도 아니다', () => {
-    for (const s of [eok(1e8), eokAbs(1e8), eokLoss(1e8)]) {
+    for (const s of [eok(1e8), eokAbs(1e8)]) {
       expect(s).toMatch(/\d\.\d{2}억$/);
     }
+  });
+});
+
+describe('반올림이 **눈에 보이는 거짓**을 안 만든다 [지시 D7·D9]', () => {
+  it('최대잉여: 둥근 칸들의 합이 둥근 합계와 **정확히** 같다', () => {
+    /* 실측 C/1.0x 의 일곱 칸 — 칸마다 따로 둥글면 0.83 이 되는데 합계는 0.84 다. */
+    const real = [117_292_705, 51_166_858, 35_634_798, 646_983,
+                  -4_265_405, -116_495_600, 646_983];
+    const shown = largestRemainder(real);
+    const total = Math.round((sumOf(real) / 1e8) * 100) / 100;
+    expect(sumOf(shown)).toBeCloseTo(total, 10);
+    /* 어떤 칸도 제 날값에서 0.01억 넘게 안 움직인다 — 「맞추려고 수를 바꾼다」가
+       아니라 **반올림의 잉여만** 나눈다. */
+    real.forEach((v, i) => {
+      expect(Math.abs(shown[i]! - v / 1e8)).toBeLessThanOrEqual(0.01 + 1e-9);
+    });
+  });
+
+  it('동점이면 **셋째 자리**를 쓴다 — 「1등」이 제 화면에서 반박되지 않게', () => {
+    /* 비용 2.0x 의 실측: 둘 다 2dp 로는 −0.20 이다. */
+    expect(tieDigits([-0.205, -0.198, 0.289])).toBe(3);
+    expect(tieDigits([1.166, 1.324, 0.925])).toBe(2);
+    /* `null` 은 안 센다 — 못 잰 칸이 동점을 지어내면 안 된다. */
+    expect(tieDigits([1.166, null, undefined])).toBe(2);
   });
 });
 
@@ -77,7 +118,9 @@ describe('두 모드를 그려서 읽는다', () => {
   it('백테스트 — 낙폭 칸이 음수 글자 + 음수 색으로 선다', () => {
     const u = rtl(<BacktestView />);
     const sel = BT.variants.find((v) => v.id === 'A@1.0')!;
-    const text = eokLoss(sel.metrics.maxDrawdown);
+    /* 적재물이 **음수로 담는다**는 것이 전제다 — 양수면 여기서 먼저 깨진다. */
+    expect(sel.metrics.maxDrawdown!).toBeLessThan(0);
+    const text = eok(sel.metrics.maxDrawdown);
     expect(text.startsWith(MINUS)).toBe(true);
 
     const hits = screen.getAllByText(text);
@@ -97,7 +140,8 @@ describe('두 모드를 그려서 읽는다', () => {
   it('시뮬레이션 — 낙폭 칸이 음수 글자 + 음수 색으로 선다', () => {
     const u = rtl(<SimulationView />);
     const sc = SIM.combos[SIM.defaultCombo]!.scenarios[0]!;
-    const hits = screen.getAllByText(eokLoss(sc.maxDrawdown));
+    expect(sc.maxDrawdown).toBeLessThan(0);
+    const hits = screen.getAllByText(eok(sc.maxDrawdown));
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.some((n) => n.className.includes('sr-down'))).toBe(true);
     u.unmount();

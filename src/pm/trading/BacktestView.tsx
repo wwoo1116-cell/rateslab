@@ -46,8 +46,9 @@ import { AXIS_NOTE, Dv01Area, SleeveDot, inkFor } from './Dv01Area';
 import { BT } from './data';
 import {
   BOOK_INK, CalmarCell, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
-  eok, eokAbs, eokLoss, plain, recoveryText, signInk,
+  eok, eokAbs, eokOf, plain, recoveryText, signInk, tieDigits, won,
 } from './fmt';
+import { largestRemainder, sumOf } from './num';
 
 /* 행 높이는 **캐논 `ROW_H`(60)** 다 — 이 표의 이름 칸이 바로 그 「2줄 스택」
    (이름 + 뮤트 서브라인)이고, CLAUDE.md 캐논표가 그 짝을 못 박는다.
@@ -95,12 +96,42 @@ const SLEEVE_PHRASE: Record<string, string> = {
    ★이 사실이 사는 자리는 **RV 줄의 서브라인과 그 줄의 뜻풀이, 둘뿐이다**
     [지시]. 폭포는 **엔진이 준 칸**만 말한다. */
 
+/** 폭포 막대 하나 — 합친 막대는 **날값 둘**을 들고 있다. */
+type WfBar = { key: string; label: string; value: number;
+               parts?: { label: string; value: number }[] };
+
+/** 캐리와 조달을 **한 막대**로 합친다 [지시 2026-12-03 P6].
+ *
+ * 엔진 분해에서 그 둘은 북 전체 합(+1.10억)의 **여섯 배**(+6.77억 · −6.25억)라,
+ * 같은 선형 자로 그리면 누적 경로가 천장까지 올라갔다 내려오고 나머지 다섯 칸이
+ * 눌린다. 둘은 **한 거래의 양면**이다(포지션을 들고 있는 값과 그 돈값) — 합친
+ * 수가 「순캐리」이고 그게 읽는 사람이 쓰는 수다. 날값 둘은 **툴팁에** 남는다:
+ * 합치면서 수를 숨기지는 않는다.
+ *
+ * ★칸 이름 둘(`carry`·`funding`)을 **이 함수만** 안다. 화면의 나머지는 받은 배열을
+ *  그대로 돈다(`Waterfall` 타입 머리의 그 근거). 엔진이 칸을 갈면 여기서 **아무
+ *  일도 안 일어난다** — 일곱 막대가 그대로 선다. 조용히 틀린 그림을 그리는 것보다
+ *  낫다(합은 어느 쪽이든 닫힌다). */
+export function mergeNetCarry(bars: readonly WfBar[]): WfBar[] {
+  const i = bars.findIndex((b) => b.key === 'carry');
+  const j = bars.findIndex((b) => b.key === 'funding');
+  if (i < 0 || j < 0) return [...bars];
+  const parts = [bars[i]!, bars[j]!].map((b) => ({ label: b.label, value: b.value }));
+  const merged: WfBar = {
+    key: 'netCarry', label: '순캐리(조달 차감)',
+    value: bars[i]!.value + bars[j]!.value, parts,
+  };
+  /* 합친 막대는 **캐리가 섰던 자리**에 선다 — 엔진의 차례를 안 흐트러뜨린다. */
+  return bars.filter((_b, n) => n !== j).map((b) => (b.key === 'carry' ? merged : b));
+}
+
 type Row = {
   kind: 'variant' | 'sleeve';
   id: string;
   name: string;
   phrase: string;
   help: string;
+  /** `maxDrawdown` 은 **음수**다(적재물 규약 — `types.ts::Metrics` 의 그 줄). */
   m: { annPnl: number | null; maxDrawdown: number | null; annVol: number | null;
        calmar: number | null; recovery: number | null };
   turnover: number | null;
@@ -180,11 +211,14 @@ export function BacktestView() {
       if (run > peak) { peak = run; peakI = i; }
       if (peak - run > mdd) { mdd = peak - run; trough = i; bestPeak = peakI; }
     });
-    return { from: bestPeak, to: trough, depth: mdd };
+    /* ★`depth` 도 **음수**다 [OWNER 2026-12-03 · 부호 규약]. 이 셈은 적재물의
+       `metrics.maxDrawdown` 과 **다른 자리에서 다시 재는** 수인데(브라우저가
+       `sel.daily` 로 잰다), 부호가 다르면 같은 화면에서 같은 사실이 두 꼴로 선다. */
+    return { from: bestPeak, to: trough, depth: -mdd };
   }, [sel]);
 
   /** 눈금·크로스헤어 글자 — **억**이다(지시). 음수만 부호를 받는다. */
-  const tick = (v: number) => (v < 0 ? eokLoss(v) : eokAbs(v));
+  const tick = (v: number) => (v < 0 ? eok(v) : eokAbs(v));
 
   const lines = useMemo<TimeLine[]>(() => {
     const out: TimeLine[] = [];
@@ -248,6 +282,14 @@ export function BacktestView() {
     return out;
   }, [sel, other, overlay, show, main, ddSpan, cost]);
 
+  /** 칼마의 **자릿수 한 곳** [지시 D7]. 둘째 자리에서 동점이 있으면 셋째 자리를
+   *  쓴다 — 머리줄이 「1등은 C (−0.20)」이라 적는데 표의 A 도 −0.20 으로 서면 그
+   *  문장이 제 화면에서 반박된다(참값 −0.205 · −0.198). 머리줄과 열이 **같은
+   *  수**를 써야 하므로 자릿수도 한 곳에서 나온다. 1등(`best`)을 따로 안 넣는
+   *  까닭: 그것은 **이 줄들 중 하나**라(같은 비용의 방식 둘이 표에 있다) 넣으면
+   *  제 값과 짝이 돼서 **늘 동점**이 된다 — 실측으로 1.0x 가 셋째 자리까지 섰다. */
+  const calDigits = useMemo(() => tieDigits(rows.map((r) => r.m.calmar)), [rows]);
+
   const zero: ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
   const wf = sel.waterfall;
 
@@ -263,16 +305,22 @@ export function BacktestView() {
    *   쓰면 **눈에 보이는 것과 합계가 어긋날 길이 없다**. 약속이 깨졌는지는 가드가
    *   따로 잰다(`guards/portfolio-trading-schema`). */
   const bars = useMemo(() => {
+    const merged = mergeNetCarry(wf.bars ?? []);
+    /* ★**보이는 수**는 최대잉여로 둥근다 [지시 D9] — 막대 라벨들의 합이 합계
+       라벨과 정확히 같아진다. 막대 **길이**는 날값이 정한다(그림을 둥글리면
+       격자와 안 맞는다). 둘을 가르는 것이 이 카드의 유일한 반올림 규칙이다. */
+    const shown = largestRemainder(merged.map((b) => b.value));
     let acc = 0;
-    const laid = (wf.bars ?? []).map((b) => {
+    const laid = merged.map((b, i) => {
       const from = acc;
       acc += b.value;
-      return { ...b, from, to: acc };
+      return { ...b, from, to: acc, shown: shown[i]! };
     });
     const sum = acc;
+    const shownSum = sumOf(shown);
     const lo = Math.min(0, ...laid.flatMap((b) => [b.from, b.to]), sum);
     const hi = Math.max(0, ...laid.flatMap((b) => [b.from, b.to]), sum);
-    return { laid, sum, lo, hi, span: hi - lo || 1 };
+    return { laid, sum, shownSum, lo, hi, span: hi - lo || 1 };
   }, [wf]);
 
   /* 128 — 종전 96 에서 올렸다. 엔진이 **일곱 칸**을 주고 그중 둘(캐리 +6.77억 ·
@@ -336,16 +384,16 @@ export function BacktestView() {
       {/* ── 머리 한 줄 ──────────────────────────────────────────────────── */}
       <Headline
         label="지금 결합 북은"
-        statement={`${METHOD_LABEL[sel.method]} · 비용 ${cost}x — Calmar ${plain(sel.metrics.calmar)}`}
+        statement={`${METHOD_LABEL[sel.method]} · 비용 ${cost}x — Calmar ${plain(sel.metrics.calmar, calDigits)}`}
         detail={
-          `연손익 ${eok(sel.metrics.annPnl)} · 최대낙폭 ${eokLoss(sel.metrics.maxDrawdown)}`
+          `연손익 ${eok(sel.metrics.annPnl)} · 최대낙폭 ${eok(sel.metrics.maxDrawdown)}`
           /* 「회복」을 라벨로 붙이면 「회복 회복 안 됨」이 된다(실측) — 값이 이미
              문장이다. 수가 있을 때만 라벨을 붙인다. */
           + (sel.metrics.recovery === null
             ? ' · 낙폭을 아직 회복 못 했어요'
             : ` · 회복 ${recoveryText(sel.metrics.recovery)}`)
           + ` · 비용 ${cost}x 안에서 Calmar 1등은 ${METHOD_LABEL[best.method]}`
-          + ` (${plain(best.metrics.calmar)})`
+          + ` (${plain(best.metrics.calmar, calDigits)})`
           + (sel.stopDate ? ` · 스톱 ${sel.stopDate} 발동` : ' · 스톱 미발동')
         } />
 
@@ -406,11 +454,13 @@ export function BacktestView() {
                         </HStack>
                       </TableCell>
                       <Num tone={r.m.annPnl ?? 0}>{eok(r.m.annPnl)}</Num>
-                      <Num tone={-1}>{eokLoss(r.m.maxDrawdown)}</Num>
+                      {/* `tone` 은 **그 값**이다 — `-1` 로 박으면 낙폭 0 인 칸도
+                          손실색을 입는다(0 은 손실이 아니다). */}
+                      <Num tone={r.m.maxDrawdown ?? 0}>{eok(r.m.maxDrawdown)}</Num>
                       <Num>{recoveryText(r.m.recovery)}</Num>
                       <Num>{eokAbs(r.m.annVol)}</Num>
                       <Num>{r.turnover === null ? 'n/a' : plain(r.turnover, 2)}</Num>
-                      <CalmarCell v={r.m.calmar} on={on} />
+                      <CalmarCell v={r.m.calmar} on={on} digits={calDigits} />
                     </TableRow>
                   );
                 })}
@@ -481,14 +531,18 @@ export function BacktestView() {
               precision={0}
               markLines={[
                 { index: ddSpan.from,
-                  label: `최대낙폭 구간 ${eokLoss(ddSpan.depth)}`, tone: 'muted' },
+                  label: `최대낙폭 구간 ${eok(ddSpan.depth)}`, tone: 'muted' },
               ]}
               hoverLabel={(i) => `${BT.dates[i]} · 누적 ${tick(main[i])}`} />
           </Box>
 
           <CardHead
             title="손익 원천"
-            detail={`전 기간 합 ${eok(bars.sum)} — 막대에 커서를 두면 그 칸이 무엇인지 나와요.`}
+            /* ★「누적」이라는 낱말이 **값이 아니라 자(尺)를 말한다** [코디네이터
+                실측 2026-12-03]: 같은 화면에 합계 +1.10억(744일 누적)과 연손익
+                +0.37억(연환산)이 같이 서 있는데 어느 쪽이 어느 자인지 화면에
+                안 적혀 있었다. 둘 다 맞는 수라서 더 위험하다. */
+            detail={`전 기간 누적 합 ${eokOf(bars.shownSum)} — 표의 「연손익」은 연환산이라 다른 자예요. 막대에 커서를 두면 그 칸의 날값이 나와요.`}
             titleHelp={wf.note} />
           <Box paddingX={2} paddingBottom={1.5} width="100%" minWidth={0}>
             <Box className="sr-waterfall" height={H + 44} width="100%">
@@ -497,7 +551,13 @@ export function BacktestView() {
                   자리에서 서로를 보증하는 것처럼 읽힌다(지시 #4). */}
               {bars.laid.map((b, i) => (
                 <div key={b.key} className="sr-wf-col" style={COL_MIN}
-                  title={`${b.label} ${eok(b.value)}`}>
+                  /* 둥근 글자 옆에 **날값**을 둔다 [지시 D2·D9] — 반올림이 숨긴
+                     수를 어디서도 못 보면 「0.00억」이 0 인지 반올림인지 알 수
+                     없다. 합친 막대는 **두 날값**을 같이 적는다. */
+                  title={`${b.label} ${eokOf(b.shown)} · 정확히 ${won(b.value)}`
+                    + (b.parts
+                      ? `\n${b.parts.map((q) => `${q.label} ${won(q.value)}`).join(' · ')}`
+                      : '')}>
                   {/* 앞 칸의 끝 높이에서 이 칸의 시작으로 잇는 점선. */}
                   {i > 0 ? (
                     <div style={{ ...CONNECT, top: y(b.from) }} />
@@ -508,13 +568,14 @@ export function BacktestView() {
                     background: signInk(b.value),
                   }} />
                   <span className="sr-wf-val" style={{ top: y(Math.max(b.from, b.to)) - 16 }}>
-                    {eok(b.value)}
+                    {eokOf(b.shown)}
                   </span>
                   <span className="sr-wf-label">{b.label}</span>
                 </div>
               ))}
               <div className="sr-wf-col" style={COL_MIN}
-                title={`앞 칸들을 더한 값이에요 — ${BT.honesty.noDenominator}`}>
+                title={`앞 칸들을 더한 값이에요 · 정확히 ${won(bars.sum)} — `
+                  + BT.honesty.noDenominator}>
                 <div style={{ ...CONNECT, top: y(bars.sum) }} />
                 <div className="sr-wf-bar" style={{
                   top: y(Math.max(0, bars.sum)),
@@ -522,7 +583,7 @@ export function BacktestView() {
                   background: BOOK_INK,
                 }} />
                 <span className="sr-wf-val" style={{ top: y(Math.max(0, bars.sum)) - 16 }}>
-                  {eok(bars.sum)}
+                  {eokOf(bars.shownSum)}
                 </span>
                 <span className="sr-wf-label sr-wf-total">합계</span>
               </div>

@@ -42,16 +42,63 @@ export const SEG_LIGHT = {
   '--color-fgInverse': 'var(--color-fg)',
 } as React.CSSProperties;
 
-/** 억 단위. 지시의 표가 「연손익(억)」·「최대낙폭(억)」이라 적는다.
+/** 이 화면의 **음수 기호** — U+2212 MINUS SIGN. ASCII 하이픈이 아니다
+ *  [지시 2026-12-03 D8].
+ *
+ *  ★`toFixed` 는 ASCII 하이픈을 붙인다. 그래서 수를 적는 자리는 **전부 이 파일의
+ *   함수를 지나야** 한다 — 호출부가 `toFixed` 를 직접 쓰면 그 칸만 다른 글리프가
+ *   되고(실측 2026-12-03: 머리줄의 칼마 하나만 ASCII 였다), 그건 눈으로는 거의
+ *   안 보이는 어긋남이다. `guards/portfolio-trading-glyph.test.tsx` 가 화면의
+ *   모든 수에서 ASCII 하이픈의 부재를 잰다. */
+export const MINUS = '−';
+
+/** `toFixed` + U+2212. 부호를 **값이** 정하는 자리(칼마·회전율)가 쓴다. */
+const fixed = (v: number, digits: number) => v.toFixed(digits).replace('-', MINUS);
+
+/** 억 단위의 **수 하나**를 적는다 — `eok` 와 폭포(이미 둥근 수)가 같이 쓴다.
  *
  * ★**늘 부호를 붙인다** — 방향색이 붙는 칸이라 색이 유일한 단서면 안 된다
- *  (WCAG 2.2 §1.4.1 · `guards/direction-cue.test.ts`). `toFixed` 는 음수에만
- *  부호를 붙이므로 그대로 쓰면 양수 칸이 색만 남는다. */
+ *  (WCAG 2.2 §1.4.1 · `guards/direction-cue.test.ts`).
+ *
+ * ★★**부호는 「반올림한 뒤」에 붙인다** [지시 2026-12-03 D2]. 원래 수의 부호를
+ *  보고 붙였더니 −100,111원(= −0.001억)이 화면에 **「−0.00억」**으로 섰다 —
+ *  부호 있는 0 은 글자와 수가 어긋난 것이고, 보는 사람에게는 결함으로 읽힌다.
+ *  문턱은 **0.005억**(둘째 자리의 반올림 경계) 하나이고, 그 아래는 부호 없는
+ *  `0.00억` 이다. 날값은 툴팁의 `won()` 이 적는다. */
+export function eokOf(n: number, digits = 2): string {
+  const t = Math.abs(n).toFixed(digits);
+  const sign = Number(t) === 0 ? '' : n > 0 ? '+' : MINUS;
+  return `${sign}${t}억`;
+}
+
+/** 억 단위. 지시의 표가 「연손익(억)」·「최대낙폭(억)」이라 적는다. */
 export function eok(v: number | null | undefined, digits = 2): string {
-  if (v === null || v === undefined) return 'n/a';
-  const n = v / 1e8;
-  const sign = n > 0 ? '+' : n < 0 ? '−' : '';
-  return `${sign}${Math.abs(n).toFixed(digits)}억`;
+  return v === null || v === undefined ? 'n/a' : eokOf(v / 1e8, digits);
+}
+
+/** 정확한 **원** — 둥근 글자 옆에 붙이는 날값이다(툴팁 전용) [지시 D2·D9].
+ *
+ *  반올림이 숨긴 수를 어디서도 못 보면 「0.00억」이 0 인지 반올림인지 알 길이
+ *  없다. 글자를 늘리지 않고 그 답을 두는 자리가 툴팁이다. */
+export const won = (v: number) =>
+  `${v < 0 ? MINUS : ''}${Math.round(Math.abs(v)).toLocaleString('en-US')}원`;
+
+/* ★**최대잉여 반올림은 `num.ts` 에 있다**(`largestRemainder`). 이 파일은 `.tsx` 라
+ *  `guards/screen-arithmetic` 가 안의 `reduce` 를 금지한다 — 「집계가 컴포넌트
+ *  파일에 살면 같은 수를 두 곳이 셈하고, 둘이 갈릴 때 어느 쪽이 맞는지 화면에서는
+ *  알 수 없다」. 적는 법(`eokOf`)은 여기, 접는 셈은 저기다. */
+
+/** 견주는 수들이 **둘째 자리에서 동점이면 셋째 자리까지** 적는다 [지시 D7].
+ *
+ *  까닭: 화면이 「1등은 C (−0.20)」이라 적는데 A 도 −0.20 으로 서면, 그 문장이
+ *  **제 화면에서 반박된다**(참값은 −0.205 와 −0.198 이었다). 자릿수를 **열 전체**
+ *  에 같이 주는 까닭은 한 열에서 칸마다 소수 자리가 다르면 표가 고장처럼
+ *  보이기 때문이다 — 동점이 하나라도 있으면 그 열은 셋째 자리를 쓴다. */
+export function tieDigits(values: readonly (number | null | undefined)[],
+                          digits = 2): number {
+  const shown = values.filter((v) => v !== null && v !== undefined)
+    .map((v) => fixed(v as number, digits));
+  return new Set(shown).size === shown.length ? digits : digits + 1;
 }
 
 /** **부호가 없는** 억 — 변동성·회전 금액처럼 방향이 없는 칸 [지시 2026-12-03:
@@ -63,28 +110,30 @@ export function eokAbs(v: number | null | undefined, digits = 2): string {
   return `${Math.abs(v / 1e8).toFixed(digits)}억`;
 }
 
-/** **늘 음수인** 억 — 최대낙폭 [지시 2026-12-03: 「Max drawdown is a LOSS in
- *  both modes: render negative, negative color」].
+/* ★**`eokLoss` 는 없다** [OWNER 2026-12-03 · 부호 규약 통일].
  *
- *  ★자료층은 낙폭을 **크기**(양수)로 담는다. 그 수를 `eok` 에 그냥 넣으면
- *   「+0.26억」이 **음수 색**으로 서서 글자와 색이 서로를 반박했다(실측
- *   2026-12-03, 종전 판 `<Num tone={-1}>{eok(maxDrawdown)}</Num>`).
- *   0 만 부호를 안 받는다 — 낙폭이 없었던 것은 손실이 아니다. */
-export function eokLoss(v: number | null | undefined, digits = 2): string {
-  if (v === null || v === undefined) return 'n/a';
-  const n = Math.abs(v / 1e8);
-  return n === 0 ? `${n.toFixed(digits)}억` : `−${n.toFixed(digits)}억`;
-}
+ * 그 함수는 들어온 수를 `Math.abs` 한 뒤 「−」를 붙였다 — **부호를 안 봤다.**
+ * 그래서 부호가 틀린 적재물이 화면에서 **멀쩡한 손실로 세탁됐고**, 시뮬 굽는 쪽이
+ * 백테스트와 반대 부호로 담고 있던 것을 아무도 못 봤다. 드러난 자리는 글자가
+ * 아니라 **정렬**이었다: 「가장 깊은 낙폭」이 제일 얕은 시나리오를 집었다.
+ *
+ * 규약은 하나다 — **낙폭은 적재물에서 음수이고 화면은 있는 그대로 적는다.**
+ * 그러면 낙폭 칸의 자가 손익 칸과 같아지므로 함수도 하나면 된다(`eok`).
+ * 자가 둘이면 둘 중 하나가 거짓말을 할 수 있고, 그게 이 결함이었다.
+ */
 
 /** 부호를 늘 붙이는 소수 — 칼마·회전율처럼 억이 아닌 칸. */
 export function signed(v: number | null | undefined, digits = 2): string {
   if (v === null || v === undefined) return 'n/a';
-  const sign = v > 0 ? '+' : v < 0 ? '−' : '';
-  return `${sign}${Math.abs(v).toFixed(digits)}`;
+  /* 억 칸과 **같은 규칙** — 반올림해서 0 이면 부호가 없다(`eokOf` 머리의 근거). */
+  const t = Math.abs(v).toFixed(digits);
+  const sign = Number(t) === 0 ? '' : v > 0 ? '+' : MINUS;
+  return `${sign}${t}`;
 }
 
+/** 부호를 **값이** 정하는 수(칼마·회전율) — 음수 기호는 U+2212 다. */
 export function plain(v: number | null | undefined, digits = 2): string {
-  return v === null || v === undefined ? 'n/a' : v.toFixed(digits);
+  return v === null || v === undefined ? 'n/a' : fixed(v, digits);
 }
 
 /** 회복 기간 — **`null` 은 「회복 안 됨」이고 0 이 아니다.**
@@ -144,7 +193,11 @@ export function Num({
  *  `theme/tint.ts` 머리가 「어떤 농도에서도 4.5:1 을 못 넘는다」고 실측해
  *  금지한 조합이다(라이트에서 파랑 위 파랑). 부호는 글자가 이미 지므로
  *  (`signed`) 색이 유일한 단서도 아니다. */
-export function CalmarCell({ v, on }: { v: number | null; on?: boolean }) {
+export function CalmarCell({ v, on, digits = 2 }: {
+  v: number | null; on?: boolean;
+  /** 열 전체가 같이 쓰는 자릿수 — 동점이 있으면 3 이다(`tieDigits`). */
+  digits?: number;
+}) {
   if (v === null || v === undefined) {
     return <Num>n/a</Num>;
   }
@@ -152,7 +205,7 @@ export function CalmarCell({ v, on }: { v: number | null; on?: boolean }) {
     <TableCell className="sr-num" justifyContent="flex-end"
       style={{ background: tintFor(v, 2.5) }}>
       <Text font={on ? 'label1' : 'label2'} as="span" tabularNumbers noWrap>
-        {signed(v, 2)}
+        {signed(v, digits)}
       </Text>
     </TableCell>
   );
@@ -221,6 +274,12 @@ export function niceTicks(lo: number, hi: number, target = 5): number[] {
   }
   return out;
 }
+
+/** 축 **눈금 글자** — 억. 음수만 부호를 받는다(무부호 양수 + 음수 손실).
+ *
+ *  두 그림(시나리오 막대·누적 손익)이 같은 자를 써야 한눈에 견준다 — 한쪽만
+ *  고치면 같은 0.15억이 두 축에서 다르게 적힌다. */
+export const eokTick = (v: number) => (v < 0 ? eok(v) : eokAbs(v));
 
 /** 메타 줄 한 칸 — 회색 라벨 + 짙은 값(지시의 그 문법). */
 export function Meta({ label, value }: { label: string; value: string }) {

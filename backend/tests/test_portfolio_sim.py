@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JSON_PATH = ROOT / "src" / "data" / "portfolio-sim.json"
 KEYS = ["rv", "mr", "momentum"]
 CASES = {"base", "bull", "bear", "crisis"}
-COMBOS = {"A", "C"}
+COMBOS = {"A|stop", "A|nostop", "C|stop", "C|nostop"}
 
 
 @pytest.fixture(scope="module")
@@ -42,6 +42,33 @@ def mod():
     from scripts import portfolio_sim
 
     return portfolio_sim
+
+
+# ── ⓪ 굽기가 **돌긴 하는가** ───────────────────────────────────────────────
+
+def test_warmup_runs_against_the_live_sleeves(mod):
+    """`warmup()` 을 **실제로 돌린다** [2026-12-03 저녁 · 죽은 굽기].
+
+    ★이 시험이 없어서 **굽기가 통째로 죽은 채로 아무것도 안 빨개졌다.**
+     옆 굽는 쪽(`portfolio_backtest`)이 오후에 모양을 바꿨고
+     (`rv_sleeve_factory` 가 없어지고 `mr_sleeve` 가 `since=` 를 요구한다)
+     이 함수만 낡은 호출로 남아 `ImportError` 로 넘어갔다. 적재물은 그 전에
+     구워져 있어서 화면도 다른 시험도 멀쩡했다 — 굽기만 못 돌았다.
+
+    그래서 재는 것은 수가 아니라 **부를 수 있는가**다: 60영업일 × 슬리브 셋의
+    실수 계열이 나오고, σ 가 셋 다 0 보다 크다(0 이면 배분이 터진다).
+    """
+    from scripts.pf0 import allocate as al
+
+    dates, warm = mod.warmup(al)
+    assert len(dates) == al.VOL_LOOKBACK, len(dates)
+    assert dates == sorted(dates) and len(set(dates)) == len(dates)
+    for k in KEYS:
+        assert len(warm[k]) == len(dates), k
+        assert all(isinstance(x, float) for x in warm[k]), k
+    sigma = mod.frozen_sigma(al, warm)
+    for k in KEYS:
+        assert sigma[k] > 0.0, "{}: 얼린 σ 가 0 이면 명목이 터진다".format(k)
 
 
 # ── ⑤ 커브와 램프 — SQL 을 안 탄다 ─────────────────────────────────────────
@@ -299,17 +326,21 @@ def test_3a_the_stop_fires_on_the_first_close_past_the_threshold_and_only_once()
     assert st["stopDate"] == dates[hit]
 
 
-def test_3b_only_the_stop_enabled_variant_ships(sim):
-    """스톱 차원을 걷었다 [OWNER 2026-12-03] — 조합은 **둘**이고 끈 판은 안 실린다.
+def test_3b_both_stop_states_ship(sim):
+    """스톱 차원이 **돌아왔다** [2026-12-03 저녁] — 끔·켬 두 판이 다 실린다.
 
-    ★굽는 쪽이 끈 판을 **같이 돌려 대사한다**(`portfolio_sim.build` 의 그 자리).
-     여기서는 걷혔다는 사실과, 걸린 자리가 **글로 적혀 있는지**를 잰다 — 조용히
-     켠 판만 싣고 끝내면 보는 사람이 「스톱이 없는 북」으로 읽는다.
+    σ 를 시작일에 얼린 뒤로 크기가 달라져 **Crisis 에서 실제로 걸린다**. 걸리는
+    손잡이는 손잡이이므로 두 판을 싣고, 끈 판에는 **발동일이 하나도 없어야** 한다 —
+    거기 날짜가 서면 「끔」이 끄지 않은 것이다.
     """
-    assert set(sim["combos"]) == {"A", "C"}
-    assert sim["defaultCombo"] == "A"
+    assert set(sim["combos"]) == COMBOS
+    assert sim["defaultCombo"] == "A|stop"
     for cid in sim["combos"]:
-        assert "|" not in cid, "조합 이름에 스톱 차원이 남아 있다: {}".format(cid)
+        assert cid.split("|")[1] in ("stop", "nostop"), cid
+    for cid, c in sim["combos"].items():
+        if cid.endswith("|nostop"):
+            assert all(sc["stopDate"] is None for sc in c["scenarios"]), (
+                "{}: 스톱을 끈 판에 발동일이 있다".format(cid))
     fired = [(cid, sc["label"]) for cid, c in sim["combos"].items()
              for sc in c["scenarios"] if sc["stopDate"]]
     if fired:
@@ -328,7 +359,7 @@ def test_3d_an_inert_stop_is_reported_not_hidden(sim):
     inert = all(sc["stopDate"] is None
                 for c in sim["combos"].values() for sc in c["scenarios"])
     if inert:
-        assert any("한 번도 안 걸렸어요" in a for a in sim["assumptions"]), (
+        assert any("한 번도 안 걸려" in a for a in sim["assumptions"]), (
             "스톱이 한 번도 안 걸리는데 그 사실이 가정 목록에 없다")
 
 
@@ -491,18 +522,25 @@ def test_6_hash_matches_the_body_through_a_json_round_trip(sim, mod):
 def test_contract_shape(sim):
     assert sim["mode"] == "sim" and sim["engine"] == "rateslab"
     assert sim["keys"] == KEYS
-    assert sim["defaultCombo"] == "A"
+    assert sim["defaultCombo"] == "A|stop"
     assert sim["horizon"]["days"] > 100
     assert dt.date.fromisoformat(sim["horizon"]["end"]) > dt.date.fromisoformat(sim["start"])
     for cid, c in sim["combos"].items():
         for sc in c["scenarios"]:
             for f in ("key", "label", "shock", "total", "bySleeve", "maxDrawdown",
-                      "weights", "dv01", "riskScale", "daily",
+                      "weights", "cumBySleeve", "dv01", "riskScale", "daily",
                       "reallocations", "bufferSkipped", "stopDate", "path"):
                 assert f in sc, (cid, sc.get("key"), f)
             assert sc["terminalOnly"] is False, "이 엔진에는 일별 경로가 있다"
             assert set(sc["bySleeve"]) == set(KEYS)
-            assert sc["maxDrawdown"] <= 0.0, "최대낙폭은 **손실**이라 음수다"
+            # ★낙폭은 **음수**다 [OWNER 2026-12-03] — 적재물 둘과 타입과 두 화면이
+            #  한 규약을 쓴다. 한때 백테스트는 양수, 이쪽은 음수였고 화면의
+            #  `eokLoss`(「abs 하고 − 를 붙인다」)가 둘 다 멀쩡한 손실로 **세탁**했다.
+            #  드러난 자리는 글자가 아니라 **정렬**이었다 — 「가장 깊은 낙폭」이 제일
+            #  얕은 시나리오를 집었다(머리줄이 Crisis 대신 Base 를 적었다).
+            #  적재물 둘을 한꺼번에 거는 가드가 따로 있다
+            #  (`guards/portfolio-trading-drawdown-sign.test.ts`).
+            assert sc["maxDrawdown"] <= 0.0, "최대낙폭은 **손실**이라 음수로 담는다"
             assert len(sc["daily"]) == sim["horizon"]["days"] + 1
             assert sc["total"] == pytest.approx(sc["daily"][-1], abs=1.0)
             # ★슬리브 몫의 합 == 총액. 워밍업 60봉을 같이 세면 여기서 갈린다
@@ -517,7 +555,15 @@ def test_contract_shape(sim):
                     cid, sc["key"], k, len(sc["dv01"][k]), len(sc["path"]))
                 assert all(x >= 0.0 for x in sc["dv01"][k]), (
                     cid, sc["key"], k, "쌓는 DV01 에 음수가 있다")
-            if cid == "A":
+            # 슬리브 누적 손익 — `path` 와 한 칸씩 맞물리고, **끝점이 끝값**이다.
+            #  그림의 마지막 점과 표의 손익이 어긋나면 한 화면이 자기를 반박한다.
+            for k in KEYS:
+                assert len(sc["cumBySleeve"][k]) == len(sc["path"]), (
+                    cid, sc["key"], k)
+            assert sum(sc["cumBySleeve"][k][-1] for k in KEYS) == pytest.approx(
+                sc["total"], abs=max(1.0, abs(sc["total"]) * 1e-6)), (
+                cid, sc["key"], "슬리브 누적의 끝이 북 손익과 안 맞는다")
+            if cid.startswith("A"):
                 assert sc["riskScale"] is None, "A 에는 북 배율이 없다"
             else:
                 assert sc["riskScale"] is not None

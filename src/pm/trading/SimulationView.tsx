@@ -13,19 +13,20 @@
  * ★**시나리오 수는 변수다**(3~8). `key` 를 코드에 박지 않는다 — 이름·충격·개수가
  *  전부 배열에서 온다. 머리줄이 집는 것도 「`base`」가 아니라 **배열의 첫째**다.
  *
- * ## 개정 2판에서 **없어진 것 둘** [지시 2026-12-03]
+ * ## 없어진 것 **하나**, 돌아온 것 **하나** [2026-12-03]
  *
- * ① **Calmar** — 이 화면에서 통째로 없앴다. 경로가 매끄러운 램프라 구성상 낙폭이
- *    거의 0 이고, 그러면 Calmar(=손익÷|낙폭|)는 분모가 0 에 붙어 **아무 뜻이 없는
- *    큰 수**가 된다(Bear 가 127 로 섰다). 백테스트에는 그대로 남는다 — 거기는
- *    실제 경로라 낙폭이 분모 구실을 한다.
+ * ① 없어진 것 — **Calmar**. 경로가 매끄러운 램프라 낙폭이 얕고, 그러면
+ *    Calmar(=손익÷|낙폭|)는 분모가 인공물이어서 **아무 뜻이 없는 큰 수**가 된다
+ *    (Bear 가 127 로 섰다). 백테스트에는 그대로 남는다 — 거기는 실제 경로라
+ *    낙폭이 분모 구실을 한다.
  *    ★`SIM.assumptions` 중 **Calmar 를 말하는 줄도 걸러 낸다**: 그 줄은 「이 칸을
  *     백테스트와 나란히 읽지 마라」는 주의였고, 칸이 없어진 지금 화면에 남으면
  *     없는 칸을 가리키는 말이 된다.
- * ② **드로다운 스톱 손잡이** — 16칸 중 **0칸**에서 걸렸다(적재물의 가정문이
- *    그렇게 적는다). 안 걸리는 손잡이는 손잡이가 아니다. 그래서 조합이
- *    `'A'`·`'C'` 둘뿐이고 손잡이 줄은 결합 방식 하나다. 스톱은 백테스트에
- *    남는다(거기서는 비용 2.0x 에서 실제로 걸린다).
+ * ② 돌아온 것 — **드로다운 스톱 손잡이**. 걷었던 까닭은 「16칸 중 0칸에서 걸려
+ *    죽은 축이다」였는데, σ 를 시작일에 얼린 뒤로 크기가 달라져 **Crisis 에서
+ *    실제로 걸린다**(켠 판 8칸 중 2칸). 그래서 조합이 **넷**이고
+ *    (`A|stop`·`A|nostop`·`C|stop`·`C|nostop`) 손잡이 줄에 끔·켬이 선다.
+ *    발동일은 표의 「스톱 발동」 칸과 누적 손익 그림의 점선이 적는다.
  *
  * ## 경로가 없는 시나리오
  *
@@ -42,11 +43,11 @@ import { Text } from '@coinbase/cds-web/typography';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 
-import { AreaNote, AXIS_NOTE_SIM, Dv01Area, KEY_LABEL, SleeveDot } from './Dv01Area';
+import { AreaNote, CumPnlArea, KEY_LABEL, SleeveDot } from './Dv01Area';
 import { SIM } from './data';
 import {
   BOOK_INK, CardHead, Headline, METHOD_LABEL, Meta, Num, SEG_LIGHT, Th,
-  eok, eokAbs, eokLoss, niceTicks, signInk,
+  eok, eokTick, niceTicks, signInk,
 } from './fmt';
 import type { SimScenario } from './types';
 
@@ -57,8 +58,24 @@ const ROW = { height: DENSE_ROW_H } as const;
  *  기대고 있어서, 읽는 사람이 찾아가야 하는 자리에 두면 안 된다. */
 const RAMP_NOTE = '시나리오 경로는 매끄러운 램프예요 — 추세 추종에 유리하고 평균회귀에 불리해요.';
 
-/** 눈금 글자 — 억. 음수만 부호를 받는다. */
-const tick = (v: number) => (v < 0 ? eokLoss(v) : eokAbs(v));
+/** 결과 카드 제목의 **뜻풀이 첫 줄** — 지시가 글자까지 못 박았다 [2026-12-03].
+ *
+ *  이 화면의 모든 수가 이 한 가지 성질에 기대고 있다: σ 를 시작일에 얼렸다는 것.
+ *  「가상 경로로 재지 않아요」가 빠지면 「백테스트와 같은 방법으로 쟀다」로 읽히고
+ *  그건 다른 말이다(결정적 램프에는 실현변동성이 없어서 안 얼리면 배율이 터진다). */
+const VOL_FROZEN_NOTE = '변동성은 시작일 기준 과거 60영업일로 고정 — 가상 경로로 재지 않아요';
+
+/** **가장 깊은 낙폭**의 시나리오 — 낙폭이 음수이므로 깊은 것은 **최솟값**이다.
+ *
+ *  ★비교자를 뒤집어 적는 것(`sort((a,b) => b.mdd - a.mdd)[0]`)과 한 글자 차이로
+ *   정반대가 되고, 실제로 그렇게 **제일 얕은 것**을 집어 머리줄이 「가장 깊은
+ *   낙폭은 Base −0.02억」이라 적고 있었다(진짜는 Crisis −0.15억). `reduce` 는
+ *   그 뜻을 문장으로 적는다. 가드도 **이 함수를 부른다** — 시험이 비교자를 다시
+ *   적으면 둘이 따로 낡는다. */
+export function deepestOf(xs: readonly SimScenario[]): SimScenario | undefined {
+  return xs.reduce<SimScenario | undefined>(
+    (m, s) => (m === undefined || s.maxDrawdown < m.maxDrawdown ? s : m), undefined);
+}
 
 /** 이름 열·값 열의 폭. 최장 글자(「Momentum」·「−1.65억」)를 담는 실측값이다. */
 const NAME_W = 92;
@@ -71,12 +88,13 @@ const ASSUME = SIM.assumptions.filter((a) => !/calmar|칼마/i.test(a));
 const ASSUME_HELP = ASSUME.join('\n');
 
 export function SimulationView() {
-  /* 조합이 `'A'`·`'C'` 둘뿐이라 **고른 값이 곧 방식**이다 — 쪼갤 문자열이 없다. */
+  /* 조합 열쇠는 **두 손잡이의 곱**이다 — `방식|스톱`. 적재물의 열쇠를 화면이
+     조립하므로, 조합이 하나 늘면 손잡이 칸만 늘고 이 줄은 안 바뀐다. */
   const [method, setMethod] = useState<'A' | 'C'>(
     SIM.defaultCombo.startsWith('C') ? 'C' : 'A');
-  /* 개정 적재물이 들어왔으므로 임시 다리(`'A|stop'` 꼴도 받던 줄)는 걷었다
-     [2026-12-03 통합]. 조합은 `'A'`·`'C'` 둘뿐이다. */
-  const comboKey = method;
+  const [stop, setStop] = useState<'stop' | 'nostop'>(
+    SIM.defaultCombo.endsWith('nostop') ? 'nostop' : 'stop');
+  const comboKey = `${method}|${stop}`;
   /* `?? []` 가 렌더마다 **새 배열**이라 아래 `useMemo` 들이 매번 다시 돌았다
      (eslint `react-hooks/exhaustive-deps` 가 잡았다). 고르기 하나에 여섯
      시나리오의 축을 다시 접는 것은 공짜가 아니다. */
@@ -90,9 +108,7 @@ export function SimulationView() {
    *  가장 깊은 낙폭도 같이 — 그건 「어느 시나리오를 견뎌야 하나」의 답이다. */
   const lead = scenarios[0];
   const rest = scenarios.slice(1);
-  const deepest = useMemo(
-    () => [...scenarios].sort((a, b) => b.maxDrawdown - a.maxDrawdown)[0],
-    [scenarios]);
+  const deepest = useMemo(() => deepestOf(scenarios), [scenarios]);
 
   if (scenarios.length === 0 || !lead || !deepest || !wSc) {
     return (
@@ -112,9 +128,9 @@ export function SimulationView() {
         <Meta label="출발" value={`${SIM.start} 포지션`} />
         <Meta label="기간" value={`${SIM.start} ~ ${SIM.horizon.end} · ${SIM.horizon.days}영업일`} />
         <Meta label="시나리오" value={`${scenarios.length}개 · 경로 하나씩`} />
-        <Meta label="배분" value="주간 · 사전 변동성 동일 · 버퍼 적용" />
+        <Meta label="배분" value="주간 · 위험 몫 1/3씩 · 버퍼 적용" />
         <Box flexGrow={1} />
-        {/* 손잡이가 **하나**다 — 스톱 칸이 없어졌다(위 머리 ②). */}
+        {/* 손잡이 **둘** — 결합 방식과 낙폭 스톱. 스톱 칸이 돌아온 근거는 위 머리 ②. */}
         <HStack gap={1} alignItems="center" style={SEG_LIGHT}>
           <Box width={300}>
             <Segmented label="결합 방식" value={method} fill
@@ -122,6 +138,22 @@ export function SimulationView() {
               options={[
                 { value: 'A', label: METHOD_LABEL.A, title: '슬리브를 주간 사전 변동성 동일로' },
                 { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
+              ]} />
+          </Box>
+          {/* ★라벨이 **글자로** 선다. `Segmented` 의 `label` 은 `accessibilityLabel`
+              로만 가므로(`ui/ControlCard:207`) 화면에는 아무 말도 안 적힌다 —
+              「A Composite | C 변동성 타이밍」은 제 이름이 뜻을 말하지만
+              「끔 | 켬」은 **무엇을 끄는지** 혼자서는 못 말한다. 메타 줄의 문법
+              (회색 라벨 + 값)을 그대로 쓴다. */}
+          <Text font="legal" as="span" color="fgMuted" noWrap>드로다운 스톱</Text>
+          {/* 88px — 「끔」·「켬」 두 칸이 서는 실측 최소폭(한 글자 + 알약 여백). */}
+          <Box width={88}>
+            <Segmented label="드로다운 스톱" value={stop} fill
+              onChange={setStop}
+              options={[
+                { value: 'nostop', label: '끔', title: '같은 경로를 안 줄인 채로 끝까지' },
+                { value: 'stop', label: '켬',
+                  title: '고점 대비 낙폭이 연환산 변동성 1.5배를 넘으면 그 종가부터 총위험 절반' },
               ]} />
           </Box>
         </HStack>
@@ -136,7 +168,8 @@ export function SimulationView() {
         detail={
           rest.map((s) => `${s.label} ${eok(s.total)}`).join(' · ')
           + `${rest.length > 0 ? ' · ' : ''}가장 깊은 낙폭은 ${deepest.label}`
-          + ` ${eokLoss(deepest.maxDrawdown)} · ${METHOD_LABEL[method]}`
+          + ` ${eok(deepest.maxDrawdown)} · ${METHOD_LABEL[method]}`
+          + ` · 스톱 ${stop === 'stop' ? '켬' : '끔'}`
         } />
       <Text font="legal" as="p" color="fgMuted">{RAMP_NOTE}</Text>
 
@@ -152,9 +185,10 @@ export function SimulationView() {
         {/* ── 오른쪽 — 표 + DV01 경로 ────────────────────────────────────── */}
         <VStack className="sr-card" flexGrow={1} minWidth={0} minHeight={0}>
           <CardHead
-            title="시나리오 요약"
+            title="시나리오 결과"
             detail="손익과 최대낙폭은 그 경로의 값이에요 — 낙폭은 손실이라 늘 음수예요."
-            titleHelp={ASSUME_HELP} />
+            titleHelp={`${VOL_FROZEN_NOTE}
+${ASSUME_HELP}`} />
           <Box overflow="auto" minHeight={0}>
             <Table>
               <TableHeader>
@@ -162,7 +196,12 @@ export function SimulationView() {
                   <Th>시나리오</Th>
                   <Th num>손익</Th>
                   <Th num>최대낙폭</Th>
-                  <Th num title="버퍼를 넘어 실제로 친 주의 수">재배분 횟수</Th>
+                  {/* ★「재배분 횟수」가 **빠진 자리**다 [지시 2026-12-03 P3].
+                      σ 를 얼린 뒤로 목표가 안 움직여 모든 시나리오가 **구성상
+                      1회**(지평 첫 주에 북을 세우는 그 한 번)다 — 한 번도 안
+                      변하는 열은 자료가 아니라 잡음이고, 가로폭만 먹는다.
+                      그 수는 그림 밑의 꼬리말이 아직 적는다. */}
+                  <Th num title="낙폭 스톱이 걸린 날. 안 걸렸으면 「없음」이에요">스톱 발동</Th>
                   {/* 슬리브 손익 — 어느 다리에서 난 손익인지를 표에서도 읽는다. */}
                   {SIM.keys.map((k) => (
                     <Th key={k} num>{KEY_LABEL[k] ?? k}</Th>
@@ -177,8 +216,12 @@ export function SimulationView() {
                       <Text font="label2" as="span" noWrap>{sc.label}</Text>
                     </TableCell>
                     <Num tone={sc.total}>{eok(sc.total)}</Num>
-                    <Num tone={-1}>{eokLoss(sc.maxDrawdown)}</Num>
-                    <Num>{`${sc.reallocations}회`}</Num>
+                    {/* `tone` 은 **그 값**이다 — `-1` 로 박으면 낙폭 0 인 칸도
+                        손실색을 입는다(0 은 손실이 아니다). */}
+                    <Num tone={sc.maxDrawdown}>{eok(sc.maxDrawdown)}</Num>
+                    {/* 날짜 칸이라 **방향색이 없다** — 스톱은 좋거나 나쁜 수가
+                        아니고 「그날 절반으로 줄였다」는 사실이다. */}
+                    <Num>{sc.stopDate ?? '없음'}</Num>
                     {SIM.keys.map((k) => (
                       <Num key={k} tone={sc.bySleeve[k] ?? 0}>{eok(sc.bySleeve[k] ?? 0)}</Num>
                     ))}
@@ -189,9 +232,10 @@ export function SimulationView() {
           </Box>
 
           <CardHead
-            title="경로 위 슬리브 DV01"
-            detail="같은 위험을 지려고 슬리브마다 얹는 크기예요 — 색은 범례의 그 색이에요."
-            titleHelp={ASSUME_HELP} />
+            title="경로 위 누적 손익"
+            detail="주 끝까지의 누적이에요 — 짙은 선이 결합 북이고, 슬리브 색은 범례의 그 색이에요."
+            titleHelp={`${VOL_FROZEN_NOTE}
+${ASSUME_HELP}`} />
           {/* ★시나리오 스위치는 **제 줄**이다. 카드 머리 오른쪽에 붙였더니 여섯
               칸이 92px 씩으로 눌려 「크레딧 와이드닝」이 두 줄로 접혔고, 그만큼
               머리가 높아져 그림이 눌렸다(실측 2026-12-03). 개수가 변수(3~8)라
@@ -201,50 +245,48 @@ export function SimulationView() {
               onChange={setWKey}
               options={scenarios.map((s) => ({ value: s.key, label: s.label }))} />
           </Box>
-          <SimDv01 sc={wSc} />
+          <SimCum sc={wSc} />
         </VStack>
       </HStack>
     </VStack>
   );
 }
 
-/** 주간 DV01 겹친면 — `dv01[key][i]` 가 `path[i]` 와 **같은 주**다. */
-function SimDv01({ sc }: { sc: SimScenario }) {
+/** 주마다의 **누적 손익** — `cumBySleeve[key][i]` 가 `path[i]` 주의 **끝**이다.
+ *
+ *  종전 이 자리는 DV01 겹친면이었다. 바꾼 까닭은 `Dv01Area::CumPnlArea` 머리에
+ *  있다(쌓은 띠가 1px 로 눌려 범례가 광고한 셋 중 하나가 안 보였다).
+ */
+function SimCum({ sc }: { sc: SimScenario }) {
   if (sc.terminalOnly) {
     return (
       <AreaNote
         /* 「<이름> 는」으로 쓰면 받침에 따라 은/는 이 갈린다 — 이름이 자료에서
            오므로 조사를 **고정 낱말 뒤로** 옮긴다(「시나리오」는 받침이 없다). */
         title={`${sc.label} 시나리오는 끝값만 있어요.`}
-        detail="주간 경로가 없어서 DV01 띠를 그릴 자리가 없어요 — 그릴 수 없는 것을 0 으로 깔면 「그 주에 아무것도 안 들었다」가 되는데 그건 다른 말이에요." />
+        detail="주간 경로가 없어서 누적 손익 선을 그릴 자리가 없어요 — 그릴 수 없는 것을 0 으로 깔면 「그 주에 아무 일도 없었다」가 되는데 그건 다른 말이에요." />
     );
   }
+  /* 스톱이 걸린 마디 — **경로의 꼬리표에서 읽는다.** 굽는 쪽이 그 주의
+     `trigger` 에 「낙폭 스톱」을 적고, 그 개수가 `stopDate` 와 한 몸이다
+     (`portfolio_sim.build` 의 그 `assert`). 날짜 문자열을 다시 맞춰 보는 길도
+     있지만, 그러면 같은 사실을 두 군데서 셈하게 된다. */
+  const stopAt = sc.path.findIndex((p) => (p.trigger ?? '').includes('낙폭 스톱'));
   return (
-    /* `?? {}`·`?? null` 은 **통합 전**의 보호대다 — 지금 `src/data` 에 서 있는
-       JSON 은 아직 옛 모양이라 두 칸이 없다. 타입은 둘을 필수로 적고(동결된
-       스키마), 적재물이 갈아 끼워지면 이 두 `??` 는 죽은 가지가 된다. 없는 칸을
-       만나면 `Dv01Area` 가 한 줄의 말로 서고 화면이 안 터진다. */
-    <Dv01Area
+    <CumPnlArea
       keys={SIM.keys}
-      dv01={sc.dv01 ?? {}}
-      weights={sc.weights}
-      riskScale={sc.riskScale ?? null}
+      cum={sc.cumBySleeve ?? {}}
+      stopAt={stopAt < 0 ? null : stopAt}
+      stopDate={sc.stopDate}
       labelAt={(i) => {
         const p = sc.path[i];
         return p
-          ? `${p.week}주 · ${p.date} · IRS 10Y ${p.irs10y.toFixed(2)}%`
+          ? `${p.week}주 끝 · ${p.date} 주 · IRS 10Y ${p.irs10y.toFixed(2)}%`
             + ` · ${p.trigger ?? '재배분·방아쇠 없음'}`
           : `${i + 1}번째 주`;
       }}
       axisLeft={`오늘 ${SIM.start}`}
       axisRight={SIM.horizon.end}
-      /* ★축 밑 한 줄이 **돌아왔다** [2026-12-03 통합 · 실측으로 확인].
-         한때 뺐던 까닭은 그 문장이 거짓이었기 때문이다 — 배분기가 시뮬 경로
-         자신의 손익에서 σ 를 재는 바람에 위험 몫이 momentum 0.998 까지 쏠렸다.
-         σ 를 시작일 기준 과거 60영업일로 **얼린** 뒤 다시 구운 적재물에서
-         624칸(조합 둘 × 시나리오 넷 × 26주 × 슬리브 셋) **전부** 1/3 이고
-         최악 편차가 3.33e-07(6자리 저장 반올림)이다. 이제 참이라 적는다. */
-      note={AXIS_NOTE_SIM}
       trailing={
         <Text font="legal" as="span" color="fgMuted" noWrap>
           {`재배분 ${sc.reallocations}회 · 버퍼로 건너뛴 주 ${sc.bufferSkipped}`}
@@ -310,7 +352,7 @@ function ScenarioBars({ scenarios, help }: {
               fontSize: 13, color: 'var(--color-fgMuted)',
               fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
             }}>
-              {tick(g)}
+              {eokTick(g)}
             </span>
           ))}
         </Box>

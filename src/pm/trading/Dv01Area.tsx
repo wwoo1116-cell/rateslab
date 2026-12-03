@@ -29,7 +29,8 @@ import { useMemo } from 'react';
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Text } from '@coinbase/cds-web/typography';
 
-import { eokAbs } from './fmt';
+import { BOOK_INK, eok, eokAbs, eokTick, niceTicks } from './fmt';
+import { sumAt } from './num';
 
 export const KEY_LABEL: Record<string, string> = {
   rv: 'RV', mr: 'MR', momentum: 'Momentum',
@@ -84,17 +85,12 @@ export function SleeveDot({ k, i }: { k: string; i: number }) {
  *   면마다 참인지 다르다. */
 export const AXIS_NOTE = '위험 비중은 매주 1/3씩 동일';
 
-/** 같은 사실의 **시뮬 판** [코디네이터 최종 문구 2026-12-03].
+/* ★시뮬 판 문구(`AXIS_NOTE_SIM`)는 **없어졌다** [2026-12-03 저녁].
  *
- *  시뮬에서는 사전 변동성을 **시작일에 얼려 둔다**(시작일 직전 60영업일로 재서
- *  지평 내내 그 값). 그래서 주간 재배분이 다시 정확히 1/3 에 내려앉는다 — 괄호가
- *  없으면 「백테스트와 같은 방법으로 재서 1/3 이 됐다」로 읽히는데 그건 다른
- *  말이다(결정적 램프 경로에는 실현변동성이 없어서 안 얼리면 배율이 터진다).
- *
- *  ⚠이 문장은 **재굽기로 검증되는 중**이다. 몫이 1/3 로 안 오면 이 한 줄을 다시
- *   뺀다 — 쓰는 자리가 프롭 하나라 그게 한 줄 수리다. */
-export const AXIS_NOTE_SIM =
-  `${AXIS_NOTE} (변동성은 시작일 기준 과거 60영업일로 고정)`;
+ * 그 줄은 「축 밑」에 서는 글이었고, 시뮬의 그 그림이 누적 손익 선으로 갈려
+ * 축 밑에 둘 자리가 없다. 같은 사실은 두 자리로 옮겼다 — 메타 줄의
+ * 「위험 몫 1/3씩」과 결과 카드 제목의 뜻풀이(`SimulationView::VOL_FROZEN_NOTE`).
+ * 안 쓰는 상수를 남겨 두면 다음 사람이 그것을 어디든 붙인다. */
 
 /** DV01 의 자 — 이 리포의 DV01 단위는 **억원/bp**(`flow/FlowTable::unitWord`).
  *
@@ -260,6 +256,184 @@ export function Dv01Area({
         {/* 그림에서 사라진 사실을 **글자로** 남긴다 — 그 면에서 참일 때만. */}
         {note ? (
           <Text font="legal" as="span" color="fgMuted" noWrap>{note}</Text>
+        ) : null}
+        <Box flexGrow={1} />
+        {trailing}
+      </HStack>
+    </VStack>
+  );
+}
+
+/* ── 경로 위 **누적 손익** [2026-12-03 저녁 · 지시] ─────────────────────────
+ *
+ * 종전 이 자리에는 DV01 겹친면이 섰다. 그 그림이 나르는 사실은 「같은 위험을
+ * 지려고 얼마를 얹나」였는데, 실물 적재물에서 **모멘텀 띠가 1px** 이고
+ * (36,002원/bp 대 RV 1,598,786원/bp · 천장 275만원/bp) 범례는 띠 셋을 광고했다
+ * [코디네이터 실측 2026-12-03]. 쌓은 막대는 크기가 두 자릿수 갈리면 작은 띠를
+ * 못 보여 준다 — 선은 보여 준다(어느 높이에 있든 1.5px 이다).
+ *
+ * 그래서 이 카드는 **슬리브마다 누적 손익 선 하나 + 결합 북**이다. 색은 위
+ * `SLEEVE_TOKEN` 그대로이고(한 슬리브는 화면 어디서나 같은 색), 북만 짙은 잉크다.
+ */
+
+/** 스톱 선의 잉크 — 점선이다. 실선으로 두면 다섯째 계열로 읽힌다. */
+const STOP_INK = 'var(--color-fg)';
+
+export function CumPnlArea({
+  keys, cum, labelAt, axisLeft, axisRight, stopAt, stopDate, trailing,
+}: {
+  keys: readonly string[];
+  /** `cum[키][i]` — i 번째 마디까지의 **누적 손익**(원). */
+  cum: Record<string, number[]>;
+  labelAt: (i: number) => string;
+  axisLeft: string;
+  axisRight: string;
+  /** 스톱이 걸린 마디. 안 걸렸으면 `null`. */
+  stopAt: number | null;
+  stopDate: string | null;
+  trailing?: React.ReactNode;
+}) {
+  /* 결합 북은 **슬리브의 합**이다.
+   *
+   * 적재물에 북 계열을 따로 싣지 않은 까닭: 굽는 쪽이 「슬리브 누적의 끝 =
+   * 북 손익」을 `assert` 로 잰다(같은 곱셈에서 나온 수다). 그러니 여기서 더한
+   * 선의 마지막 점은 표의 손익과 **원 단위로** 같고, 칸을 하나 더 실어 두면
+   * 같은 사실이 두 자리에 살게 된다.
+   *
+   * 길이가 어긋나면 **짧은 쪽까지만** 그린다(지어내지 않는다 — 위 `Dv01Area`
+   * 와 같은 규율). */
+  const { n, book } = useMemo(() => {
+    const len = Math.min(...keys.map((k) => cum[k]?.length ?? 0));
+    return {
+      n: Math.max(0, len),
+      book: Array.from({ length: Math.max(0, len) }, (_, i) => sumAt(keys, cum, i)),
+    };
+  }, [keys, cum]);
+
+  /** 세로 눈금 — **0 을 늘 담는다**(손익 축에서 0 이 제일 중요한 한 칸이다). */
+  const grid = useMemo(() => {
+    let lo = 0;
+    let hi = 0;
+    for (let i = 0; i < n; i += 1) {
+      for (const v of [book[i]!, ...keys.map((k) => cum[k]![i]!)]) {
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+    }
+    return niceTicks(lo, hi, 4);
+  }, [keys, cum, book, n]);
+
+  if (n < 2) {
+    return (
+      <AreaNote
+        title="누적 손익 경로가 이 칸에는 아직 없어요."
+        detail="마디가 둘은 돼야 선이 돼요 — 점 하나를 선이라 그리면 「안 움직였다」로 읽히는데 그건 다른 말이에요." />
+    );
+  }
+
+  const lo = grid[0] ?? 0;
+  const hi = grid[grid.length - 1] ?? 1;
+  const span = hi - lo || 1;
+  /** 세로 자리(%) — 위가 0 이다(CSS 와 SVG 가 같은 방향). */
+  const y = (v: number) => ((hi - v) / span) * 100;
+  const x = (i: number) => (i / (n - 1)) * 100;
+  const line = (vals: number[]) =>
+    Array.from({ length: n }, (_, i) => `${i},${y(vals[i]!)}`).join(' ');
+
+  return (
+    <VStack gap={0.5} paddingX={2} paddingBottom={1.5} width="100%"
+      minWidth={0} minHeight={0} flexGrow={1}>
+      <HStack gap={0.5} width="100%" minWidth={0} minHeight={0} flexGrow={1}
+        alignItems="stretch">
+        {/* 세로축 — 눈금 글자를 **격자선 자리에** 둔다. 양 끝만 안으로 당겨
+            상자 밖으로 안 나가게 한다(`ScenarioBars` 가로축과 같은 수법).
+            폭 84 는 「−12.34억」을 담는 실측값이고 옆 카드와 같은 수다. */}
+        <Box width={84} flexShrink={0} className="sr-plot" minHeight={80}>
+          {grid.map((g, i) => (
+            <span key={g} style={{
+              position: 'absolute', right: 0, top: `${y(g)}%`,
+              transform: i === grid.length - 1 ? 'none'
+                : i === 0 ? 'translateY(-100%)' : 'translateY(-50%)',
+              fontSize: 13, color: 'var(--color-fgMuted)',
+              fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
+            }}>
+              {eokTick(g)}
+            </span>
+          ))}
+        </Box>
+        <Box className="sr-fb-area" width="100%" minWidth={0}
+          minHeight={80} flexGrow={1}>
+          {/* 격자 — 둥근 눈금 자리마다. 0 만 짙다. */}
+          {grid.map((g) => (
+            <div key={g} style={{
+              position: 'absolute', left: 0, right: 0, top: `${y(g)}%`,
+              borderTop: g === 0
+                ? '1px solid var(--color-fgMuted)' : '1px solid var(--color-bgLine)',
+            }} />
+          ))}
+          {/* 스톱 — **점선 한 줄**. 날짜는 범례가 적는다(그림 안에 글자를 얹으면
+              선을 가린다). */}
+          {stopAt !== null && stopAt >= 0 && stopAt < n ? (
+            <div style={{
+              position: 'absolute', top: 0, bottom: 0, left: `${x(stopAt)}%`,
+              borderLeft: `1px dashed ${STOP_INK}`,
+            }} />
+          ) : null}
+          {/* 선 — `viewBox` 를 마디 수로 두고 늘려 그리므로 점 좌표를 픽셀로 안
+              재도 된다. 굵기만 안 늘어나게 `vectorEffect` 를 건다. */}
+          <svg viewBox={`0 0 ${n - 1} 100`} preserveAspectRatio="none" aria-hidden
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+            {keys.map((k, j) => (
+              <polyline key={k} points={line(cum[k]!)} fill="none"
+                stroke={inkFor(k, j)} strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke" />
+            ))}
+            {/* 북이 **맨 위**다 — 겹치는 자리에서 가려지면 안 되는 선이다. */}
+            <polyline points={line(book)} fill="none" stroke={BOOK_INK}
+              strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          </svg>
+          {/* 짚는 칸 — 그림에는 안 보이고 툴팁만 진다. */}
+          {Array.from({ length: n }, (_, i) => (
+            <div key={i} className="sr-fb-col"
+              style={{ left: `${(i / n) * 100}%`, width: `calc(${100 / n}% + 1px)` }}
+              title={`${labelAt(i)}\n결합 북 누적 ${eok(book[i]!)}\n`
+                + keys.map((k) => `${KEY_LABEL[k] ?? k} ${eok(cum[k]![i]!)}`).join('\n')} />
+          ))}
+        </Box>
+      </HStack>
+
+      {/* 가로축 — 왼쪽 빈 상자가 세로축 열(84)을 비낀다. */}
+      <HStack gap={0.5} width="100%" minWidth={0}>
+        <Box width={84} flexShrink={0} />
+        <HStack width="100%" minWidth={0} flexGrow={1} justifyContent="space-between">
+          <Text font="legal" as="span" color="fgMuted" noWrap>{axisLeft}</Text>
+          <Text font="legal" as="span" color="fgMuted" noWrap>{axisRight}</Text>
+        </HStack>
+      </HStack>
+
+      <HStack gap={1.5} flexWrap="wrap" alignItems="center">
+        <HStack gap={0.5} alignItems="center">
+          <Box width={12} height={2} flexShrink={0} style={{ background: BOOK_INK }} />
+          <Text font="legal" as="span" color="fgMuted" noWrap>결합 북</Text>
+        </HStack>
+        {keys.map((k, j) => (
+          <HStack key={k} gap={0.5} alignItems="center">
+            <SleeveDot k={k} i={j} />
+            <Text font="legal" as="span" color="fgMuted" noWrap>
+              {KEY_LABEL[k] ?? k}
+            </Text>
+          </HStack>
+        ))}
+        {/* 스톱 — 점선 견본 + **그 날짜**. 안 걸린 판에서는 아무 말도 안 한다
+            (「없음」을 범례에 적으면 표의 그 칸과 같은 말을 두 번 한다). */}
+        {stopDate ? (
+          <HStack gap={0.5} alignItems="center">
+            <Box width={12} height={0} flexShrink={0}
+              style={{ borderTop: `1px dashed ${STOP_INK}` }} />
+            <Text font="legal" as="span" color="fgMuted" noWrap>
+              {`낙폭 스톱 ${stopDate}`}
+            </Text>
+          </HStack>
         ) : null}
         <Box flexGrow={1} />
         {trailing}
