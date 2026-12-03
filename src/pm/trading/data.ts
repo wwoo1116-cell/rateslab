@@ -32,6 +32,27 @@ import type { Backtest, Simulation } from './types';
 export const BT = backtestJson as unknown as Backtest;
 export const SIM = simJson as unknown as Simulation;
 
+/* ── 굽는 쪽 산문의 **음수 기호** 한 자리 [2026-12-03 D8] ──────────────────
+ *
+ * `pf0sim/shock.py::shock_copy` 가 Bull 의 충격을 「지평 끝 -50bp」로 적는다 —
+ * **ASCII 하이픈**이고, 이 제품의 음수는 U+2212 다(`fmt::MINUS`). 같은 화면의
+ * 모든 수가 U+2212 라서 눈으로는 거의 안 보이는 어긋남이고, 그래서
+ * `guards/portfolio-trading-glyph` 가 그것을 수로 잡는다.
+ *
+ * ⚠**뿌리는 그 파일 한 글자**인데 `backend/scripts/pf0sim/**` 는 다른 레인
+ *  소유다(W-P2) — 그래서 고치지 않고 **읽는 자리에서 한 번** 바꾼다. 그쪽이
+ *  고쳐지면 이 블록은 지운다(그때는 아무 일도 안 하는 코드가 된다).
+ *
+ * 범위를 `shock` 한 칸으로 좁힌 까닭: 적재물 전체를 훑어 바꾸면 날짜·식별자까지
+ * 손댈 위험이 있고(「2026-12-03」의 하이픈은 맞는 자리다), 지금 어긋난 칸은
+ * 실측으로 이 하나다. 새로 생기면 가드가 먼저 빨개진다. */
+const ASCII_NEG = /(^|[\s(])-(\d)/g;
+for (const combo of Object.values(SIM.combos)) {
+  for (const sc of combo.scenarios) {
+    sc.shock = sc.shock.replace(ASCII_NEG, '$1−$2');
+  }
+}
+
 /** **오늘 밤의 go/no-go 한 자리** [오너 2026-12-03 — 20:00 KST].
  *
  * 시뮬 배분기 수리가 20:00 까지 검증되지 않으면 **시뮬 모드를 통째로 감추고**

@@ -55,9 +55,17 @@ ISO 주 첫 영업일이 160개다 — 5일로 나눈 148.8 이 아니다).
 
 ## 칼마는 **걷었다** [OWNER 2026-12-03]
 
-경로가 결정적인 영업일 직선이라 **구성상 낙폭이 거의 없다** — 앞판에서 Bear 의
+경로가 결정적인 영업일 직선이라 **구성상 낙폭이 얕다** — 앞판에서 Bear 의
 칼마가 127 로 찍혔다. 분모가 인공물이면 비율이 뜻이 없으므로 이 면은 `total` ·
-`bySleeve` · `maxDrawdown` · `reallocations` 만 적는다.
+`bySleeve` · `cumBySleeve` · `maxDrawdown` · `stopDate` 만 적는다.
+
+## 낙폭은 **음수**로 담는다 [OWNER 2026-12-03]
+
+`maxDrawdown` 은 손실이라 음수이고 **화면이 있는 그대로 적는다**. 한때 두 적재물이
+서로 반대였고(이쪽 음수 · 백테스트 양수), 그래서 면이 「가장 깊은 낙폭」을 고르는
+정렬이 **제일 얕은 것**을 집었다(머리줄이 Crisis −0.15억 대신 Base −0.02억을 적고
+있었다). 화면 쪽에 `Math.abs` 를 두는 길도 있었지만 그러면 **부호가 틀린 적재물이
+멀쩡한 손실로 세탁된다** — 그게 이 결함이 안 보이던 까닭이다.
 """
 from __future__ import annotations
 
@@ -76,15 +84,23 @@ OUT_PATH = ROOT / "src" / "data" / "portfolio-sim.json"
 
 BARS = 252
 KEYS = ["rv", "mr", "momentum"]
-#: 조합 **둘** — (방법, 변동성 타이밍). 스톱은 켠 판만 싣는다.
+#: 조합 **넷** — (이름, 방법, 변동성 타이밍, 낙폭 스톱).
 #:
-#: ★스톱 차원을 걷었다 [OWNER 2026-12-03]: 앞판에서 16칸 중 **0칸**에서 걸려
-#:  손잡이가 화면에 죽은 축을 하나 만들고 있었다. 스톱은 **규칙이지 손잡이가
-#:  아니므로** 켠 판만 싣는다. 굽는 쪽은 끈 판도 같이 돌려 **두 판이 한 자도 같은
-#:  것을 확인하고** 버리고, 다르면(= 어디선가 걸렸으면) 걸린 자리를 가정에 적는다.
-#:  ⚠σ 를 얼린 뒤로는 크기가 달라져 **Crisis 에서 걸린다** — 그 사실이 적힌다.
-COMBOS = (("A", False), ("C", True))
-DEFAULT_COMBO = "A"
+#: ★스톱 차원이 **돌아왔다** [2026-12-03 저녁]. 걷었던 까닭은 「16칸 중 0칸에서
+#:  걸려 죽은 축이다」였는데, σ 를 시작일에 얼린 뒤로 크기가 달라져 **Crisis 에서
+#:  실제로 걸린다**(8칸 중 2칸). 걸리는 손잡이는 손잡이다 — 그래서 끈 판도 같이
+#:  싣고, 보는 사람이 「스톱이 무엇을 바꿨나」를 두 판으로 견준다.
+#:
+#: ★네 칸을 **한 줄로 펼쳐 둔 까닭**: 이름이 적재물의 열쇠(`A|stop`)이고, 굽는
+#:  루프는 하나다. 중첩 루프로 적으면 그 아래 70줄이 한 칸 더 들어가고, 그 들여쓰기
+#:  차이가 diff 를 통째로 덮어 리뷰가 안 된다.
+COMBOS = (
+    ("A|stop", "A", False, True),
+    ("A|nostop", "A", False, False),
+    ("C|stop", "C", True, True),
+    ("C|nostop", "C", True, False),
+)
+DEFAULT_COMBO = "A|stop"
 
 
 def _plain(obj):
@@ -109,7 +125,15 @@ def digest(body: dict) -> str:
 
 
 def mdd_of(daily: list[float]) -> float:
-    """최대낙폭 — **양수**로 돌려준다. 내보낼 때 부호를 뒤집는다(손실이므로)."""
+    """최대낙폭의 **크기**(양수) — 셈이 `peak - run` 이라 여기서는 양수가 자연스럽다.
+
+    ★**내보내는 칸은 음수다** [OWNER 2026-12-03]: 적재물 둘(`portfolio-sim.json` ·
+     `portfolio-backtest.json`)과 `types.ts` 와 두 화면이 한 규약을 쓴다 —
+     「낙폭은 손실이라 음수로 담고 있는 그대로 적는다」. 부호를 뒤집는 자리는
+     `build()` 의 `"maxDrawdown"` **한 줄**이니 이 함수의 양수를 「고치지」 말 것.
+     규약이 깨졌는지는 `guards/portfolio-trading-drawdown-sign.test.ts` 가
+     **실물 적재물 둘**을 걸어 잰다.
+    """
     run = peak = out = 0.0
     for x in daily:
         run += x
@@ -162,14 +186,24 @@ def warmup(al) -> tuple[list[str], dict]:
     없으면 비중이 0 이고 경로가 「처음 한 달은 아무것도 안 들고 있었다」로
     시작한다 — 출발이 「마지막 자료일의 실제 포지션」이라는 지시와 어긋난다.
     """
-    from scripts.portfolio_backtest import momentum_sleeve, mr_sleeve, rv_sleeve_factory
+    from scripts.portfolio_backtest import (
+        FLOOR, momentum_sleeve, mr_sleeve, rv_sleeve)
 
-    mom, mr = momentum_sleeve(), mr_sleeve()
-    rv_p, _b = rv_sleeve_factory()[0](1.0)   # 그 함수가 (factory, diag) 를 준다
-    rv_dates = [str(x) for x in rv_p.index]
-    series = {"momentum": dict(zip(mom["dates"], mom["net"])),
-              "mr": dict(zip(mr["dates"], mr["net"])),
-              "rv": dict(zip(rv_dates, [float(x) for x in rv_p.to_numpy()]))}
+    # ★**옆 굽는 쪽의 함수를 그대로 부른다** — 세 슬리브의 하루 손익이 무엇인지를
+    #  두 곳에서 정의하면 한쪽이 낡는다. 그 모양이 2026-12-03 오후에 바뀌었고
+    #  (`rv_sleeve_factory` 가 없어지고 `mr_sleeve` 가 `since=` 를 요구한다)
+    #  이 함수가 **낡은 쪽**에 서 있다가 굽기가 통째로 죽었다. 아무 시험도 먼저
+    #  빨개지지 않았으므로 `test_warmup_runs_against_the_live_sleeves` 를 뒀다.
+    sl = {x["key"]: x for x in (rv_sleeve(), mr_sleeve(since=FLOOR),
+                               momentum_sleeve())}
+    # 하루 손익 = **엔진 버킷의 합 + 비용**(비용은 음수로 담겨 온다). 비용 배수
+    # 1.0 자리이고, 그것이 `portfolio_backtest.build` 의 `per_cost[1.0]` 과 같은 셈이다.
+    series = {}
+    for k in KEYS:
+        x = sl[k]
+        net = [sum(col[i] for col in x["buckets"].values()) + x["cost1"][i]
+               for i in range(len(x["dates"]))]
+        series[k] = dict(zip(x["dates"], net))
     common = sorted(set(series["momentum"]) & set(series["mr"]) & set(series["rv"]))
     tail = common[-al.VOL_LOOKBACK:]
     return tail, {k: [series[k][d] for d in tail] for k in KEYS}
@@ -287,14 +321,18 @@ def run_combo(al, dates, daily, sigma, *, vol_timing, stop, since: int = 0) -> d
     pg = w["gross"][since:]
     st = al.apply_stop(KEYS, pdates, pdaily, pw, pg, enabled=stop)
     hit = st["stopAt"]
-    by = {k: 0.0 for k in KEYS}
+    # 슬리브마다 **일별 기여**를 들고 있는다 — 끝값(`bySleeve`)은 그 합이고,
+    # 「경로 위 누적 손익」 카드가 주 끝마다 이 누적을 집는다. 두 수가 같은
+    # 곱셈에서 나오므로 그림의 마지막 점이 표의 끝값과 어긋날 길이 없다.
+    byd = {k: [] for k in KEYS}
     for i in range(len(pdates)):
         mult = pg[i] * (al.STOP_SCALE if (hit is not None and i > hit) else 1.0)
         for k in KEYS:
-            by[k] += pw[k][i] * pdaily[k][i] * mult
+            byd[k].append(pw[k][i] * pdaily[k][i] * mult)
     return {"daily": st["daily"], "stopAt": hit, "stopDate": st["stopDate"],
             "w": w["w"], "resets": w["resets"], "skipped": w["skipped"],
-            "bySleeve": by, "gross": pg}
+            "bySleeve": {k: sum(v) for k, v in byd.items()},
+            "bySleeveDaily": byd, "gross": pg}
 
 
 def weekly_shares(al, dates, w, sigma) -> tuple[list[dict], list[int]]:
@@ -363,21 +401,14 @@ def build(verbose: bool = True) -> dict:
 
     combos: dict[str, dict] = {}
     rows_log = []
-    stop_inert = True
-    for mid, vt in COMBOS:
+    for cid, mid, vt, stop_on in COMBOS:
         scen = []
         for p in paths:
             cell = per[p.key]
             dates = wdates + [d.isoformat() for d, _c, _f in p.steps]
             series = {k: warm[k] + cell["daily"][k] for k in KEYS}
-            r = run_combo(al, dates, series, sigma, vol_timing=vt, stop=True,
+            r = run_combo(al, dates, series, sigma, vol_timing=vt, stop=stop_on,
                           since=pad)
-            # ★스톱 끈 판을 **같이 돌려 대사한다.** 「어차피 같다」를 글로 적는 대신
-            #  수로 받는다 — 걸리는 판이 생기면 이 자리가 먼저 빨개진다.
-            off = run_combo(al, dates, series, sigma, vol_timing=vt, stop=False,
-                            since=pad)
-            if r["stopDate"] is not None or r["daily"] != off["daily"]:
-                stop_inert = False
             d_path = r["daily"]        # 이미 지평만이다
             shares, starts = weekly_shares(al, dates, r["w"], sigma)
             keep = [j for j, i in enumerate(starts) if i >= pad]
@@ -395,6 +426,24 @@ def build(verbose: bool = True) -> dict:
             for x in d_path:
                 acc += x
                 cum.append(round(acc, 2))
+            # 주 끝마다의 **슬리브별 누적 손익** — 「경로 위 누적 손익」 카드가 쓴다.
+            #
+            # ★마디를 주 **끝**에 둔다. 주 시작에 두면 마지막 주의 손익이 그림에서
+            #  빠져 **그림의 끝점이 표의 끝값과 달라진다** — 한 화면에서 두 수가
+            #  서로를 반박하는 모양이고, 그게 제일 나쁜 실패다. 아래 `assert` 가
+            #  그 항등식을 굽는 자리에서 잰다.
+            wk = [starts[j] - pad for j in keep]
+            seg_end = [(wk[i + 1] - 1) if i + 1 < len(wk) else len(d_path) - 1
+                       for i in range(len(wk))]
+            cum_sleeve = {}
+            for k in KEYS:
+                acc_k, pre = 0.0, []
+                for x in r["bySleeveDaily"][k]:
+                    acc_k += x
+                    pre.append(acc_k)
+                cum_sleeve[k] = [round(pre[e], 2) for e in seg_end]
+            assert abs(sum(cum_sleeve[k][-1] for k in KEYS) - total) < 1.0, \
+                "슬리브 누적의 끝이 북 손익과 안 맞아요 — 그림과 표가 갈린다"
             # ★주마다의 **사연** — 화면에 그 주의 일을 적을 자리가 여기 하나다.
             #  재배분 꼬리표의 개수가 `reallocations` 와 **같아야** 한다(계약).
             reset_at, skip_at = set(resets), set(skipped)
@@ -422,8 +471,9 @@ def build(verbose: bool = True) -> dict:
                 "shock": shock.shock_copy(p.key, p.label, p.shock_bp),
                 "total": round(total, 2),
                 "bySleeve": {k: round(r["bySleeve"][k], 2) for k in KEYS},
-                "maxDrawdown": round(-mdd, 2),
+                "maxDrawdown": round(-mdd, 2),  # ★**음수**로 내보낸다 — `mdd_of` 머리의 그 규약
                 "weights": weights,
+                "cumBySleeve": cum_sleeve,
                 "dv01": dv01_wk,
                 "riskScale": risk_scale,
                 "daily": cum,
@@ -433,12 +483,12 @@ def build(verbose: bool = True) -> dict:
                 "terminalOnly": False,
                 "engineNote": None,
             })
-            rows_log.append((mid, p.label, total, -mdd, weights["momentum"][-1],
+            rows_log.append((cid, p.label, total, -mdd, weights["momentum"][-1],
                              len(resets), len(skipped), scen[-1]["stopDate"]))
             scen[-1]["path"] = rows
             assert all(len(dv01_wk[k]) == len(rows) for k in KEYS),                 "슬리브 DV01 과 path 의 길이가 안 맞아요"
             assert risk_scale is None or len(risk_scale) == len(rows),                 "riskScale 과 path 의 길이가 안 맞아요"
-        combos[mid] = {"scenarios": scen}
+        combos[cid] = {"scenarios": scen}
 
     d0 = per[paths[0].key]["diag"]
     # ★스톱이 **한 번도 안 걸리면 그 사실을 적는다.** 조용히 비워 두면 보는 사람이
@@ -447,17 +497,32 @@ def build(verbose: bool = True) -> dict:
     fired = sorted({"{} / {}".format(cid, sc["label"])
                     for cid, c in combos.items() for sc in c["scenarios"]
                     if sc["stopDate"]})
+    # 스톱을 켠 칸의 수 — 「n칸 중 m칸」의 분모. 조합 이름이 열쇠라 셈이 한 줄이다.
+    on_cells = sum(len(combos[cid]["scenarios"]) for cid, _m, _v, on in COMBOS if on)
+    def ratio(k: str) -> str:
+        """Crisis ÷ Bear 의 슬리브 손익 비 — **적재물에서 낸다.**
+
+        손으로 적어 두면 다시 구운 날 가정문만 옛 수를 말한다(2026-12-03 에 실제로
+        그랬다). 시나리오 이름이 바뀌거나 분모가 0 에 붙으면 「n/a」다.
+        """
+        by = {sc["label"]: sc["bySleeve"] for sc in combos[DEFAULT_COMBO]["scenarios"]}
+        a, b = by.get("Crisis", {}).get(k), by.get("Bear", {}).get(k)
+        if a is None or not b or abs(b) < 1.0:
+            return "n/a"
+        return "{:.2f}".format(a / b)
+
     stop_note = ([
-        "낙폭 스톱 **손잡이를 걷었어요** — 네 시나리오 × 두 방법 어디서도 한 번도 "
-        "안 걸려요. 지켜 준 게 아니라 문턱이 멀어서 못 걸리는 거예요(경로가 직선이라 "
-        "낙폭이 작고, 문턱은 북의 연환산 변동성 1.5배). 굽는 쪽에서 스톱 끈 판을 "
-        "같이 돌려 **일별 손익이 한 자도 같은 것을 확인하고** 버려요 — 그래서 "
-        "싣는 판은 스톱을 켠 쪽 하나예요."
-    ] if stop_inert else [
-        "낙폭 스톱은 **켜진 채로 싣고** 손잡이는 걷었어요 — 끄는 판은 안 실어요. "
-        "8칸 중 **{}칸**에서 걸려요: {}. 걸린 날 종가부터 총위험이 절반이에요"
-        "(`stopDate` 가 그 날이에요). 그 배수 1.5 도 가정이에요."
-        .format(len(fired), " · ".join(fired))
+        "낙폭 스톱은 **손잡이로 실어요** — 끔·켬 두 판이 다 구워져 있어요. 그런데 "
+        "이번 적재물에서는 {}칸 어디서도 **한 번도 안 걸려요**: 지켜 준 게 아니라 "
+        "문턱이 멀어서 못 걸리는 거예요(경로가 직선이라 낙폭이 작고, 문턱은 북의 "
+        "연환산 변동성 1.5배). 그래서 두 판의 수가 한 자도 같아요."
+        .format(on_cells)
+    ] if not fired else [
+        "낙폭 스톱은 **손잡이로 실어요** — 끔·켬 두 판이 다 구워져 있어요. 켠 판 "
+        "{}칸 중 **{}칸**에서 걸려요: {}. 걸린 날 종가부터 총위험이 절반이에요"
+        "(`stopDate` 가 그 날이고 표의 「스톱 발동」 칸이 그 날짜예요). 그 배수 1.5 도 "
+        "가정이에요. 끈 판을 고르면 같은 경로를 **안 줄인 채로** 끝까지 들고 간 수예요."
+        .format(on_cells, len(fired), " · ".join(fired))
     ])
     body = {
         "generated": dt.date.today().isoformat(),
@@ -506,23 +571,16 @@ def build(verbose: bool = True) -> dict:
             "**절댓값 합**에 그 주의 명목배수를 곱한 것이고, 쌓아 그리는 자리라 부호를 "
             "뺐어요. C 의 북 전체 배율은 여기 안 곱하고 `riskScale` 로 따로 실어요"
             "(A 는 `null` 이에요).",
-            "★모멘텀의 **총위험은 기준일에 묶었어요**(가정). 이 슬리브는 실현변동성으로 "
-            "두 번 나눠 크기를 정하는데, 결정적 직선 경로에는 그 변동성이 없어서 배율이 "
-            "터져요(실측: 안 묶으면 지평 끝 DV01 이 1e19원/bp). 테너 배분과 부호는 "
-            "날마다 그대로 다시 돌아요.",
             "★★★**사전 변동성은 「시작일 기준 과거 60영업일」로 얼려요** "
-            "[OWNER 2026-12-03]. 경로의 손익에서 σ 를 다시 재면 안 되는데, 경로가 "
-            "영업일 직선 램프라 **σ 가 0 으로 꺼지기** 때문이에요 — 앞판에서 모멘텀 σ 가 "
-            "실제 과거 516,493원/일에서 1,223원/일로 **422배** 줄었고, `목표σ/σ` 로 크기를 "
-            "정하는 규칙이 명목배수를 1.52 → 119.4 로 **78배** 올렸어요. 「변동성이 없으니 "
-            "더 걸어라」가 **없는 변동성**에 걸린 거예요. 얼린 뒤로는 위험 몫이 지평 내내 "
-            "셋 다 **정확히 1/3** 이에요.",
-            "그 고침이 Crisis 를 풀었어요: 앞판은 Crisis(+250bp) 가 Bear(+100bp) 보다 "
-            "**작게** 찍혔는데(배수가 충격에 반비례해 약분됐고, 그 위에 버퍼를 뚫은 한 주가 "
-            "배수를 3.8배 갈랐어요), 지금은 모멘텀 손익이 **Crisis ÷ Bear = 2.58** 로 "
-            "램프 배수 2.5 에 맞아요.",
-            "⚠**북 전체**는 여전히 충격에 비례하지 않아요 — 세 슬리브가 금리 방향에 "
-            "다르게 반응해서예요(Crisis÷Bear: 모멘텀 2.58 · MR 1.77 · RV 0.73). RV 는 "
+            "[OWNER 2026-12-03] — **가상 경로로 다시 재지 않아요.** 경로가 영업일 직선 "
+            "램프라 그 위에서 σ 를 재면 0 으로 꺼지고, `목표σ/σ` 로 크기를 정하는 규칙이 "
+            "**없는 변동성**에 명목을 걸어요. 얼린 덕에 위험 몫이 지평 내내 셋 다 "
+            "**정확히 1/3** 이에요.",
+            "그래서 충격이 커지면 추세 슬리브의 손익도 **같이** 커져요 — 모멘텀 손익이 "
+            "Crisis ÷ Bear = **{}** 로 램프 배수 2.5 에 맞아요.".format(ratio("momentum")),
+            "⚠**북 전체**는 충격에 비례하지 않아요 — 세 슬리브가 금리 방향에 "
+            "다르게 반응해서예요(Crisis÷Bear: 모멘텀 {} · MR {} · RV {}). RV 는 "
+            .format(ratio("momentum"), ratio("mr"), ratio("rv")) + 
             "크레딧 매수 + IRS 페이라 금리가 많이 오를 때 캐리·롤 쪽으로 손익이 나므로 "
             "충격에 선형이 아니에요. 비례를 기대할 수 있는 건 **추세 슬리브** 하나예요.",
             "⚠`dv01` 중 **주마다 움직이는 건 MR 하나**예요(0.0012~0.0136억/bp). RV 는 "

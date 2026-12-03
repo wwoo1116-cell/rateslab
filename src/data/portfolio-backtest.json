@@ -789,7 +789,7 @@
  "defaultVariant": "A@1.0",
  "engine": "rateslab",
  "generated": "2026-12-03",
- "hash": "c3a966927b6ea47bdfb8a2d18d8d245690e50b3fa1e243f0c5c4693b7a3d94f6",
+ "hash": "6b3804970e2eb1fff915c0c025818974c98708b394caa32dda197b75718d6846",
  "honesty": {
   "calmarDefn": "Calmar = 연손익 ÷ |최대낙폭| (둘 다 원)",
   "momentumFresh": "모멘텀은 등록된 북이 둘이에요. 여기 쓴 것은 IRS 3Y/10Y 슬리브(2026-09-15 동결)예요 — 국채선물 북(`app/momentum.py`)은 2026-09-08 동결일 이후를 사전등록 잠금이 잘라내서 이 창의 마지막 한 분기가 통째로 비어요. 선물 북 스스로도 「IRS 슬리브는 별개의 북이니 여기 숫자로 읽지 말라」고 적어요. 규칙은 동결이고 재적합은 안 했어요 — 바꾼 건 회계뿐이에요.",
@@ -2312,7 +2312,7 @@
     "annVol": 15874478.88,
     "calmar": 0.652,
     "days": 744,
-    "maxDrawdown": 21661949.5,
+    "maxDrawdown": -21661949.5,
     "recovery": null
    },
    "metricsByCost": {
@@ -2321,7 +2321,7 @@
      "annVol": 15874485.98,
      "calmar": 1.157,
      "days": 744,
-     "maxDrawdown": 20301001.13,
+     "maxDrawdown": -20301001.13,
      "recovery": null
     },
     "1.0": {
@@ -2329,7 +2329,7 @@
      "annVol": 15874478.88,
      "calmar": 0.652,
      "days": 744,
-     "maxDrawdown": 21661949.5,
+     "maxDrawdown": -21661949.5,
      "recovery": null
     },
     "2.0": {
@@ -2337,7 +2337,7 @@
      "annVol": 15874491.86,
      "calmar": -0.08,
      "days": 744,
-     "maxDrawdown": 29847916.48,
+     "maxDrawdown": -29847916.48,
      "recovery": null
     }
    },
@@ -2346,7 +2346,7 @@
     "annVol": 65096423.28,
     "calmar": 0.652,
     "days": 744,
-    "maxDrawdown": 88829085.0,
+    "maxDrawdown": -88829085.0,
     "recovery": null
    },
    "sub": "크레딧 싼 3칸 매수(순위 앵커 KDB) · IRS 테너 매칭 DV01 헤지 · 월초 리밸런스"
@@ -3854,7 +3854,7 @@
     "annVol": 15874549.83,
     "calmar": 0.925,
     "days": 744,
-    "maxDrawdown": 19019303.69,
+    "maxDrawdown": -19019303.69,
     "recovery": 72
    },
    "metricsByCost": {
@@ -3863,7 +3863,7 @@
      "annVol": 15874530.91,
      "calmar": 1.462,
      "days": 744,
-     "maxDrawdown": 17554782.96,
+     "maxDrawdown": -17554782.96,
      "recovery": 66
     },
     "1.0": {
@@ -3871,7 +3871,7 @@
      "annVol": 15874549.83,
      "calmar": 0.925,
      "days": 744,
-     "maxDrawdown": 19019303.69,
+     "maxDrawdown": -19019303.69,
      "recovery": 72
     },
     "2.0": {
@@ -3879,7 +3879,7 @@
      "annVol": 15874448.31,
      "calmar": 0.033,
      "days": 744,
-     "maxDrawdown": 39945291.99,
+     "maxDrawdown": -39945291.99,
      "recovery": 181
     }
    },
@@ -3888,7 +3888,7 @@
     "annVol": 126590296.94,
     "calmar": 0.925,
     "days": 744,
-    "maxDrawdown": 151667879.0,
+    "maxDrawdown": -151667879.0,
     "recovery": 72
    },
    "sub": "평균회귀 25계열 동일가중 — 조건은 2025-12-02~2026-12-02 격자에서 고름(표본내)"
@@ -5396,7 +5396,7 @@
     "annVol": 15874507.19,
     "calmar": 0.611,
     "days": 744,
-    "maxDrawdown": 16317998.7,
+    "maxDrawdown": -16317998.7,
     "recovery": 41
    },
    "metricsByCost": {
@@ -5405,7 +5405,7 @@
      "annVol": 15874509.68,
      "calmar": 0.832,
      "days": 744,
-     "maxDrawdown": 14522214.63,
+     "maxDrawdown": -14522214.63,
      "recovery": 39
     },
     "1.0": {
@@ -5413,7 +5413,7 @@
      "annVol": 15874507.19,
      "calmar": 0.611,
      "days": 744,
-     "maxDrawdown": 16317998.7,
+     "maxDrawdown": -16317998.7,
      "recovery": 41
     },
     "2.0": {
@@ -5421,7 +5421,7 @@
      "annVol": 15874504.86,
      "calmar": 0.289,
      "days": 744,
-     "maxDrawdown": 19940965.89,
+     "maxDrawdown": -19940965.89,
      "recovery": 356
     }
    },
@@ -5430,7 +5430,7 @@
     "annVol": 10043977.97,
     "calmar": 0.611,
     "days": 744,
-    "maxDrawdown": 10324580.0,
+    "maxDrawdown": -10324580.0,
     "recovery": 41
    },
    "sub": "등록 IRS 50/50 — 추세 0.5 + 네 테마 각 0.125 · 2026-11-30 재등록 · 재적합 없음"
@@ -9179,7 +9179,7 @@
     "annVol": 26273430.23,
     "calmar": 2.304,
     "days": 744,
-    "maxDrawdown": 26785550.39,
+    "maxDrawdown": -26785550.39,
     "recovery": 35
    },
    "noBuffer": {
@@ -9188,7 +9188,7 @@
      "annVol": 25950067.3,
      "calmar": 2.376,
      "days": 744,
-     "maxDrawdown": 26607000.57,
+     "maxDrawdown": -26607000.57,
      "recovery": 36
     },
     "resets": 160,
@@ -15387,7 +15387,7 @@
     "annVol": 26606618.98,
     "calmar": 1.166,
     "days": 744,
-    "maxDrawdown": 31935912.61,
+    "maxDrawdown": -31935912.61,
     "recovery": 70
    },
    "noBuffer": {
@@ -15396,7 +15396,7 @@
      "annVol": 25879372.49,
      "calmar": 1.334,
      "days": 744,
-     "maxDrawdown": 28918882.19,
+     "maxDrawdown": -28918882.19,
      "recovery": 70
     },
     "resets": 160,
@@ -21595,7 +21595,7 @@
     "annVol": 17905140.24,
     "calmar": -0.205,
     "days": 744,
-    "maxDrawdown": 47611404.69,
+    "maxDrawdown": -47611404.69,
     "recovery": null
    },
    "noBuffer": {
@@ -21604,7 +21604,7 @@
      "annVol": 18104815.6,
      "calmar": -0.217,
      "days": 744,
-     "maxDrawdown": 44236367.48,
+     "maxDrawdown": -44236367.48,
      "recovery": null
     },
     "resets": 160,
@@ -27803,7 +27803,7 @@
     "annVol": 19185640.65,
     "calmar": 2.633,
     "days": 744,
-    "maxDrawdown": 17970811.77,
+    "maxDrawdown": -17970811.77,
     "recovery": 35
    },
    "noBuffer": {
@@ -27812,7 +27812,7 @@
      "annVol": 19173311.63,
      "calmar": 2.443,
      "days": 744,
-     "maxDrawdown": 19526055.65,
+     "maxDrawdown": -19526055.65,
      "recovery": 35
     },
     "resets": 160,
@@ -34756,7 +34756,7 @@
     "annVol": 19424786.28,
     "calmar": 1.324,
     "days": 744,
-    "maxDrawdown": 21464015.49,
+    "maxDrawdown": -21464015.49,
     "recovery": 70
    },
    "noBuffer": {
@@ -34765,7 +34765,7 @@
      "annVol": 19193262.65,
      "calmar": 1.395,
      "days": 744,
-     "maxDrawdown": 21224874.61,
+     "maxDrawdown": -21224874.61,
      "recovery": 70
     },
     "resets": 160,
@@ -41709,7 +41709,7 @@
     "annVol": 13903555.81,
     "calmar": -0.198,
     "days": 744,
-    "maxDrawdown": 35279167.97,
+    "maxDrawdown": -35279167.97,
     "recovery": null
    },
    "noBuffer": {
@@ -41718,7 +41718,7 @@
      "annVol": 13556016.55,
      "calmar": -0.198,
      "days": 744,
-     "maxDrawdown": 31969761.8,
+     "maxDrawdown": -31969761.8,
      "recovery": null
     },
     "resets": 160,

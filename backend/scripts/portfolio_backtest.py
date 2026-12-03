@@ -86,10 +86,15 @@ def metrics(daily: list[float]) -> dict:
     mdd = _mdd(daily)
     return {
         "annPnl": round(ann, 2),
-        "maxDrawdown": round(mdd, 2),
+        # ★낙폭은 **음수**로 내보낸다 [OWNER 2026-12-03] — 적재물 둘과 타입과
+        #  화면이 한 규약을 쓴다. `_mdd` 는 안에서 크기를 돌려주므로 **여기서**
+        #  뒤집는다. ⚠아래 칼마가 그 부호에 걸린다(`mdd > 0` 이 영영 거짓이 되어
+        #  칼마 열이 통째로 비고, `best = max(...)` 가 빈 열에서 터진다) —
+        #  그래서 분모를 `abs` 로 적고 문턱을 `!= 0` 으로 둔다. 둘은 한 몸이다.
+        "maxDrawdown": round(-mdd, 2),
         "annVol": round(al.pstdev(daily) * math.sqrt(BARS), 2),
         # MDD 가 0 이면 **null** — 「무한히 좋다」가 아니라 못 잰 것이다.
-        "calmar": (round(ann / mdd, 3) if mdd > 0 else None),
+        "calmar": (round(ann / abs(mdd), 3) if mdd != 0 else None),
         # None = 「회복 안 됨」 · 0 = 「낙폭이 없었다」. 섞지 않는다.
         "recovery": al.recovery_days(daily),
         "days": n,
