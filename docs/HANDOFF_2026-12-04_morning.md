@@ -15,7 +15,7 @@ Preview 를 눈으로 보고 **Promote to Production** 하나다.
 | | |
 |---|---|
 릴리스 가지 | `release-2026-12-03` (푸시 완료) |
-커밋 | **`86d6101a`** |
+커밋 | **가지의 최신 커밋**을 쓴다. 검증을 마친 **코드** 커밋은 `86d6101a` 이고, 그 뒤는 **문서뿐**이다(인계문·릴리스 문서). Vercel 목록에서 가장 위에 있는 `release-2026-12-03` 배포를 고르면 된다 |
 Preview URL | **확인 못 함** — 이 PC 에 `gh` 가 없어서 Vercel 상태를 볼 수 없었다. Deployments 목록에서 이 커밋을 찾으면 된다 |
 백엔드 `:8200` | **전환됨** (깃발 ON · PID 50880 · `reconDeferred: true` 확인) |
 생산 프런트 | **`ce4ce70` 그대로** — 승격 전까지 안 바뀐다 |
@@ -32,7 +32,7 @@ Preview URL | **확인 못 함** — 이 PC 에 `gh` 가 없어서 Vercel 상태
 
 ## 1. 오너가 할 일 (순서대로)
 
-1. **Vercel → Deployments → 커밋 `86d6101a` 의 Preview** 를 연다. **네 화면**:
+1. **Vercel → Deployments → `release-2026-12-03` 의 가장 최근 Preview** 를 연다. **네 화면**:
    - **Portfolio** 탭이 **Portfolio Trading** 인가 (페이퍼 북이면 깃발이 안 켜진 것)
    - **Portfolio → 시뮬레이션** — 왼쪽이 입력 패널, 오른쪽 「시나리오 결과」에 네 줄
      (Base −0.01 / Bull +0.03 / Bear +0.01 / Crisis −0.09억)
