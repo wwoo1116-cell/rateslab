@@ -122,3 +122,52 @@ if ($deferred) {
   Write-Host "⚠ 깃발이 꺼진 백엔드예요 — 대사가 본 응답에 같이 오고, 캐시가 없어요." -ForegroundColor Yellow
   Write-Host "  (해롭지는 않아요. 켜려면 SAURON_DEMO_2026_12_03=1 로 다시 띄우세요.)"
 }
+
+# ── Portfolio 시뮬 패널 — demo inputs [2026-12-03] ─────────────────────────
+# 프리셋 넷은 JSON 에 구워져 있어 패널이 네트워크를 안 탄다. 더워져야 하는 것은
+# **고친 입력**이 쓰는 두 디스크 캐시다(MR 25계열 역사 30~66초 · 워밍업 60영업일
+# σ ~60초). 둘은 입력과 무관해 아무 런 하나가 채운다.
+#
+# 아래 셋은 발표에서 누를 **사람이 만든 입력**이지 프리셋이 아니다. 정본은
+# `backend/scripts/pf0sim/ondemand.py::DEMO_INPUTS`.
+#
+# ★★★스톱이 **둘에서 걸린다**(실측 2026-12-03). 프리셋 16칸에서는 0칸이지만
+#  규칙은 살아 있고, 사용자가 만든 경로는 문턱에 닿는다 — 그래서 손잡이만 걷고
+#  규칙은 늘 켠 채로 뒀다. 발표에서 보여 줄 자리가 바로 이것이다:
+#
+#      반전     (+60@D60 → +20@D121)   안 걸림
+#      반전 거울 (−60@D60 → −20@D121)   **2027-01-26 발동**
+#      급반전   (+250@D60 → −50@D180)  **2027-05-03 발동**
+#
+#  내린 뒤 되오르는 쪽이 걸리는 까닭은 낙폭이 더 깊기 때문이다(−8.7백만 대
+#  −3.0백만). 이 북은 금리가 내렸다 되오를 때 더 아프다.
+$simRuns = @(
+  @{ name = "프리셋 Base"; body = @{ case = "base";   shockBp =  30.0 } },
+  @{ name = "반전";        body = @{ case = "custom"; shockBp =  20.0;
+       waypoints = @(@{ day = 60; bp =  60.0 }, @{ day = 121; bp =  20.0 }) } },
+  @{ name = "반전 거울";   body = @{ case = "custom"; shockBp = -20.0;
+       waypoints = @(@{ day = 60; bp = -60.0 }, @{ day = 121; bp = -20.0 }) } },
+  @{ name = "급반전";      body = @{ case = "custom"; shockBp = -50.0;
+       waypoints = @(@{ day = 60; bp = 250.0 }) } }
+)
+Write-Host ""
+Write-Host "-- Portfolio 시뮬 demo inputs --"
+foreach ($s in $simRuns) {
+  foreach ($m in @("A", "C")) {
+    $payload = $s.body.Clone()
+    $payload["days"] = 180; $payload["method"] = $m; $payload["stop"] = "stop"
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    try {
+      $r = Invoke-RestMethod -Uri "$base/api/pf-sim/run" -Method Post `
+        -ContentType "application/json" `
+        -Body ($payload | ConvertTo-Json -Depth 5) -TimeoutSec 900
+      $sw.Stop()
+      $fired = "안 걸림"
+      if ($r.scenario.stopDate) { $fired = "스톱 " + $r.scenario.stopDate }
+      "  {0,-12} {1}  {2,7}ms  total {3,14:N0}  {4}" -f `
+        $s.name, $m, $sw.ElapsedMilliseconds, $r.scenario.total, $fired | Write-Host
+    } catch {
+      Write-Host ("  {0,-12} {1}  FAILED: {2}" -f $s.name, $m, $_.Exception.Message) -ForegroundColor Yellow
+    }
+  }
+}
