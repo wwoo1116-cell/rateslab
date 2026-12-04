@@ -1,0 +1,149 @@
+﻿# 출시 점검 — **검사 버튼** [2026-12-04].
+#
+#     .\scripts\release_check.ps1
+#     npm run release:check
+#     .\scripts\release_check.ps1 -PreviewUrl https://rateslab-xxxx.vercel.app
+#
+# 줄마다 PASS/FAIL 을 찍고, **전부 PASS 일 때만 종료코드 0** 이다.
+# 읽기 전용이다 — GET 만 던진다. 운영 중에 눌러도 안전하다.
+#
+# ## 왜 「주장」이 아니라 「응답」을 보나
+#
+# 이 리포가 이미 그 규율을 쓴다(`release_smoke.ps1` 의 `-ExpectFlagOn`:
+# 「깃발이 켜졌다고 주장만 하지 않는다 — 응답으로 확인한다」). 여기도 같다:
+# 적재물이 있다고 믿지 않고 **수를 꺼내 산수로 검사한다**
+# (비중 합 100 · 순 DV01 이 ±3,000만 안 · MR 다리 존재 · 비용 분해 존재).
+param(
+  [int]$Port = 8200,
+  [string]$FunnelUrl = "https://e110430.tailc7b701.ts.net/v2",
+  [string]$PreviewUrl = ""
+)
+
+$ErrorActionPreference = "Continue"
+$base = "http://127.0.0.1:$Port"
+$fail = 0
+$n = 0
+
+function Say($ok, $what, $detail) {
+  $script:n++
+  if ($ok) { Write-Host ("  PASS {0,-42} {1}" -f $what, $detail) -ForegroundColor Green }
+  else { $script:fail++; Write-Host ("  FAIL {0,-42} {1}" -f $what, $detail) -ForegroundColor Red }
+}
+
+function GetJson($url, $sec = 60) {
+  try {
+    $r = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec $sec
+    return @{ ok = ($r.StatusCode -eq 200); status = $r.StatusCode
+              body = ($r.Content | ConvertFrom-Json) }
+  } catch {
+    return @{ ok = $false; status = -1; err = $_.Exception.Message }
+  }
+}
+
+Write-Host ""
+Write-Host "== 출시 점검 : $base ==" -ForegroundColor Cyan
+$t0 = Get-Date
+
+# ── 1. 백엔드가 살아 있나 · 무슨 코드인가 ──────────────────────────────────
+$h = GetJson "$base/api/health"
+Say $h.ok "헬스" $(if ($h.ok) { "asof=$($h.body.asof) rows=$($h.body.rows) freshness=$($h.body.freshness.level)" } else { $h.err })
+
+$repo = Split-Path -Parent $PSScriptRoot
+$headSha = (& git -C $repo rev-parse --short HEAD).Trim()
+$branch = (& git -C $repo rev-parse --abbrev-ref HEAD).Trim()
+# ★작업 트리의 커밋이지 **떠 있는 프로세스의 커밋이 아니다.** 백엔드는 제 커밋을
+#  안 알려 준다 — 대신 새 라우트의 존재로 「새 코드인가」를 가른다(아래).
+Say $true "작업 트리" "$branch ($headSha)"
+
+# ── 2. 새 끝점 — 있고, 수가 말이 되나 ─────────────────────────────────────
+$c = GetJson "$base/api/pfbook/combined?cost=1.0"
+Say $c.ok "/api/pfbook/combined 200" $(if ($c.ok) { "asof=$($c.body.asof)" } else { "$($c.status) $($c.err)" })
+
+if ($c.ok) {
+  $rows = $c.body.allocation.rows
+  $sum = 0.0; foreach ($r in $rows) { $sum += [double]$r.final }
+  # 천장에 걸려 아무도 못 받은 몫이 남을 수 있다 — 합이 1 **이하**이고 0 보다 커야 한다
+  Say (($sum -gt 0.5) -and ($sum -le 1.0001)) "배분 합이 100% 이하 · 0 초과" ("{0:P1}" -f $sum)
+
+  $m = $c.body.monthly
+  $colOk = $true; $worst = ""
+  for ($i = 0; $i -lt $m.columns.Count; $i++) {
+    $s = [double]$m.rows.rv[$i] + [double]$m.rows.mr[$i] + [double]$m.rows.momentum[$i]
+    if ([math]::Abs($s - 1.0) -gt 0.01) { $colOk = $false; $worst = "$($m.columns[$i])=$('{0:P1}' -f $s)" }
+  }
+  Say $colOk "월별 비중이 열마다 합 100%" $(if ($colOk) { "$($m.columns.Count) 열" } else { $worst })
+
+  $net = ($c.body.limits.rows | Where-Object { $_.key -eq "net" })
+  $within = $net -and ([math]::Abs([double]$net.value) -le 30000000)
+  Say $within "순 DV01 이 +-3,000만/bp 안" $(if ($net) { "{0:N0} 원/bp" -f [double]$net.value } else { "순 델타 줄이 없어요" })
+
+  $legs = $c.body.limits.mrLegs
+  Say ($legs -and $legs.Count -ge 1) "MR 테너 다리가 실려 있다" $(if ($legs) { "$($legs.Count) 다리 · 최대 {0:N0}" -f (($legs | ForEach-Object { [math]::Abs([double]$_.dv01) } | Measure-Object -Maximum).Maximum) } else { "없음" })
+
+  $legOk = $true
+  foreach ($l in $legs) { if ([math]::Abs([double]$l.dv01) -gt [double]$l.limit) { $legOk = $false } }
+  Say $legOk "MR 다리가 전부 한도 안" $(if ($legOk) { "OK" } else { "한도 초과 다리가 있어요" })
+}
+
+$meta = GetJson "$base/api/pfbook/meta"
+$hasCost = $false
+if ($meta.ok) {
+  $full = GetJson "$base/api/pfbook/combined?cost=2.0"
+  Say $full.ok "비용 2.0x 도 200" $(if ($full.ok) { "Calmar=$($full.body.kpi.calmar)" } else { $full.err })
+}
+# 비용 분해는 구운 파일에 있다 — 끝점이 아니라 파일로 확인한다
+$baked = Join-Path $repo "backend\output\pfbook.json"
+if (Test-Path $baked) {
+  $pb = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
+  $hasCost = $null -ne $pb.costs -and $null -ne $pb.costs."1.0".book
+  Say $hasCost "비용 분해가 적재물에 있다" $(if ($hasCost) { "rv/mr/momentum 총·순·회전" } else { "costs 칸이 없어요" })
+  Say ($null -ne $pb.scale) "척도 상수가 적혀 있다" $(if ($pb.scale) { "BOOK_SCALE $($pb.scale.bookScale)x · 시장 σ $($pb.scale.marketSigmaBp)bp" } else { "없음" })
+} else {
+  Say $false "적재물 파일" "$baked 가 없어요"
+}
+
+foreach ($k in @("rv", "mr", "momentum")) {
+  $s = GetJson "$base/api/pfbook/strategy/$k`?cost=1.0"
+  Say $s.ok "/api/pfbook/strategy/$k 200" $(if ($s.ok) { "최종위험 {0:P1}" -f [double]$s.body.header.finalRisk } else { "$($s.status)" })
+}
+
+# ── 3. 옛 끝점 — 그대로 산다 ──────────────────────────────────────────────
+$old = @("/api/instruments", "/api/forwards", "/api/volatility", "/api/universe",
+         "/api/wall/summary", "/api/cashbond/instruments", "/api/paper",
+         "/api/rv/analysis", "/api/mr/board", "/api/momentum/board",
+         "/api/flow/board", "/api/scenario/anchors")
+$oldBad = @()
+foreach ($p in $old) {
+  $r = GetJson "$base$p" 120
+  if (-not $r.ok) { $oldBad += "$p($($r.status))" }
+}
+Say ($oldBad.Count -eq 0) "옛 끝점 $($old.Count) 개가 전부 200" $(if ($oldBad.Count) { ($oldBad -join " ") } else { "회귀 없음" })
+
+# ── 4. 프리웜이 먹었나 — **두 번째가 빨라야** 데운 것이다 ──────────────────
+$p1 = Measure-Command { GetJson "$base/api/momentum/board" 120 | Out-Null }
+Say ($p1.TotalMilliseconds -lt 3000) "프리웜 (momentum/board 재호출)" ("{0:N0} ms" -f $p1.TotalMilliseconds)
+
+# ── 5. Funnel 로 밖에서 닿나 ──────────────────────────────────────────────
+$f = GetJson "$FunnelUrl/api/health" 60
+Say $f.ok "Funnel 닿음" $(if ($f.ok) { "$FunnelUrl" } else { "$($f.err)" })
+$fp = GetJson "$FunnelUrl/api/pfbook/meta" 60
+Say $fp.ok "Funnel 로 새 끝점도 닿음" $(if ($fp.ok) { "generated=$($fp.body.generated)" } else { "$($fp.err)" })
+
+# ── 6. 프리뷰 화면 ────────────────────────────────────────────────────────
+if ($PreviewUrl) {
+  $pv = GetJson $PreviewUrl 60
+  Say $pv.ok "프리뷰 화면이 뜬다" $PreviewUrl
+} else {
+  Write-Host ("  SKIP {0,-42} {1}" -f "프리뷰", "-PreviewUrl 을 안 줬어요 (대시보드에서 주소를 받아 다시 도세요)") -ForegroundColor Yellow
+}
+
+# ── 끝 ────────────────────────────────────────────────────────────────────
+$sec = [int]((Get-Date) - $t0).TotalSeconds
+Write-Host ""
+if ($fail -eq 0) {
+  Write-Host "전부 PASS ($n 줄 · $sec 초) — 누를 준비가 됐어요." -ForegroundColor Green
+  exit 0
+} else {
+  Write-Host "FAIL $fail / $n 줄 ($sec 초) — 누르지 마세요." -ForegroundColor Red
+  exit 1
+}
