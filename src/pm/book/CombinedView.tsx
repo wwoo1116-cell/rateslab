@@ -23,7 +23,7 @@ import { eok, eokAbs, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading
 import { directionVar } from '@/theme/tint';
 
 import {
-  BookGrid, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
+  BookGrid, DecisionLine, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
   manBp, pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
 } from './shell';
 import {
@@ -83,6 +83,7 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
 
   return (
     <VStack style={{ height: '100%', gap: 8 }}>
+      <DecisionLine text={data.decisionLines.allocation} />
       {/* 위로 붙인다 — 가운데 정렬이라 패널 위쪽 3분의 1이 비어 있었다. */}
       <HStack style={{ gap: 14, flexShrink: 0 }} alignItems="flex-start">
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ flexShrink: 0 }}
@@ -164,20 +165,33 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
   const cut = (xs: readonly number[]) => xs.slice(lo);
 
   const innerGap = 6;
-  const ddH = Math.max(44, Math.round(bodyH * 0.24));
-  const cumH = Math.max(80, bodyH - innerGap - ddH);
+  const decisionText = data.decisionLines.pnl;
+  /* ★범례 줄의 실제 높이를 **안 빼고** 있었다(이 패널의 원래 결함) — 바닥
+     `overflow:hidden` 이 넘친 몫을 조용히 자르고, 마지막 자식인 낙폭 차트가
+     통째로 그 몫이라 **안 보이게 사라졌다**(실측 2026-12-04, 결정 한 줄을
+     더하자 넘침이 커져 드러났다). 자식 넷(결정 줄?·범례·누적·낙폭)의 간격
+     수만큼 `innerGap` 을 빼고, 결정 줄이 접혀 두 줄(약 34px)이 될 수 있는
+     몫도 둔다 — `plotH` 는 **누적+낙폭 차트만의** 몫이 된다. */
+  const LEGEND_H = 24;
+  const gapCount = decisionText ? 3 : 2;
+  const reserved = (decisionText ? 34 : 0) + LEGEND_H + innerGap * gapCount;
+  const plotH = bodyH - reserved;
+  const ddH = Math.max(44, Math.round(plotH * 0.24));
+  const cumH = Math.max(80, plotH - ddH);
 
+  const combinedVals = cut(data.pnl.cum);
+  const stratVals = STRATEGY_KEYS.map((k) => cut(data.pnl.byStrategy?.[k] ?? []));
   const cumLines: readonly TimeLine[] = [
-    ...STRATEGY_KEYS.map((k) => ({
+    ...STRATEGY_KEYS.map((k, i) => ({
       id: k,
-      values: cut(data.pnl.byStrategy?.[k] ?? []),
+      values: stratVals[i],
       color: (p: LwPalette) => p.resolve(STRAT_COLOR[k]),
-      width: 1 as const,
+      width: 2 as const,
       format: eokTick,
     })),
     {
       id: 'cum',
-      values: cut(data.pnl.cum),
+      values: combinedVals,
       color: (p: LwPalette) => p.fg,
       width: 2,
       area: 'solid',
@@ -193,8 +207,36 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
   }];
   const zero: readonly ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
 
+  /* ★선 끝 직접 라벨(이름+값) [SCOPE CUT 2026-12-04] — 넷 다 같은 오른쪽 축을
+     쓰므로 한 축의 범위(margin 0.08 위·0.04 아래, `useLwChart.ts` 의 그 수)로
+     마지막 값의 세로 자리를 어림한다. 픽셀 완전 일치는 라이브러리 좌표 API가
+     없어 못 하지만(그 API는 `TimeChart` 가 밖으로 안 연다), 겹치면 14px 간격으로
+     밀어내 적어도 서로 안 가린다. */
+  const lastI = dates.length - 1;
+  const endRaw: { key: string; label: string; v: number; color: string }[] = lastI >= 0 ? [
+    { key: 'cum', label: '결합 북', v: combinedVals[lastI] ?? 0, color: 'var(--color-fg)' },
+    ...STRATEGY_KEYS.map((k, i) => ({
+      key: k, label: STRATEGY_LABEL[k], v: stratVals[i][lastI] ?? 0, color: STRAT_COLOR[k],
+    })),
+  ] : [];
+  const allVals: number[] = [];
+  cumLines.forEach((l) => l.values.forEach((v) => { if (v != null) allVals.push(v); }));
+  const vMax = allVals.length ? Math.max(...allVals) : 1;
+  const vMin = allVals.length ? Math.min(...allVals) : 0;
+  const span = vMax - vMin || 1;
+  const TOP_M = 0.08;
+  const BOT_M = 0.04;
+  const plotArea = cumH * (1 - TOP_M - BOT_M);
+  const endLabels = endRaw
+    .map((it) => ({ ...it, y: cumH * TOP_M + (1 - (it.v - vMin) / span) * plotArea }))
+    .sort((a, b) => a.y - b.y);
+  for (let i = 1; i < endLabels.length; i += 1) {
+    if (endLabels[i].y - endLabels[i - 1].y < 16) endLabels[i].y = endLabels[i - 1].y + 16;
+  }
+
   return (
     <VStack style={{ height: '100%', gap: innerGap }}>
+      <DecisionLine text={decisionText} />
       <HStack alignItems="center" style={{ gap: 10, flexShrink: 0, flexWrap: 'nowrap' }}>
         <Box alignItems="center" style={{ gap: 5 }}>
           <span style={{ width: 11, height: 2, background: 'var(--color-fg)', flexShrink: 0 }} />
@@ -215,8 +257,29 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
           </button>
         ))}
       </HStack>
-      <TimeChart height={cumH} dates={dates} lines={cumLines} priceLines={zero}
-        hideTimeAxis accessibilityLabel="누적 손익 — 결합 북과 신호 셋" />
+      <div style={{ position: 'relative', flexShrink: 0 }}>
+        <TimeChart height={cumH} dates={dates} lines={cumLines} priceLines={zero}
+          hideTimeAxis accessibilityLabel="누적 손익 — 결합 북과 신호 셋" />
+        {/* 선 끝 직접 라벨 — 그림은 비간섭이다(`pointerEvents: none`), 글자만 읽는다.
+            ★오른쪽 값 축 눈금 글자(「75.00억」류)와 **같은 칸에 안 겹치게** 축 폭
+            (`CROSSHAIR_LABEL_MIN_W` = 61)만큼 왼쪽에서 선다(실측 2026-12-04 —
+            처음 판은 `right:2` 라 「Momentum…」이 「0.00억」 눈금 글자와 겹쳤다). */}
+        <div style={{ position: 'absolute', top: 0, right: 64, bottom: 0, pointerEvents: 'none' }} aria-hidden="true">
+          {endLabels.map((it) => (
+            // ★받침 필요 — 안 두면 **선이 글자를 뚫고 지나간다**(실측
+            // 2026-12-04: 「RV」줄이 라벨 위로 겹쳐 숫자가 안 읽혔다). 목업의
+            // 주선 끝 라벨도 받침이 있다(짙은 사각 + 흰 글자, Overview.dc.html).
+            <span key={it.key} className="sr-num" style={{
+              position: 'absolute', top: it.y, right: 0, transform: 'translateY(-50%)',
+              whiteSpace: 'nowrap', fontSize: 11, lineHeight: 1.6,
+              padding: '0 4px', background: 'var(--sr-card)',
+              color: it.color, fontWeight: it.key === 'cum' ? 700 : 600,
+            }}>
+              {`${it.label} ${eok(it.v)}`}
+            </span>
+          ))}
+        </div>
+      </div>
       <TimeChart height={ddH} dates={dates} lines={ddLines} priceLines={zero}
         accessibilityLabel="낙폭" />
     </VStack>
@@ -228,10 +291,13 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
 // ══════════════════════════════════════════════════════════════════════
 function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
   const { mult, regime, gauges, history, statePct } = data.marketVol;
+  const decisionText = data.decisionLines.marketVol;
+  const DECISION_ROW = decisionText ? 32 : 0;
   const MULT_ROW = 24;
   const GAUGE_ROW = 36;
   const BASIS_ROW = 30;
-  const chartH = Math.max(70, bodyH - MULT_ROW - GAUGE_ROW * 2 - BASIS_ROW - GAP * 4);
+  const gapCount = decisionText ? 5 : 4;
+  const chartH = Math.max(70, bodyH - DECISION_ROW - MULT_ROW - GAUGE_ROW * 2 - BASIS_ROW - GAP * gapCount);
   /* 목업: 헤드라인이 **어느 테너가 불리한 쪽인지**까지 적는다 — 「76분위, 10Y 기준」.
      `adverse` 가 그 테너를 가리킨다(타입 주석: 「상태를 만든 쪽」). */
   const adverseTenor = gauges.find((g) => g.adverse)?.tenor;
@@ -248,6 +314,7 @@ function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number 
 
   return (
     <VStack style={{ height: '100%', gap: GAP }}>
+      <DecisionLine text={decisionText} />
       <HStack alignItems="baseline" style={{ gap: 8, flexShrink: 0, height: MULT_ROW }}>
         <Text as="span" font="title3">{`위험 배수 ${plain(mult, 2)}×`}</Text>
         <Text as="span" font="legal" color="fgMuted">
@@ -283,6 +350,7 @@ function LimitsPanel({ data }: { data: CombinedPayload }) {
   }));
   return (
     <VStack style={{ gap: 6 }}>
+      <DecisionLine text={data.decisionLines.limits} />
       {[...data.limits.rows.filter((r) => r.unit !== 'krw'), ...legs,
         ...data.limits.rows.filter((r) => r.unit === 'krw')]
         .map((r) => <LimitBar key={r.key} row={r} />)}
@@ -299,8 +367,10 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
   const n = columns.length;
   const barGap = 3;
   const sidePad = 10;   // 목업: 양 끝 기둥이 패널 모서리에 안 붙는다
-  const topMargin = 12;
-  const bottomMargin = 12;
+  const topMargin = 14;
+  // ★20 → 바닥 글자(월 라벨)가 패널 테두리에 눌려 잘렸다(SCOPE CUT 2026-12-04
+  // 실측) — 라벨 받침을 더 둬서 글자 전체가 그림 안에 들어오게 한다.
+  const bottomMargin = 20;
   const plotH = Math.max(1, size.h - topMargin - bottomMargin);
   const barW = n > 0 ? Math.max(1, (size.w - sidePad * 2 - barGap * (n - 1)) / n) : 0;
   /* ★「미사용」— 한도 중 아무 신호도 못 받은 몫. `rows` 는 셋뿐이라(타입에

@@ -1,225 +1,227 @@
-﻿# 출시 점검 — **검사 버튼** [2026-12-04].
-#
-#     .\scripts\release_check.ps1
-#     npm run release:check
-#     .\scripts\release_check.ps1 -PreviewUrl https://rateslab-xxxx.vercel.app
-#
-# 줄마다 PASS/FAIL 을 찍고, **전부 PASS 일 때만 종료코드 0** 이다.
-# 읽기 전용이다 — GET 만 던진다. 운영 중에 눌러도 안전하다.
-#
-# ## 왜 「주장」이 아니라 「응답」을 보나
-#
-# 이 리포가 이미 그 규율을 쓴다(`release_smoke.ps1` 의 `-ExpectFlagOn`:
-# 「깃발이 켜졌다고 주장만 하지 않는다 — 응답으로 확인한다」). 여기도 같다:
-# 적재물이 있다고 믿지 않고 **수를 꺼내 산수로 검사한다**
-# (비중 합 100 · 순 DV01 이 ±3,000만 안 · MR 다리 존재 · 비용 분해 존재).
-param(
-  [int]$Port = 8200,
-  [string]$FunnelUrl = "https://e110430.tailc7b701.ts.net/v2",
-  [string]$PreviewUrl = ""
-)
-
-$ErrorActionPreference = "Continue"
-$base = "http://127.0.0.1:$Port"
-$fail = 0
-$n = 0
-
-function Say($ok, $what, $detail) {
-  $script:n++
-  if ($ok) { Write-Host ("  PASS {0,-42} {1}" -f $what, $detail) -ForegroundColor Green }
-  else { $script:fail++; Write-Host ("  FAIL {0,-42} {1}" -f $what, $detail) -ForegroundColor Red }
-}
-
-function GetJson($url, $sec = 60) {
-  try {
-    $r = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec $sec
-    return @{ ok = ($r.StatusCode -eq 200); status = $r.StatusCode
-              body = ($r.Content | ConvertFrom-Json) }
-  } catch {
-    return @{ ok = $false; status = -1; err = $_.Exception.Message }
-  }
-}
-
-Write-Host ""
-Write-Host "== 출시 점검 : $base ==" -ForegroundColor Cyan
-$t0 = Get-Date
-
-# ── 1. 백엔드가 살아 있나 · 무슨 코드인가 ──────────────────────────────────
-$h = GetJson "$base/api/health"
-Say $h.ok "헬스" $(if ($h.ok) { "asof=$($h.body.asof) rows=$($h.body.rows) freshness=$($h.body.freshness.level)" } else { $h.err })
-
-$repo = Split-Path -Parent $PSScriptRoot
-$headSha = (& git -C $repo rev-parse --short HEAD).Trim()
-$branch = (& git -C $repo rev-parse --abbrev-ref HEAD).Trim()
-# ★작업 트리의 커밋이지 **떠 있는 프로세스의 커밋이 아니다.** 백엔드는 제 커밋을
-#  안 알려 준다 — 대신 새 라우트의 존재로 「새 코드인가」를 가른다(아래).
-Say $true "작업 트리" "$branch ($headSha)"
-
-# ── 2. 새 끝점 — 있고, 수가 말이 되나 ─────────────────────────────────────
-$c = GetJson "$base/api/pfbook/combined?cost=1.0"
-Say $c.ok "/api/pfbook/combined 200" $(if ($c.ok) { "asof=$($c.body.asof)" } else { "$($c.status) $($c.err)" })
-
-if ($c.ok) {
-  $rows = $c.body.allocation.rows
-  $sum = 0.0; foreach ($r in $rows) { $sum += [double]$r.final }
-  # 천장에 걸려 아무도 못 받은 몫이 남을 수 있다 — 합이 1 **이하**이고 0 보다 커야 한다
-  Say (($sum -gt 0.5) -and ($sum -le 1.0001)) "배분 합이 100% 이하 · 0 초과" ("{0:P1}" -f $sum)
-
-  $m = $c.body.monthly
-  $colOk = $true; $worst = ""
-  for ($i = 0; $i -lt $m.columns.Count; $i++) {
-    $s = [double]$m.rows.rv[$i] + [double]$m.rows.mr[$i] + [double]$m.rows.momentum[$i]
-    if ([math]::Abs($s - 1.0) -gt 0.01) { $colOk = $false; $worst = "$($m.columns[$i])=$('{0:P1}' -f $s)" }
-  }
-  Say $colOk "월별 비중이 열마다 합 100%" $(if ($colOk) { "$($m.columns.Count) 열" } else { $worst })
-
-  $net = ($c.body.limits.rows | Where-Object { $_.key -eq "net" })
-  $within = $net -and ([math]::Abs([double]$net.value) -le 30000000)
-  Say $within "순 DV01 이 +-3,000만/bp 안" $(if ($net) { "{0:N0} 원/bp" -f [double]$net.value } else { "순 델타 줄이 없어요" })
-
-  $legs = $c.body.limits.mrLegs
-  Say ($legs -and $legs.Count -ge 1) "MR 테너 다리가 실려 있다" $(if ($legs) { "$($legs.Count) 다리 · 최대 {0:N0}" -f (($legs | ForEach-Object { [math]::Abs([double]$_.dv01) } | Measure-Object -Maximum).Maximum) } else { "없음" })
-
-  $legOk = $true
-  foreach ($l in $legs) { if ([math]::Abs([double]$l.dv01) -gt [double]$l.limit) { $legOk = $false } }
-  Say $legOk "MR 다리가 전부 한도 안" $(if ($legOk) { "OK" } else { "한도 초과 다리가 있어요" })
-}
-
-$meta = GetJson "$base/api/pfbook/meta"
-$hasCost = $false
-if ($meta.ok) {
-  $full = GetJson "$base/api/pfbook/combined?cost=2.0"
-  Say $full.ok "비용 2.0x 도 200" $(if ($full.ok) { "Calmar=$($full.body.kpi.calmar)" } else { $full.err })
-}
-# 비용 분해는 구운 파일에 있다 — 끝점이 아니라 파일로 확인한다
-$baked = Join-Path $repo "backend\output\pfbook.json"
-if (Test-Path $baked) {
-  $pb = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
-  $hasCost = $null -ne $pb.costs -and $null -ne $pb.costs."1.0".book
-  Say $hasCost "비용 분해가 적재물에 있다" $(if ($hasCost) { "rv/mr/momentum 총·순·회전" } else { "costs 칸이 없어요" })
-  Say ($null -ne $pb.scale) "척도 상수가 적혀 있다" $(if ($pb.scale) { "BOOK_SCALE $($pb.scale.bookScale)x · 시장 σ $($pb.scale.marketSigmaBp)bp" } else { "없음" })
-} else {
-  Say $false "적재물 파일" "$baked 가 없어요"
-}
-
-foreach ($k in @("rv", "mr", "momentum")) {
-  $s = GetJson "$base/api/pfbook/strategy/$k`?cost=1.0"
-  Say $s.ok "/api/pfbook/strategy/$k 200" $(if ($s.ok) { "최종위험 {0:P1}" -f [double]$s.body.header.finalRisk } else { "$($s.status)" })
-}
-
-# ── 2b. 2026-12-04 디자인/숫자 패스가 건 네 가지 ──────────────────────────
-#
-# 오너가 이름을 지정한 줄들이다. 「고쳤다」는 주장 대신 **적재물의 수**로 잰다.
-if (Test-Path $baked) {
-  $pb2 = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
-  $rv = $pb2.strategy.rv."1.0".rv
-
-  # (1) RV 에 IRS 레그가 없다 — 무헤지 현금 크레딧 북
-  $irs = @($rv.holdings | Where-Object { $_.key -like "IRS:*" -or $_.kind -like "*IRS*" })
-  Say ($irs.Count -eq 0) "RV 에 IRS 레그 없음" $(if ($irs.Count) { "$($irs.Count) 개 남아 있어요" } else { "보유 $($rv.holdings.Count) 줄 전부 현금 채권" })
-
-  # (2) 크레딧은 100억 단위 — 장수가 정수고 명목이 100억의 배수
-  $bad = @($rv.holdings | Where-Object { [math]::Abs([double]$_.amount % 1e10) -gt 1 })
-  Say ($bad.Count -eq 0) "크레딧 100억 단위" $(if ($bad.Count) { "$($bad.Count) 줄이 100억 배수가 아니에요" } else { "전부 100억의 배수" })
-
-  # (3) 전략 기여 합 = 결합 손익 (대사)
-  $br = $pb2.combined."1.0".bridge
-  $resOk = $br -and ([math]::Abs([double]$br.residual) -lt 1e7)   # 0.1억 안
-  Say $resOk "전략 기여 합 = 결합 손익" $(if ($br) { "잔차 {0:N0} 원" -f [double]$br.residual } else { "bridge 칸이 없어요" })
-
-  # (4) 비용 비중이 알약 결과와 맞는가 — 0.5x~2.0x 가 함의하는 비용과 견준다
-  $cb = $pb2.combined."1.0".costBreakdown
-  $p05 = [double]$pb2.combined."0.5".kpi.annualPnl
-  $p20 = [double]$pb2.combined."2.0".kpi.annualPnl
-  # 비용이 선형이면 (0.5x - 2.0x) 손익차 = 1.5 x 연비용
-  $impliedCost = ($p05 - $p20) / 1.5
-  $shown = if ($cb) { [double]$cb.ownCost + [double]$cb.bookCost } else { 0 }
-  $costOk = $cb -and $impliedCost -gt 0 -and ([math]::Abs($shown - $impliedCost) / $impliedCost -lt 0.25)
-  Say $costOk "비용 비중 = 알약 결과와 일치" ("표시 {0:N2}억 vs 알약이 함의 {1:N2}억" -f ($shown/1e8), ($impliedCost/1e8))
-}
-
-# ── 2c. v2 전제 [OWNER D-16] ──────────────────────
-#
-# RV 는 **상시 캐리 북**이고 오버레이(MR+Momentum)만 배분기가 건드린다.
-# 주장이 아니라 **적재물의 수**로 잴다.
-if (Test-Path $baked) {
-  $pb3 = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
-  $c3 = $pb3.combined."1.0"
-
-  # (1) RV 10장 상시 보유
-  $rb = $c3.rvBook
-  $lotsOk = $rb -and [int]$rb.lots -eq 10
-  Say $lotsOk "RV 10장 상시 보유" $(if ($rb) { "{0}장 · {1:N0}억 · DV01 {2:N0}원/bp" -f [int]$rb.lots, ([double]$rb.notional/1e8), [double]$rb.dv01 } else { "rvBook 칸이 없어요" })
-
-  # (2) RV DV01 이 3,000만 ±15% 안
-  $dvOk = $rb -and ([math]::Abs([double]$rb.dv01 - 30000000) / 30000000 -lt 0.15)
-  Say $dvOk "RV DV01 ≈ 3,000만 (±15%)" $(if ($rb) { "{0:N0}원/bp · 듀레이션 {1:N2}년" -f [double]$rb.dv01, [double]$rb.durationY } else { "-" })
-
-  # (3) 오버레이 순 한도 ±3,000만
-  $ov = $c3.overlay
-  $ovOk = $ov -and ([math]::Abs([double]$ov.net) -le [double]$ov.limit)
-  Say $ovOk "오버레이 순 한도 ±3,000만" $(if ($ov) { "순 {0:N0} / 한도 {1:N0} 원/bp" -f [double]$ov.net, [double]$ov.limit } else { "overlay 칸이 없어요" })
-
-  # (4) 전략 손익 합 = 결합 손익 — **세 알약 모두**
-  $allOk = $true; $worstTxt = ""
-  foreach ($ck in @("0.5","1.0","2.0")) {
-    $br = $pb3.combined.$ck.bridge
-    if (-not $br) { $allOk = $false; $worstTxt = "bridge 없음"; continue }
-    if ([math]::Abs([double]$br.residual) -gt 1e7) {
-      $allOk = $false
-      $worstTxt = "{0}x 잔차 {1:N0}원" -f $ck, [double]$br.residual
-    }
-  }
-  Say $allOk "전략 손익 합 = 결합 손익 (세 알약)" $(if ($allOk) { "잔차 0" } else { $worstTxt })
-
-  # (5) 탭 KPI 가 **같은 기여 계열**을 읽는다
-  $sumTab = 0.0; $haveTabs = $true
-  foreach ($k in @("rv","mr","momentum")) {
-    $h = $pb3.strategy.$k."1.0".header
-    if (-not $h) { $haveTabs = $false; break }
-    $sumTab += [double]$h.contribution
-  }
-  $tabOk = $haveTabs -and $c3.bridge -and ([math]::Abs($sumTab - [double]$c3.bridge.sumContrib) -lt 1e7)
-  Say $tabOk "탭 KPI = 같은 기여 계열" $(if ($haveTabs) { "탭 합 {0:N2}억 vs 대사 {1:N2}억" -f ($sumTab/1e8), ([double]$c3.bridge.sumContrib/1e8) } else { "contribution 칸이 없어요" })
-}
-
-# ── 3. 옛 끝점 — 그대로 산다 ──────────────────────────────────────────────
-$old = @("/api/instruments", "/api/forwards", "/api/volatility", "/api/universe",
-         "/api/wall/summary", "/api/cashbond/instruments", "/api/paper",
-         "/api/rv/analysis", "/api/mr/board", "/api/momentum/board",
-         "/api/flow/board", "/api/scenario/anchors")
-$oldBad = @()
-foreach ($p in $old) {
-  $r = GetJson "$base$p" 120
-  if (-not $r.ok) { $oldBad += "$p($($r.status))" }
-}
-Say ($oldBad.Count -eq 0) "옛 끝점 $($old.Count) 개가 전부 200" $(if ($oldBad.Count) { ($oldBad -join " ") } else { "회귀 없음" })
-
-# ── 4. 프리웜이 먹었나 — **두 번째가 빨라야** 데운 것이다 ──────────────────
-$p1 = Measure-Command { GetJson "$base/api/momentum/board" 120 | Out-Null }
-Say ($p1.TotalMilliseconds -lt 3000) "프리웜 (momentum/board 재호출)" ("{0:N0} ms" -f $p1.TotalMilliseconds)
-
-# ── 5. Funnel 로 밖에서 닿나 ──────────────────────────────────────────────
-$f = GetJson "$FunnelUrl/api/health" 60
-Say $f.ok "Funnel 닿음" $(if ($f.ok) { "$FunnelUrl" } else { "$($f.err)" })
-$fp = GetJson "$FunnelUrl/api/pfbook/meta" 60
-Say $fp.ok "Funnel 로 새 끝점도 닿음" $(if ($fp.ok) { "generated=$($fp.body.generated)" } else { "$($fp.err)" })
-
-# ── 6. 프리뷰 화면 ────────────────────────────────────────────────────────
-if ($PreviewUrl) {
-  $pv = GetJson $PreviewUrl 60
-  Say $pv.ok "프리뷰 화면이 뜬다" $PreviewUrl
-} else {
-  Write-Host ("  SKIP {0,-42} {1}" -f "프리뷰", "-PreviewUrl 을 안 줬어요 (대시보드에서 주소를 받아 다시 도세요)") -ForegroundColor Yellow
-}
-
-# ── 끝 ────────────────────────────────────────────────────────────────────
-$sec = [int]((Get-Date) - $t0).TotalSeconds
-Write-Host ""
-if ($fail -eq 0) {
-  Write-Host "전부 PASS ($n 줄 · $sec 초) — 누를 준비가 됐어요." -ForegroundColor Green
-  exit 0
-} else {
-  Write-Host "FAIL $fail / $n 줄 ($sec 초) — 누르지 마세요." -ForegroundColor Red
-  exit 1
-}
+﻿# 출시 점검 — **검사 버튼** [2026-12-04].
+#
+#     .\scripts\release_check.ps1
+#     npm run release:check
+#     .\scripts\release_check.ps1 -PreviewUrl https://rateslab-xxxx.vercel.app
+#
+# 줄마다 PASS/FAIL 을 찍고, **전부 PASS 일 때만 종료코드 0** 이다.
+# 읽기 전용이다 — GET 만 던진다. 운영 중에 눌러도 안전하다.
+#
+# ## 왜 「주장」이 아니라 「응답」을 보나
+#
+# 이 리포가 이미 그 규율을 쓴다(`release_smoke.ps1` 의 `-ExpectFlagOn`:
+# 「깃발이 켜졌다고 주장만 하지 않는다 — 응답으로 확인한다」). 여기도 같다:
+# 적재물이 있다고 믿지 않고 **수를 꺼내 산수로 검사한다**
+# (비중 합 100 · 순 DV01 이 ±3,000만 안 · MR 다리 존재 · 비용 분해 존재).
+param(
+  [int]$Port = 8200,
+  [string]$FunnelUrl = "https://e110430.tailc7b701.ts.net/v2",
+  [string]$PreviewUrl = ""
+)
+
+$ErrorActionPreference = "Continue"
+$base = "http://127.0.0.1:$Port"
+$fail = 0
+$n = 0
+
+function Say($ok, $what, $detail) {
+  $script:n++
+  if ($ok) { Write-Host ("  PASS {0,-42} {1}" -f $what, $detail) -ForegroundColor Green }
+  else { $script:fail++; Write-Host ("  FAIL {0,-42} {1}" -f $what, $detail) -ForegroundColor Red }
+}
+
+function GetJson($url, $sec = 60) {
+  try {
+    $r = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec $sec
+    return @{ ok = ($r.StatusCode -eq 200); status = $r.StatusCode
+              body = ($r.Content | ConvertFrom-Json) }
+  } catch {
+    return @{ ok = $false; status = -1; err = $_.Exception.Message }
+  }
+}
+
+Write-Host ""
+Write-Host "== 출시 점검 : $base ==" -ForegroundColor Cyan
+$t0 = Get-Date
+
+# ── 1. 백엔드가 살아 있나 · 무슨 코드인가 ──────────────────────────────────
+$h = GetJson "$base/api/health"
+Say $h.ok "헬스" $(if ($h.ok) { "asof=$($h.body.asof) rows=$($h.body.rows) freshness=$($h.body.freshness.level)" } else { $h.err })
+
+$repo = Split-Path -Parent $PSScriptRoot
+$headSha = (& git -C $repo rev-parse --short HEAD).Trim()
+$branch = (& git -C $repo rev-parse --abbrev-ref HEAD).Trim()
+# ★작업 트리의 커밋이지 **떠 있는 프로세스의 커밋이 아니다.** 백엔드는 제 커밋을
+#  안 알려 준다 — 대신 새 라우트의 존재로 「새 코드인가」를 가른다(아래).
+Say $true "작업 트리" "$branch ($headSha)"
+
+# ── 2. 새 끝점 — 있고, 수가 말이 되나 ─────────────────────────────────────
+$c = GetJson "$base/api/pfbook/combined?cost=1.0"
+Say $c.ok "/api/pfbook/combined 200" $(if ($c.ok) { "asof=$($c.body.asof)" } else { "$($c.status) $($c.err)" })
+
+if ($c.ok) {
+  $rows = $c.body.allocation.rows
+  $sum = 0.0; foreach ($r in $rows) { $sum += [double]$r.final }
+  # 천장에 걸려 아무도 못 받은 몫이 남을 수 있다 — 합이 1 **이하**이고 0 보다 커야 한다
+  Say (($sum -gt 0.5) -and ($sum -le 1.0001)) "배분 합이 100% 이하 · 0 초과" ("{0:P1}" -f $sum)
+
+  $m = $c.body.monthly
+  $colOk = $true; $worst = ""
+  for ($i = 0; $i -lt $m.columns.Count; $i++) {
+    $s = [double]$m.rows.rv[$i] + [double]$m.rows.mr[$i] + [double]$m.rows.momentum[$i]
+    if ([math]::Abs($s - 1.0) -gt 0.01) { $colOk = $false; $worst = "$($m.columns[$i])=$('{0:P1}' -f $s)" }
+  }
+  Say $colOk "월별 비중이 열마다 합 100%" $(if ($colOk) { "$($m.columns.Count) 열" } else { $worst })
+
+
+  # v2: net 줄은 없어졌다 — 북 전체 DV01 = RV + 오버레이, 천장 6,000만.
+  #     오버레이 단독 한도는 아래 2c 가 따로 잰다.
+  $bd = $c.body.bookDv01
+  $bdOk = $bd -and ([math]::Abs([double]$bd.total) -le [double]$bd.limit)
+  Say $bdOk "북 전체 DV01 이 6,000만/bp 안" $(if ($bd) { "RV {0:N0} + 오버레이 {1:N0} = {2:N0} / {3:N0}" -f [double]$bd.rv, [double]$bd.overlay, [double]$bd.total, [double]$bd.limit } else { "bookDv01 칸이 없어요" })
+  $legs = $c.body.limits.mrLegs
+  Say ($legs -and $legs.Count -ge 1) "MR 테너 다리가 실려 있다" $(if ($legs) { "$($legs.Count) 다리 · 최대 {0:N0}" -f (($legs | ForEach-Object { [math]::Abs([double]$_.dv01) } | Measure-Object -Maximum).Maximum) } else { "없음" })
+
+  $legOk = $true
+  foreach ($l in $legs) { if ([math]::Abs([double]$l.dv01) -gt [double]$l.limit) { $legOk = $false } }
+  Say $legOk "MR 다리가 전부 한도 안" $(if ($legOk) { "OK" } else { "한도 초과 다리가 있어요" })
+}
+
+$meta = GetJson "$base/api/pfbook/meta"
+$hasCost = $false
+if ($meta.ok) {
+  $full = GetJson "$base/api/pfbook/combined?cost=2.0"
+  Say $full.ok "비용 2.0x 도 200" $(if ($full.ok) { "Calmar=$($full.body.kpi.calmar)" } else { $full.err })
+}
+# 비용 분해는 구운 파일에 있다 — 끝점이 아니라 파일로 확인한다
+$baked = Join-Path $repo "backend\output\pfbook.json"
+if (Test-Path $baked) {
+  $pb = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
+  $hasCost = $null -ne $pb.costs -and $null -ne $pb.costs."1.0".book
+  Say $hasCost "비용 분해가 적재물에 있다" $(if ($hasCost) { "rv/mr/momentum 총·순·회전" } else { "costs 칸이 없어요" })
+  Say ($null -ne $pb.scale) "척도 상수가 적혀 있다" $(if ($pb.scale) { "BOOK_SCALE $($pb.scale.bookScale)x · 시장 σ $($pb.scale.marketSigmaBp)bp" } else { "없음" })
+} else {
+  Say $false "적재물 파일" "$baked 가 없어요"
+}
+
+foreach ($k in @("rv", "mr", "momentum")) {
+  $s = GetJson "$base/api/pfbook/strategy/$k`?cost=1.0"
+  Say $s.ok "/api/pfbook/strategy/$k 200" $(if ($s.ok) { "최종위험 {0:P1}" -f [double]$s.body.header.finalRisk } else { "$($s.status)" })
+}
+
+# ── 2b. 2026-12-04 디자인/숫자 패스가 건 네 가지 ──────────────────────────
+#
+# 오너가 이름을 지정한 줄들이다. 「고쳤다」는 주장 대신 **적재물의 수**로 잰다.
+if (Test-Path $baked) {
+  $pb2 = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
+  $rv = $pb2.strategy.rv."1.0".rv
+
+  # (1) RV 에 IRS 레그가 없다 — 무헤지 현금 크레딧 북
+  $irs = @($rv.holdings | Where-Object { $_.key -like "IRS:*" -or $_.kind -like "*IRS*" })
+  Say ($irs.Count -eq 0) "RV 에 IRS 레그 없음" $(if ($irs.Count) { "$($irs.Count) 개 남아 있어요" } else { "보유 $($rv.holdings.Count) 줄 전부 현금 채권" })
+
+  # (2) 크레딧은 100억 단위 — 장수가 정수고 명목이 100억의 배수
+  $bad = @($rv.holdings | Where-Object { [math]::Abs([double]$_.amount % 1e10) -gt 1 })
+  Say ($bad.Count -eq 0) "크레딧 100억 단위" $(if ($bad.Count) { "$($bad.Count) 줄이 100억 배수가 아니에요" } else { "전부 100억의 배수" })
+
+  # (3) 전략 기여 합 = 결합 손익 (대사)
+  $br = $pb2.combined."1.0".bridge
+  $resOk = $br -and ([math]::Abs([double]$br.residual) -lt 1e7)   # 0.1억 안
+  Say $resOk "전략 기여 합 = 결합 손익" $(if ($br) { "잔차 {0:N0} 원" -f [double]$br.residual } else { "bridge 칸이 없어요" })
+
+  # (4) 비용 비중이 알약 결과와 맞는가 — 0.5x~2.0x 가 함의하는 비용과 견준다
+  $cb = $pb2.combined."1.0".costBreakdown
+  $p05 = [double]$pb2.combined."0.5".kpi.annualPnl
+  $p20 = [double]$pb2.combined."2.0".kpi.annualPnl
+  # 비용이 선형이면 (0.5x - 2.0x) 손익차 = 1.5 x 연비용
+  $impliedCost = ($p05 - $p20) / 1.5
+  $shown = if ($cb) { [double]$cb.ownCost + [double]$cb.bookCost } else { 0 }
+  $costOk = $cb -and $impliedCost -gt 0 -and ([math]::Abs($shown - $impliedCost) / $impliedCost -lt 0.25)
+  Say $costOk "비용 비중 = 알약 결과와 일치" ("표시 {0:N2}억 vs 알약이 함의 {1:N2}억" -f ($shown/1e8), ($impliedCost/1e8))
+}
+
+# ── 2c. v2 전제 [OWNER D-16] ──────────────────────
+#
+# RV 는 **상시 캐리 북**이고 오버레이(MR+Momentum)만 배분기가 건드린다.
+# 주장이 아니라 **적재물의 수**로 잴다.
+if (Test-Path $baked) {
+  $pb3 = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
+  $c3 = $pb3.combined."1.0"
+
+  # (1) RV 10장 상시 보유
+  $rb = $c3.rvBook
+  $lotsOk = $rb -and [int]$rb.lots -eq 10
+  Say $lotsOk "RV 10장 상시 보유" $(if ($rb) { "{0}장 · {1:N0}억 · DV01 {2:N0}원/bp" -f [int]$rb.lots, ([double]$rb.notional/1e8), [double]$rb.dv01 } else { "rvBook 칸이 없어요" })
+
+  # (2) RV DV01 이 3,000만 ±15% 안
+  $dvOk = $rb -and ([math]::Abs([double]$rb.dv01 - 30000000) / 30000000 -lt 0.15)
+  Say $dvOk "RV DV01 ≈ 3,000만 (±15%)" $(if ($rb) { "{0:N0}원/bp · 듀레이션 {1:N2}년" -f [double]$rb.dv01, [double]$rb.durationY } else { "-" })
+
+  # (3) 오버레이 순 한도 ±3,000만
+  $ov = $c3.overlay
+  $ovOk = $ov -and ([math]::Abs([double]$ov.net) -le [double]$ov.limit)
+  Say $ovOk "오버레이 순 한도 ±3,000만" $(if ($ov) { "순 {0:N0} / 한도 {1:N0} 원/bp" -f [double]$ov.net, [double]$ov.limit } else { "overlay 칸이 없어요" })
+
+  # (4) 전략 손익 합 = 결합 손익 — **세 알약 모두**
+  $allOk = $true; $worstTxt = ""
+  foreach ($ck in @("0.5","1.0","2.0")) {
+    $br = $pb3.combined.$ck.bridge
+    if (-not $br) { $allOk = $false; $worstTxt = "bridge 없음"; continue }
+    if ([math]::Abs([double]$br.residual) -gt 1e7) {
+      $allOk = $false
+      $worstTxt = "{0}x 잔차 {1:N0}원" -f $ck, [double]$br.residual
+    }
+  }
+  Say $allOk "전략 손익 합 = 결합 손익 (세 알약)" $(if ($allOk) { "잔차 0" } else { $worstTxt })
+
+  # (5) 탭 KPI 가 **같은 기여 계열**을 읽는다
+  $sumTab = 0.0; $haveTabs = $true
+  foreach ($k in @("rv","mr","momentum")) {
+    $h = $pb3.strategy.$k."1.0".header
+    if (-not $h) { $haveTabs = $false; break }
+    $sumTab += [double]$h.contribution
+  }
+  $tabOk = $haveTabs -and $c3.bridge -and ([math]::Abs($sumTab - [double]$c3.bridge.sumContrib) -lt 1e7)
+  Say $tabOk "탭 KPI = 같은 기여 계열" $(if ($haveTabs) { "탭 합 {0:N2}억 vs 대사 {1:N2}억" -f ($sumTab/1e8), ([double]$c3.bridge.sumContrib/1e8) } else { "contribution 칸이 없어요" })
+}
+
+# ── 3. 옛 끝점 — 그대로 산다 ──────────────────────────────────────────────
+$old = @("/api/instruments", "/api/forwards", "/api/volatility", "/api/universe",
+         "/api/wall/summary", "/api/cashbond/instruments", "/api/paper",
+         "/api/rv/analysis", "/api/mr/board", "/api/momentum/board",
+         "/api/flow/board", "/api/scenario/anchors")
+$oldBad = @()
+foreach ($p in $old) {
+  $r = GetJson "$base$p" 120
+  if (-not $r.ok) { $oldBad += "$p($($r.status))" }
+}
+Say ($oldBad.Count -eq 0) "옛 끝점 $($old.Count) 개가 전부 200" $(if ($oldBad.Count) { ($oldBad -join " ") } else { "회귀 없음" })
+
+# ── 4. 프리웜이 먹었나 — **두 번째가 빨라야** 데운 것이다 ──────────────────
+$p1 = Measure-Command { GetJson "$base/api/momentum/board" 120 | Out-Null }
+Say ($p1.TotalMilliseconds -lt 3000) "프리웜 (momentum/board 재호출)" ("{0:N0} ms" -f $p1.TotalMilliseconds)
+
+# ── 5. Funnel 로 밖에서 닿나 ──────────────────────────────────────────────
+$f = GetJson "$FunnelUrl/api/health" 60
+Say $f.ok "Funnel 닿음" $(if ($f.ok) { "$FunnelUrl" } else { "$($f.err)" })
+$fp = GetJson "$FunnelUrl/api/pfbook/meta" 60
+Say $fp.ok "Funnel 로 새 끝점도 닿음" $(if ($fp.ok) { "generated=$($fp.body.generated)" } else { "$($fp.err)" })
+
+# ── 6. 프리뷰 화면 ────────────────────────────────────────────────────────
+if ($PreviewUrl) {
+  $pv = GetJson $PreviewUrl 60
+  Say $pv.ok "프리뷰 화면이 뜬다" $PreviewUrl
+} else {
+  Write-Host ("  SKIP {0,-42} {1}" -f "프리뷰", "-PreviewUrl 을 안 줬어요 (대시보드에서 주소를 받아 다시 도세요)") -ForegroundColor Yellow
+}
+
+# ── 끝 ────────────────────────────────────────────────────────────────────
+$sec = [int]((Get-Date) - $t0).TotalSeconds
+Write-Host ""
+if ($fail -eq 0) {
+  Write-Host "전부 PASS ($n 줄 · $sec 초) — 누를 준비가 됐어요." -ForegroundColor Green
+  exit 0
+} else {
+  Write-Host "FAIL $fail / $n 줄 ($sec 초) — 누르지 마세요." -ForegroundColor Red
+  exit 1
+}

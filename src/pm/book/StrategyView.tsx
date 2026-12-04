@@ -59,16 +59,16 @@ function cutStartIndex(dd: readonly number[], threshold: number): number | null 
 function HoldingsSlot({ data, bodyH }: { data: StrategyPayload; bodyH: number }) {
   if (data.strategy === 'rv') {
     return data.rv
-      ? <RvHoldings rv={data.rv} bodyH={bodyH} />
+      ? <RvHoldings rv={data.rv} bodyH={bodyH} decisionLine={data.decisionLines.rvHoldings} />
       : <Text as="span" font="legal" color="fgMuted">RV 보유 자료가 없어요.</Text>;
   }
   if (data.strategy === 'mr') {
     return data.mr
-      ? <MrHoldings mr={data.mr} bodyH={bodyH} />
+      ? <MrHoldings mr={data.mr} bodyH={bodyH} decisionLine={data.decisionLines.mrHoldings} />
       : <Text as="span" font="legal" color="fgMuted">MR 보유 자료가 없어요.</Text>;
   }
   return data.momentum
-    ? <MomHoldings momentum={data.momentum} bodyH={bodyH} />
+    ? <MomHoldings momentum={data.momentum} bodyH={bodyH} decisionLine={data.decisionLines.momHoldings} />
     : <Text as="span" font="legal" color="fgMuted">Momentum 보유 자료가 없어요.</Text>;
 }
 
@@ -115,7 +115,8 @@ export function StrategyView({ data, height, cost, onCost }: {
                   id: 'cum',
                   values: data.pnl.cum,
                   color: (p) => p.resolve(signInk(pnlDir)),
-                  area: 'dots',
+                  area: 'solid',
+                  areaColor: (p) => p.dim(p.resolve(signInk(pnlDir)), 10),
                   // 축이 `240000000` 처럼 서면 못 읽는다(실측 2026-12-04).
                   format: eokTick,
                 }]}
@@ -213,7 +214,8 @@ export function StrategyView({ data, height, cost, onCost }: {
                       dates={data.drawdown.dates}
                       lines={[{
                         // 얇은 선 + 옅은 면 — 「굵은 파란 덩어리」금지(브리프 지시).
-                        id: 'dd', values: data.drawdown.drawdown, color: (p) => p.down, area: 'dots',
+                        id: 'dd', values: data.drawdown.drawdown, color: (p) => p.down, area: 'solid',
+                        areaColor: (p) => p.dim(p.down, 10),
                         format: eokTick,
                       }]}
                       priceLines={[

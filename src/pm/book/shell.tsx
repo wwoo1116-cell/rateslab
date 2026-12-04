@@ -455,6 +455,25 @@ export function Gauge({ label, pct, value, marks = [20, 80], tone, note }: {
   );
 }
 
+/**
+ * 패널 머리에 거는 **결정 한 줄** — `data.decisionLines[key]` 를 그대로 세운다
+ * [SCOPE CUT 2026-12-04 14:28]. 없으면 아무것도 안 그린다(지어내지 않는다).
+ * 화면이 문장을 짓지 않는다 — CLAUDE.md 「오류 문구는 원인을 단정하지 않는다」
+ * 절과 같은 결: 문구는 백엔드/적재물 **한 곳**이 쓴다.
+ */
+export function DecisionLine({ text }: { text?: string }): React.ReactElement | null {
+  if (!text) return null;
+  // ★`nowrap` 이 아니다 — 패널 폭보다 긴 문장을 nowrap 으로 두면 overflow:hidden
+  // 이 **말줄임 없이 조용히 자른다**(실측 2026-12-04: 누적 손익 패널에서 문장
+  // 중간이 잘렸다). 말줄임 금지 규칙(CLAUDE.md)은 「자르지 말고 줄바꿈」을
+  // 요구하므로 접히게 둔다 — 낱말 중간은 안 접힌다(뿌리 `word-break: keep-all`).
+  return (
+    <Text as="span" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>
+      {text}
+    </Text>
+  );
+}
+
 /** 전략 색 점 + 이름. 범례와 표의 첫 칸이 같은 것을 쓴다. */
 export function StratDot({ strategy, label }: { strategy: StrategyKey; label: string }) {
   return (

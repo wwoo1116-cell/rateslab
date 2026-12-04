@@ -24,7 +24,7 @@
 
 import * as React from 'react';
 
-import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
+import { Box, VStack } from '@coinbase/cds-web/layout';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
@@ -135,21 +135,27 @@ function buildColumns(holdings: readonly RvHolding[], totals: NonNullable<Strate
   ];
 }
 
-export function RvHoldings({ rv, bodyH }: {
+export function RvHoldings({ rv, bodyH, decisionLine }: {
   rv: NonNullable<StrategyPayload['rv']>;
   bodyH: number;
+  /** 백엔드 결정 한 줄(`decisionLines.rvHoldings`) — 패널 맨 위에 그대로. */
+  decisionLine?: string;
 }) {
-  /* 아래 두 조각(기다림 목록·미보정 각주)의 높이를 **먼저 떼어** 두고, 남는
+  /* 아래 조각(미보정 각주 · 결정 한 줄)의 높이를 **먼저 떼어** 두고, 남는
      픽셀만 표에 준다 — 표는 넘치면 제 안에서 구르고(`overflow-y: auto`),
-     이 둘은 늘 보여야 한다(지시). */
-  const waitH = rv.waiting.length > 0 ? 20 + rv.waiting.length * 18 : 0;
+     이 둘은 늘 보여야 한다(지시). 「대기 중 … 못 샀어요」 줄은 지웠다
+     [OWNER 2026-12-04 — 화면에서 빼라는 지시]. */
+  const lineH = decisionLine ? 20 : 0;
   const noteH = 34;
   const gapH = 12;
-  const tableH = Math.max(DENSE_ROW_H * 3, bodyH - waitH - noteH - gapH);
+  const tableH = Math.max(DENSE_ROW_H * 3, bodyH - lineH - noteH - gapH);
   const cols = buildColumns(rv.holdings, rv.totals).filter((c) => c.show);
 
   return (
     <VStack gap={1.5} width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden' }}>
+      {decisionLine ? (
+        <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
+      ) : null}
       <Box style={{ height: tableH, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
         <Table>
           <TableHeader>
@@ -169,18 +175,6 @@ export function RvHoldings({ rv, bodyH }: {
           </TableBody>
         </Table>
       </Box>
-
-      {rv.waiting.length > 0 ? (
-        <VStack gap={0.25} style={{ flexShrink: 0 }}>
-          <Text font="legal" as="span" color="fgMuted">대기 중</Text>
-          {rv.waiting.map((w) => (
-            <HStack key={w.key} gap={0.5} alignItems="baseline" minWidth={0}>
-              <Text font="legal" as="span" color="fgMuted" noWrap>{w.name}</Text>
-              <Text font="legal" as="span" color="fgMuted">— {w.why}</Text>
-            </HStack>
-          ))}
-        </VStack>
-      ) : null}
 
       {/* ★긴 안내는 **ⓘ 안**으로 [OWNER 카피 패스] — 화면엔 짧은 꼬리표만. */}
       <Box alignItems="center" style={{ gap: 6, flexShrink: 0 }}>

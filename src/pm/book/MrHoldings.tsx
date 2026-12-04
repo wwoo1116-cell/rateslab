@@ -34,7 +34,7 @@ import { Text } from '@coinbase/cds-web/typography';
 import { directionClass, directionGlyph, tintStyle, unsignedDelta } from '@/table/tint';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 
-import { eok, MINUS, Num, plain, signed, Th } from '../trading/fmt';
+import { eok, MINUS, Num, signed, Th } from '../trading/fmt';
 import { LIMIT_INK, STRAT_COLOR } from './shell';
 import type { MrHolding, MrZBar, StrategyPayload } from './types';
 
@@ -246,23 +246,28 @@ function ZBarChart({ zBars, entryZ, height }: {
   );
 }
 
-export function MrHoldings({ mr, bodyH }: {
+export function MrHoldings({ mr, bodyH, decisionLine }: {
   mr: NonNullable<StrategyPayload['mr']>;
   bodyH: number;
+  /** 백엔드 결정 한 줄(`decisionLines.mrHoldings`) — 패널 맨 위에 그대로. */
+  decisionLine?: string;
 }) {
   // 각주와 막대 그림을 먼저 떼고 남는 픽셀만 표에 준다(지시) — 표만 구른다.
-  const noteH = 40;
+  const lineH = decisionLine ? 20 : 0;
+  const noteH = 20;
   const chartH = Math.max(140, Math.min(210, Math.round(bodyH * 0.34)));
-  // ★목업의 「신호 N / 25계열」 각주 한 줄이 늘어서 20 → 40 — 표가 그 몫을
-  //   져도 안 깨진다(아래가 `overflowY: auto` 인 그 표).
-  const gapH = 40;
-  const tableH = Math.max(DENSE_ROW_H * 3, bodyH - noteH - chartH - gapH);
+  const gapH = 20;
+  const tableH = Math.max(DENSE_ROW_H * 3, bodyH - lineH - noteH - chartH - gapH);
 
   const heldCount = mr.zBars.filter((b) => b.state === 'held').length;
   const waitingCount = mr.zBars.filter((b) => b.state === 'waiting').length;
 
   return (
     <VStack gap={1.5} width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden' }}>
+      {decisionLine ? (
+        <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
+      ) : null}
+
       <HoldingsTable holdings={mr.holdings} bodyH={tableH} />
 
       <VStack gap={0.5} style={{ flexShrink: 0 }}>
@@ -274,15 +279,6 @@ export function MrHoldings({ mr, bodyH }: {
         {/* 목업의 그 각주 — 그림 25개를 다 못 읽는 사람에게 같은 말을 숫자로. */}
         <Text font="legal" as="span" color="fgMuted">
           {`신호 ${heldCount} / ${mr.zBars.length}계열${waitingCount > 0 ? ` · 대기 ${waitingCount}` : ''}`}
-        </Text>
-      </VStack>
-
-      <VStack gap={0.25} style={{ flexShrink: 0 }}>
-        <Text font="legal" as="p" color="fgMuted" style={{ whiteSpace: 'normal' }}>
-          {mr.unchangedNote}
-        </Text>
-        <Text font="legal" as="span" color="fgMuted">
-          {`블록 배율 ${plain(mr.blockMult, 2)}`}
         </Text>
       </VStack>
     </VStack>

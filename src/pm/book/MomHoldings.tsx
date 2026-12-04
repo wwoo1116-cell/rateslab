@@ -1,21 +1,22 @@
 'use client';
 
 /**
- * Momentum 전략 화면의 보유 — 세 블록을 한 패널 안에 쌓는다: 보유 표 ·
- * 신호 균형(추세·매크로, 금리 방향 −1~+1) · 목표·방.
+ * Momentum 전략 화면의 보유 — 보유 표 · 목표·방 두 블록을 한 패널 안에 쌓는다.
+ *
+ * ★「신호 균형」(추세·매크로 발산 막대) 블록은 **뺐다** [OWNER 스코프 컷
+ *  2026-12-04 15:05 데드라인] — 겹침·클리핑·안쪽 스크롤이 났고, 깨끗이 못
+ *  맞추면 통째로 숨기고 표에 자리를 주라는 지시였다. 재설계(「오늘 판단」
+ *  모양)는 다음 레인.
  *
  * ★표 몸은 캐논 CDS `Table`/`TableRow`/`TableCell` + `DENSE_ROW_H` —
  *  `RvHoldings` 와 같은 조합이다(캐논 규칙 1). 같은 북의 세 탭이 표마다 다른
  *  행 높이를 쓰면 탭을 넘길 때 표가 들썩인다.
  *
- * ★DV01·손익 칸은 `table/tint.ts` 의 네 부품 한 벌(`tintStyle`+`directionClass`+
- *  `directionGlyph`+`unsignedDelta`) — `RvHoldings::PnlCell` 과 같은 조합이다.
- *  Momentum 은 `+DV01 = 리시브`(types.ts 단위 규약)라 DV01 도 손익처럼 부호가
- *  방향을 말하므로 같은 네 부품을 쓴다.
+ * ★DV01·손익 칸은 `table/tint.ts` 의 `directionClass` — DV01 도 손익처럼 부호가
+ *  방향을 말하므로(`+DV01 = 리시브`, types.ts 단위 규약) 같은 틴트를 쓴다.
  *
- * ★신호 막대는 표가 아니라 **인라인 SVG** — 값이 −1~+1 의 금리 방향이고,
- *  `signalTint` 는 그 파일 머리 주석이 적듯 **이 칸을 위해** 있는 눈금이다
- *  (bp 눈금인 `tintAlpha`·백분위 눈금인 `matrixTint` 와 다른 세 번째 눈금).
+ * ★신호 종합 한 줄도 **인라인 SVG**(장식, `aria-hidden`) — 신호별 세부 목록은
+ *  겹침·클리핑·스크롤이 나서 뺐다(아래 「신호 균형」 주석).
  *
  * ★목표·방 블록의 리시브/페이 방은 `shell::Gauge` 재사용 — 같은 축(둘의 최대
  *  를 100 으로)으로 두 계기를 그리면 길이 차이가 곧 비대칭이다. 새 막대를
@@ -32,14 +33,13 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cd
 import { Text } from '@coinbase/cds-web/typography';
 
 import { DENSE_ROW_H } from '@/table/rowHeight';
-import {
-  directionClass, directionGlyph, signalTint, } from '@/table/tint';
+import { directionClass } from '@/table/tint';
 
 import {
   Num, plain, signed, signInk, Th,
 } from '../trading/fmt';
 import { Gauge, manBp } from './shell';
-import type { SignalBar, StrategyPayload } from './types';
+import type { StrategyPayload } from './types';
 
 const ROW = { height: DENSE_ROW_H } as const;
 
@@ -108,49 +108,41 @@ function HoldingRow({ row, hasEntryRate, hasCurrentRate, hasPnl }: {
   );
 }
 
-/** 신호 한 줄 — 라벨(+출처) 왼쪽 · 발산 막대(SVG) · 값 오른쪽. 틴트·글자색·
- *  화살표·무부호 숫자 네 부품 모두 `table/tint.ts` 캐논이다. */
-function SignalRow({ s }: { s: SignalBar }) {
-  const v = Math.max(-1, Math.min(1, s.value));
+/** 신호 종합 — 추세+매크로 전체 평균을 **한 줄 발산 막대**로 요약한다
+ *  [OWNER 스코프 컷 2026-12-04 15:05 — 전체 목록(신호마다 한 줄)은 겹침·
+ *  클리핑·안쪽 스크롤이 나서 뺐고, 고정 높이 한 줄만 남긴다. 늘지 않는
+ *  높이라 못 넘친다]. `.reduce(` 금지라 루프로 합한다. */
+function signalAverage(momentum: NonNullable<StrategyPayload['momentum']>): number {
+  const all = [...momentum.trend, ...momentum.macro];
+  if (all.length === 0) return 0;
+  let sum = 0;
+  for (const s of all) sum += s.value;
+  return sum / all.length;
+}
+
+/** 장식 그림(`guards/roving-tabindex.test.tsx` DECORATION) — 핸들러 없음,
+ *  `aria-hidden`. 옆 글자(라벨·값)가 같은 수를 이미 말한다. */
+function SignalSummaryBar({ value }: { value: number }) {
+  const v = Math.max(-1, Math.min(1, value));
   const barW = Math.abs(v) * 50;
   const barX = v >= 0 ? 50 : 50 - barW;
-  const text = signed(s.value, 2);
   return (
-    <Box
-      alignItems="center"
-      style={{
-        // ★고정 줄 높이다 — `flexGrow` 로 6행을 똑같이 나누면 패널이 좁을 때
-        // (실측 2026-12-04: 보유 표가 (a)로 합쳐진 뒤 남는 높이가 모자랐다)
-        // 글자가 제 줄 밖으로 넘쳐 다음 신호와 겹쳐 보였다. 줄은 내용 높이로
-        // 두고, 모자라면 부모가 **구른다**(아래 overflowY).
-        flexShrink: 0, minHeight: s.source ? 34 : 20, gap: 8, ...signalTint(s.value),
-      }}
-    >
-      <VStack gap={0} style={{ width: 168, flexShrink: 0, minWidth: 0 }}>
-        <Text font="legal" as="span" noWrap>{s.label}</Text>
-        {s.source ? <Text font="legal" as="span" color="fgMuted">{s.source}</Text> : null}
-      </VStack>
+    <Box alignItems="center" style={{ gap: 8, flexShrink: 0 }}>
+      <Text font="legal" as="span" color="fgMuted" noWrap style={{ width: 90, flexShrink: 0 }}>
+        신호 종합
+      </Text>
       <Box style={{ flexGrow: 1, minWidth: 0 }}>
-        {/* 발산 막대 — 고정 −1..+1 축, 가운데가 0. 차트 라이브러리가 아니라
-            칸 하나짜리 인라인 SVG(지시). */}
-        {/* ★`aria-hidden` 이다 — 이 막대가 말하는 수는 **바로 옆에 글자로**
-            이미 서 있다(라벨과 값). 그림에 또 이름을 붙이면 읽는 기계가 같은
-            말을 두 번 한다. 장식의 계약이 그것이고
-            `guards/roving-tabindex.test.tsx` 의 DECORATION 칸이 그것을 잰다. */}
-        <svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none"
-          aria-hidden="true">
+        <svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
           <rect x={0} y={0} width={100} height={16} rx={3} fill="var(--sr-control)" />
           <line x1={50} y1={0} x2={50} y2={16} stroke="var(--color-bgLine)" strokeWidth={1} />
           {v !== 0 ? (
-            <rect x={barX} y={2} width={barW} height={12} rx={2}
-              fill={signInk(v)} opacity={0.85} />
+            <rect x={barX} y={2} width={barW} height={12} rx={2} fill={signInk(v)} opacity={0.85} />
           ) : null}
         </svg>
       </Box>
-      <Text font="legal" as="span" tabularNumbers noWrap
-        className={directionClass(s.value)}
+      <Text font="legal" as="span" tabularNumbers noWrap className={directionClass(v)}
         style={{ width: 44, textAlign: 'right', flexShrink: 0 }}>
-        {directionGlyph(s.value)}{text}
+        {signed(v, 2)}
       </Text>
     </Box>
   );
@@ -169,11 +161,12 @@ function roomNote(othersNet: number): string {
   return '나머지 신호의 순 DV01 이 0 이라 방이 대칭이에요.';
 }
 
-export function MomHoldings({ momentum, bodyH }: {
+export function MomHoldings({ momentum, bodyH, decisionLine }: {
   momentum: NonNullable<StrategyPayload['momentum']>;
   bodyH: number;
+  /** 백엔드 결정 한 줄(`decisionLines.momHoldings`) — 패널 맨 위에 그대로. */
+  decisionLine?: string;
 }): React.ReactElement {
-  const signals = [...momentum.trend, ...momentum.macro];
   const maxRoom = Math.max(momentum.room.receive, momentum.room.pay, 1);
   const rows = buildRows(momentum);
   const hasEntryRate = rows.some((r) => r.entryRatePct != null);
@@ -185,6 +178,10 @@ export function MomHoldings({ momentum, bodyH }: {
        상자가 297px 이라 **95px 이 조용히 잘리고 있었다**(손익 칸과 방 설명줄이
        사라졌다). 자르는 것보다 패널 안에서 구르는 쪽이 낫다 — 창은 그대로 안 구른다. */
     <VStack width="100%" minWidth={0} style={{ height: bodyH, overflowY: 'auto', overflowX: 'hidden', gap: 8 }}>
+      {decisionLine ? (
+        <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
+      ) : null}
+
       {/* (a) 보유 — **표 하나**(패널 10 지시): 목표·보유·차이·금리·손익을 테너로
           합친다. ★안쪽 제목을 **안 적는다** — 패널 제목이 이미 「보유」라 같은
           낱말이 세로로 두 번 섰다(실측 2026-12-04). */}
@@ -210,16 +207,13 @@ export function MomHoldings({ momentum, bodyH }: {
         </Table>
       </Box>
 
-      {/* (b) 신호 균형 — 남는 높이를 먼저 먹고, 그래도 모자라면 **이 안에서만**
-          구른다(줄 겹침 대신). 바깥 창은 그대로 안 구른다. */}
-      <Box flexDirection="column" style={{ flexGrow: 1, minHeight: 0, gap: 2, overflow: 'hidden' }}>
-        <Text font="legal" as="span" color="fgMuted">
-          신호 균형 — 추세·매크로, 금리 방향 −1~+1
-        </Text>
-        <Box flexDirection="column" style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
-          {signals.map((s) => <SignalRow key={s.key} s={s} />)}
-        </Box>
-      </Box>
+      {/* (b) 신호 균형 — 신호마다 한 줄씩 늘어서던 목록은 겹침·클리핑·안쪽
+          스크롤이 나던 블록이라 **뺐다** [OWNER 스코프 컷 2026-12-04 15:05
+          데드라인 — 「못 맞추면 통째로 숨기고 표에 자리를 준다」]. 고정
+          높이 한 줄(종합 평균)만 남겨 못 넘치게 했다. 신호별 세부·거시
+          합성 재설계는 다음 레인. */}
+      <SignalSummaryBar value={signalAverage(momentum)} />
+
 
       {/* (c) 방 — 목표 표는 (a)로 합쳐졌고, 여기엔 리시브/페이 방 계기만 남는다. */}
       <Box flexDirection="column" style={{ flexShrink: 0, gap: 2 }}>
