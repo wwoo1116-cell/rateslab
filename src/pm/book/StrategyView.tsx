@@ -28,7 +28,7 @@ import { MomHoldings } from './MomHoldings';
 import { MrHoldings } from './MrHoldings';
 import { RvHoldings } from './RvHoldings';
 import {
-  BookGrid, GAP, type Kpi, KpiStrip, LIMIT_INK, LimitBar, Panel, pct1, pctDelta,
+  BookGrid, GAP, type Kpi, KpiStrip, LIMIT_INK, LimitBar, manBp, Panel, pct1, pctDelta,
 } from './shell';
 import { STRATEGY_LABEL, type CostMult, type StrategyPayload } from './types';
 
@@ -60,16 +60,16 @@ function HoldingsSlot({ data, bodyH }: { data: StrategyPayload; bodyH: number })
   if (data.strategy === 'rv') {
     return data.rv
       ? <RvHoldings rv={data.rv} bodyH={bodyH} decisionLine={data.decisionLines.rvHoldings} />
-      : <Text as="span" font="legal" color="fgMuted">RV 보유 자료가 없어요.</Text>;
+      : <Text as="span" font="legal" color="fgMuted">RV 보유 자료 없음</Text>;
   }
   if (data.strategy === 'mr') {
     return data.mr
       ? <MrHoldings mr={data.mr} bodyH={bodyH} decisionLine={data.decisionLines.mrHoldings} />
-      : <Text as="span" font="legal" color="fgMuted">MR 보유 자료가 없어요.</Text>;
+      : <Text as="span" font="legal" color="fgMuted">MR 보유 자료 없음</Text>;
   }
   return data.momentum
     ? <MomHoldings momentum={data.momentum} bodyH={bodyH} decisionLine={data.decisionLines.momHoldings} />
-    : <Text as="span" font="legal" color="fgMuted">Momentum 보유 자료가 없어요.</Text>;
+    : <Text as="span" font="legal" color="fgMuted">Momentum 보유 자료 없음</Text>;
 }
 
 export function StrategyView({ data, height, cost, onCost }: {
@@ -81,10 +81,15 @@ export function StrategyView({ data, height, cost, onCost }: {
   const h = data.header;
   const label = STRATEGY_LABEL[data.strategy];
 
-  const kpis: Kpi[] = [
-    { key: 'risk', label: '최종 위험', value: pct1(h.finalRisk) },
-    { key: 'assigned', label: '배정', value: pct1(h.assigned) },
-    { key: 'delta', label: '차이', value: pctDelta(h.delta) },
+  const isRv = data.strategy === 'rv';
+  // RV 는 상시 고정 북 — 배정·차이는 뜻이 없고, 대신 보는 것은 DV01 과 듀레이션이다.
+  const rvRow = data.limits.find((r) => r.key === 'rv');
+  const cashRow = data.limits.find((r) => r.key === 'cash');
+  const rvDur = rvRow && cashRow && cashRow.value > 0
+    ? rvRow.value / (cashRow.value * 1e-4)
+    : null;
+
+  const common: Kpi[] = [
     { key: 'calmar', label: 'Calmar', value: h.calmar == null ? 'n/a' : h.calmar.toFixed(2) },
     {
       key: 'pnl', label: '연손익', value: eok(h.annualPnl),
@@ -96,6 +101,29 @@ export function StrategyView({ data, height, cost, onCost }: {
     },
     { key: 'recovery', label: '회복', value: recoveryText(h.recoveryDays) },
   ];
+  const kpis: Kpi[] = isRv
+    ? [
+      ...common,
+      { key: 'dv01', label: 'DV01', value: rvRow ? manBp(rvRow.value) : 'n/a' },
+      { key: 'dur', label: '듀레이션', value: rvDur == null ? 'n/a' : `${rvDur.toFixed(2)}년` },
+    ]
+    : [
+      { key: 'risk', label: '위험 비중', value: pct1(h.finalRisk) },
+      { key: 'assigned', label: '배정', value: pct1(h.assigned) },
+      { key: 'delta', label: '조정', value: pctDelta(h.delta) },
+      ...common,
+    ];
+
+  // RV DV01 막대는 **천장(3,000만)** 기준이다 — 1,000만은 목표였고 한도가 아니다.
+  const limitRows = data.limits.map((r) => (
+    isRv && r.key === 'rv' ? { ...r, limit: 30_000_000 } : r
+  ));
+
+  const trades = data.trades;
+  const hasDv01 = trades.some((x) => x.deltaDv01 != null);
+  const hasCost = trades.some((x) => x.cost != null);
+  // 예산 사건만 담긴 표는 「거래」가 아니다.
+  const onlyBudget = trades.length > 0 && trades.every((x) => (x.reason ?? '').includes('예산'));
 
   const pnlDir = netDir(data.pnl.cum);
 
@@ -132,22 +160,18 @@ export function StrategyView({ data, height, cost, onCost }: {
       )}
       row2={(
         <>
-          <Panel title="최근 거래" grow={1.2} scroll>
-            {data.trades.length === 0 ? (
-              /* ★머리만 선 표는 「0건이다」로 읽힌다 — 이 신호엔 북 층 사건이
-                 없었다는 뜻이므로 그렇게 적는다. */
-              <Text as="p" font="legal" color="fgMuted">
-                이 신호에는 이번 구간에 기록된 북 층 사건이 없어요.
-              </Text>
-            ) : (
+          {/* ★0건이면 패널을 아예 세우지 않는다 [OWNER 15:52] — 빈 상자도
+              「사건 없음」 문장도 화면을 먹는다. 아래 두 패널이 폭을 나눠 받는다. */}
+          {trades.length === 0 ? null : (
+          <Panel title={onlyBudget ? '예산 변경 이력' : '최근 거래'} grow={1.2} scroll>
             <Table variant="ruled">
               <TableHeader>
                 <TableRow>
                   <Th>날짜</Th>
                   <Th>종목</Th>
-                  <Th num title="양수 = 리시브">ΔDV01</Th>
-                  <Th num>비용</Th>
-                  <Th>까닭</Th>
+                  {hasDv01 ? <Th num title="양수 = 리시브">ΔDV01</Th> : null}
+                  {hasCost ? <Th num>비용</Th> : null}
+                  <Th>계기</Th>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -159,12 +183,13 @@ export function StrategyView({ data, height, cost, onCost }: {
                     <TableCell>
                       <Text as="span" font="label2" noWrap>{t.instrument}</Text>
                     </TableCell>
-                    {/* ★모르는 수는 **0 이 아니라 「—」**다 — 0 은 「안 쳤다」는
-                        다른 말이고, 이 줄들은 체결 수량을 모르는 북 층 사건이다. */}
-                    <Num tone={t.deltaDv01 ?? undefined}>
-                      {t.deltaDv01 == null ? '—' : eok(t.deltaDv01)}
-                    </Num>
-                    <Num>{t.cost == null ? '—' : eokAbs(t.cost)}</Num>
+                    {/* ★「—」뿐인 열은 열째로 없앤다 — 모르는 수를 0 으로 적지도 않는다. */}
+                    {hasDv01 ? (
+                      <Num tone={t.deltaDv01 ?? undefined}>
+                        {t.deltaDv01 == null ? '—' : eok(t.deltaDv01)}
+                      </Num>
+                    ) : null}
+                    {hasCost ? <Num>{t.cost == null ? '—' : eokAbs(t.cost)}</Num> : null}
                     <TableCell>
                       <Text as="span" font="legal" color="fgMuted">{t.reason}</Text>
                     </TableCell>
@@ -172,23 +197,27 @@ export function StrategyView({ data, height, cost, onCost }: {
                 ))}
               </TableBody>
             </Table>
-            )}
           </Panel>
-          <Panel title="한도 사용">
+          )}
+          <Panel title="한도 사용" grow={1}>
             <VStack gap={2} width="100%">
-              {data.limits.map((row) => <LimitBar key={row.key} row={row} />)}
+              {limitRows.map((row) => <LimitBar key={row.key} row={row} />)}
             </VStack>
           </Panel>
           <Panel
+            grow={1}
             title="낙폭 관리"
             right={(
               <Text
                 as="span"
                 font="legal"
-                color={data.drawdown.cut ? undefined : 'fgMuted'}
-                style={data.drawdown.cut ? { color: LIMIT_INK } : undefined}
+                color={data.drawdown.cut && !isRv ? undefined : 'fgMuted'}
+                style={data.drawdown.cut && !isRv ? { color: LIMIT_INK } : undefined}
               >
                 {(() => {
+                  const dd = data.drawdown.drawdown;
+                  // RV 는 배분기·낙폭 통제의 대상이 아니다 — 예산은 늘 100%다.
+                  if (isRv) return `예산 상시 100% · 현재 낙폭 ${eok(dd[dd.length - 1])}`;
                   if (!data.drawdown.cut) return '정상';
                   const last = data.drawdown.drawdown[data.drawdown.drawdown.length - 1];
                   const start = cutStartIndex(data.drawdown.drawdown, data.drawdown.threshold);
@@ -202,7 +231,7 @@ export function StrategyView({ data, height, cost, onCost }: {
             {(bodyH) => {
               const ruleH = 34;
               const chartH = Math.max(100, bodyH - ruleH - GAP);
-              const cutStart = data.drawdown.cut
+              const cutStart = data.drawdown.cut && !isRv
                 ? cutStartIndex(data.drawdown.drawdown, data.drawdown.threshold)
                 : null;
               return (
@@ -218,7 +247,7 @@ export function StrategyView({ data, height, cost, onCost }: {
                         areaColor: (p) => p.dim(p.down, 10),
                         format: eokTick,
                       }]}
-                      priceLines={[
+                      priceLines={isRv ? undefined : [
                         // 감축선 — 빨강 점선(캐논 한도선).
                         { value: -data.drawdown.threshold, color: (p) => p.resolve(LIMIT_INK), dash: true },
                         // 복원선 — 절반(규칙의 그 절반)을 되찾으면 돌아온다. 회색 점선.
@@ -234,9 +263,11 @@ export function StrategyView({ data, height, cost, onCost }: {
                   {/* ★규칙 문장은 **ⓘ 안**으로 갔다 [OWNER 카피 패스].
                       화면에 남는 것은 상태와 기준선뿐이다. */}
                   <Box alignItems="center" style={{ gap: 6, flexShrink: 0 }}>
-                    <Text as="span" font="legal" color="fgMuted">
-                      {cutLineLabel(eok(-data.drawdown.threshold))}
-                    </Text>
+                    {isRv ? null : (
+                      <Text as="span" font="legal" color="fgMuted">
+                        {cutLineLabel(eok(-data.drawdown.threshold))}
+                      </Text>
+                    )}
                     <Info label="낙폭 관리 규칙">{INFO_DRAWDOWN}</Info>
                   </Box>
                 </Box>

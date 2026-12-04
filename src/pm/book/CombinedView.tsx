@@ -367,23 +367,25 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
   const barGap = 3;
   const sidePad = 10;   // 목업: 양 끝 기둥이 패널 모서리에 안 붙는다
   const topMargin = 14;
-  // ★20 → 바닥 글자(월 라벨)가 패널 테두리에 눌려 잘렸다(SCOPE CUT 2026-12-04
-  // 실측) — 라벨 받침을 더 둬서 글자 전체가 그림 안에 들어오게 한다.
-  const bottomMargin = 20;
+  // ★20 → 26: 월 라벨이 패널 바닥에서 여전히 잘렸다(실측 2026-12-04, 하드
+  // 스톱 전 재확인) — 받침을 더 늘린다.
+  const bottomMargin = 26;
   const plotH = Math.max(1, size.h - topMargin - bottomMargin);
   const barW = n > 0 ? Math.max(1, (size.w - sidePad * 2 - barGap * (n - 1)) / n) : 0;
-  /* ★「미사용」— 한도 중 아무 신호도 못 받은 몫. `rows` 는 셋뿐이라(타입에
-     `unused` 가 없다) **지어내지 않고** 1 에서 셋의 합을 뺀 나머지로 그린다.
-     지금 적재물은 열마다 합이 이미 1 이라 이 띠는 평소엔 안 보인다 — 그래도
-     합이 1 미만으로 오는 날을 위해 미리 둔다. 안 보이면 범례도 안 세운다. */
+  // ★RV 는 상시 캐리 북 — 배분 대상이 아니라 이 패널(MR/Momentum 배분 비중)
+  // 에서 빼낸다. STRATEGY_KEYS 는 다른 패널(배분·누적 손익)이 셋 다 쓰므로
+  // 공유 배열 자체는 그대로 두고 이 패널 안에서만 걸러 쓴다.
+  const barKeys = STRATEGY_KEYS.filter((k) => k !== 'rv');
+  /* ★「미사용」— 한도 중 아무 신호도 못 받은 몫. RV 를 뺐으므로 MR·Momentum
+     둘의 합을 1 에서 뺀 나머지로 그린다(지어내지 않는다). */
   const unused = columns.map((_, i) =>
-    Math.max(0, 1 - (rows.rv[i] ?? 0) - (rows.mr[i] ?? 0) - (rows.momentum[i] ?? 0)));
+    Math.max(0, 1 - (rows.mr[i] ?? 0) - (rows.momentum[i] ?? 0)));
   const hasUnused = Math.max(0, ...unused) > 0.005;
 
   return (
     <VStack style={{ height: '100%', gap: 6 }}>
       <HStack style={{ gap: 14, flexShrink: 0 }}>
-        {STRATEGY_KEYS.map((k) => <StratDot key={k} strategy={k} label={STRATEGY_LABEL[k]} />)}
+        {barKeys.map((k) => <StratDot key={k} strategy={k} label={STRATEGY_LABEL[k]} />)}
         {hasUnused ? (
           <Box alignItems="center" style={{ gap: 5, whiteSpace: 'nowrap' }}>
             <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--sr-control)', flexShrink: 0 }} />
@@ -404,7 +406,7 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
               const x = sidePad + i * (barW + barGap);
               let y = size.h - bottomMargin;
               const segs: { k: StrategyKey | 'unused'; v: number; y: number; h: number; fill: string }[] =
-                STRATEGY_KEYS.map((k) => {
+                barKeys.map((k) => {
                   const v = rows[k][i] ?? 0;
                   const hgt = v * plotH;
                   const segY = y - hgt;
@@ -483,7 +485,7 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
           <TableRow>
             <Th> </Th>
             <Th num>연손익</Th>
-            <Th num>낙폭</Th>
+            <Th num>최대낙폭</Th>
             <Th num>회복</Th>
             <Th num>Calmar</Th>
           </TableRow>
@@ -514,7 +516,7 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
         </span>
       </Box>
       <Box alignItems="baseline" style={{ gap: 8 }}>
-        <Text as="span" font="legal" color="fgMuted">상계로 줄인 비용</Text>
+        <Text as="span" font="legal" color="fgMuted">상계 절감</Text>
         <Box style={{ flexGrow: 1 }} />
         <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12,
                 color: 'var(--sr-strat-momentum)' }}>
@@ -525,7 +527,7 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
           앞판은 백엔드 문장을 그대로 세워 석 줄짜리 설명이 패널 밖으로 넘쳤다. */}
       {data.bridge ? (
         <Box alignItems="baseline" style={{ gap: 8, whiteSpace: 'nowrap' }}>
-          <Text as="span" font="legal" color="fgMuted">기여 합 − 북 비용</Text>
+          <Text as="span" font="legal" color="fgMuted">전략 합 − 공통 비용</Text>
           <Box style={{ flexGrow: 1 }} />
           <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
             {`${eok(data.bridge.sumContrib)} − ${eokAbs(data.bridge.bookCost)} = ${eok(data.bridge.combined)}`}
@@ -552,17 +554,16 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
   const groups: { key: string; label: string; grow: number; value: string }[] = [
     {
       key: 'notional', label: '노셔널', grow: 1,
-      value: `RV ${eokRound(rb.notional)} · ${rb.lots}장`,
+      value: `RV 현물 ${eokRound(rb.notional)} · ${rb.lots}장`,
     },
     {
       key: 'delta', label: '델타', grow: 2,
-      value: `북 ${manBp(bd.total, true)} = RV ${manBp(bd.rv, true)}`
-        + ` + 오버레이 ${manBp(bd.overlay, true)}`,
+      value: `북 ${manBp(bd.total, true)} (RV ${manBp(bd.rv, true)}`
+        + ` · IRS ${manBp(bd.overlay, true)})`,
     },
     {
       key: 'vol', label: '변동성 목표화', grow: 2.2,
-      value: `${Math.round(data.marketVol.statePct)}분위 → ${plain(data.marketVol.mult, 2)}배`
-        + ' (80↑ 축소 · 20↓ 확대)',
+      value: `${Math.round(data.marketVol.statePct)}분위 → ${plain(data.marketVol.mult, 2)}배`,
     },
     { key: 'alloc', label: '배분', grow: 1.6, value: '위험 균등 + Calmar 기울임' },
     { key: 'cost', label: '비용', grow: 1, value: '0.5bp · 크레딧 2bp' },
@@ -578,6 +579,7 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
         paddingLeft: 14,
         paddingRight: 6,
         overflow: 'hidden',
+        justifyContent: 'space-between',
       }}
     >
       {groups.map((g, i) => (
@@ -587,11 +589,10 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
           justifyContent="center"
           alignItems="flex-start"
           style={{
-            flexGrow: g.grow,
-            flexBasis: 0,
-            minWidth: 0,
-            paddingRight: 14,
-            paddingLeft: i === 0 ? 0 : 14,
+            flex: '0 0 auto',
+            whiteSpace: 'nowrap',
+            paddingRight: 24,
+            paddingLeft: i === 0 ? 0 : 24,
             borderLeft: i === 0 ? undefined : '1px solid var(--sr-hairline, var(--color-bgLine))',
             textAlign: 'left',
           }}
@@ -610,9 +611,9 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
       ))}
       <Box alignItems="center" style={{ flexShrink: 0 }}>
         <Info label="북 요약의 한도와 변동성 목표화">
-          {`한도는 RV ${manBp(3e7)} · 오버레이 ±${manBp(data.overlay.limit)} · 북 전체 `
+          {`한도는 RV ${manBp(3e7)} · IRS ±${manBp(data.overlay.limit)} · 북 전체 `
             + `${manBp(bd.limit)} 입니다. 변동성 목표화는 3년·10년 국채선물 20영업일 `
-            + '실현변동성의 분위 중 높은 쪽을 보고 오버레이에만 걸립니다.'}
+            + '실현변동성의 분위 중 높은 쪽을 보고 IRS에만 걸립니다.'}
         </Info>
       </Box>
     </Box>
@@ -682,7 +683,7 @@ export function CombinedView({ data, height, cost, onCost }: {
         <Panel title="한도 사용" grow={1}>
           <LimitsPanel data={data} />
         </Panel>
-        <Panel title="트레이딩 신호별 위험 비중 · 월별" grow={1}>
+        <Panel title="IRS 위험 비중 · 월별" grow={1}>
           <MonthlyStackPanel data={data} />
         </Panel>
         <Panel title="성과" grow={1}>

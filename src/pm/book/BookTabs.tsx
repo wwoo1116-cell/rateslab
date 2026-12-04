@@ -137,7 +137,7 @@ function Failed({ height, what, message, onRetry }: {
             (CLAUDE.md 「오류 문구는 원인을 단정하지 않는다」). 원인 문구는
             `lib/apiBase::ROUTE_MISSING_DETAIL` 한 곳이 진다. */}
         <Text font="legal" color="fgMuted" as="p">
-          이 화면은 `/api/pfbook` 을 읽어요.
+          이 화면은 `/api/pfbook` 을 읽는다.
         </Text>
       </VStack>
     </Shell>

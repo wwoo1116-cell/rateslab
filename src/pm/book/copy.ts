@@ -66,7 +66,7 @@ export const TRADE_REASON_TAG: Record<string, string> = {
  *  — 백엔드 문장에 금액·종목명이 끼어 있어 통째 비교는 안 맞는다). 매칭이
  *  안 되면 원문을 그대로 돌려준다 — 모르는 사유를 지어내지 않는다. */
 export function tradeReasonTag(reason: string): string {
-  if (reason.includes('갈아탔어요')) return TRADE_REASON_TAG.교체;
+  if (reason.includes('갈아탔')) return TRADE_REASON_TAG.교체;
   if (reason.includes('재선정에서 뽑혔')) return TRADE_REASON_TAG.진입;
   if (reason.includes('재선정에서 빠졌')) return TRADE_REASON_TAG.월재선정제외;
   // ★내부 변수명 `D_s` 가 화면에 찍히던 자리 — 금지어라 통째로 태그로 바꾼다.
@@ -95,7 +95,7 @@ export function rvWaitingTag(why: string): string {
 /** RV 「보유」 패널 ⓘ 본문 — 백엔드 `_rv_note`/`calibrationNote` 를 대신한다.
  *  화면에는 열 머리의 "미보정 · 순위용" 태그만 남고, 이 설명은 ⓘ 로 간다. */
 export const INFO_RV_CALIBRATION =
-  '싸다(σ)는 거래 건수가 적어 보정 없이 원점수 순위로만 썼어요. '
+  '싸다(σ)는 거래 건수가 적어 보정 없이 원점수 순위로만 썼다. '
   + 'IRS 헤지 다리는 이 북에서 뺐고, 현금은 채권 명목만 반영해요.';
 
 // ══════════════════════════════════════════════════════════════════════
@@ -105,7 +105,7 @@ export const INFO_RV_CALIBRATION =
 /** MR 「보유」 패널 ⓘ 본문 — 백엔드 `unchangedNote` 를 대신한다. 화면에는
  *  "블록 배율 N" 헤드라인만 남는다. */
 export const INFO_MR_UNCHANGED =
-  'MR 내부 신호·사이징 규칙은 바뀌지 않았어요 — 북은 블록 배율만 조정해요.';
+  'MR 내부 신호·사이징 규칙은 바뀌지 않는다 — 북은 MR 배수만 조정한다.';
 
 // ══════════════════════════════════════════════════════════════════════
 // Momentum — MomHoldings 「목표 · 방」 패널
@@ -121,7 +121,7 @@ export function roomHeadline(othersNet: number, manBpText: string): string {
 
 /** 「목표 · 방」 ⓘ 본문 — 왜 한쪽 방이 좁아지는지의 규칙. */
 export const INFO_ROOM =
-  '나머지 신호가 쓰는 방향만큼 반대쪽 방이 좁아져요. 방은 쥐고 있는 DV01 기준이에요.';
+  '나머지 신호가 쓰는 방향만큼 반대쪽 여유가 좁아진다. 여유는 쥐고 있는 DV01 기준이다.';
 
 // ══════════════════════════════════════════════════════════════════════
 // Backtest — CombinedView 「배분」·「성과」 패널 ⓘ
@@ -130,7 +130,7 @@ export const INFO_ROOM =
 /** 「배분」 패널 ⓘ 본문 — 백엔드 `_alloc_note`(현재 화면엔 안 그려지던 문구)를
  *  대신한다. 재배분·네팅의 존재만 말한다. */
 export const INFO_ALLOCATION =
-  '재배분·네팅으로 이번 주 몫이 바뀌어요. 신호 안쪽 거래비용은 신호 손익에 이미 들어 있어요.';
+  '재배분·네팅으로 이번 주 몫이 바뀐다. 신호 안쪽 거래비용은 신호 손익에 이미 들어 있다.';
 
 /** 「성과」 패널 헤드라인 — 백엔드 N1 대사(`bridge`)를 대신한다. 이미 포맷된
  *  억 단위 글자 셋을 받는다(계산은 이 모듈이 안 한다). */
@@ -140,5 +140,5 @@ export function bridgeHeadline(sumContribEok: string, bookCostEok: string, combi
 
 /** 「성과」 패널 ⓘ 본문 — 대사가 말하는 것과 「연손익」 칸이 다른 수인 까닭. */
 export const INFO_BRIDGE =
-  '신호 셋의 기여 합에서 북 되맞춤 비용을 빼면 결합 북 손익이에요. '
+  '신호 셋의 기여 합에서 북 되맞춤 비용을 빼면 결합 북 손익이다. '
   + '전략 탭의 「연손익」은 신호 혼자의 크기라 여기 기여와 달라요.';

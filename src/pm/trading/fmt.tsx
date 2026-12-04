@@ -140,7 +140,7 @@ export function plain(v: number | null | undefined, digits = 2): string {
  *
  * 0 을 「회복 안 됨」으로 적으면 정반대의 거짓이 된다(그날 바로 회복했다는 뜻). */
 export function recoveryText(v: number | null | undefined): string {
-  if (v === null || v === undefined) return '회복 안 됨';
+  if (v === null || v === undefined) return '미회복';
   return v === 0 ? '낙폭 없음' : `${v}일`;
 }
 

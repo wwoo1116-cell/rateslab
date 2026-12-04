@@ -5,7 +5,7 @@
  *
  * ★표 몸은 CDS `Table`/`TableRow`/`TableCell`(조밀 밀도)다 — `RvHoldings.tsx`
  *  (같은 화면의 자매 패널)가 `DENSE_ROW_H` 행으로 이미 CDS 표가 추가 패딩을
- *  안 먹는다는 것을 실측했으므로 새 문법을 안 만든다(캐논 규칙 1). 「다리
+ *  안 먹는다는 것을 실측했으므로 새 문법을 안 만든다(캐논 규칙 1). 「레그
  *  구성」 칸만 예외로 줄바꿈을 켠다 — 그 칸은 길어서 한 줄에 못 들어간다
  *  (말줄임 절대 금지 규칙 §2: 줄바꿈으로 둔다). 그래서 그 행만 32px 보다
  *  커질 수 있다 — `DENSE_ROW_H` 는 `height` 로 바닥만 깐다(HTML 표 행의
@@ -40,7 +40,7 @@ import type { MrHolding, MrZBar, StrategyPayload } from './types';
 
 const ROW = { height: DENSE_ROW_H } as const;
 
-/** 「다리 구성」 칸 — 「IRS 3Y 수취 / IRS 5Y 지급×2 / IRS 7Y 수취」가 들어가는
+/** 「레그 구성」 칸 — 「IRS 3Y 수취 / IRS 5Y 지급×2 / IRS 7Y 수취」가 들어가는
  *  최장 줄이 두 줄 안에 서는 폭(모형 자료 실측). 말줄임 대신 폭 + 줄바꿈으로
  *  푼다(캐논). */
 const LEGS_W = 240;
@@ -112,12 +112,12 @@ function HoldingsTable({ holdings, bodyH }: { holdings: readonly MrHolding[]; bo
         <TableHeader>
           <TableRow style={ROW}>
             <Th>계열</Th>
-            <Th>다리 구성</Th>
+            <Th>레그 구성</Th>
             <Th num>현재 z</Th>
             <Th num>진입 z</Th>
             <Th num>진입일</Th>
             <Th num>보유일</Th>
-            <Th num>다리 DV01</Th>
+            <Th num>레그 DV01</Th>
             <Th num>손익</Th>
           </TableRow>
         </TableHeader>
@@ -150,30 +150,42 @@ function Legend() {
   );
 }
 
+/** 막대 위 라벨 — 계열 이름에서 종류 접두("IRC-"·"BSS-"…)를 떼고 테너 숫자만
+ *  남긴다. "IRC-2Y-3Y" → "2-3". 자르지 않는다(말줄임 금지) — 보유 계열 이름이
+ *  이미 이 꼴이라 줄일 게 아니라 **읽을 접두만 뗀다**(실측: pfbook.json 의
+ *  held 세 계열이 전부 "IRC-n Y-m Y" 꼴). */
+function shortLabel(series: string): string {
+  const parts = series.split('-');
+  const tenors = parts.length > 1 ? parts.slice(1) : parts;
+  return tenors.map((t) => t.replace(/Y$/, '')).join('-');
+}
+
 function ZBarChart({ zBars, entryZ, height }: {
   zBars: readonly MrZBar[];
   entryZ: number;
   height: number;
 }) {
-  const n = zBars.length;
+  /* ★오너 지시 — 보유 중인 계열만 그린다. 값이 없거나(z 가 유한수가 아님)
+     보유가 아닌 계열은 축만 공유하고 막대·라벨 모두 뺀다. */
+  const held = zBars.filter((b) => b.state === 'held' && Number.isFinite(b.z));
+  const n = held.length;
   /* ★`.reduce(` 를 안 쓴다 — `guards/screen-arithmetic.test.ts` 가 「화면이 행을
      접으면 같은 수가 둘로 갈린다」로 막는다. 여기 쓰임은 집계가 아니라 **축의
      범위**지만, 규칙을 글자로 피해 가는 것보다 같은 뜻의 다른 꼴이 낫다. */
-  const maxAbsData = Math.max(0, ...zBars.map((b) => Math.abs(b.z)));
+  const maxAbsData = Math.max(0, ...held.map((b) => Math.abs(b.z)));
   // 둥근 도메인 + 0.5 숨구멍 — 자료·진입선이 모두 들어가게.
   const domain = Math.max(1, Math.ceil(Math.max(maxAbsData, entryZ) * 2) / 2 + 0.5);
 
   const W = 1000;
-  const heldCount = zBars.filter((b) => b.state === 'held').length;
-  // 보유 막대 이름을 세로로 세울 숨구멍 — 보유가 없으면 안 둔다.
-  const vPad = heldCount > 0 ? 46 : 12;
+  // 막대 위 가로 라벨을 세울 숨구멍 — 보유가 없으면 안 둔다.
+  const vPad = n > 0 ? 24 : 12;
   const leftPad = 26;
   const rightPad = 6;
   const plotW = W - leftPad - rightPad;
   const plotH = height - vPad * 2;
   const zeroY = vPad + plotH / 2;
   const scale = (plotH / 2) / domain;
-  const slot = plotW / n;
+  const slot = n > 0 ? plotW / n : plotW;
   const barW = Math.max(1.5, slot * 0.62);
 
   const entryOffset = entryZ * scale;
@@ -219,7 +231,7 @@ function ZBarChart({ zBars, entryZ, height }: {
       <text x={2} y={zeroY + 3} fontSize={9} fill="var(--color-fgMuted)">0</text>
       <text x={2} y={height - vPad + 8} fontSize={9} fill="var(--color-fgMuted)">{bottomLabel}</text>
 
-      {zBars.map((b, i) => {
+      {held.map((b, i) => {
         const cx = leftPad + slot * i + slot / 2;
         const up = b.z >= 0;
         const barH = Math.abs(b.z) * scale;
@@ -231,22 +243,18 @@ function ZBarChart({ zBars, entryZ, height }: {
               fill={STATE_FILL[b.state]} fillOpacity={STATE_OPACITY[b.state]} rx={1}>
               <title>{`${b.series} · z ${signed(b.z)} · ${STATE_LABEL[b.state]}`}</title>
             </rect>
-            {/* P7: 가로 짧은 라벨 — 세로로 돌리면 눈이 90도 꺾여야 읽혀서
-                「가로 짧은 라벨」 지시와 어긋났다. 막대 **밖**(끝에서 더 띄움)에
-                적어 칠한 사각이 글자를 덮지 않는다. 보유 막대가 이웃해 서면
-                가로 글자끼리 겹치므로(세로 라벨은 안 그랬다) 짝/홀로 높이를
-                번갈아 띄워 겹침을 푼다. */}
-            {b.state === 'held' ? (
-              <text
-                x={cx}
-                y={up ? y - 6 - (i % 2) * 11 : y + barH + 11 + (i % 2) * 11}
-                fontSize={8.5}
-                fill="var(--color-fgMuted)"
-                textAnchor="middle"
-              >
-                {b.series}
-              </text>
-            ) : null}
+            {/* 가로 짧은 라벨(`shortLabel`) — 막대 **위**(끝에서 살짝 띄움)에 가로로
+                적는다. 보유만 그려서 칸 수가 적어 옆 라벨과 안 겹친다(실측: pfbook
+                세 계열). */}
+            <text
+              x={cx}
+              y={up ? y - 6 : y + barH + 11}
+              fontSize={8.5}
+              fill="var(--color-fgMuted)"
+              textAnchor="middle"
+            >
+              {shortLabel(b.series)}
+            </text>
           </g>
         );
       })}
@@ -261,32 +269,43 @@ export function MrHoldings({ mr, bodyH, decisionLine }: {
   /** 백엔드 결정 한 줄(`decisionLines.mrHoldings`) — 패널 맨 위에 그대로. */
   decisionLine?: string;
 }) {
-  // 각주와 막대 그림을 먼저 떼고 남는 픽셀만 표에 준다(지시) — 표만 구른다.
+  // 표 · 각주를 먼저 깐 뒤 **남는 픽셀 전부**를 z 차트에 준다(오너 지시
+  // 2026-12-04 15:52 — 「차트가 패널 높이를 채운다」). 표 몸은 실제 줄 수만큼만
+  // (머리 + 보유 줄) 재고, 더 안 넓힌다 — 그래야 차트가 남는 쪽에서 큰다.
   const lineH = decisionLine ? 20 : 0;
   const noteH = 20;
-  const chartH = Math.max(140, Math.min(210, Math.round(bodyH * 0.34)));
   const gapH = 20;
-  const tableH = Math.max(DENSE_ROW_H * 3, bodyH - lineH - noteH - chartH - gapH);
+  const tableH = mr.holdings.length === 0
+    ? 0
+    : Math.min(Math.round(bodyH * 0.5), DENSE_ROW_H * (mr.holdings.length + 1) + 8);
+  const chartH = Math.max(140, bodyH - lineH - noteH - tableH - gapH);
 
   const heldCount = mr.zBars.filter((b) => b.state === 'held').length;
   const waitingCount = mr.zBars.filter((b) => b.state === 'waiting').length;
 
+  // 「IRC-」 접두사는 계열 이름 안쪽 부품이고 결정 한 줄에는 안 보여 준다
+  // (오너 지시) — 백엔드 문장은 그대로, 여기서 표시만 떼어 낸다.
+  const decisionText = decisionLine?.replace(/IRC-/g, '');
+
   return (
     <VStack gap={1.5} width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden' }}>
-      {decisionLine ? (
-        <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
+      {decisionText ? (
+        <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionText}</Text>
       ) : null}
 
       <HoldingsTable holdings={mr.holdings} bodyH={tableH} />
 
-      <VStack gap={0.5} style={{ flexShrink: 0 }}>
-        <HStack alignItems="baseline" justifyContent="space-between">
+      <VStack gap={0.5} style={{ flexShrink: 0, height: chartH }}>
+        <HStack alignItems="baseline" justifyContent="space-between" style={{ flexShrink: 0 }}>
           <Text font="legal" as="span" color="fgMuted">{`현재 z — ${mr.zBars.length}계열`}</Text>
           <Legend />
         </HStack>
-        <ZBarChart zBars={mr.zBars} entryZ={mr.entryZ} height={chartH} />
+        {/* 범례 줄·각주 줄(각 noteH)과 그 사이 gap 둘(`gap={0.5}`≈4px)을 빼고
+            남는 전부를 그림에 준다 — 그래서 「패널 높이를 채운다」가 그림 쪽의
+            실제 높이가 된다. */}
+        <ZBarChart zBars={mr.zBars} entryZ={mr.entryZ} height={Math.max(100, chartH - noteH * 2 - 8)} />
         {/* 목업의 그 각주 — 그림 25개를 다 못 읽는 사람에게 같은 말을 숫자로. */}
-        <Text font="legal" as="span" color="fgMuted">
+        <Text font="legal" as="span" color="fgMuted" style={{ flexShrink: 0 }}>
           {`신호 ${heldCount} / ${mr.zBars.length}계열${waitingCount > 0 ? ` · 대기 ${waitingCount}` : ''}`}
         </Text>
       </VStack>

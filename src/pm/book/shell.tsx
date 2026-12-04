@@ -356,7 +356,7 @@ export function LimitBar({ row, labelW = 86, color }: {
     return (
       <Box alignItems="center" style={{ gap: 8, height: 22, whiteSpace: 'nowrap' }}>
         <Box style={{ width: labelW, flexShrink: 0 }}>
-          <Text as="span" font="legal" color="fgMuted">{row.label}</Text>
+          <Text as="span" font="legal" color="fgMuted">{irsWord(row.label)}</Text>
         </Box>
         <div style={trackStyle}>
           {/* 0 선 — 가운데 기준선(옅은 선, 한도선과는 다른 결) */}
@@ -392,7 +392,7 @@ export function LimitBar({ row, labelW = 86, color }: {
   return (
     <Box alignItems="center" style={{ gap: 8, height: 22, whiteSpace: 'nowrap' }}>
       <Box style={{ width: labelW, flexShrink: 0 }}>
-        <Text as="span" font="legal" color="fgMuted">{row.label}</Text>
+        <Text as="span" font="legal" color="fgMuted">{irsWord(row.label)}</Text>
       </Box>
       <div style={trackStyle}>
         {/* 한도는 이 막대의 **분모**다(fill = value/limit) — 오른끝이 늘 한도라서
@@ -455,6 +455,13 @@ export function Gauge({ label, pct, value, marks = [20, 80], tone, note }: {
   );
 }
 
+/** 적재물 문구의 「오버레이」를 **IRS** 로 세운다 [OWNER 2026-12-04 15:48] —
+ *  오버레이는 OTC IRS 이고 선물이 아니다. 백엔드 재적재 없이 고치는 자리라
+ *  shortcut: 렌더 시점 치환, 다음 적재 때 문구 자체를 IRS 로 바꾸면 지운다. */
+export function irsWord(s: string): string {
+  return s.replace(/오버레이/g, 'IRS');
+}
+
 /**
  * 패널 머리에 거는 **결정 한 줄** — `data.decisionLines[key]` 를 그대로 세운다
  * [SCOPE CUT 2026-12-04 14:28]. 없으면 아무것도 안 그린다(지어내지 않는다).
@@ -463,13 +470,14 @@ export function Gauge({ label, pct, value, marks = [20, 80], tone, note }: {
  */
 export function DecisionLine({ text }: { text?: string }): React.ReactElement | null {
   if (!text) return null;
+  const shown = irsWord(text);
   // ★`nowrap` 이 아니다 — 패널 폭보다 긴 문장을 nowrap 으로 두면 overflow:hidden
   // 이 **말줄임 없이 조용히 자른다**(실측 2026-12-04: 누적 손익 패널에서 문장
   // 중간이 잘렸다). 말줄임 금지 규칙(CLAUDE.md)은 「자르지 말고 줄바꿈」을
   // 요구하므로 접히게 둔다 — 낱말 중간은 안 접힌다(뿌리 `word-break: keep-all`).
   return (
     <Text as="span" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>
-      {text}
+      {shown}
     </Text>
   );
 }

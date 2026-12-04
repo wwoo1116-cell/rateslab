@@ -128,8 +128,8 @@ function SignalSummaryBar({ value }: { value: number }) {
   const barX = v >= 0 ? 50 : 50 - barW;
   return (
     <Box alignItems="center" style={{ gap: 8, flexShrink: 0 }}>
-      <Text font="legal" as="span" color="fgMuted" noWrap style={{ width: 90, flexShrink: 0 }}>
-        신호 종합
+      <Text font="legal" as="span" color="fgMuted" noWrap style={{ width: 200, flexShrink: 0 }}>
+        신호 합성 (−1 페이 … +1 리시브)
       </Text>
       <Box style={{ flexGrow: 1, minWidth: 0 }}>
         <svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
@@ -153,18 +153,33 @@ function SignalSummaryBar({ value }: { value: number }) {
  *  (`+DV01=리시브`)을 그대로 따라간다. */
 function roomNote(othersNet: number): string {
   if (othersNet > 0) {
-    return `나머지 신호가 리시브로 ${manBp(Math.abs(othersNet))}/bp 를 쓰고 있어서 리시브 방이 그만큼 좁아요.`;
+    return `나머지 신호가 리시브로 ${manBp(Math.abs(othersNet))}/bp 를 쓰고 있어 리시브 여유가 그만큼 좁음.`;
   }
   if (othersNet < 0) {
-    return `나머지 신호가 페이로 ${manBp(Math.abs(othersNet))}/bp 를 쓰고 있어서 페이 방이 그만큼 좁아요.`;
+    return `나머지 신호가 페이로 ${manBp(Math.abs(othersNet))}/bp 를 쓰고 있어 페이 여유가 그만큼 좁음.`;
   }
-  return '나머지 신호의 순 DV01 이 0 이라 방이 대칭이에요.';
+  // 대칭(순 DV01 = 0)일 때는 적을 말이 없다 [OWNER 2026-12-04 15:5x — 그 문장 삭제].
+  return '';
 }
 
-export function MomHoldings({ momentum, bodyH, decisionLine }: {
+/** 보유 결정 한 줄 — payload 에서 계산한다(하드코딩 금지). 목표 = 보유면
+ *  「오늘 주문 없음」이고, 「주문 있음 · 목표와 차이 없음」처럼 스스로 모순인
+ *  문장은 쓰지 않는다 [OWNER 2026-12-04 15:5x]. */
+function buildDecisionLine(momentum: NonNullable<StrategyPayload['momentum']>): string {
+  const posText = momentum.target
+    .map((t) => `${t.tenor} ${t.heldDv01 >= 0 ? '리시브' : '페이'}`)
+    .join(' · ');
+  const flat = momentum.target.every((t) => t.targetDv01 === t.heldDv01);
+  const entryDate = momentum.holdings[0]?.entryDate;
+  const since = entryDate ? ` · ${entryDate}부터 유지` : '';
+  return `지금 포지션 ${posText} 유지 · ${flat ? '오늘 주문 없음' : '오늘 주문 있음'}${since}`;
+}
+
+export function MomHoldings({ momentum, bodyH }: {
   momentum: NonNullable<StrategyPayload['momentum']>;
   bodyH: number;
-  /** 백엔드 결정 한 줄(`decisionLines.momHoldings`) — 패널 맨 위에 그대로. */
+  /** 백엔드 결정 한 줄 — 더는 안 쓴다. 스스로 모순이던 문장이 있었다
+   *  [OWNER 2026-12-04 15:5x — payload 에서 계산해 세운다]. */
   decisionLine?: string;
 }): React.ReactElement {
   const maxRoom = Math.max(momentum.room.receive, momentum.room.pay, 1);
@@ -172,15 +187,15 @@ export function MomHoldings({ momentum, bodyH, decisionLine }: {
   const hasEntryRate = rows.some((r) => r.entryRatePct != null);
   const hasCurrentRate = rows.some((r) => r.currentRatePct != null);
   const hasPnl = rows.some((r) => r.pnl != null);
+  const decisionLine = buildDecisionLine(momentum);
+  const room = roomNote(momentum.room.othersNet);
 
   return (
     /* ★`hidden` 이 아니라 `auto` 다 [실측 2026-12-04 1440x900]: 내용이 392px 인데
-       상자가 297px 이라 **95px 이 조용히 잘리고 있었다**(손익 칸과 방 설명줄이
+       상자가 297px 이라 **95px 이 조용히 잘리고 있었다**(손익 칸과 여유 설명줄이
        사라졌다). 자르는 것보다 패널 안에서 구르는 쪽이 낫다 — 창은 그대로 안 구른다. */
     <VStack width="100%" minWidth={0} style={{ height: bodyH, overflowY: 'auto', overflowX: 'hidden', gap: 8 }}>
-      {decisionLine ? (
-        <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
-      ) : null}
+      <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
 
       {/* (a) 보유 — **표 하나**(패널 10 지시): 목표·보유·차이·금리·손익을 테너로
           합친다. ★안쪽 제목을 **안 적는다** — 패널 제목이 이미 「보유」라 같은
@@ -192,7 +207,7 @@ export function MomHoldings({ momentum, bodyH, decisionLine }: {
               <Th num>만기</Th>
               <Th num>목표 DV01</Th>
               <Th num title="양수 = 리시브(금리 하락 시 이익)">보유 DV01</Th>
-              <Th num title="목표 − 보유">차이</Th>
+              <Th num title="목표 − 보유">조정</Th>
               {hasEntryRate ? <Th num>진입 금리</Th> : null}
               {hasCurrentRate ? <Th num>현재 금리</Th> : null}
               {hasPnl ? <Th num>손익</Th> : null}
@@ -215,16 +230,16 @@ export function MomHoldings({ momentum, bodyH, decisionLine }: {
       <SignalSummaryBar value={signalAverage(momentum)} />
 
 
-      {/* (c) 방 — 목표 표는 (a)로 합쳐졌고, 여기엔 리시브/페이 방 계기만 남는다. */}
+      {/* (c) 여유 — 목표 표는 (a)로 합쳐졌고, 여기엔 리시브/페이 여유 계기만 남는다. */}
       <Box flexDirection="column" style={{ flexShrink: 0, gap: 2 }}>
-        <Text font="legal" as="span" color="fgMuted">방</Text>
+        <Text font="legal" as="span" color="fgMuted">여유</Text>
         <VStack gap={1}>
-          <Gauge label="리시브 방" pct={(momentum.room.receive / maxRoom) * 100}
+          <Gauge label="리시브 여유" pct={(momentum.room.receive / maxRoom) * 100}
             value={`${manBp(momentum.room.receive)}/bp`} marks={[]} tone={signInk(1)} />
-          <Gauge label="페이 방" pct={(momentum.room.pay / maxRoom) * 100}
+          <Gauge label="페이 여유" pct={(momentum.room.pay / maxRoom) * 100}
             value={`${manBp(momentum.room.pay)}/bp`} marks={[]} tone={signInk(-1)} />
         </VStack>
-        <Text font="legal" as="p" color="fgMuted">{roomNote(momentum.room.othersNet)}</Text>
+        {room ? <Text font="legal" as="p" color="fgMuted">{room}</Text> : null}
       </Box>
     </VStack>
   );

@@ -137,17 +137,32 @@ function buildColumns(holdings: readonly RvHolding[], totals: NonNullable<Strate
   ];
 }
 
-export function RvHoldings({ rv, bodyH, decisionLine }: {
+/** 보유 결정 한 줄 — payload 에서 직접 세운다(하드코딩 금지, 지시).
+ *  「3년 이하 후보」= 지금 보유 중인, 3년 천장을 통과한 종목 수(`rv.holdings`
+ *  자체가 그 심사를 통과한 줄들이다) — `rv.waiting` 은 전부 천장을 넘어 후보가
+ *  아닌 줄이라 셀 것이 없다. 「오늘 교체 N건」은 원장에 교체가 없을 때 지어내는
+ *  말이라 뺐다(지시). */
+function buildDecisionLine(rv: NonNullable<StrategyPayload['rv']>): string {
+  const names = Array.from(new Set(rv.holdings.map((h) => h.name)));
+  const nameText = names.length === 1 ? names[0] : `보유 종목 ${names.length}개`;
+  let lots = 0;
+  for (const h of rv.holdings) lots += h.lots;
+  return `${nameText} ${lots.toLocaleString('en-US')}장 보유 · 만기 3년 이하 후보 ${rv.holdings.length}개`;
+}
+
+export function RvHoldings({ rv, bodyH }: {
   rv: NonNullable<StrategyPayload['rv']>;
   bodyH: number;
-  /** 백엔드 결정 한 줄(`decisionLines.rvHoldings`) — 패널 맨 위에 그대로. */
+  /** 백엔드 결정 한 줄 — 더는 안 쓴다. 실제 보유·후보 수와 어긋났었다
+   *  [OWNER 2026-12-04 15:5x — payload 에서 직접 세운다]. */
   decisionLine?: string;
 }) {
   /* 아래 조각(미보정 각주 · 결정 한 줄)의 높이를 **먼저 떼어** 두고, 남는
      픽셀만 표에 준다 — 표는 넘치면 제 안에서 구르고(`overflow-y: auto`),
      이 둘은 늘 보여야 한다(지시). 「대기 중 … 못 샀어요」 줄은 지웠다
      [OWNER 2026-12-04 — 화면에서 빼라는 지시]. */
-  const lineH = decisionLine ? 20 : 0;
+  const decisionLine = buildDecisionLine(rv);
+  const lineH = 20;
   const noteH = 34;
   const gapH = 12;
   const tableH = Math.max(DENSE_ROW_H * 3, bodyH - lineH - noteH - gapH);
@@ -155,9 +170,7 @@ export function RvHoldings({ rv, bodyH, decisionLine }: {
 
   return (
     <VStack gap={1.5} width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden' }}>
-      {decisionLine ? (
-        <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
-      ) : null}
+      <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
       <Box style={{ height: tableH, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
         <Table>
           <TableHeader>
@@ -178,9 +191,9 @@ export function RvHoldings({ rv, bodyH, decisionLine }: {
         </Table>
       </Box>
 
-      {/* ★긴 안내는 **ⓘ 안**으로 [OWNER 카피 패스] — 화면엔 짧은 꼬리표만. */}
+      {/* ★「미보정 · 순위용」은 화면 글자가 아니라 ⓘ 툴팁 안으로만
+          [OWNER 2026-12-04 15:5x]. */}
       <Box alignItems="center" style={{ gap: 6, flexShrink: 0 }}>
-        <Text as="span" font="legal" color="fgMuted">미보정 · 순위용</Text>
         <Info label="RV 보유 규칙">{INFO_RV_CALIBRATION}</Info>
       </Box>
     </VStack>
