@@ -919,7 +919,8 @@ def main() -> None:
                          "net": round(runs[c]["per"][k]["net"], 0),
                          "tradedDv01": round(runs[c]["per"][k]["traded"], 0)}
                      for k in KEYS},
-            "note": ("`book` 은 **북 층 되맞춤** 비용이에요(구간 전체 합). "
+            "note": _plain(
+                     "`book` 은 **북 층 되맞춤** 비용이에요(구간 전체 합). "
                      "신호 자신의 진입·청산 비용은 거기 안 들어 있고, 각 신호의 "
                      "손익에 이미 빠져 있어요 — `ownAnnualShiftPerDay` 가 비용 "
                      "배수를 그 등록된 수로 옮긴 양이에요."),

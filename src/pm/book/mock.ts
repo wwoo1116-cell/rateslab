@@ -228,7 +228,7 @@ export function mockStrategy(strategy: StrategyKey, cost: CostMult = 1): Strateg
           carry3m: holdings.reduce((a, h) => a + h.carry3m, 0),
         },
         calibrationNote:
-          'Cheap σ 는 **미보정**이에요 — 섹터×테너 칸마다 거래가 30건에 못 미쳐서(최대 26건) ' +
+          'Cheap σ 는 미보정이에요 — 섹터×테너 칸마다 거래가 30건에 못 미쳐서(최대 26건) ' +
           '보정된 기대 이동폭을 만들지 않고 원점수 순위로만 골랐어요.',
       },
     };
