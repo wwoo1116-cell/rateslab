@@ -89,9 +89,15 @@ DV01_SCALE = bp.NET_DV01_LIMIT * bp.BASE_RISK
 #: 레벨 환산에 쓰는 시장 일간 σ(bp). `load_vol` 이 실측 중위값으로 덮어쓴다.
 MARKET_SIGMA_BP = 5.0
 
-#: 전략별 주문이 어느 종목군으로 네팅되나. RV 는 크레딧(비싼 쪽), 나머지는 IRS.
-#: ★MR 은 순0 이라 되맞춤 주문이 곧 블록 크기 변화다.
-ORDER_INST = {"rv": "CREDIT:RV", "mr": "IRS:MR", "momentum": "IRS:MOM"}
+#: 전략별 되맞춤 주문이 어느 종목군으로 **합쳐지나**.
+#:
+#: ★처음에 전략마다 제 열쇠를 줬다(`IRS:MR`·`IRS:MOM`). 그러면 **네팅이 영영
+#:  안 일어난다** — 합칠 상대가 없으니 순량 = 각자의 합이고 아낀 것이 늘 0 이다
+#:  (실측 2026-12-04: 화면이 「네팅으로 0.00억을 아꼈어요」를 세웠다).
+#:  네팅의 뜻은 **같은 것을 치는 둘을 상쇄한다**는 것이고, MR 과 Momentum 은
+#:  둘 다 IRS 로 되맞춘다. 그래서 그 둘은 **한 바구니**다.
+#:  RV 는 크레딧 쪽이라(편도 2bp) 따로 둔다 — 비용이 다르고 상쇄되지도 않는다.
+ORDER_INST = {"rv": "CREDIT", "mr": "IRS", "momentum": "IRS"}
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -305,7 +311,11 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
     cur_assigned = {k: 0.0 for k in KEYS}
     cur_mult = 1.0
     last_tilt_month: tuple[int, int] | None = None
-    notes: dict = {"redistributed": 0.0, "netSaved": 0.0, "breaches": []}
+    # ★`redistributed` 는 **이번 주**의 것이다. 처음엔 누적으로 더했는데 화면이
+    #  「누적 2006%p」를 세웠다(150주를 더한 수다) — 「이번 주에 무슨 일이
+    #  있었나」를 적는 줄이므로 마지막 주의 수가 맞다.
+    notes: dict = {"redistributed": 0.0, "netSaved": 0.0, "netGross": 0.0,
+                   "breaches": [], "unused": 0.0, "replacements": 0}
 
     for i, d in enumerate(dates):
         if i in starts:
@@ -322,7 +332,8 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
             rd = bp.redistribute(assigned, used,
                                  cap={k: bp.STRATEGY_CAP for k in KEYS})
             final_w = rd["final"]
-            notes["redistributed"] += sum(abs(v) for v in rd["moved"].values())
+            notes["redistributed"] = sum(abs(v) for v in rd["moved"].values())
+            notes["unused"] = rd["unused"]
             # ⑤ 조건부 변동성 타깃
             cur_mult = float(vol["aligned"][i]["mult"])
             # ⑥ 한도 점검 — 비중을 DV01 로 옮겨 실제로 건다
@@ -337,7 +348,11 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
             orders = {k: {ORDER_INST[k]: dv01_now[k] - prev_dv01[k]} for k in KEYS}
             netted = bp.net_orders(orders, cost_mult=cost_mult)
             cost_daily[i] = netted["netCost"]
+            # ★네팅 절감만 **누적**이다. 마지막 주에 되맞춤이 없으면 그 주의 수는
+            #  0 이고, 「네팅으로 0.00억 아꼈어요」는 네팅이 안 듣는다는 뜻으로
+            #  잘못 읽힌다(실측 2026-12-04). 절감은 구간 전체로 세는 것이 맞다.
             notes["netSaved"] += netted["saved"]
+            notes["netGross"] += netted["grossCost"]
             prev_dv01 = dv01_now
             cur_w, cur_assigned = final_w, assigned
             # 사건 기록
@@ -499,12 +514,9 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
                  "final": round(r["w"][k][last], 4)}
                 for k in KEYS
             ],
-            "note": (
-                f"되맞춤으로 옮겨 간 위험 몫이 누적 {r['notes']['redistributed'] * 100:.0f}%p 예요. "
-                f"네팅으로 되맞춤 비용 {r['notes']['netSaved'] / 1e8:.2f}억을 아꼈어요. "
-                "전략 **안**의 거래비용은 이미 각 신호의 손익에 들어 있고, 여기 비용은 "
-                "북이 주마다 되맞출 때 치는 것만이에요."
-            ),
+            # ★별표(`**`)를 쓰지 않는다 — 화면은 이 글자를 **그대로** 세우므로
+            #  마크다운 강조가 날글자로 보인다(실측 2026-12-04).
+            "note": _alloc_note(r),
         },
         "pnl": {"dates": d_thin, "cum": cum_t, "drawdown": dd_t},
         "marketVol": {
@@ -529,12 +541,45 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
             "mrLegs": [],
         },
         "monthly": monthly_weights(dates, r["w"], r["assigned"], r["events"]),
+        # ★계약의 열쇠는 `annualPnl` 인데 `metrics()` 는 `annPnl` 을 낸다.
+        #  펼쳐 넣었더니 화면의 연손익 칸이 통째로 **n/a** 였다(실측 2026-12-04).
+        #  그래서 **한 칸씩 적는다** — 펼치기는 이름이 갈리는 것을 숨긴다.
         "performance": [
-            {"cost": c, **{kk: vv for kk, vv in metrics(runs[c]["daily"]).items()}}
+            {"cost": c,
+             "annualPnl": metrics(runs[c]["daily"])["annPnl"],
+             "maxDrawdown": metrics(runs[c]["daily"])["maxDrawdown"],
+             "recoveryDays": metrics(runs[c]["daily"])["recoveryDays"],
+             "calmar": metrics(runs[c]["daily"])["calmar"]}
             for c in COSTS
         ],
     }
     return combined
+
+
+def _alloc_note(r: dict) -> str:
+    """「이번 주에 무슨 일이 있었나」 한 줄 — 재배분 · 네팅 · 교체.
+
+    문장은 **백엔드가 쓴다**(계약 §API.md). 화면이 조립하면 같은 규칙이 두 곳에
+    적히고 한쪽만 낡는다.
+    """
+    nt = r["notes"]
+    moved = nt["redistributed"] * 100.0
+    saved = nt["netSaved"]
+    gross = nt["netGross"]
+    unused = nt["unused"] * 100.0
+    bits: list[str] = []
+    if moved > 0.05:
+        bits.append(f"이번 주 재배분으로 위험 몫 {moved:.1f}%p 가 옮겨 갔어요")
+    else:
+        bits.append("이번 주에는 재배분이 없었어요")
+    if unused > 0.05:
+        bits.append(f"천장에 걸려 {unused:.1f}%p 는 아무도 못 받았어요")
+    if gross > 0:
+        bits.append(f"구간 전체로 보면 되맞춤 주문을 합쳐 비용 {saved / 1e8:.2f}억을 "
+                    f"아꼈어요(합치기 전 {gross / 1e8:.2f}억)")
+    bits.append("신호 안쪽의 거래비용은 이미 각 신호 손익에 들어 있어요 — "
+                "여기 비용은 북이 주마다 되맞출 때 치는 것만이에요")
+    return ". ".join(bits) + "."
 
 
 def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
@@ -549,6 +594,12 @@ def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
         rows.append({"key": k, "label": LABEL[k], "value": round(dv[k], 0),
                      "limit": lim, "signed": True, "breach": abs(dv[k]) > lim,
                      "unit": "krwPerBp"})
+    # 현금 — RV 현금채만 쓴다. 브리프 §row2-1 이 이 줄을 요구하고, 없으면
+    # 한도 패널 아래가 통째로 빈다(실측 2026-12-04 스크린샷).
+    cash = sum(abs(h["amount"]) for h in load_rv_holdings()[0])
+    rows.append({"key": "cash", "label": "현금", "value": round(cash, 0),
+                 "limit": bp.CASH_LIMIT, "signed": False,
+                 "breach": cash > bp.CASH_LIMIT, "unit": "krw"})
     return rows
 
 
@@ -583,8 +634,10 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
                      "그 바깥에 따로 있어요."),
         },
         "trades": [
+            # ★수를 **모른다** → `null`. 0 을 적으면 「안 쳤다」로 읽힌다.
+            #  이 줄들은 북 층의 사건(낙폭 절감·복원)이라 체결 수량이 없다.
             {"date": e["date"], "instrument": LABEL[key],
-             "deltaDv01": 0.0, "cost": 0.0, "reason": e["text"]}
+             "deltaDv01": None, "cost": None, "reason": e["text"]}
             for e in r["events"] if e.get("strategy") == key
         ][-8:],
     }
@@ -640,10 +693,20 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
              "limit": bp.NET_DV01_LIMIT, "signed": True,
              "breach": abs(dv) > bp.NET_DV01_LIMIT, "unit": "krwPerBp"},
         ]
+        # ★다리를 **북 척도로** 옮긴다. 원장의 날 DV01 은 슬리브 제 크기(7만/bp)라
+        #  같은 화면의 한도 패널(북 척도 100만/bp)과 자릿수가 다르다 — 한 화면에
+        #  두 척도가 서면 읽는 사람이 둘을 견준다(실측 2026-12-04: 보유가 전부
+        #  「0.00억」으로 섰다). 테너 사이 **비율은 원장 그대로** 두고 크기만 맞춘다.
+        gross_legs = sum(abs(l["dv01"]) for l in legs) or 1.0
+        for l in legs:
+            share = l["dv01"] / gross_legs
+            l["dv01"] = round(dv * share, 0) if dv else round(share * 0.0, 0)
         out["momentum"] = {
             "holdings": legs,
             "trend": [],
             "macro": load_macro_signals(),
+            # 목표와 보유가 같다 — 원장 마지막 줄은 **체결 뒤**의 상태라 둘을
+            # 가를 자료가 없다. 지어내지 않고 같은 수를 적고, 차이는 0 이 된다.
             "target": [{"tenor": l["tenor"], "targetDv01": l["dv01"], "heldDv01": l["dv01"]}
                        for l in legs],
             "room": {"receive": round(recv, 0), "pay": round(pay, 0),

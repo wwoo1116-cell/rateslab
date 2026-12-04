@@ -18,7 +18,7 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import { TimeChart } from '@/chart/TimeChart';
 import {
-  eok, eokAbs, Num, recoveryText, signInk, Th,
+  eok, eokAbs, eokTick, Num, recoveryText, signInk, Th,
 } from '@/pm/trading/fmt';
 
 import { MomHoldings } from './MomHoldings';
@@ -96,6 +96,8 @@ export function StrategyView({ data, height, cost, onCost }: {
                   values: data.pnl.cum,
                   color: (p) => p.resolve(signInk(pnlDir)),
                   area: 'dots',
+                  // 축이 `240000000` 처럼 서면 못 읽는다(실측 2026-12-04).
+                  format: eokTick,
                 }]}
                 precision={0}
                 hoverLabel={(i) => `${data.pnl.dates[i]} · 누적 ${eok(data.pnl.cum[i])}`}
@@ -129,8 +131,12 @@ export function StrategyView({ data, height, cost, onCost }: {
                     <TableCell>
                       <Text as="span" font="label2" noWrap>{t.instrument}</Text>
                     </TableCell>
-                    <Num tone={t.deltaDv01}>{eok(t.deltaDv01)}</Num>
-                    <Num>{eokAbs(t.cost)}</Num>
+                    {/* ★모르는 수는 **0 이 아니라 「—」**다 — 0 은 「안 쳤다」는
+                        다른 말이고, 이 줄들은 체결 수량을 모르는 북 층 사건이다. */}
+                    <Num tone={t.deltaDv01 ?? undefined}>
+                      {t.deltaDv01 == null ? '—' : eok(t.deltaDv01)}
+                    </Num>
+                    <Num>{t.cost == null ? '—' : eokAbs(t.cost)}</Num>
                     <TableCell>
                       <Text as="span" font="legal" color="fgMuted">{t.reason}</Text>
                     </TableCell>
@@ -169,6 +175,7 @@ export function StrategyView({ data, height, cost, onCost }: {
                       dates={data.drawdown.dates}
                       lines={[{
                         id: 'dd', values: data.drawdown.drawdown, color: (p) => p.down, area: 'solid',
+                        format: eokTick,
                       }]}
                       priceLines={[{ value: -data.drawdown.threshold, color: (p) => p.resolve(LIMIT_INK), dash: true }]}
                       precision={0}

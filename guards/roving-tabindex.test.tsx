@@ -221,7 +221,20 @@ describe('② 전수 등록 — 새 파일이 조용히 빠져나가지 못한�
    *  ★그래서 이 칸은 **도망칠 구멍이 아니다**: 아래 `it.each` 가 「정말로
    *   상호작용이 없는가」를 잰다. 핸들러를 하나 붙이는 순간 빨개지고, 그때
    *   고칠 것은 목록이 아니라 그 화면이다. */
-  const DECORATION = ['pm/trading/Dv01Area.tsx'];
+  const DECORATION = [
+    'pm/trading/Dv01Area.tsx',
+    /* 결합 북 레인 [2026-12-04] — 넷 다 **읽기만 하는 그림**이다. 핸들러도
+       탭 정지도 없고, 마우스로 되는 일이 없으니 키보드로 못 하는 일도 없다
+       (§2.1.1 의 반대쪽 — 위 `Dv01Area` 와 같은 까닭).
+         CombinedView  배분 두 겹 도넛 · 월별 100% 누적 기둥
+         MrHoldings    25계열 현재 z 막대
+         MomHoldings   신호 균형 발산 막대
+       ★고를 수 있게 되는 날 이 칸에서 빼고 `ONE_WIDGET` 으로 옮긴다 —
+        아래 `it.each` 가 핸들러가 붙는 순간 빨개진다. */
+    'pm/book/CombinedView.tsx',
+    'pm/book/MomHoldings.tsx',
+    'pm/book/MrHoldings.tsx',
+  ];
 
   it('그림 축 전부가 넷 중 하나로 분류돼 있다', () => {
     expect(plots.sort()).toEqual(

@@ -1,5 +1,8 @@
 /**
- * Portfolio 서브탭 — 결합 북 | RV | MR | Momentum | 시뮬레이션 (2026-12-04).
+ * Portfolio 서브탭 — Backtest | RV | MR | Momentum | 시뮬레이션 (2026-12-04).
+ *
+ * 첫 칸의 이름은 **「Backtest」**다 [OWNER 2026-12-04]. 적재물·엔진 쪽 이름은
+ * 그대로 `combined`/`결합 북` 이다 — 바꾼 것은 **화면에 보이는 낱말** 하나다.
  *
  * 이 파일이 **자료를 가져오는 유일한 자리**다. 낱장 화면
  * (`CombinedView`·`StrategyView`)은 순수하다 — 적재물을 프롭으로 받기만 한다.
@@ -23,6 +26,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Text } from '@coinbase/cds-web/typography';
 
+import { SIM_READY } from '@/pm/trading/data';
 import { SEG_LIGHT } from '@/pm/trading/fmt';
 import { SimulationView } from '@/pm/trading/SimulationView';
 import { Segmented } from '@/ui/ControlCard';
@@ -40,16 +44,23 @@ import type { CombinedPayload, CostMult, StrategyKey, StrategyPayload } from './
 
 export type BookTab = 'combined' | StrategyKey | 'sim';
 
-const TABS: { value: BookTab; label: string; title: string }[] = [
-  { value: 'combined', label: '결합 북', title: '세 신호를 한 북으로 섞은 결과' },
+/** ★`SIM_READY` 가 꺼지면 **시뮬 칸을 아예 안 그린다** — 비활성 알약을 남기면
+ *  「눌러도 아무 일이 없는 칸」이 서고, 그건 손잡이가 없는 것보다 나쁘다.
+ *  2026-12-03 의 그 규율을 탭 다섯으로 옮겨 온 것이다(근거는 `data.ts::SIM_READY`
+ *  머리, 잰 곳은 `guards/portfolio-trading-killswitch.test.tsx`). */
+const ALL_TABS: { value: BookTab; label: string; title: string }[] = [
+  { value: 'combined', label: 'Backtest', title: '세 신호를 한 북으로 섞은 결과' },
   { value: 'rv', label: 'RV', title: '상대가치 — 크레딧 싼 칸 매수 + IRS 헤지' },
   { value: 'mr', label: 'MR', title: '평균회귀 — 25계열 (내부 규칙 불변)' },
   { value: 'momentum', label: 'Momentum', title: '추세 + 매크로 — IRS 3Y/10Y' },
   { value: 'sim', label: '시뮬레이션', title: '시나리오마다 경로 하나를 앞으로 돌린 결과' },
 ];
 
-/** 다섯 알약이 한 줄에 서는 최소폭 — 실측. 말줄임이 안 생기는 폭이다. */
-const SEG_W = 440;
+const TABS = ALL_TABS.filter((t) => t.value !== 'sim' || SIM_READY);
+
+/** 알약이 한 줄에 서는 최소폭 — 실측. 말줄임이 안 생기는 폭이고, 칸 수를
+ *  따라간다(시뮬이 꺼지면 넷이라 그만큼 좁다). */
+const SEG_W = TABS.length * 88;
 
 export function BookTabs() {
   const [tab, setTab] = useState<BookTab>('combined');
@@ -68,8 +79,9 @@ export function BookTabs() {
       </HStack>
       <div ref={bodyRef} style={{ width: '100%', minWidth: 0 }}>
         {height == null ? null : tab === 'sim' ? (
-          /* 기존 화면 — 제 높이를 스스로 쓴다. 감싸서 넘치는 것만 막는다. */
-          <div style={{ height, overflow: 'hidden' }}><SimulationView /></div>
+          /* 기존 화면은 제 높이를 스스로 쓴다. 5px 쯤 넘칠 때가 있어
+             (실측 763 vs 768) `hidden` 으로 두면 그만큼 잘린다 — 구르게 둔다. */
+          <div style={{ height, overflowY: 'auto', overflowX: 'hidden' }}><SimulationView /></div>
         ) : tab === 'combined' ? (
           <CombinedPane height={height} cost={cost} onCost={setCost} />
         ) : (
@@ -130,8 +142,8 @@ function CombinedPane({ height, cost, onCost }: {
       });
     return () => { live = false; };
   }, [cost, nonce]);
-  if (err) return <Failed height={height} what="결합 북" message={err} onRetry={reload} />;
-  if (!data) return <Shell height={height}><LoadingState what="결합 북" /></Shell>;
+  if (err) return <Failed height={height} what="Backtest" message={err} onRetry={reload} />;
+  if (!data) return <Shell height={height}><LoadingState what="Backtest" /></Shell>;
   return <CombinedView data={data} height={height} cost={cost} onCost={onCost} />;
 }
 

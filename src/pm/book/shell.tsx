@@ -129,13 +129,15 @@ export function Panel({ title, note, right, grow = 1, scroll = false, children }
   return (
     <Box
       flexDirection="column"
+      // 반경은 **CDS 스케일 prop** 으로 — 같은 수를 px 로 다시 적지 않는다
+      // (`guards/radius-scale.test.ts` · 200 = 8px).
+      borderRadius={200}
       style={{
         flexGrow: grow,
         flexBasis: 0,
         minWidth: 0,
         background: 'var(--sr-card)',
-        border: '1px solid var(--sr-hairline, var(--color-line))',
-        borderRadius: 8,
+        border: '1px solid var(--sr-hairline, var(--color-bgLine))',
         padding: PANEL_PAD,
         gap: 6,
         overflow: 'hidden',
@@ -184,11 +186,11 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
   return (
     <Box
       alignItems="stretch"
+      borderRadius={200}
       style={{
         height: '100%',
         background: 'var(--sr-card)',
-        border: '1px solid var(--sr-hairline, var(--color-line))',
-        borderRadius: 8,
+        border: '1px solid var(--sr-hairline, var(--color-bgLine))',
         paddingLeft: 14,
         paddingRight: 14,
       }}
@@ -201,7 +203,7 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
           style={{
             paddingRight: 20,
             paddingLeft: i === 0 ? 0 : 20,
-            borderLeft: i === 0 ? undefined : '1px solid var(--sr-hairline, var(--color-line))',
+            borderLeft: i === 0 ? undefined : '1px solid var(--sr-hairline, var(--color-bgLine))',
             whiteSpace: 'nowrap',
           }}
         >
@@ -295,7 +297,7 @@ export function LimitBar({ row, height = 26 }: { row: LimitRow; height?: number 
       <div style={{ position: 'relative', height, background: 'var(--sr-control)', borderRadius: 3 }}>
         {/* 0 선 — 부호 있는 축에서만 */}
         {row.signed ? (
-          <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--color-line)' }} />
+          <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--color-bgLine)' }} />
         ) : null}
         {/* 막대 */}
         <div
@@ -365,10 +367,10 @@ export function Gauge({ label, pct, value, marks = [20, 80], tone, note }: {
           {value}
         </span>
       </Box>
-      <div style={{ position: 'relative', height: 8, background: 'var(--sr-control)', borderRadius: 4 }}>
+      <div style={{ position: 'relative', height: 8, background: 'var(--sr-control)', borderRadius: 999 }}>
         {/* 80 위 / 20 아래 구역을 옅게 */}
-        <div style={{ position: 'absolute', left: '80%', right: 0, top: 0, bottom: 0, background: LIMIT_INK, opacity: 0.16, borderRadius: '0 4px 4px 0' }} />
-        <div style={{ position: 'absolute', left: 0, width: '20%', top: 0, bottom: 0, background: 'var(--sr-up)', opacity: 0.16, borderRadius: '4px 0 0 4px' }} />
+        <div style={{ position: 'absolute', left: '80%', right: 0, top: 0, bottom: 0, background: LIMIT_INK, opacity: 0.16, borderRadius: '0 999px 999px 0' }} />
+        <div style={{ position: 'absolute', left: 0, width: '20%', top: 0, bottom: 0, background: 'var(--sr-up)', opacity: 0.16, borderRadius: '999px 0 0 999px' }} />
         {marks.map((m) => (
           <div key={m} style={{ position: 'absolute', left: `${m}%`, top: -2, bottom: -2, width: 0, borderLeft: `1px dashed ${LIMIT_INK}` }} />
         ))}

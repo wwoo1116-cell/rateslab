@@ -62,8 +62,8 @@ function HoldingRow({ h }: { h: MomHolding }) {
     <TableRow style={ROW}>
       <Num>{h.tenor}</Num>
       <SignedCell v={h.dv01} />
-      <Num>{plain(h.entryRatePct, 3)}%</Num>
-      <Num>{plain(h.currentRatePct, 3)}%</Num>
+      <Num>{h.entryRatePct == null ? '—' : `${plain(h.entryRatePct, 3)}%`}</Num>
+      <Num>{h.currentRatePct == null ? '—' : `${plain(h.currentRatePct, 3)}%`}</Num>
       <Num>{h.entryDate}</Num>
       <SignedCell v={h.pnl} />
     </TableRow>
@@ -89,10 +89,14 @@ function SignalRow({ s }: { s: SignalBar }) {
       <Box style={{ flexGrow: 1, minWidth: 0 }}>
         {/* 발산 막대 — 고정 −1..+1 축, 가운데가 0. 차트 라이브러리가 아니라
             칸 하나짜리 인라인 SVG(지시). */}
+        {/* ★`aria-hidden` 이다 — 이 막대가 말하는 수는 **바로 옆에 글자로**
+            이미 서 있다(라벨과 값). 그림에 또 이름을 붙이면 읽는 기계가 같은
+            말을 두 번 한다. 장식의 계약이 그것이고
+            `guards/roving-tabindex.test.tsx` 의 DECORATION 칸이 그것을 잰다. */}
         <svg width="100%" height="16" viewBox="0 0 100 16" preserveAspectRatio="none"
-          role="img" aria-label={`${s.label} ${text}`}>
+          aria-hidden="true">
           <rect x={0} y={0} width={100} height={16} rx={3} fill="var(--sr-control)" />
-          <line x1={50} y1={0} x2={50} y2={16} stroke="var(--color-line)" strokeWidth={1} />
+          <line x1={50} y1={0} x2={50} y2={16} stroke="var(--color-bgLine)" strokeWidth={1} />
           {v !== 0 ? (
             <rect x={barX} y={2} width={barW} height={12} rx={2}
               fill={signInk(v)} opacity={0.85} />
@@ -142,10 +146,13 @@ export function MomHoldings({ momentum, bodyH }: {
   const maxRoom = Math.max(momentum.room.receive, momentum.room.pay, 1);
 
   return (
-    <VStack width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden', gap: 8 }}>
-      {/* (a) 보유 */}
+    /* ★`hidden` 이 아니라 `auto` 다 [실측 2026-12-04 1440x900]: 내용이 392px 인데
+       상자가 297px 이라 **95px 이 조용히 잘리고 있었다**(손익 칸과 방 설명줄이
+       사라졌다). 자르는 것보다 패널 안에서 구르는 쪽이 낫다 — 창은 그대로 안 구른다. */
+    <VStack width="100%" minWidth={0} style={{ height: bodyH, overflowY: 'auto', overflowX: 'hidden', gap: 8 }}>
+      {/* (a) 보유 — ★안쪽 제목을 **안 적는다**. 패널 제목이 이미 「보유」라
+          같은 낱말이 세로로 두 번 섰다(실측 2026-12-04). */}
       <Box flexDirection="column" style={{ flexShrink: 0, gap: 2 }}>
-        <Text font="legal" as="span" color="fgMuted">보유</Text>
         <Table>
           <TableHeader>
             <TableRow style={ROW}>

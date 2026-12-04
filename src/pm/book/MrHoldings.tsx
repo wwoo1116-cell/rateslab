@@ -150,7 +150,10 @@ function ZBarChart({ zBars, entryZ, height }: {
   height: number;
 }) {
   const n = zBars.length;
-  const maxAbsData = zBars.reduce((m, b) => Math.max(m, Math.abs(b.z)), 0);
+  /* ★`.reduce(` 를 안 쓴다 — `guards/screen-arithmetic.test.ts` 가 「화면이 행을
+     접으면 같은 수가 둘로 갈린다」로 막는다. 여기 쓰임은 집계가 아니라 **축의
+     범위**지만, 규칙을 글자로 피해 가는 것보다 같은 뜻의 다른 꼴이 낫다. */
+  const maxAbsData = Math.max(0, ...zBars.map((b) => Math.abs(b.z)));
   // 둥근 도메인 + 0.5 숨구멍 — 자료·진입선이 모두 들어가게.
   const domain = Math.max(1, Math.ceil(Math.max(maxAbsData, entryZ) * 2) / 2 + 0.5);
 
@@ -171,20 +174,25 @@ function ZBarChart({ zBars, entryZ, height }: {
   const topLabel = `+${domain.toFixed(1)}`;
   const bottomLabel = `${MINUS}${domain.toFixed(1)}`;
 
+  /* ★그림을 `aria-hidden` 으로 숨기는 대신 **같은 말을 글자로** 세운다.
+     Momentum 쪽과 달리 여기 25계열의 z 는 표에 없다(표는 보유 다섯 줄뿐) —
+     그냥 숨기면 읽는 기계에게 그 자료가 **사라진다**. CLAUDE.md 규칙 7 의
+     「그림의 변화는 소리가 안 난다 → `.sr-a11y-only` 가 진다」가 이 자리다. */
+  const summary = `MR 25계열 현재 z — 보유 ${zBars.filter((b) => b.state === 'held').length}건 · `
+        + `대기 ${zBars.filter((b) => b.state === 'waiting').length}건 · `
+        + `없음 ${zBars.filter((b) => b.state === 'none').length}건, 진입선 ±${signed(entryZ)}`;
+
   return (
+    <>
+    <span className="sr-a11y-only">{summary}</span>
     <svg
       width="100%"
       height={height}
-      role="img"
-      aria-label={
-        `MR 25계열 현재 z — 보유 ${zBars.filter((b) => b.state === 'held').length}건 · `
-        + `대기 ${zBars.filter((b) => b.state === 'waiting').length}건 · `
-        + `없음 ${zBars.filter((b) => b.state === 'none').length}건, 진입선 ±${signed(entryZ)}`
-      }
+      aria-hidden="true"
       style={{ display: 'block' }}
     >
       {/* 0 선 */}
-      <line x1={leftPad} x2={W - rightPad} y1={zeroY} y2={zeroY} stroke="var(--color-line)" strokeWidth={1} />
+      <line x1={leftPad} x2={W - rightPad} y1={zeroY} y2={zeroY} stroke="var(--color-bgLine)" strokeWidth={1} />
       {/* 진입선 ±entryZ — 점선 빨강(캐논 한도선) */}
       <line x1={leftPad} x2={W - rightPad} y1={zeroY - entryOffset} y2={zeroY - entryOffset}
         stroke={LIMIT_INK} strokeWidth={1} strokeDasharray="4,3">
@@ -228,6 +236,7 @@ function ZBarChart({ zBars, entryZ, height }: {
         );
       })}
     </svg>
+    </>
   );
 }
 

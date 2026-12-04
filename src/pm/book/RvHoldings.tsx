@@ -61,7 +61,8 @@ function HoldingRow({ h }: { h: RvHolding }) {
         <Text font="legal" as="span" color="fgMuted" noWrap>{h.kind}</Text>
       </TableCell>
       <Num>{h.tenor}</Num>
-      <Num>{plain(h.yieldPct, 3)}%</Num>
+      {/* 모르는 값에 `%` 를 붙이면 「n/a%」가 된다 — 단위는 수가 있을 때만. */}
+      <Num>{h.yieldPct == null ? '—' : `${plain(h.yieldPct, 3)}%`}</Num>
       <Num>{plain(h.cheapSigma, 2)}</Num>
       <Num>{eokAbs(h.carry3m)}</Num>
       <Num>{eokAbs(h.dv01)}</Num>
@@ -75,7 +76,7 @@ function HoldingRow({ h }: { h: RvHolding }) {
 /** 합계 행 — 윗줄 하나로만 갈라 보여준다(지나친 볼드 대신 머리카락 선). */
 function TotalsRow({ totals }: { totals: NonNullable<StrategyPayload['rv']>['totals'] }) {
   return (
-    <TableRow style={{ ...ROW, borderTop: '1px solid var(--sr-hairline, var(--color-line))' }}>
+    <TableRow style={{ ...ROW, borderTop: '1px solid var(--sr-hairline, var(--color-bgLine))' }}>
       <TableCell colSpan={2}>
         <Text font="label2" as="span">합계</Text>
       </TableCell>

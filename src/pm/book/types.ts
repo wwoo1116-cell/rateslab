@@ -232,13 +232,18 @@ export type SignalBar = {
   source?: string;
 };
 
-/** 최근 거래 한 줄. `reason` 은 백엔드가 쓴 문장이다. */
+/** 최근 거래 한 줄. `reason` 은 백엔드가 쓴 문장이다.
+ *
+ * ★`deltaDv01`·`cost` 가 **`null` 일 수 있다.** 지금 이 줄들은 북 층의 사건
+ *  (낙폭 절감·복원)에서 오고, 그 사건에는 체결 수량이 없다. 0 을 적으면
+ *  「안 쳤다」로 읽히는데 사실은 **「모른다」**다 — 화면이 「—」로 세운다.
+ *  전략 안쪽 체결이 적재물에 실리면 그때 수가 들어온다. */
 export type TradeRow = {
   date: string;
   instrument: string;
-  /** 치고 난 뒤의 ΔDV01(원/bp). 부호가 방향이다. */
-  deltaDv01: number;
-  cost: number;
+  /** 치고 난 뒤의 ΔDV01(원/bp). 부호가 방향이다. `null` = 모름. */
+  deltaDv01: number | null;
+  cost: number | null;
   reason: string;
 };
 

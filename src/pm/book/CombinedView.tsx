@@ -18,7 +18,7 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import type { ScalePriceLine } from '@/chart/ScaleChart';
 import { TimeChart, type TimeLine } from '@/chart/TimeChart';
-import { eok, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
+import { eok, eokAbs, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
 import { directionVar } from '@/theme/tint';
 
 import {
@@ -141,6 +141,8 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
     color: (p) => p.resolve(directionVar(last)),
     area: 'solid',
     areaColor: (p) => p.dim(directionVar(last), 14),
+    // 축이 원 단위 날숫자로 서면 못 읽는다(실측: `3000000000.00`). 억으로 읽는다.
+    format: eokTick,
   }];
   const ddLines: readonly TimeLine[] = [{
     id: 'dd',
@@ -148,6 +150,7 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
     color: (p) => p.down,
     area: 'solid',
     areaColor: (p) => p.dim(p.down, 14),
+    format: eokTick,
   }];
   const zero: readonly ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
 
@@ -207,10 +210,18 @@ function LimitsPanel({ data }: { data: CombinedPayload }) {
     <VStack style={{ gap: 8 }}>
       {data.limits.rows.map((r) => <LimitBar key={r.key} row={r} height={20} />)}
       <Text as="span" font="legal" color="fgMuted" style={{ marginTop: 4 }}>MR 다리</Text>
-      {data.limits.mrLegs.map((leg) => (
-        <Gauge key={leg.tenor} label={`${leg.tenor} 다리`} pct={(leg.dv01 / leg.limit) * 100}
-          value={eok(leg.dv01)} />
-      ))}
+      {data.limits.mrLegs.length ? (
+        data.limits.mrLegs.map((leg) => (
+          <Gauge key={leg.tenor} label={`${leg.tenor} 다리`} pct={(leg.dv01 / leg.limit) * 100}
+            value={eokAbs(leg.dv01)} />
+        ))
+      ) : (
+        /* ★비어 있을 때 **라벨만 남기지 않는다** — 빈 칸은 「0 이다」로 읽히는데
+           사실은 「못 읽었다」이다. 둘은 다른 말이고, 발표에서 갈린다. */
+        <Text as="span" font="legal" color="fgMuted">
+          테너별 다리는 이번 판에 싣지 못했어요 — MR 블록 배율만 쓰고 있어요.
+        </Text>
+      )}
     </VStack>
   );
 }
@@ -232,6 +243,11 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
     <VStack style={{ height: '100%', gap: 6 }}>
       <HStack style={{ gap: 14, flexShrink: 0 }}>
         {STRATEGY_KEYS.map((k) => <StratDot key={k} strategy={k} label={STRATEGY_LABEL[k]} />)}
+        {markers.length ? (
+          <Text as="span" font="legal" color="fgMuted">
+            {markers.map((m) => `▾ ${columns[m.column] ?? ''} ${m.text}`).join(' · ')}
+          </Text>
+        ) : null}
       </HStack>
       <div ref={ref} style={{ flexGrow: 1, minHeight: 0, minWidth: 0 }}>
         {size.w > 0 && size.h > 0 ? (
@@ -253,7 +269,11 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
                     <g key={s.k}>
                       <rect x={x} y={s.y} width={barW} height={Math.max(0, s.h)}
                         fill={STRAT_COLOR[s.k]} />
-                      {s.h >= 14 ? (
+                      {/* ★칸이 좁으면 **안 적는다.** 글자 받침이 30px 인데 기둥이
+                          28px 라 이웃을 덮어 「27.528.628.6」처럼 읽혔다(실측
+                          2026-12-04 · 열 14개). 자르는 것은 금지이므로 생략한다 —
+                          값은 아래 표와 범례가 이미 말한다. */}
+                      {s.h >= 14 && barW >= 34 ? (
                         <>
                           <rect x={x + barW / 2 - 15} y={s.y + s.h / 2 - 6.5} width={30} height={13}
                             rx={2} fill="var(--sr-card)" />
@@ -273,15 +293,16 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
                 </g>
               );
             })}
+            {/* ★그림 위에는 **표식만** 찍는다. 글자를 여기 적었더니 범례와 겹쳤다
+                (실측 2026-12-04). 글자는 범례 줄 오른쪽이 진다 — 겹치지 않고
+                잘리지도 않는다. 표식에는 `<title>` 로 같은 말을 달아 둔다. */}
             {markers.map((m, i) => {
               const x = m.column * (barW + barGap) + barW / 2;
               return (
                 <g key={`${m.column}-${i}`}>
-                  <circle cx={x} cy={topMargin - 6} r={1.5} fill="var(--color-fg)" />
-                  <text x={x} y={topMargin - 8} fontSize={9} textAnchor="middle"
-                    fill="var(--color-fgMuted)">
-                    {m.text}
-                  </text>
+                  <title>{`${columns[m.column] ?? ''} ${m.text}`}</title>
+                  <path d={`M ${x - 4} ${topMargin - 10} L ${x + 4} ${topMargin - 10} L ${x} ${topMargin - 3} Z`}
+                    fill="var(--color-fg)" />
                 </g>
               );
             })}

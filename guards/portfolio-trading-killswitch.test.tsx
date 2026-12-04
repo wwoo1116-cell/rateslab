@@ -40,14 +40,20 @@ describe('SIM_READY === false — 시뮬이 **없다**', () => {
       '경로 위 누적 손익', '매끄러운 램프', '배분 시나리오', '드로다운 스톱']) {
       expect(seen.includes(w), `꺼진 화면에 「${w}」가 남아 있어요`).toBe(false);
     }
-    /* 「백테스트」라는 **라벨도** 없다 — 고를 것이 하나면 고르는 칸이 없다. */
+    /* 탭 목록에 **시뮬 칸이 없다**. [2026-12-04 개정] 종전에는 「백테스트」
+       라벨의 부재까지 잰 것이 「고를 것이 하나면 고르는 칸이 없다」는 뜻이었는데,
+       오너 지시로 화면이 **탭 다섯**(결합 북 | RV | MR | Momentum | 시뮬레이션)이
+       되면서 고를 것이 여럿이다. 그래서 이 단언이 재는 것은 **깃발의 일**
+       하나로 좁힌다 — 꺼지면 시뮬 칸이 사라진다. */
     expect([...document.querySelectorAll('[role="tab"]')]
       .map((n) => n.textContent ?? '')
-      .filter((t) => t.includes('백테스트') || t.includes('시뮬'))).toEqual([]);
+      .filter((t) => t.includes('시뮬'))).toEqual([]);
 
-    /* 제목은 그대로 서고, 백테스트가 **바로** 선다. */
+    /* 제목은 그대로 서고, 첫 칸(Backtest)이 **바로** 선다.
+       ★「Calmar 순위」(BacktestView)를 더는 안 잰다 — 그 화면은 탭 목록에서
+        빠졌고 파일로만 남아 있다(`pm/trading/PortfolioTrading.tsx` 머리 주석). */
     expect(seen).toContain('Portfolio Trading');
-    expect(seen).toContain('Calmar 순위');
+    expect(seen).toContain('Backtest');
     u.unmount();
   });
 });
