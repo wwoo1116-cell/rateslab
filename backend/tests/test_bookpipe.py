@@ -1,0 +1,510 @@
+# -*- coding: utf-8 -*-
+"""결합 북 파이프라인 시험 — 브리프 §6 「core tests」.
+
+이 시험은 **DB 를 안 본다.** `bookpipe` 가 순수 함수라서 그렇게 할 수 있고,
+그래서 자료가 없는 자리에서도 돈다.
+
+재는 것(브리프가 적어 준 목록 그대로):
+  한도 산수와 **비대칭 방** · 분위의 **미래 안 봄** · **큰 쪽** 고르기 · 이력 ·
+  재배분의 **총합 보존** · RV 20% 천장 · 전략 50% 천장 · 낙폭 절반/복원 ·
+  MR 은 **블록으로만** 깎임 · 네팅 비용 ≤ 총비용
+"""
+from __future__ import annotations
+
+import math
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+
+from pf0 import bookpipe as bp  # noqa: E402
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 한도 산수 · 비대칭 방
+# ══════════════════════════════════════════════════════════════════════
+class TestLimitsAndRoom:
+    def test_momentum_room_is_asymmetric(self):
+        """브리프 §4: `long = 3,000 − 나머지 순` · `short = 3,000 + 나머지 순`."""
+        lim = bp.NET_DV01_LIMIT
+        # 나머지가 리시브로 1,000만 들고 있으면 리시브 방은 2,000만, 페이 방은 4,000만
+        recv, pay = bp.momentum_room(10_000_000.0)
+        assert recv == pytest.approx(lim - 10_000_000.0)
+        assert pay == pytest.approx(lim + 10_000_000.0)
+        assert pay > recv, "방이 비대칭이어야 한다"
+
+    def test_room_is_symmetric_only_when_others_flat(self):
+        recv, pay = bp.momentum_room(0.0)
+        assert recv == pay == pytest.approx(bp.NET_DV01_LIMIT)
+
+    def test_room_never_negative(self):
+        """나머지가 이미 한도를 넘겼으면 그 쪽 방은 0 이다 — 음수를 돌려주면
+        「반대로 걸어라」로 잘못 읽힌다."""
+        recv, pay = bp.momentum_room(bp.NET_DV01_LIMIT * 2)
+        assert recv == 0.0
+        assert pay == pytest.approx(bp.NET_DV01_LIMIT * 3)
+
+    def test_net_dv01_breach_scales_everyone_proportionally(self):
+        """순 DV01 이 넘으면 **전략 전체**를 같은 비율로 깎는다."""
+        net = {"rv": 20_000_000.0, "mr": 0.0, "momentum": 20_000_000.0}
+        out = bp.limit_check(net, {}, {})
+        f = out["scale"]["rv"]
+        assert f < 1.0
+        assert out["scale"]["momentum"] == pytest.approx(f)
+        after = sum(net[k] * out["scale"][k] for k in net)
+        assert abs(after) == pytest.approx(bp.NET_DV01_LIMIT)
+        assert any(b["what"] == "netDv01" for b in out["breach"])
+
+    def test_within_limits_scales_nothing(self):
+        net = {"rv": 5_000_000.0, "mr": 0.0, "momentum": -3_000_000.0}
+        out = bp.limit_check(net, {"IRS:3Y": 1e6, "KTB:3Y": -1e6}, {"rv": 1e9})
+        assert out["scale"] == {"rv": 1.0, "mr": 1.0, "momentum": 1.0}
+        assert out["breach"] == []
+
+    def test_cash_breach_hits_rv_only(self):
+        """현금은 RV 현금채만 쓴다 — 넘으면 RV 만 깎인다."""
+        net = {"rv": 1e6, "mr": 0.0, "momentum": 1e6}
+        out = bp.limit_check(net, {}, {"rv": bp.CASH_LIMIT * 2})
+        assert out["scale"]["rv"] == pytest.approx(0.5)
+        assert out["scale"]["mr"] == 1.0
+        assert out["scale"]["momentum"] == 1.0
+
+    def test_mr_net_zero_never_trips_the_net_limit(self):
+        """★MR 은 순0 이라 **부호 합**으로는 영원히 안 걸린다. 그래서 다리 한도가
+        따로 있는 것이다 — 이 시험이 그 까닭을 못박는다."""
+        huge = bp.MR_LEG_DV01_LIMIT * 100
+        net = {"mr": 0.0}
+        legs = {"IRS:3Y": huge, "KTB:3Y": -huge}
+        out = bp.limit_check(net, legs, {})
+        assert not any(b["what"] == "netDv01" for b in out["breach"])
+        assert any(b["what"] == "mrLeg" for b in out["breach"])
+
+
+# ══════════════════════════════════════════════════════════════════════
+# MR 은 블록으로만 깎인다 (MR 내부 불변 — 절대 금지 조항)
+# ══════════════════════════════════════════════════════════════════════
+class TestMrBlockOnly:
+    def test_breaching_leg_scales_whole_block_and_keeps_net_zero(self):
+        over = bp.MR_LEG_DV01_LIMIT * 3
+        legs = {"IRS:3Y": over, "KTB:3Y": -over, "IRS:10Y": over / 3, "KTB:10Y": -over / 3}
+        out = bp.limit_check({"mr": 0.0}, legs, {})
+        f = out["mrBlock"]
+        assert f == pytest.approx(1.0 / 3.0)
+        scaled = {k: v * f for k, v in legs.items()}
+        # 다리 하나하나가 한도 안
+        assert max(abs(v) for v in scaled.values()) <= bp.MR_LEG_DV01_LIMIT + 1e-6
+        # ★순0 이 유지된다 — 다리마다 다른 배수를 걸면 이게 깨지고, 그건 MR 내부를
+        #  바꾼 것이다(금지)
+        assert sum(scaled.values()) == pytest.approx(0.0, abs=1e-6)
+        # ★다리 사이 **비율**이 보존된다 = 내부 구성이 안 바뀌었다
+        assert scaled["IRS:3Y"] / scaled["IRS:10Y"] == pytest.approx(
+            legs["IRS:3Y"] / legs["IRS:10Y"])
+
+    def test_block_scale_is_one_number(self):
+        """배수가 다리마다 다르면 그건 블록 배율이 아니다."""
+        over = bp.MR_LEG_DV01_LIMIT * 2
+        out = bp.limit_check({"mr": 0.0}, {"a": over, "b": -over}, {})
+        assert out["mrBlock"] == pytest.approx(0.5)
+        assert out["scale"]["mr"] == pytest.approx(out["mrBlock"])
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 분위 — 미래 안 봄 · 큰 쪽 · 이력
+# ══════════════════════════════════════════════════════════════════════
+class TestVolState:
+    def test_expanding_pct_has_no_lookahead(self):
+        """★핵심 시험: 꼬리를 바꿔도 **앞의 분위가 안 바뀐다**.
+
+        미래를 보는 구현(전체 계열로 분위를 매기는 것)은 이 시험에서 반드시 깨진다.
+        """
+        base = [1.0, 2.0, 3.0, 4.0, 5.0]
+        a = bp.expanding_pct(base + [100.0])
+        b = bp.expanding_pct(base + [-100.0])
+        assert a[: len(base)] == b[: len(base)]
+
+    def test_expanding_pct_first_point_is_fifty(self):
+        """역사가 자기 하나뿐인 날은 50 이다 — 0 이나 100 은 「가장 조용/시끄럽다」는
+        거짓 단정이다."""
+        assert bp.expanding_pct([7.0])[0] == 50.0
+
+    def test_expanding_pct_is_midrank_for_ties(self):
+        """같은 수가 반복되면 분위가 100 에 붙어서는 안 된다."""
+        out = bp.expanding_pct([5.0, 5.0, 5.0, 5.0])
+        assert all(v == pytest.approx(50.0) for v in out)
+
+    def test_expanding_pct_monotone_rising_series(self):
+        out = bp.expanding_pct([1.0, 2.0, 3.0, 4.0])
+        assert out[-1] > out[1]
+        assert out[-1] < 100.0
+
+    def test_state_is_max_of_the_two(self):
+        """보수적 = **큰 쪽**. 평균이면 조용한 쪽이 시끄러운 쪽을 가린다."""
+        # 3Y 는 평평(분위 낮음), 10Y 는 뒤에서 터진다(분위 높음)
+        d3 = [0.5, -0.5] * 30
+        d10 = [0.5, -0.5] * 20 + [20.0, -20.0] * 10
+        st = bp.vol_state(d3, d10)
+        i = len(d3) - 1
+        assert st["state"][i] == pytest.approx(max(st["pct3"][i], st["pct10"][i]))
+        assert st["state"][i] == pytest.approx(st["pct10"][i])
+        assert st["state"][i] > st["pct3"][i]
+
+    def test_state_falls_back_to_the_one_that_exists(self):
+        st = bp.vol_state([None] * 40, [1.0, -1.0] * 20)
+        assert st["pct3"][-1] is None
+        assert st["state"][-1] == st["pct10"][-1]
+
+    def test_realized_vol_drops_masked_days_rather_than_zeroing_them(self):
+        """롤일은 **없는 것으로 센다**. 0 으로 두면 변동성이 내려간다."""
+        clean = [2.0, -2.0] * 15
+        holed = list(clean)
+        holed[10] = None
+        v_clean = bp.realized_vol(clean)[-1]
+        v_holed = bp.realized_vol(holed)[-1]
+        v_zeroed = bp.realized_vol([0.0 if x is None else x for x in holed])[-1]
+        assert v_holed == pytest.approx(v_clean, rel=0.25)
+        assert v_zeroed < v_holed, "0 으로 두면 변동성이 눌린다 — 그래서 비운다"
+
+    def test_hysteresis_holds_the_regime_between_the_thresholds(self):
+        """80 을 넘어 들어간 뒤 **75 위**에 머무는 동안은 「높음」을 유지한다."""
+        n = 6
+        state = [85.0, 78.0, 76.0, 74.0, 60.0, 60.0]
+        vol = [10.0] * n
+        pct = list(state)
+        out = bp.vol_multiplier(state, vol, vol, pct, pct)
+        reg = out["regime"]
+        assert reg[0] == "high"
+        assert reg[1] == "high", "78 은 80-5=75 위이므로 아직 높음이다"
+        assert reg[2] == "high", "76 도 75 위"
+        assert reg[3] == "mid", "74 는 75 아래 — 이제 나온다"
+
+    def test_hysteresis_holds_the_low_regime_too(self):
+        state = [15.0, 22.0, 24.0, 26.0]
+        vol = [10.0] * 4
+        out = bp.vol_multiplier(state, vol, vol, list(state), list(state))
+        reg = out["regime"]
+        assert reg[0] == "low"
+        assert reg[1] == "low", "22 는 20+5=25 아래이므로 아직 낮음"
+        assert reg[2] == "low"
+        assert reg[3] == "mid", "26 은 25 위 — 나온다"
+
+    def test_high_vol_multiplier_is_median_over_current_and_floored(self):
+        n = 40
+        state = [90.0] * n
+        vol3 = [5.0] * (n - 1) + [50.0]        # 지금이 중위의 10배
+        pct3 = [90.0] * n
+        pct10 = [10.0] * n
+        out = bp.vol_multiplier(state, vol3, [5.0] * n, pct3, pct10)
+        assert out["mult"][-1] == pytest.approx(bp.VOL_MULT_FLOOR), "바닥 0.5 에서 멈춘다"
+        assert all(m <= 1.0 for m in out["mult"]), "높은 변동성에서 1 을 넘지 않는다"
+
+    def test_high_vol_uses_the_adverse_contract(self):
+        """불리한 쪽 = **분위가 높은** 계약. 조용한 쪽을 쓰면 보수성이 새어 나간다."""
+        n = 30
+        state = [90.0] * n
+        vol3 = [10.0] * n                       # 조용함 (중위/지금 = 1)
+        vol10 = [5.0] * (n - 1) + [20.0]        # 시끄러움
+        out = bp.vol_multiplier(state, vol3, vol10, [10.0] * n, [95.0] * n)
+        assert out["mult"][-1] < 1.0, "10Y 가 불리한 쪽이므로 그쪽 σ 로 깎여야 한다"
+
+    def test_low_vol_lifts_to_the_ceiling(self):
+        n = 30
+        out = bp.vol_multiplier([5.0] * n, [1.0] * n, [1.0] * n, [5.0] * n, [5.0] * n)
+        assert out["mult"][-1] == pytest.approx(bp.VOL_MULT_CEIL)
+
+    def test_mid_regime_is_exactly_one(self):
+        n = 10
+        out = bp.vol_multiplier([50.0] * n, [1.0] * n, [1.0] * n, [50.0] * n, [50.0] * n)
+        assert all(m == 1.0 for m in out["mult"])
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 재배분 — 총합 보존
+# ══════════════════════════════════════════════════════════════════════
+class TestRedistribution:
+    def test_conserves_total_when_there_is_room(self):
+        assigned = {"rv": 40.0, "mr": 30.0, "momentum": 30.0}
+        used = {"rv": 10.0, "mr": 30.0, "momentum": 30.0}      # RV 가 30 을 못 썼다
+        out = bp.redistribute(assigned, used, cap={"mr": 100.0, "momentum": 100.0,
+                                                   "rv": 40.0})
+        assert sum(out["final"].values()) == pytest.approx(sum(assigned.values()))
+        assert out["unused"] == pytest.approx(0.0)
+        assert out["final"]["rv"] == pytest.approx(10.0), "못 쓴 전략에 되돌리지 않는다"
+        assert out["final"]["mr"] > assigned["mr"]
+        assert out["final"]["momentum"] > assigned["momentum"]
+
+    def test_moves_pro_rata(self):
+        assigned = {"a": 50.0, "b": 25.0, "c": 25.0}
+        used = {"a": 0.0, "b": 25.0, "c": 25.0}
+        out = bp.redistribute(assigned, used, cap={"a": 50.0, "b": 1e9, "c": 1e9})
+        # b 와 c 의 방이 같으므로 똑같이 받는다
+        assert out["moved"]["b"] == pytest.approx(out["moved"]["c"])
+        assert out["moved"]["b"] + out["moved"]["c"] == pytest.approx(50.0)
+
+    def test_leaves_it_unused_rather_than_forcing_it(self):
+        """받을 데가 없으면 **남긴다**. 억지로 밀어넣으면 천장이 깨진다."""
+        assigned = {"a": 50.0, "b": 50.0}
+        used = {"a": 0.0, "b": 50.0}
+        out = bp.redistribute(assigned, used, cap={"a": 50.0, "b": 50.0})
+        assert out["final"]["b"] == pytest.approx(50.0), "b 는 천장이라 못 받는다"
+        assert out["unused"] == pytest.approx(50.0)
+        assert sum(out["final"].values()) <= sum(assigned.values()) + 1e-9
+
+    def test_never_exceeds_cap(self):
+        assigned = {"a": 60.0, "b": 20.0, "c": 20.0}
+        used = {"a": 0.0, "b": 20.0, "c": 20.0}
+        cap = {"a": 60.0, "b": 35.0, "c": 35.0}
+        out = bp.redistribute(assigned, used, cap=cap)
+        for k in out["final"]:
+            assert out["final"][k] <= cap[k] + 1e-9
+
+    def test_overuse_counts_as_no_spare(self):
+        assigned = {"a": 10.0, "b": 10.0}
+        used = {"a": 99.0, "b": 10.0}
+        out = bp.redistribute(assigned, used, cap={"a": 1e9, "b": 1e9})
+        assert out["final"]["a"] == pytest.approx(10.0), "배정 이상은 못 쓴다"
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 천장 — 전략 50% · RV 거래 20%
+# ══════════════════════════════════════════════════════════════════════
+class TestCaps:
+    def test_strategy_cap_is_fifty_percent(self):
+        w = bp.cap_weights({"a": 0.9, "b": 0.05, "c": 0.05})
+        assert w["a"] == pytest.approx(0.50)
+        assert sum(w.values()) == pytest.approx(1.0)
+        assert w["b"] == pytest.approx(w["c"])
+
+    def test_cap_redistribution_does_not_create_a_new_breach(self):
+        w = bp.cap_weights({"a": 0.8, "b": 0.19, "c": 0.01})
+        for k, v in w.items():
+            assert v <= bp.STRATEGY_CAP + 1e-9, f"{k} 가 천장을 넘었다"
+        assert sum(w.values()) == pytest.approx(1.0)
+
+    def test_cap_does_not_restretch_past_the_ceiling(self):
+        """두 전략뿐이면 둘 다 0.5 이고 합이 1 이다. 셋이 전부 천장이면
+        합은 1.5 가 아니라 — 애초에 그런 입력이면 각자 0.5 로 남는다."""
+        w = bp.cap_weights({"a": 0.5, "b": 0.5})
+        assert w == {"a": pytest.approx(0.5), "b": pytest.approx(0.5)}
+
+    def test_rv_per_trade_cap_is_twenty_percent(self):
+        budget = 1000.0
+        cands = [{"key": f"K{i}", "edge": 10.0 - i, "dv01": 1e9} for i in range(10)]
+        out = bp.rv_pick(cands, budget)
+        assert out["perTradeCap"] == pytest.approx(200.0)
+        for p in out["picks"]:
+            assert p["size"] <= budget * bp.RV_TRADE_CAP + 1e-9
+        assert sum(p["size"] for p in out["picks"]) <= budget + 1e-9
+        assert len(out["picks"]) == 5, "1000 을 200 씩 = 다섯 자리"
+
+    def test_rv_picks_best_edge_first(self):
+        cands = [{"key": "lo", "edge": 1.0, "dv01": 100.0},
+                 {"key": "hi", "edge": 9.0, "dv01": 100.0}]
+        out = bp.rv_pick(cands, 1000.0)
+        assert [p["key"] for p in out["picks"]] == ["hi", "lo"]
+
+    def test_rv_refuses_negative_edge(self):
+        out = bp.rv_pick([{"key": "bad", "edge": -0.1, "dv01": 10.0}], 1000.0)
+        assert out["picks"] == []
+        assert out["waiting"][0]["key"] == "bad"
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 전략 낙폭 — 절반 / 복원
+# ══════════════════════════════════════════════════════════════════════
+class TestDrawdownControl:
+    def test_ds_is_half_the_in_sample_max_drawdown(self):
+        daily = [10.0, -40.0, 5.0, 5.0]       # 고점 10 → 저점 -25 ⇒ MDD 35
+        assert bp.ds_threshold(daily) == pytest.approx(17.5)
+
+    def test_halves_when_threshold_is_crossed(self):
+        daily = [0.0, -10.0, -10.0, 0.0]
+        out = bp.drawdown_control(daily, 15.0)
+        assert out["scale"][0] == 1.0
+        assert out["scale"][1] == 1.0, "낙폭 10 < 문턱 15"
+        assert out["scale"][2] == 0.5, "낙폭 20 ≥ 15 — 걸린다"
+        assert out["scale"][3] == 0.5
+        assert out["events"][0]["kind"] == "cut"
+
+    def test_restores_after_recovering_half_the_drawdown(self):
+        # 낙폭 20 까지 간 뒤 10 을 되찾으면(낙폭 10 = 20 의 절반) 복원
+        daily = [0.0, -20.0, 0.0, 10.0, 0.0]
+        out = bp.drawdown_control(daily, 15.0)
+        assert out["scale"][1] == 0.5
+        assert out["scale"][3] == 1.0, "절반 회복 — 복원"
+        kinds = [e["kind"] for e in out["events"]]
+        assert kinds == ["cut", "restore"]
+
+    def test_does_not_restore_on_a_small_bounce(self):
+        daily = [0.0, -20.0, 1.0]
+        out = bp.drawdown_control(daily, 15.0)
+        assert out["scale"][2] == 0.5, "1 만 튄 것으로는 복원 안 한다"
+
+    def test_the_recovery_line_follows_a_deepening_drawdown(self):
+        """★걸린 뒤 더 빠지면 복원선도 깊어진다. 안 그러면 바닥에서 조금 튄 것으로
+        복원돼 버린다."""
+        daily = [0.0, -20.0, -20.0, 11.0]     # 낙폭 40 까지 → 11 회복은 절반(20) 미달
+        out = bp.drawdown_control(daily, 15.0)
+        assert out["scale"][3] == 0.5
+
+    def test_can_cut_again_after_restoring(self):
+        daily = [0.0, -20.0, 20.0, 0.0, -30.0]
+        out = bp.drawdown_control(daily, 15.0)
+        kinds = [e["kind"] for e in out["events"]]
+        assert kinds[:2] == ["cut", "restore"]
+        assert "cut" in kinds[2:], "복원 뒤 또 걸릴 수 있어야 한다"
+
+    def test_zero_threshold_never_cuts(self):
+        out = bp.drawdown_control([-100.0] * 5, 0.0)
+        assert all(s == 1.0 for s in out["scale"])
+        assert out["events"] == []
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 네팅 — 비용 ≤ 총비용
+# ══════════════════════════════════════════════════════════════════════
+class TestNetting:
+    def test_net_cost_never_exceeds_gross(self):
+        orders = {"rv": {"IRS:3Y": 1e6}, "momentum": {"IRS:3Y": -0.6e6},
+                  "mr": {"IRS:10Y": 2e6}}
+        out = bp.net_orders(orders)
+        assert out["netCost"] <= out["grossCost"] + 1e-9
+        assert out["saved"] >= 0.0
+
+    def test_opposite_orders_net_to_the_difference(self):
+        orders = {"a": {"IRS:3Y": 1e6}, "b": {"IRS:3Y": -1e6}}
+        out = bp.net_orders(orders)
+        assert out["net"]["IRS:3Y"] == pytest.approx(0.0)
+        assert out["netCost"] == pytest.approx(0.0), "안 쳤으니 비용이 없다"
+        assert out["grossCost"] > 0.0
+
+    def test_same_direction_orders_cost_the_same_as_gross(self):
+        """같은 방향이면 네팅이 아낄 것이 없다 — 같아야 한다."""
+        orders = {"a": {"IRS:3Y": 1e6}, "b": {"IRS:3Y": 1e6}}
+        out = bp.net_orders(orders)
+        assert out["netCost"] == pytest.approx(out["grossCost"])
+        assert out["saved"] == pytest.approx(0.0)
+
+    def test_attribution_sums_to_net_cost(self):
+        orders = {"rv": {"CREDIT:BD:3Y": 1e6, "IRS:3Y": -1e6},
+                  "momentum": {"IRS:3Y": 0.5e6}}
+        out = bp.net_orders(orders)
+        assert sum(out["attribution"].values()) == pytest.approx(out["netCost"])
+
+    def test_credit_costs_more_per_dv01(self):
+        c = bp.net_orders({"a": {"CREDIT:BD:3Y": 1e6}})
+        i = bp.net_orders({"a": {"IRS:3Y": 1e6}})
+        assert c["netCost"] > i["netCost"]
+        assert bp.cost_bp("CREDIT:BD:3Y") == bp.ONE_WAY_BP["credit"]
+        assert bp.cost_bp("IRS:3Y") == bp.ONE_WAY_BP["default"]
+
+    def test_cost_multiplier_is_linear(self):
+        orders = {"a": {"IRS:3Y": 1e6}}
+        one = bp.net_orders(orders, cost_mult=1.0)["netCost"]
+        two = bp.net_orders(orders, cost_mult=2.0)["netCost"]
+        assert two == pytest.approx(2.0 * one)
+
+    def test_replacement_needs_to_beat_a_round_trip(self):
+        inst = "IRS:3Y"
+        rt = 2.0 * bp.cost_bp(inst)
+        assert bp.rv_replace(1.0, 1.0 + rt * 1.01, inst) is True
+        assert bp.rv_replace(1.0, 1.0 + rt * 0.99, inst) is False
+        assert bp.rv_replace(1.0, 0.5, inst) is False, "나빠지는 교체는 안 한다"
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 비중 층 — ERC · 기울임 · 사전 규율
+# ══════════════════════════════════════════════════════════════════════
+class TestWeights:
+    def test_erc_equals_inverse_vol_when_uncorrelated(self):
+        """상관이 0 이면 ERC 는 역변동성이다 — 닫힌 해가 있는 특수해로 수렴을 잰다."""
+        keys = ["a", "b", "c"]
+        sd = {"a": 1.0, "b": 2.0, "c": 4.0}
+        cov = {(x, y): (sd[x] ** 2 if x == y else 0.0) for x in keys for y in keys}
+        w = bp.erc_weights(keys, cov)
+        inv = {k: 1.0 / sd[k] for k in keys}
+        tot = sum(inv.values())
+        for k in keys:
+            assert w[k] == pytest.approx(inv[k] / tot, rel=1e-6)
+
+    def test_erc_equalises_risk_contributions(self):
+        keys = ["a", "b"]
+        cov = {("a", "a"): 4.0, ("b", "b"): 1.0,
+               ("a", "b"): 0.8, ("b", "a"): 0.8}
+        w = bp.erc_weights(keys, cov)
+        rc = {k: w[k] * sum(cov[(k, j)] * w[j] for j in keys) for k in keys}
+        assert rc["a"] == pytest.approx(rc["b"], rel=1e-6)
+
+    def test_erc_drops_a_flat_strategy_instead_of_giving_it_everything(self):
+        """분산 0 은 역변동성에서 **무한 비중**이 된다. 0 을 줘야 한다."""
+        keys = ["live", "flat"]
+        cov = {("live", "live"): 1.0, ("flat", "flat"): 0.0,
+               ("live", "flat"): 0.0, ("flat", "live"): 0.0}
+        w = bp.erc_weights(keys, cov)
+        assert w["flat"] == 0.0
+        assert w["live"] == pytest.approx(1.0)
+
+    def test_ewma_cov_excludes_the_decision_day(self):
+        """★사전 규율: `upto` 는 배타다. 그날 손익을 바꿔도 공분산이 안 바뀐다."""
+        keys = ["a"]
+        a = {"a": [1.0, -1.0, 1.0, -1.0, 999.0]}
+        b = {"a": [1.0, -1.0, 1.0, -1.0, -999.0]}
+        ca = bp.ewma_cov(keys, a, upto=4)
+        cb = bp.ewma_cov(keys, b, upto=4)
+        assert ca[("a", "a")] == pytest.approx(cb[("a", "a")])
+
+    def test_ewma_weights_recent_more(self):
+        """최근이 시끄러워지면 σ 가 커져야 한다 — 가중치 방향이 뒤집히면 안 된다."""
+        keys = ["a"]
+        quiet_then_loud = {"a": [0.1, -0.1] * 30 + [5.0, -5.0] * 10}
+        loud_then_quiet = {"a": [5.0, -5.0] * 10 + [0.1, -0.1] * 30}
+        c1 = bp.ewma_cov(keys, quiet_then_loud)[("a", "a")]
+        c2 = bp.ewma_cov(keys, loud_then_quiet)[("a", "a")]
+        assert c1 > c2
+
+    def test_calmar_tilt_spans_exactly_the_allowed_band(self):
+        keys = ["a", "b", "c"]
+        t = bp.calmar_tilt(keys, {"a": 0.1, "b": 1.0, "c": 5.0})
+        assert t["a"] == pytest.approx(bp.TILT_LO)
+        assert t["c"] == pytest.approx(bp.TILT_HI)
+        assert bp.TILT_LO < t["b"] < bp.TILT_HI
+
+    def test_calmar_tilt_ties_get_the_same_multiplier(self):
+        """같은 Calmar 가 다른 배수를 받으면 사전순 같은 무의미한 것이 비중을 가른다."""
+        t = bp.calmar_tilt(["a", "b"], {"a": 1.0, "b": 1.0})
+        assert t["a"] == pytest.approx(t["b"])
+
+    def test_calmar_infinite_when_never_drew_down(self):
+        assert bp.calmar([1.0] * 30) == math.inf
+        assert bp.calmar([0.0] * 30) == 0.0
+
+    def test_inter_strategy_weights_respect_the_cap_and_sum_to_one(self):
+        n = 200
+        daily = {
+            "rv": [0.1 if i % 2 else -0.1 for i in range(n)],
+            "mr": [1.0 if i % 3 else -1.0 for i in range(n)],
+            "momentum": [2.0 if i % 5 else -2.0 for i in range(n)],
+        }
+        out = bp.inter_strategy_weights(list(daily), daily, upto=n, tilt=True)
+        assert sum(out["final"].values()) == pytest.approx(1.0)
+        for k, v in out["final"].items():
+            assert v <= bp.STRATEGY_CAP + 1e-9, f"{k} 천장 초과"
+            assert v >= 0.0
+
+    def test_tilt_off_matches_pure_erc_after_capping(self):
+        n = 150
+        daily = {"a": [1.0 if i % 2 else -1.0 for i in range(n)],
+                 "b": [0.5 if i % 3 else -0.5 for i in range(n)]}
+        out = bp.inter_strategy_weights(["a", "b"], daily, upto=n, tilt=False)
+        assert out["tilt"] == {"a": 1.0, "b": 1.0}
+        assert out["final"] == pytest.approx(bp.cap_weights(out["erc"]))
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 기본 위험 — 한도의 75%
+# ══════════════════════════════════════════════════════════════════════
+def test_base_risk_leaves_room_for_the_low_vol_lift():
+    """0.75 × 1.25 = 0.9375 < 1 — 낮은 변동성에서 배수를 올려도 한도를 안 넘는다.
+    이 곱이 1 을 넘으면 「기본 75%」가 한도를 지키지 못한다."""
+    assert bp.BASE_RISK * bp.VOL_MULT_CEIL < 1.0
