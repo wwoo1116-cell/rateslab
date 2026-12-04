@@ -46,6 +46,8 @@ from pf0 import bookpipe as bp  # noqa: E402
 from pf0.allocate import week_starts  # noqa: E402
 
 KEYS = ["rv", "mr", "momentum"]
+#: 연 환산 영업일 — `bookpipe.BARS` 와 같은 수여야 한다.
+BARS_Y = 252
 LABEL = {"rv": "RV", "mr": "MR", "momentum": "Momentum"}
 COSTS = (0.5, 1.0, 2.0)
 
@@ -128,6 +130,40 @@ def load_daily() -> tuple[list[str], dict[str, list[float]], dict]:
         if len(daily[k]) != n:
             raise SystemExit(f"{k} 의 길이가 날짜와 다릅니다: {len(daily[k])} != {n}")
     return dates, daily, meta
+
+
+def own_cost_shift(meta: dict, cost: float) -> dict[str, float]:
+    """비용 배수 `cost` 에서 **전략 자신의** 일별 손익 보정(원/일).
+
+    ## 왜 필요한가 — 손잡이가 북 층만 움직이면 거짓이다
+
+    적재물의 `sleeves[].daily` 는 **비용 1.0× 한 벌뿐**이다. 그걸 그대로 쓰고
+    북 층 되맞춤 비용만 배수에 태우면, 화면의 「비용 2.0×」가 **전략 안쪽 비용은
+    그대로 둔 채** 북 층만 두 배로 만든 수가 된다 — 실측으로 그 차이가 크다
+    (MR 연손익이 등록값 기준 0.5× 2.57억 → 2.0× 0.13억인데, 북 층만 태우면
+    거의 안 움직인다).
+
+    ## 어떻게 — **등록된 수**로 옮긴다
+
+    같은 적재물에 `metricsByCost` 가 전략마다 세 배수의 연손익을 들고 있다.
+    그 차이를 영업일로 나눠 **일별 평탄 보정**으로 더한다:
+
+        shift[k] = (annPnl[k][cost] - annPnl[k]["1.0"]) / BARS
+
+    ★비례로 **곱하지** 않고 **더하는** 까닭: 곱하면 변동성까지 같이 줄어 Calmar 가
+     공짜로 좋아진다. 비용은 손익을 깎지 변동성을 깎지 않는다.
+    ★연 단위로는 등록값과 **정확히** 맞고, 하루하루의 모양은 1.0× 것을 그대로
+     쓴다(그날 실제로 얼마를 쳤는지는 적재물에 없다 — 지어내지 않는다).
+    """
+    out: dict[str, float] = {}
+    key = f"{cost:.1f}"
+    for k in KEYS:
+        mb = (meta.get(k) or {}).get("metricsByCost") or {}
+        base = (mb.get("1.0") or {}).get("annPnl")
+        now = (mb.get(key) or {}).get("annPnl")
+        out[k] = ((float(now) - float(base)) / BARS_Y
+                  if base is not None and now is not None else 0.0)
+    return out
 
 
 def load_vol(dates: list[str]) -> dict:
@@ -375,13 +411,16 @@ def book_scale(daily: dict[str, list[float]], sigma_bp: float) -> dict:
             "grossUnit": gross_unit}
 
 
-def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
-                 cost_mult: float, sc: dict) -> dict:
+def run_pipeline(dates: list[str], daily_raw: dict[str, list[float]], vol: dict,
+                 cost_mult: float, sc: dict, meta: dict) -> dict:
     """§4 의 1~7 을 주마다 돌린다. 날마다의 비중·배수·손익과 사건을 낸다."""
     n = len(dates)
     starts = set(week_starts(dates))
     #: 마지막 주 — MR 다리 한도를 거는 유일한 자리(까닭은 아래 주석).
     starts_last = max(starts) if starts else -1
+    # 전략 자신의 비용을 이 배수로 옮긴 일별 손익. 아래는 전부 이것을 본다.
+    shift = own_cost_shift(meta, cost_mult)
+    daily = {k: [x + shift[k] for x in daily_raw[k]] for k in KEYS}
 
     # 전략 낙폭 문턱 D_s — **표본내** MDD 의 절반 (전 구간으로 한 번 잰다)
     ds = {k: bp.ds_threshold(daily[k]) for k in KEYS}
@@ -403,6 +442,9 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
     #  있었나」를 적는 줄이므로 마지막 주의 수가 맞다.
     notes: dict = {"redistributed": 0.0, "netSaved": 0.0, "netGross": 0.0,
                    "breaches": [], "unused": 0.0, "replacements": 0}
+    #: 전략별 — 북 층 되맞춤의 총비용(합치기 전) · 분담된 순비용 · 친 DV01 총량
+    per: dict[str, dict[str, float]] = {
+        k: {"gross": 0.0, "net": 0.0, "traded": 0.0} for k in KEYS}
 
     for i, d in enumerate(dates):
         if i in starts:
@@ -443,6 +485,13 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
             dv01_now = {k: dv01_of(final_w, k, cur_mult, sc) for k in KEYS}
             orders = {k: {ORDER_INST[k]: dv01_now[k] - prev_dv01[k]} for k in KEYS}
             netted = bp.net_orders(orders, cost_mult=cost_mult)
+            for k in KEYS:
+                # ★`d` 로 받지 않는다 — 바깥 루프의 **날짜**가 `d` 다. 가렸더니
+                #  사건의 `date` 칸에 DV01 숫자가 들어갔다(실측 2026-12-04).
+                traded = abs(orders[k][ORDER_INST[k]])
+                per[k]["traded"] += traded
+                per[k]["gross"] += traded * bp.cost_bp(ORDER_INST[k]) * cost_mult
+                per[k]["net"] += netted["attribution"].get(k, 0.0)
             cost_daily[i] = netted["netCost"]
             # ★네팅 절감만 **누적**이다. 마지막 주에 되맞춤이 없으면 그 주의 수는
             #  0 이고, 「네팅으로 0.00억 아꼈어요」는 네팅이 안 듣는다는 뜻으로
@@ -482,7 +531,8 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
 
     return {"w": w_hist, "assigned": assigned_hist, "mult": mult_hist,
             "daily": book_daily, "cost": cost_daily, "events": events,
-            "ds": ds, "ddc": ddc, "notes": notes}
+            "ds": ds, "ddc": ddc, "notes": notes, "per": per,
+            "ownShift": shift, "dailyAdj": daily}
 
 
 def metrics(daily: list[float]) -> dict:
@@ -715,7 +765,7 @@ def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
 def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> dict:
     r = runs[cost]
     last = len(dates) - 1
-    sd = daily[key]
+    sd = r["dailyAdj"][key]
     cum, dd = cum_and_dd(sd)
     m = metrics(sd)
     d_thin, (cum_t, dd_t) = thin(dates, cum, dd)
@@ -851,7 +901,7 @@ def main() -> None:
     dates, daily, meta = load_daily()
     vol = load_vol(dates)
     sc = book_scale(daily, vol.get("sigmaBp") or MARKET_SIGMA_BP)
-    runs = {c: run_pipeline(dates, daily, vol, c, sc) for c in COSTS}
+    runs = {c: run_pipeline(dates, daily, vol, c, sc, meta) for c in COSTS}
     payload = {
         "generated": dt.date.today().isoformat(),
         "asof": dates[-1],
@@ -862,6 +912,18 @@ def main() -> None:
             "rv": "backend/.cache/pf0_rv.parquet",
             "momentum": "backend/output/sleeve_daily_ledger.json",
         },
+        "costs": {str(c): {
+            "ownAnnualShiftPerDay": {k: round(v, 2)
+                                     for k, v in runs[c]["ownShift"].items()},
+            "book": {k: {"gross": round(runs[c]["per"][k]["gross"], 0),
+                         "net": round(runs[c]["per"][k]["net"], 0),
+                         "tradedDv01": round(runs[c]["per"][k]["traded"], 0)}
+                     for k in KEYS},
+            "note": ("`book` 은 **북 층 되맞춤** 비용이에요(구간 전체 합). "
+                     "신호 자신의 진입·청산 비용은 거기 안 들어 있고, 각 신호의 "
+                     "손익에 이미 빠져 있어요 — `ownAnnualShiftPerDay` 가 비용 "
+                     "배수를 그 등록된 수로 옮긴 양이에요."),
+        } for c in COSTS},
         "scale": {"bookScale": round(sc["scale"], 4),
                   "marketSigmaBp": round(sc["sigmaBp"], 4),
                   "dv01Unit": {k: round(v, 1) for k, v in sc["dv01Unit"].items()},

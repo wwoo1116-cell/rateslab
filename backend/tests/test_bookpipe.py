@@ -387,6 +387,24 @@ class TestNetting:
         assert out["netCost"] == pytest.approx(out["grossCost"])
         assert out["saved"] == pytest.approx(0.0)
 
+    def test_attribution_never_exceeds_a_strategy_own_gross(self):
+        """★분담은 **종목군 안에서** 나뉘어야 한다.
+
+        전체 순비용을 전체 회전율로 나누면 크레딧(편도 2bp)을 안 치는 전략이
+        RV 의 비싼 비용을 나눠 지고, 그 전략의 분담이 제 총비용을 넘는다
+        (실측 2026-12-04: MR 순비용 3.15억 > 제 총비용 1.61억).
+        """
+        orders = {"rv": {"CREDIT:BD:3Y": 4e6},        # 비싼 쪽, 혼자 친다
+                  "mr": {"IRS:3Y": 1e6},
+                  "momentum": {"IRS:3Y": -0.5e6}}
+        out = bp.net_orders(orders)
+        for s, per in orders.items():
+            own_gross = sum(abs(v) * bp.cost_bp(i) for i, v in per.items())
+            assert out["attribution"][s] <= own_gross + 1e-9, (
+                f"{s} 의 분담이 제 총비용을 넘었어요")
+        # 크레딧을 혼자 치는 RV 는 **아낄 것이 없다** — 제 총비용 그대로다
+        assert out["attribution"]["rv"] == pytest.approx(4e6 * bp.ONE_WAY_BP["credit"])
+
     def test_attribution_sums_to_net_cost(self):
         orders = {"rv": {"CREDIT:BD:3Y": 1e6, "IRS:3Y": -1e6},
                   "momentum": {"IRS:3Y": 0.5e6}}

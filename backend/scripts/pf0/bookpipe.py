@@ -599,17 +599,23 @@ def net_orders(orders: dict[str, dict[str, float]], *,
     net: dict[str, float] = {}
     net_cost = 0.0
     gross_cost = 0.0
+    attrib: dict[str, float] = {s: 0.0 for s in orders}
     for inst in insts:
-        bp = cost_bp(inst) * cost_mult
-        legs = [orders[s].get(inst, 0.0) for s in orders]
-        nv = sum(legs)
+        rate = cost_bp(inst) * cost_mult
+        legs = {s: orders[s].get(inst, 0.0) for s in orders}
+        nv = sum(legs.values())
         net[inst] = nv
-        net_cost += abs(nv) * bp
-        gross_cost += sum(abs(x) for x in legs) * bp
-    # 전략 분담 — |ΔDV01| 비례
-    weight = {s: sum(abs(v) for v in per.values()) for s, per in orders.items()}
-    tot_w = sum(weight.values())
-    attrib = {s: (net_cost * weight[s] / tot_w if tot_w > 0 else 0.0) for s in orders}
+        inst_net = abs(nv) * rate
+        net_cost += inst_net
+        gross_cost += sum(abs(x) for x in legs.values()) * rate
+        # ★분담은 **종목군 안에서** 나눈다. 전체 순비용을 전체 회전율로 나누면
+        #  크레딧(편도 2bp)을 안 치는 전략이 RV 의 비싼 비용을 나눠 지고,
+        #  그 전략의 분담이 **제 총비용을 넘는다**(실측 2026-12-04: MR 순비용
+        #  3.15억 > 제 총비용 1.61억). 그러면 「네팅으로 아꼈다」가 거짓이 된다.
+        w = sum(abs(x) for x in legs.values())
+        if w > 0:
+            for s, v in legs.items():
+                attrib[s] += inst_net * abs(v) / w
     return {"net": net, "netCost": net_cost, "grossCost": gross_cost,
             "saved": gross_cost - net_cost, "attribution": attrib}
 
