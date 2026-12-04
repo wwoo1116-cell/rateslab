@@ -544,25 +544,45 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
 // 베껴 이 띠를 kpi 와 row1 사이에 끼운다.
 // ══════════════════════════════════════════════════════════════════════
 function BookSummaryStrip({ data }: { data: CombinedPayload }) {
-  const groups: { key: string; label: string; value: string; grow?: number }[] = [
+  // 오나 모든 칸 왼정렬 · 가족은 낱말이 아니라 **사실 단위**로 접혀진다 —
+  // 사실 하나는 nowrap, 접힐 자리는 사실 「사이」만이다(· 구분자).
+  const rb = data.rvBook;
+  const bd = data.bookDv01;
+  const groups: {
+    key: string; label: string; grow: number;
+    facts: string[]; sep?: string; sub?: string[];
+  }[] = [
     {
-      key: 'notional', label: '노셔널',
-      value: `${eokRound(data.rvBook.notional)} · ${data.rvBook.lots}장`,
+      key: 'notional', label: '노셔널', grow: 1,
+      facts: [`RV 현물 ${eokRound(rb.notional)}`, `${rb.lots}장`],
     },
     {
-      key: 'delta', label: '델타', grow: 1.5,
-      value: `북 = RV + 오버레이 · RV ${manBp(data.bookDv01.rv)}(한도 3,000만) · `
-        + `오버레이 ${manBp(data.bookDv01.overlay, true)}(한도 ±${manBp(data.overlay.limit)}) · `
-        + `북 ${manBp(data.bookDv01.total, true)}(한도 ${manBp(data.bookDv01.limit)})`,
+      key: 'delta', label: '델타', grow: 2,
+      facts: [
+        `북 ${manBp(bd.total, true)}`,
+        `= RV ${manBp(bd.rv, true)}`,
+        `+ 오버레이 ${manBp(bd.overlay, true)}`,
+      ],
+      sep: ' ',
+      sub: [
+        `한도 RV ${manBp(3e7)}`,
+        `오버레이 ±${manBp(data.overlay.limit)}`,
+        `북 ${manBp(bd.limit)}`,
+      ],
     },
     {
-      key: 'vol', label: '변동성 목표화', grow: 1.8,
-      value: '조건부 · 오버레이만 · 3년·10년 국채선물 20영업일 실현변동성 분위 중 높은 쪽 · '
-        + '80분위 초과 축소(0.5배까지) · 20분위 미만 확대(1.25배까지) · '
-        + `현재 ${Math.round(data.marketVol.statePct)}분위 · ${plain(data.marketVol.mult, 2)}배`,
+      key: 'vol', label: '변동성 목표화', grow: 2.4,
+      facts: [`현재 ${Math.round(data.marketVol.statePct)}분위 → ${plain(data.marketVol.mult, 2)}배`],
+      sub: ['3Y·10Y 선물 20일 실현변동성 중 높은 쪽', '80↑ 줍소', '20↓ 확대', '오버레이만'],
     },
-    { key: 'alloc', label: '배분', value: '위험 균등 + Calmar 기울임 · 낙폭 시 절반' },
-    { key: 'cost', label: '비용', value: '0.5bp · 크레딧 2bp' },
+    {
+      key: 'alloc', label: '배분', grow: 1.6,
+      facts: ['위험 균등 + Calmar 기울임', '낙폭 시 절반'],
+    },
+    {
+      key: 'cost', label: '비용', grow: 0.8,
+      facts: ['0.5bp', '크레딧 2bp'],
+    },
   ];
   return (
     <Box
@@ -582,21 +602,50 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
           key={g.key}
           flexDirection="column"
           justifyContent="center"
+          alignItems="flex-start"
           style={{
-            flexGrow: g.grow ?? 1,
+            flexGrow: g.grow,
+            flexBasis: 0,
             minWidth: 0,
             paddingRight: 16,
             paddingLeft: i === 0 ? 0 : 16,
             borderLeft: i === 0 ? undefined : '1px solid var(--sr-hairline, var(--color-bgLine))',
+            textAlign: 'left',
           }}
         >
           <Text as="span" font="legal" color="fgMuted">{g.label}</Text>
-          <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>
-            {g.value}
+          <span style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.25, textAlign: 'left' }}>
+            <Facts items={g.facts} sep={g.sep} />
           </span>
+          {g.sub ? (
+            <span
+              style={{
+                fontVariantNumeric: 'tabular-nums',
+                lineHeight: 1.25,
+                textAlign: 'left',
+                color: 'var(--color-fgMuted)',
+              }}
+            >
+              <Facts items={g.sub} />
+            </span>
+          ) : null}
         </Box>
       ))}
     </Box>
+  );
+}
+
+/** 사실마다 nowrap — 접힐 자리는 구분자뿐이다. */
+function Facts({ items, sep = ' · ' }: { items: string[]; sep?: string }) {
+  return (
+    <>
+      {items.map((f, i) => (
+        <React.Fragment key={f}>
+          {i > 0 ? <span>{sep}</span> : null}
+          <span style={{ whiteSpace: 'nowrap' }}>{f}</span>
+        </React.Fragment>
+      ))}
+    </>
   );
 }
 
