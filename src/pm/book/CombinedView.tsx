@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cd
 import { Text } from '@coinbase/cds-web/typography';
 
 import type { ScalePriceLine } from '@/chart/ScaleChart';
+import type { LwPalette } from '@/chart/palette';
 import { TimeChart, type TimeLine } from '@/chart/TimeChart';
 import { eok, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
 import { directionVar } from '@/theme/tint';
@@ -82,7 +83,8 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
 
   return (
     <VStack style={{ height: '100%', gap: 8 }}>
-      <HStack style={{ gap: 14, flexGrow: 1, minHeight: 0 }} alignItems="center">
+      {/* 위로 붙인다 — 가운데 정렬이라 패널 위쪽 3분의 1이 비어 있었다. */}
+      <HStack style={{ gap: 14, flexShrink: 0 }} alignItems="flex-start">
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ flexShrink: 0 }}
           aria-hidden="true">
           <g transform={`rotate(-90 ${C} ${C})`}>
@@ -112,7 +114,11 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.strategy}>
-                <TableCell><StratDot strategy={r.strategy} label={STRATEGY_LABEL[r.strategy]} /></TableCell>
+                <TableCell>
+                  {r.strategy === 'unused'
+                    ? <Text as="span" font="legal" color="fgMuted">미사용</Text>
+                    : <StratDot strategy={r.strategy} label={STRATEGY_LABEL[r.strategy]} />}
+                </TableCell>
                 <Num>{pct1(r.assigned)}</Num>
                 <Num>{pctDelta(r.redistribution)}</Num>
                 <Num strong>{pct1(r.final)}</Num>
@@ -123,6 +129,7 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
       </HStack>
       {/* 목업: 긴 문단이 아니라 **짧은 줄**이다. 앞판은 네 줄짜리 설명이 패널
           절반을 먹었다(오너 지적). 적재물의 긴 글은 안 쓰고, 수만 세운다. */}
+      <Box style={{ flexGrow: 1 }} />
       <Box alignItems="baseline" style={{ gap: 10, flexShrink: 0, whiteSpace: 'nowrap' }}>
         <Text as="span" font="legal" color="fgMuted">배수</Text>
         <Text as="span" font="label2">{plain(data.kpi.riskMult, 2)}</Text>
@@ -140,37 +147,71 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
 // 1-2. 누적 손익 + 낙폭
 // ══════════════════════════════════════════════════════════════════════
 function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
-  const { dates, cum, drawdown } = data.pnl;
-  const last = cum[cum.length - 1] ?? 0;
-  const innerGap = 6;
-  const cumH = Math.max(80, Math.floor((bodyH - innerGap) * 0.62));
-  const ddH = Math.max(60, bodyH - innerGap - cumH);
+  /* 목업: 결합 북 + 신호 셋 **네 선**, 범례, 3M/1Y/전체 토글, 아래 얇은 낙폭 띠.
+     앞판은 결합 북 한 선뿐이라 「무엇이 북을 끌었나」가 안 보였다. */
+  const [range, setRange] = React.useState<'3M' | '1Y' | '전체'>('전체');
+  const n = data.pnl.dates.length;
+  const keep = range === '3M' ? 63 : range === '1Y' ? 252 : n;
+  const lo = Math.max(0, n - keep);
+  const dates = data.pnl.dates.slice(lo);
+  const cut = (xs: readonly number[]) => xs.slice(lo);
 
-  const cumLines: readonly TimeLine[] = [{
-    id: 'cum',
-    values: cum,
-    color: (p) => p.resolve(directionVar(last)),
-    area: 'solid',
-    areaColor: (p) => p.dim(directionVar(last), 14),
-    // 축이 원 단위 날숫자로 서면 못 읽는다(실측: `3000000000.00`). 억으로 읽는다.
-    format: eokTick,
-  }];
+  const innerGap = 6;
+  const ddH = Math.max(44, Math.round(bodyH * 0.24));
+  const cumH = Math.max(80, bodyH - innerGap - ddH);
+
+  const cumLines: readonly TimeLine[] = [
+    ...STRATEGY_KEYS.map((k) => ({
+      id: k,
+      values: cut(data.pnl.byStrategy?.[k] ?? []),
+      color: (p: LwPalette) => p.resolve(STRAT_COLOR[k]),
+      width: 1 as const,
+      format: eokTick,
+    })),
+    {
+      id: 'cum',
+      values: cut(data.pnl.cum),
+      color: (p: LwPalette) => p.fg,
+      width: 2,
+      area: 'solid',
+      areaColor: (p: LwPalette) => p.dim(p.fg, 8),
+      format: eokTick,
+    },
+  ];
   const ddLines: readonly TimeLine[] = [{
-    id: 'dd',
-    values: drawdown,
-    color: (p) => p.down,
-    area: 'solid',
-    areaColor: (p) => p.dim(p.down, 14),
+    id: 'dd', values: cut(data.pnl.drawdown),
+    color: (p: LwPalette) => p.down, width: 1,
+    area: 'solid', areaColor: (p: LwPalette) => p.dim(p.down, 10),
     format: eokTick,
   }];
   const zero: readonly ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
 
   return (
     <VStack style={{ height: '100%', gap: innerGap }}>
+      <HStack alignItems="center" style={{ gap: 10, flexShrink: 0, flexWrap: 'nowrap' }}>
+        <Box alignItems="center" style={{ gap: 5 }}>
+          <span style={{ width: 11, height: 2, background: 'var(--color-fg)', flexShrink: 0 }} />
+          <Text as="span" font="legal" color="fgMuted">결합 북</Text>
+        </Box>
+        {STRATEGY_KEYS.map((k) => (
+          <Box key={k} alignItems="center" style={{ gap: 5 }}>
+            <span style={{ width: 11, height: 2, background: STRAT_COLOR[k], flexShrink: 0 }} />
+            <Text as="span" font="legal" color="fgMuted">{STRATEGY_LABEL[k]}</Text>
+          </Box>
+        ))}
+        <Box style={{ flexGrow: 1 }} />
+        {(['3M', '1Y', '전체'] as const).map((r) => (
+          <button key={r} type="button" className="sr-pillbtn" aria-pressed={r === range}
+            data-on={r === range ? '' : undefined} onClick={() => setRange(r)}
+            style={{ height: 20, padding: '0 7px', fontSize: 11 }}>
+            {r}
+          </button>
+        ))}
+      </HStack>
       <TimeChart height={cumH} dates={dates} lines={cumLines} priceLines={zero}
-        accessibilityLabel="누적 손익" />
+        hideTimeAxis accessibilityLabel="누적 손익 — 결합 북과 신호 셋" />
       <TimeChart height={ddH} dates={dates} lines={ddLines} priceLines={zero}
-        hideTimeAxis accessibilityLabel="낙폭" />
+        accessibilityLabel="낙폭" />
     </VStack>
   );
 }
@@ -357,8 +398,9 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
           ))}
         </TableBody>
       </Table>
-      <Box style={{ flexGrow: 1 }} />
-      <Box alignItems="baseline" style={{ gap: 8 }}>
+      {/* ★스페이서를 안 쓴다 — 바닥으로 밀면 패널이 짧을 때 **밖으로 나간다**
+          (실측: 두 줄이 잘렸다). 표 바로 아래가 목업의 자리이기도 하다. */}
+      <Box alignItems="baseline" style={{ gap: 8, marginTop: 6 }}>
         <Text as="span" font="legal" color="fgMuted">거래비용</Text>
         <Box style={{ flexGrow: 1 }} />
         <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
@@ -387,19 +429,27 @@ export function CombinedView({ data, height, cost, onCost }: {
   cost: CostMult;
   onCost: (c: CostMult) => void;
 }): React.ReactElement {
+  // 목업: KPI 칸마다 값 옆에 **작은 선**이 하나씩 붙는다.
+  const sp = data.spark ?? {};
   const kpi: Kpi[] = [
-    { key: 'calmar', label: 'Calmar', value: plain(data.kpi.calmar) },
+    { key: 'calmar', label: '결합 북 Calmar', value: plain(data.kpi.calmar),
+      spark: sp.calmar },
     {
       key: 'pnl', label: '연손익', value: eok(data.kpi.annualPnl),
       tone: data.kpi.annualPnl > 0 ? 'up' : data.kpi.annualPnl < 0 ? 'down' : undefined,
+      spark: sp.annualPnl,
     },
     {
       key: 'dd', label: '최대낙폭', value: eok(data.kpi.maxDrawdown),
       tone: data.kpi.maxDrawdown < 0 ? 'down' : undefined,
+      spark: sp.maxDrawdown,
     },
-    { key: 'recovery', label: '회복', value: recoveryText(data.kpi.recoveryDays) },
-    { key: 'cost', label: '비용 비중', value: pct1(data.kpi.costShare) },
-    { key: 'risk', label: '위험 배수', value: `${plain(data.kpi.riskMult, 2)}×` },
+    { key: 'recovery', label: '회복', value: recoveryText(data.kpi.recoveryDays),
+      spark: sp.recoveryDays },
+    { key: 'cost', label: '비용 비중', value: pct1(data.kpi.costShare),
+      spark: sp.costShare },
+    { key: 'risk', label: '위험 배수', value: `${plain(data.kpi.riskMult, 2)}×`,
+      spark: sp.riskMult },
   ];
 
   return (

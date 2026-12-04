@@ -184,7 +184,29 @@ export type Kpi = {
   value: string;
   tone?: 'up' | 'down';
   note?: string;
+  /** 값 옆의 작은 선 — 목업의 KPI 줄. 수가 아니라 **방향**을 말한다. */
+  spark?: readonly number[];
 };
+
+/** KPI 옆 작은 선. 축도 눈금도 없다 — 모양만 읽는 자리다. */
+function Spark({ values, tone }: { values: readonly number[]; tone?: 'up' | 'down' }) {
+  const W = 78;
+  const H = 26;
+  if (values.length < 2) return null;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
+  const d = values
+    .map((v, i) => `${i === 0 ? 'M' : 'L'} ${(i / (values.length - 1)) * W} ${H - ((v - lo) / span) * H}`)
+    .join(' ');
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true"
+         style={{ flexShrink: 0, overflow: 'visible' }}>
+      <path d={d} fill="none" strokeWidth={1.2}
+        stroke={tone ? signInk(tone === 'up' ? 1 : -1) : 'var(--color-fgMuted)'} />
+    </svg>
+  );
+}
 
 /**
  * 머리 지표 줄 — 실선 머리카락으로만 가른다. 숫자는 tabular.
@@ -231,6 +253,7 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
               {k.value}
             </span>
             {k.note ? <Text as="span" font="legal" color="fgMuted">{k.note}</Text> : null}
+            {k.spark ? <Spark values={k.spark} tone={k.tone} /> : null}
           </Box>
         </Box>
       ))}

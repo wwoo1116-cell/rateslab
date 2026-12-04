@@ -82,9 +82,10 @@ export type CombinedKpi = {
   riskMult: number;
 };
 
-/** 배분 한 줄 — 도넛 두 겹과 표가 같은 수를 읽는다. */
+/** 배분 한 줄 — 도넛 두 겹과 표가 같은 수를 읽는다.
+ *  `strategy` 가 `'unused'` 면 **천장에 걸려 아무도 못 받은 몫**이다. */
 export type AllocationRow = {
-  strategy: StrategyKey;
+  strategy: StrategyKey | 'unused';
   /** 배정 — ERC × Calmar 기울임 × 50% 천장 뒤의 몫(0~1). */
   assigned: number;
   /** 재배분으로 더하거나 뺀 몫(0~1, 음수 가능). */
@@ -140,7 +141,11 @@ export type CombinedPayload = {
     dates: readonly string[];
     cum: readonly number[];
     drawdown: readonly number[];
+    /** 신호별 누적(북 척도) — 목업의 네 선 중 셋. */
+    byStrategy: Record<StrategyKey, readonly number[]>;
   };
+  /** KPI 칸 옆 작은 계열 — 지표 이름 → 60점. */
+  spark: Record<string, readonly number[]>;
   marketVol: MarketVol;
   limits: {
     rows: readonly LimitRow[];
@@ -159,6 +164,24 @@ export type CombinedPayload = {
   }[];
   /** 성과 패널 아래 두 줄 — 거래비용(음수)과 상계로 줄인 몫(%). */
   costTotals: { traded: number; savedPct: number };
+  /** ★대사(N1) — 전략 기여 합이 결합 손익과 어떻게 맞는가. 화면이 한 줄로 세운다. */
+  bridge: {
+    contributions: Record<StrategyKey, number>;
+    sumContrib: number;
+    bookCost: number;
+    combined: number;
+    /** 남는 차이(원). 0 에 가까워야 한다. */
+    residual: number;
+    text: string;
+  };
+  /** 비용 비중의 **분해**(N2) — 신호 자신 + 북 층, 총이익 대비. */
+  costBreakdown: {
+    ownCost: number;
+    bookCost: number;
+    gross: number;
+    /** (ownCost + bookCost) / gross. KPI 의 「비용 비중」이 이 수다. */
+    share: number;
+  };
   /** 비용 배수마다의 요약 — 지금 화면은 안 쓰지만 적재물에 남긴다. */
   performance: readonly {
     cost: CostMult;
@@ -176,30 +199,47 @@ export type StrategyHeader = {
   finalRisk: number;
   assigned: number;
   delta: number;
+  /** ★**북 안에서의 기여**(원/년, 북 척도). 전략 단독 수가 아니다 —
+   *  셋의 합 − 북 층 비용 ± 네팅 = 결합 북 손익이 되는 그 수다(N1). */
+  contribution: number;
   calmar: number | null;
   annualPnl: number;
   maxDrawdown: number;
   recoveryDays: number | null;
 };
 
-/** RV 보유 한 줄. */
+/** RV 보유 한 줄 — **헤지 없는 현금 크레딧**이다 [OWNER 2026-12-04 A].
+ *
+ * IRS 헤지 레그는 RV 북에서 **빠졌다**. 그래서 이 줄은 전부 채권이고,
+ * 현금 사용 = 이 줄들의 `amount` 합이다(IRS 명목은 현금을 안 쓴다).
+ *
+ * `null` 인 칸은 **화면이 열을 통째로 뺀다** — 「n/a」를 세우지 않는다.
+ */
 export type RvHolding = {
   key: string;
+  /** 읽을 수 있는 이름 — 「은행채 AAA 1Y」. 내부 코드(BD/CB1)를 그대로 쓰지 않는다. */
   name: string;
-  /** 종류/등급 — 「여전채 AA+」처럼 한 칸에 적는다. */
+  /** 등급 — 「AAA」. */
+  grade: string | null;
+  /** 종류 — 「은행채」. */
   kind: string;
   tenor: string;
   /** 수익률(%) */
-  yieldPct: number;
-  /** Cheap σ — ★**미보정**이다(버킷당 30거래 미달). 화면이 그렇게 적는다. */
-  cheapSigma: number;
-  /** 3개월 캐리(원) */
-  carry3m: number;
+  yieldPct: number | null;
+  /** 싸다(σ) — 같은 섹터·테너·등급 대비 스프레드 z. **미보정**(순위용). */
+  zScore: number | null;
+  /** 3개월 캐리(원) = carry + roll */
+  carry3m: number | null;
+  /** 원/bp */
   dv01: number;
-  /** 액면(원) */
+  /** 액면(원). **100억의 배수**다. */
   amount: number;
-  entryDate: string;
-  pnl: number;
+  /** 장수 — 100억이 1장. */
+  lots: number;
+  /** 실제 진입일. 모르면 `null`(굽는 날짜를 쓰지 않는다). */
+  entryDate: string | null;
+  /** 진입 후 손익(원). */
+  pnl: number | null;
 };
 
 /** MR 보유 한 줄. MR 내부 규칙은 **안 바뀌었다**. */
@@ -243,6 +283,9 @@ export type SignalBar = {
   source?: string;
 };
 
+/** 거래 구분 — 들어감/나감/갈아탐. */
+export type TradeKind = '진입' | '청산' | '교체';
+
 /** 최근 거래 한 줄. `reason` 은 백엔드가 쓴 문장이다.
  *
  * ★`deltaDv01`·`cost` 가 **`null` 일 수 있다.** 지금 이 줄들은 북 층의 사건
@@ -252,6 +295,10 @@ export type SignalBar = {
 export type TradeRow = {
   date: string;
   instrument: string;
+  /** 진입/청산/교체. */
+  kind: TradeKind | null;
+  /** 액면(원). */
+  amount: number | null;
   /** 치고 난 뒤의 ΔDV01(원/bp). 부호가 방향이다. `null` = 모름. */
   deltaDv01: number | null;
   cost: number | null;

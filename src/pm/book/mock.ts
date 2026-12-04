@@ -12,6 +12,7 @@ import {
   type CombinedPayload,
   type CostMult,
   type StrategyKey,
+  type TradeKind,
   type StrategyPayload,
 } from './types';
 
@@ -87,12 +88,28 @@ export function mockCombined(cost: CostMult = 1): CombinedPayload {
         { strategy: 'rv', assigned: 0.34, redistribution: -0.06, final: 0.28 },
         { strategy: 'mr', assigned: 0.38, redistribution: 0.04, final: 0.42 },
         { strategy: 'momentum', assigned: 0.28, redistribution: 0.02, final: 0.30 },
+        { strategy: 'unused', assigned: 0, redistribution: 0, final: 0 },
       ],
       note:
         'RV 가 예산의 18% 를 못 써서 MR·Momentum 에 비례로 넘겼어요. ' +
         '네팅으로 IRS 3Y 주문이 상쇄돼 비용 1,240만원을 아꼈고, RV 교체는 한 건이에요.',
     },
-    pnl: { dates: DATES, cum, drawdown: dd },
+    pnl: {
+      dates: DATES, cum, drawdown: dd,
+      byStrategy: {
+        rv: cum.map((v) => Math.round(v * 0.38)),
+        mr: cum.map((v) => Math.round(v * 0.49)),
+        momentum: cum.map((v) => Math.round(v * 0.27)),
+      },
+    },
+    spark: {
+      calmar: cum.filter((_, i) => i % 5 === 0),
+      annualPnl: cum.filter((_, i) => i % 5 === 0),
+      maxDrawdown: dd.filter((_, i) => i % 5 === 0),
+      recoveryDays: dd.filter((_, i) => i % 5 === 0),
+      costShare: cum.filter((_, i) => i % 5 === 0),
+      riskMult: cum.filter((_, i) => i % 5 === 0),
+    },
     marketVol: {
       mult: 0.82,
       regime: 'high',
@@ -132,6 +149,12 @@ export function mockCombined(cost: CostMult = 1): CombinedPayload {
       { key: 'momentum', label: 'Momentum', annualPnl: Math.round(cum[last] * 0.27), maxDrawdown: Math.round(Math.min(...dd) * 0.5), recoveryDays: 41, calmar: 0.61 },
     ],
     costTotals: { traded: -139_000_000, savedPct: 62 },
+    bridge: {
+      contributions: { rv: 14_000_000, mr: 18_000_000, momentum: 10_000_000 },
+      sumContrib: 42_000_000, bookCost: -5_000_000, combined: 37_000_000,
+      residual: 0, text: 'RV 0.14 + MR 0.18 + Momentum 0.10 − 북 층 비용 0.05 = 0.37억',
+    },
+    costBreakdown: { ownCost: 260_000_000, bookCost: 53_000_000, gross: 1_300_000_000, share: 0.24 },
     performance: [
       { cost: 0.5, annualPnl: Math.round(cum[last] * 1.09), maxDrawdown: Math.min(...dd), recoveryDays: 41, calmar: 2.01 },
       { cost: 1, annualPnl: cum[last], maxDrawdown: Math.min(...dd), recoveryDays: 47, calmar: 1.84 },
@@ -169,6 +192,7 @@ export function mockStrategy(strategy: StrategyKey, cost: CostMult = 1): Strateg
     annualPnl: cum[N - 1],
     maxDrawdown: Math.min(...dd),
     recoveryDays: strategy === 'momentum' ? null : 38,
+    contribution: Math.round(cum[N - 1] * 0.4),
   };
 
   const base: StrategyPayload = {
@@ -188,6 +212,8 @@ export function mockStrategy(strategy: StrategyKey, cost: CostMult = 1): Strateg
     trades: Array.from({ length: 6 }, (_, i) => ({
       date: DATES[N - 1 - i * 3],
       instrument: strategy === 'rv' ? RV_NAMES[i % RV_NAMES.length][0] : strategy === 'mr' ? MR_SERIES[i % MR_SERIES.length] : `IRS ${i % 2 ? '10Y' : '3Y'}`,
+      kind: (i % 3 === 0 ? '진입' : i % 3 === 1 ? '청산' : '교체') as TradeKind,
+      amount: 10_000_000_000,
       deltaDv01: Math.round((r() - 0.45) * 8_000_000),
       cost: Math.round(r() * 2_400_000 * cost),
       reason:
@@ -205,8 +231,10 @@ export function mockStrategy(strategy: StrategyKey, cost: CostMult = 1): Strateg
       name,
       kind,
       tenor,
+      grade: 'AAA',
       yieldPct: Math.round((3.4 + r() * 0.9) * 1000) / 1000,
-      cheapSigma: Math.round((0.6 + r() * 1.8) * 100) / 100,
+      zScore: Math.round((0.6 + r() * 1.8) * 100) / 100,
+      lots: 1,
       carry3m: Math.round(r() * 180_000_000),
       dv01: Math.round(1_000_000 + r() * 3_000_000),
       amount: Math.round((8 + r() * 20) * 1e9),
