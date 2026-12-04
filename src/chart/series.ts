@@ -9,7 +9,7 @@
 
 import { HistogramSeries, LineSeries, LineStyle, LineType } from 'lightweight-charts';
 import type {
-  HistogramData, IChartApiBase, ISeriesApi, LineData, WhitespaceData,
+  HistogramData, IChartApiBase, ISeriesApi, LineData, LineWidth, WhitespaceData,
 } from 'lightweight-charts';
 
 import { DottedArea, type AreaFill } from './dottedArea';
@@ -23,7 +23,9 @@ export type ChartLine<H> = {
   /** 자리와 값의 짝. `null` 값은 **빼지 말고** whitespace 로 넣어야 선이 끊긴다. */
   data: (LineData<H> | WhitespaceData<H>)[];
   color: (p: LwPalette) => string;
-  width?: 1 | 2;
+  /** px. lightweight-charts 는 임의 두께를 받는다 — `TimeChart.tsx::TimeLine.width`
+   *  의 그 넓힘과 같은 자리(결합 선 2.5px, OWNER 2026-12-04). */
+  width?: number;
   dash?: boolean;
   /**
    * 각진 계단으로 그린다 — CDS `Line curve="stepAfter"` 의 자리.
@@ -98,7 +100,9 @@ export function addLine<H>(
 ): PlacedLine<H> {
   const series = chart.addSeries(LineSeries, {
     color: line.color(palette),
-    lineWidth: line.width ?? 2,
+    // shortcut: 라이브러리 타입은 `LineWidth = 1|2|3|4` 뿐이라 2.5 는 캐스트가
+    // 필요하다 — 캔버스 `strokeWidth` 는 실수를 그대로 받으므로 런타임은 안전.
+    lineWidth: (line.width ?? 2) as LineWidth,
     lineStyle: line.dash ? LineStyle.Dotted : LineStyle.Solid,
     lineType: line.step ? LineType.WithSteps : LineType.Simple,
     /**

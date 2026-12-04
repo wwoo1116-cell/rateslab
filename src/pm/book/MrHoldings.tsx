@@ -194,6 +194,11 @@ function ZBarChart({ zBars, entryZ, height }: {
     <svg
       width="100%"
       height={height}
+      // P7: viewBox 없이는 1000 유닛짜리 내용이 실제 패널 폭에 안 맞춰져
+      // **전체 폭을 못 채웠다**(실측 2026-12-04) — 뷰박스로 좌표계를 패널
+      // 폭에 맞춰 늘린다(세로는 안 늘린다 — 비율 고정 금지).
+      viewBox={`0 0 ${W} ${height}`}
+      preserveAspectRatio="none"
       aria-hidden="true"
       style={{ display: 'block' }}
     >
@@ -226,14 +231,18 @@ function ZBarChart({ zBars, entryZ, height }: {
               fill={STATE_FILL[b.state]} fillOpacity={STATE_OPACITY[b.state]} rx={1}>
               <title>{`${b.series} · z ${signed(b.z)} · ${STATE_LABEL[b.state]}`}</title>
             </rect>
+            {/* P7: 가로 짧은 라벨 — 세로로 돌리면 눈이 90도 꺾여야 읽혀서
+                「가로 짧은 라벨」 지시와 어긋났다. 막대 **밖**(끝에서 더 띄움)에
+                적어 칠한 사각이 글자를 덮지 않는다. 보유 막대가 이웃해 서면
+                가로 글자끼리 겹치므로(세로 라벨은 안 그랬다) 짝/홀로 높이를
+                번갈아 띄워 겹침을 푼다. */}
             {b.state === 'held' ? (
               <text
                 x={cx}
-                y={up ? y - 4 : y + barH + 4}
-                fontSize={7.5}
+                y={up ? y - 6 - (i % 2) * 11 : y + barH + 11 + (i % 2) * 11}
+                fontSize={8.5}
                 fill="var(--color-fgMuted)"
-                textAnchor={up ? 'start' : 'end'}
-                transform={`rotate(-90 ${cx} ${up ? y - 4 : y + barH + 4})`}
+                textAnchor="middle"
               >
                 {b.series}
               </text>

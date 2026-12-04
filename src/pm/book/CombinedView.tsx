@@ -165,6 +165,9 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
   const cut = (xs: readonly number[]) => xs.slice(lo);
 
   const innerGap = 6;
+  // 선 끝 라벨 전용 칸 — 그림 밖, ≥110px(P2). 그림의 y축 눈금은 그림 **안**에서
+  // 제 폭을 쓰므로(`CROSSHAIR_LABEL_MIN_W`) 이 칸과 안 겹친다.
+  const GUTTER_W = 112;
   const decisionText = data.decisionLines.pnl;
   /* ★범례 줄의 실제 높이를 **안 빼고** 있었다(이 패널의 원래 결함) — 바닥
      `overflow:hidden` 이 넘친 몫을 조용히 자르고, 마지막 자식인 낙폭 차트가
@@ -173,11 +176,12 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
      수만큼 `innerGap` 을 빼고, 결정 줄이 접혀 두 줄(약 34px)이 될 수 있는
      몫도 둔다 — `plotH` 는 **누적+낙폭 차트만의** 몫이 된다. */
   const LEGEND_H = 24;
-  const gapCount = decisionText ? 3 : 2;
+  // ★낙폭 띠를 통째로 없앴다 [P2 2026-12-04 — "아무것도 안 보여요"] — 아래
+  // 얇은 낙폭 차트가 먹던 몫을 전부 메인 누적 손익 차트로 돌린다. 자식이
+  // 셋(결정 줄?·범례·누적)으로 줄어 간격도 하나 준다.
+  const gapCount = decisionText ? 2 : 1;
   const reserved = (decisionText ? 34 : 0) + LEGEND_H + innerGap * gapCount;
-  const plotH = bodyH - reserved;
-  const ddH = Math.max(44, Math.round(plotH * 0.24));
-  const cumH = Math.max(80, plotH - ddH);
+  const cumH = Math.max(80, bodyH - reserved);
 
   const combinedVals = cut(data.pnl.cum);
   const stratVals = STRATEGY_KEYS.map((k) => cut(data.pnl.byStrategy?.[k] ?? []));
@@ -192,19 +196,16 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
     {
       id: 'cum',
       values: combinedVals,
+      // 2.5px·거의 무채(4%) 면 — 8% 회색 띠가 「아무것도 안 보여요」의 한 몫
+      // 이었다(P2 2026-12-04). lead 가 `TimeChart.tsx` 의 width 를 숫자로 넓혀
+      // 결합 선만 신호 선(2px)보다 굵게 세운다.
       color: (p: LwPalette) => p.fg,
-      width: 2,
+      width: 2.5,
       area: 'solid',
-      areaColor: (p: LwPalette) => p.dim(p.fg, 8),
+      areaColor: (p: LwPalette) => p.dim(p.fg, 4),
       format: eokTick,
     },
   ];
-  const ddLines: readonly TimeLine[] = [{
-    id: 'dd', values: cut(data.pnl.drawdown),
-    color: (p: LwPalette) => p.down, width: 1,
-    area: 'solid', areaColor: (p: LwPalette) => p.dim(p.down, 10),
-    format: eokTick,
-  }];
   const zero: readonly ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
 
   /* ★선 끝 직접 라벨(이름+값) [SCOPE CUT 2026-12-04] — 넷 다 같은 오른쪽 축을
@@ -257,31 +258,27 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
           </button>
         ))}
       </HStack>
-      <div style={{ position: 'relative', flexShrink: 0 }}>
-        <TimeChart height={cumH} dates={dates} lines={cumLines} priceLines={zero}
-          hideTimeAxis accessibilityLabel="누적 손익 — 결합 북과 신호 셋" />
-        {/* 선 끝 직접 라벨 — 그림은 비간섭이다(`pointerEvents: none`), 글자만 읽는다.
-            ★오른쪽 값 축 눈금 글자(「75.00억」류)와 **같은 칸에 안 겹치게** 축 폭
-            (`CROSSHAIR_LABEL_MIN_W` = 61)만큼 왼쪽에서 선다(실측 2026-12-04 —
-            처음 판은 `right:2` 라 「Momentum…」이 「0.00억」 눈금 글자와 겹쳤다). */}
-        <div style={{ position: 'absolute', top: 0, right: 64, bottom: 0, pointerEvents: 'none' }} aria-hidden="true">
+      {/* ★낙폭 띠 제거 — 아래 두 번째 `TimeChart` 가 먹던 높이를 전부 위 칸으로
+          돌렸다(P2). 끝 라벨은 이제 그림 **밖** 전용 칸(`GUTTER_W`≥110px)에
+          서므로 더는 그림 위에 받침을 깔 필요가 없다 — 겹칠 그림이 없다. */}
+      <HStack alignItems="flex-start" style={{ gap: 0, flexShrink: 0 }}>
+        <div style={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
+          <TimeChart height={cumH} dates={dates} lines={cumLines} priceLines={zero}
+            accessibilityLabel="누적 손익 — 결합 북과 신호 셋" />
+        </div>
+        <div style={{ position: 'relative', width: GUTTER_W, height: cumH, flexShrink: 0 }}
+          aria-hidden="true">
           {endLabels.map((it) => (
-            // ★받침 필요 — 안 두면 **선이 글자를 뚫고 지나간다**(실측
-            // 2026-12-04: 「RV」줄이 라벨 위로 겹쳐 숫자가 안 읽혔다). 목업의
-            // 주선 끝 라벨도 받침이 있다(짙은 사각 + 흰 글자, Overview.dc.html).
             <span key={it.key} className="sr-num" style={{
-              position: 'absolute', top: it.y, right: 0, transform: 'translateY(-50%)',
+              position: 'absolute', top: it.y, left: 6, transform: 'translateY(-50%)',
               whiteSpace: 'nowrap', fontSize: 11, lineHeight: 1.6,
-              padding: '0 4px', background: 'var(--sr-card)',
               color: it.color, fontWeight: it.key === 'cum' ? 700 : 600,
             }}>
               {`${it.label} ${eok(it.v)}`}
             </span>
           ))}
         </div>
-      </div>
-      <TimeChart height={ddH} dates={dates} lines={ddLines} priceLines={zero}
-        accessibilityLabel="낙폭" />
+      </HStack>
     </VStack>
   );
 }

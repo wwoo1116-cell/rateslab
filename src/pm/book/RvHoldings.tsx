@@ -116,8 +116,10 @@ function buildColumns(holdings: readonly RvHolding[], totals: NonNullable<Strate
     },
     {
       key: 'amount', show: true, th: <Th num title="억원">금액</Th>,
-      cell: (h) => <Num>{eokAbs(h.amount)}</Num>,
-      total: <Num strong>{eokAbs(totals.amount)}</Num>,
+      // P6: 소수점 없이 — 억 단위 보유 금액은 정수로 충분하고, 좁은 칸에서
+      // 소수 두 자리가 다른 칸과 안 맞아 보였다.
+      cell: (h) => <Num>{eokAbs(h.amount, 0)}</Num>,
+      total: <Num strong>{eokAbs(totals.amount, 0)}</Num>,
     },
     {
       key: 'lots', show: true, th: <Th num>장수</Th>,
