@@ -138,6 +138,51 @@ if (Test-Path $baked) {
   Say $costOk "비용 비중 = 알약 결과와 일치" ("표시 {0:N2}억 vs 알약이 함의 {1:N2}억" -f ($shown/1e8), ($impliedCost/1e8))
 }
 
+# ── 2c. v2 전제 [OWNER D-16] ──────────────────────
+#
+# RV 는 **상시 캐리 북**이고 오버레이(MR+Momentum)만 배분기가 건드린다.
+# 주장이 아니라 **적재물의 수**로 잴다.
+if (Test-Path $baked) {
+  $pb3 = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
+  $c3 = $pb3.combined."1.0"
+
+  # (1) RV 10장 상시 보유
+  $rb = $c3.rvBook
+  $lotsOk = $rb -and [int]$rb.lots -eq 10
+  Say $lotsOk "RV 10장 상시 보유" $(if ($rb) { "{0}장 · {1:N0}억 · DV01 {2:N0}원/bp" -f [int]$rb.lots, ([double]$rb.notional/1e8), [double]$rb.dv01 } else { "rvBook 칸이 없어요" })
+
+  # (2) RV DV01 이 3,000만 ±15% 안
+  $dvOk = $rb -and ([math]::Abs([double]$rb.dv01 - 30000000) / 30000000 -lt 0.15)
+  Say $dvOk "RV DV01 ≈ 3,000만 (±15%)" $(if ($rb) { "{0:N0}원/bp · 듀레이션 {1:N2}년" -f [double]$rb.dv01, [double]$rb.durationY } else { "-" })
+
+  # (3) 오버레이 순 한도 ±3,000만
+  $ov = $c3.overlay
+  $ovOk = $ov -and ([math]::Abs([double]$ov.net) -le [double]$ov.limit)
+  Say $ovOk "오버레이 순 한도 ±3,000만" $(if ($ov) { "순 {0:N0} / 한도 {1:N0} 원/bp" -f [double]$ov.net, [double]$ov.limit } else { "overlay 칸이 없어요" })
+
+  # (4) 전략 손익 합 = 결합 손익 — **세 알약 모두**
+  $allOk = $true; $worstTxt = ""
+  foreach ($ck in @("0.5","1.0","2.0")) {
+    $br = $pb3.combined.$ck.bridge
+    if (-not $br) { $allOk = $false; $worstTxt = "bridge 없음"; continue }
+    if ([math]::Abs([double]$br.residual) -gt 1e7) {
+      $allOk = $false
+      $worstTxt = "{0}x 잔차 {1:N0}원" -f $ck, [double]$br.residual
+    }
+  }
+  Say $allOk "전략 손익 합 = 결합 손익 (세 알약)" $(if ($allOk) { "잔차 0" } else { $worstTxt })
+
+  # (5) 탭 KPI 가 **같은 기여 계열**을 읽는다
+  $sumTab = 0.0; $haveTabs = $true
+  foreach ($k in @("rv","mr","momentum")) {
+    $h = $pb3.strategy.$k."1.0".header
+    if (-not $h) { $haveTabs = $false; break }
+    $sumTab += [double]$h.contribution
+  }
+  $tabOk = $haveTabs -and $c3.bridge -and ([math]::Abs($sumTab - [double]$c3.bridge.sumContrib) -lt 1e7)
+  Say $tabOk "탭 KPI = 같은 기여 계열" $(if ($haveTabs) { "탭 합 {0:N2}억 vs 대사 {1:N2}억" -f ($sumTab/1e8), ([double]$c3.bridge.sumContrib/1e8) } else { "contribution 칸이 없어요" })
+}
+
 # ── 3. 옛 끝점 — 그대로 산다 ──────────────────────────────────────────────
 $old = @("/api/instruments", "/api/forwards", "/api/volatility", "/api/universe",
          "/api/wall/summary", "/api/cashbond/instruments", "/api/paper",
