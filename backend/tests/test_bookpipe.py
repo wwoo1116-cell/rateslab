@@ -581,24 +581,31 @@ class TestRvBookIsUnhedgedCashCredit:
         assert book_cash["value"] == pytest.approx(want, abs=1.0)
         assert want <= bp.CASH_LIMIT
 
-    def test_rv_dv01_enters_book_net_dv01(self, pay):
-        rows = {r["key"]: r for r in pay["combined"]["1.0"]["limits"]["rows"]}
-        rv_dv = sum(h["dv01"] for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"])
-        assert rows["rv"]["value"] == pytest.approx(rv_dv, abs=1.0)
-        # 순 델타 = RV + Momentum (MR 은 순0)
-        assert rows["net"]["value"] == pytest.approx(
-            rows["rv"]["value"] + rows["momentum"]["value"], abs=2.0)
-        assert abs(rows["net"]["value"]) <= bp.NET_DV01_LIMIT
+    def test_book_dv01_is_rv_plus_overlay(self, pay):
+        """D-23 — 북 델타 = RV + 오버레이. 천장 6,000만, 오버레이 한도 3,000만."""
+        for c in ("0.5", "1.0", "2.0"):
+            cb = pay["combined"][c]
+            b = cb["bookDv01"]
+            rows = {r["key"]: r for r in cb["limits"]["rows"]}
+            rv_dv = sum(h["dv01"] for h in pay["strategy"]["rv"][c]["rv"]["holdings"])
+            assert b["rv"] == pytest.approx(rv_dv, abs=1.0)
+            assert b["total"] == pytest.approx(b["rv"] + b["overlay"], abs=2.0)
+            assert b["limit"] == bp.BOOK_DV01_LIMIT
+            assert abs(b["total"]) <= bp.BOOK_DV01_LIMIT
+            # 오버레이는 **제 한도**를 쓴다 — RV 가 그 방을 먹지 않는다
+            assert abs(cb["overlay"]["net"]) <= bp.OVERLAY_DV01_LIMIT
+            assert cb["overlay"]["limit"] == bp.OVERLAY_DV01_LIMIT
+            assert rows["overlay"]["value"] == pytest.approx(b["overlay"], abs=1.0)
+            assert rows["book"]["value"] == pytest.approx(b["total"], abs=1.0)
 
-    def test_rv_dv01_enters_the_momentum_room(self, pay):
-        """비대칭 방 = 3,000만 ∓ 나머지 순. 나머지 순에 RV 실보유가 들어야 한다."""
+    def test_the_momentum_room_is_overlay_only(self, pay):
+        """방 = 3,000만 ∓ **MR 순**(≈0). RV 는 여기 안 들어온다 [D-23]."""
         room = pay["strategy"]["momentum"]["1.0"]["momentum"]["room"]
-        rv_dv = sum(h["dv01"] for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"])
-        assert room["othersNet"] == pytest.approx(rv_dv, abs=1.0)
-        recv, payr = bp.momentum_room(room["othersNet"])
+        assert room["othersNet"] == pytest.approx(0.0, abs=1.0)
+        recv, payr = bp.momentum_room(room["othersNet"],
+                                      limit=bp.OVERLAY_DV01_LIMIT)
         assert room["receive"] == pytest.approx(recv, abs=1.0)
         assert room["pay"] == pytest.approx(payr, abs=1.0)
-        assert room["pay"] > room["receive"], "리시브를 쥐고 있으면 방이 비대칭이다"
 
 
 class TestCreditLotSizing:
@@ -622,20 +629,47 @@ class TestCreditLotSizing:
                 # 파 듀레이션은 만기보다 **짧다**(쿠폰). 반 이상은 돼야 한다.
                 assert 0.5 * yrs <= dur <= yrs + 0.05, (h["tenor"], dur)
 
-    def test_per_trade_cap_or_a_flagged_single_lot(self, pay):
-        """RV 예산의 20% 천장. 한 장만으로 넘으면 딱 한 장이고 **깃발이 선다**."""
-        rb = pay["rvBook"]
-        cap = bp.RV_TRADE_CAP * rb["budgetDv01"]
-        for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]:
-            if h["dv01"] > cap:
-                assert h["lots"] == 1, "천장을 넘는데 두 장 이상이다"
-                assert h["name"] in rb["singleLotOverCap"], \
-                    "천장을 넘었는데 깃발이 없다 — 조용히 넘기면 안 된다"
+    def test_exactly_ten_lots_of_a_hundred_eok(self, pay):
+        """D-23 — 상시 캐리 북이다. 늘 10장 x 100억 = 1,000억, 어느 알약에서나."""
+        for c in ("0.5", "1.0", "2.0"):
+            rv = pay["strategy"]["rv"][c]["rv"]
+            holds = rv["holdings"]
+            assert sum(h["lots"] for h in holds) == bp.RV_LOTS
+            assert sum(h["amount"] for h in holds) == pytest.approx(
+                bp.RV_LOTS * LOT, abs=1.0)
+            assert rv["totals"]["amount"] == pytest.approx(bp.CASH_LIMIT, abs=1.0)
+        rb = pay["combined"]["1.0"]["rvBook"]
+        assert rb["lots"] == bp.RV_LOTS and rb["fixed"] is True
+        assert rb["notional"] == pytest.approx(bp.CASH_LIMIT, abs=1.0)
 
-    def test_average_duration_is_short(self, pay):
-        """평균 RV 듀레이션 목표 ≈1Y (헤지판은 2.19Y 였다)."""
-        assert pay["rvBook"]["avgDuration"] is not None
-        assert pay["rvBook"]["avgDuration"] <= 1.6
+    def test_the_lot_plan_always_fills_ten_lots(self):
+        """★「날마다 10장」의 순수 함수 판 — 후보가 어떻게 생겨도 10장이다.
+
+        구운 파일은 **마지막 날 한 장면**뿐이라 「어떤 날은 세 장」이 다시 생기는
+        것을 못 잡는다. 장수를 정하는 것은 배분기가 아니라 **이 함수**이므로
+        여기를 잰다(캐시도 DB도 필요 없다).
+        """
+        from pf0 import bookpipe_build as bb
+        for durs in ([1.0, 4.5, 8.0], [0.9], [1.0, 1.1], [0.5, 2.0, 3.0, 9.5]):
+            cands = [{"key": "K%d" % i, "dur": d, "edge": 1.0 + 0.01 * i}
+                     for i, d in enumerate(durs)]
+            plan, _ok = bb._rv_lot_plan(cands)
+            assert sum(plan.values()) == bp.RV_LOTS, (durs, plan)
+
+    def test_rv_dv01_hits_the_three_thousand_man_target(self, pay):
+        """목표 3,000만원/bp ±15% (= 평균 듀레이션 ≈3Y, 1,000억 기준)."""
+        rb = pay["rvBook"]
+        assert rb["dv01"] == pytest.approx(bp.RV_TARGET_DV01, rel=0.15), rb["dv01"]
+        assert rb["onTarget"] is True
+        assert rb["avgDuration"] is not None
+        assert 2.55 <= rb["avgDuration"] <= 3.45, rb["avgDuration"]
+
+    def test_the_allocator_never_scales_the_rv_book(self, pay):
+        """배분기·낙폭·변동성 배수가 RV 를 **안 건드린다** — 비중은 늘 100% 다."""
+        rows = {r["strategy"]: r for r in pay["combined"]["1.0"]["allocation"]["rows"]}
+        assert "rv" not in rows, "RV 가 배분 도넛에 서면 「줄였다」로 읽힌다"
+        rv_dv = [pay["combined"][c]["bookDv01"]["rv"] for c in ("0.5", "1.0", "2.0")]
+        assert len(set(rv_dv)) == 1, "비용 배수가 RV 보유를 바꿨다"
 
     def test_readable_names_not_raw_codes(self, pay):
         for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]:
@@ -661,8 +695,32 @@ class TestReconciliation:
         for k in ("rv", "mr", "momentum"):
             h = pay["strategy"][k]["1.0"]["header"]
             assert h["contribution"] == pytest.approx(b["contributions"][k], abs=1.0)
-            # ★기여와 「연손익」은 **다른 수**다 — 같으면 척도를 안 올린 것이다
-            assert h["contribution"] != pytest.approx(h["annualPnl"], rel=1e-6)
+            # ★§2 — 손익의 출처가 **하나**다. 기여와 연손익이 갈리면 화면이 두
+            #  수를 세운다(오너 실측: 0.58+1.40+0.06 = 2.04억 != 10.17억).
+            assert h["contribution"] == pytest.approx(h["annualPnl"], rel=1e-3)
+
+    def test_the_strategy_series_is_the_contribution_series(self, pay):
+        """§2 — 탭의 누적 손익 **그 선**이 기여다. 셋의 합 − 북 비용 = 결합 선."""
+        for c in ("0.5", "1.0", "2.0"):
+            cb = pay["combined"][c]
+            for k in ("rv", "mr", "momentum"):
+                tab = pay["strategy"][k][c]["pnl"]["cum"]
+                assert tab[-1] == pytest.approx(cb["pnl"]["byStrategy"][k][-1],
+                                                abs=1.0), (k, c)
+            s = sum(cb["pnl"]["byStrategy"][k][-1]
+                    for k in ("rv", "mr", "momentum"))
+            n = len(cb["pnl"]["dates"])
+            # 누적 끝점끼리의 대사 — 연 환산하면 `bridge` 와 같은 식이다
+            assert (s - cb["bridge"]["bookCost"] * n / 252.0) == pytest.approx(
+                cb["pnl"]["cum"][-1], rel=5e-3), c
+
+    def test_the_perf_table_reads_the_same_series(self, pay):
+        for c in ("0.5", "1.0", "2.0"):
+            cb = pay["combined"][c]
+            rows = {r["key"]: r for r in cb["perfRows"]}
+            for k in ("rv", "mr", "momentum"):
+                assert rows[k]["annualPnl"] == pytest.approx(
+                    cb["bridge"]["contributions"][k], abs=1.0), (k, c)
 
 
 class TestCostShare:
@@ -709,13 +767,15 @@ class TestAllocationIsReallyErc:
         assert w["erc"]["a"] > w["erc"]["b"] > w["erc"]["c"]
         assert abs(w["erc"]["a"] - 1 / 3) > 0.05, "ERC 가 균등 기본값으로 떨어졌다"
 
-    def test_momentum_wins_erc_because_its_sigma_is_smallest(self, pay):
-        """실측 근거 — 모멘텀의 σ 가 가장 작아 ERC 가 그쪽을 든다. 천장이 깎는다."""
-        u = pay["scale"]["dv01Unit"]
-        assert u["momentum"] < u["rv"] < u["mr"], u
+    def test_the_allocator_only_splits_the_overlay(self, pay):
+        """D-23 — 배분기가 나누는 것은 MR·Momentum 둘뿐이다."""
         rows = {r["strategy"]: r for r in pay["combined"]["1.0"]["allocation"]["rows"]}
-        assert rows["momentum"]["assigned"] == pytest.approx(bp.STRATEGY_CAP, abs=1e-3), \
-            "ERC 가 모멘텀을 천장까지 들어야 한다"
+        assert set(rows) <= {"mr", "momentum", "unused"}, rows
+        assert "mr" in rows and "momentum" in rows
+        for k in ("mr", "momentum"):
+            assert rows[k]["assigned"] <= bp.OVERLAY_CAP + 1e-9
+        u = pay["scale"]["dv01Unit"]
+        assert u["momentum"] < u["mr"], u
 
     def test_unused_share_is_emitted_and_the_rows_sum_to_one(self, pay):
         rows = pay["combined"]["1.0"]["allocation"]["rows"]
@@ -798,3 +858,34 @@ class TestOnePeriod:
     def test_the_period_is_stated(self, pay):
         assert pay["period"]["bars"] > 700
         assert pay["period"]["from"] in pay["period"]["note"]
+
+
+class TestDecisionLines:
+    """패널마다 한 줄. 틀은 코드에, 수는 자료에서 [§3]."""
+
+    FIVE = ("allocation", "limits", "marketVol", "pnl")
+
+    def test_combined_lines_exist_and_are_short(self, pay):
+        dl = pay["combined"]["1.0"]["decisionLines"]
+        for k in self.FIVE:
+            assert dl.get(k), k
+            assert len(dl[k]) <= 95, (k, len(dl[k]))
+            # 변수명·기호를 화면에 세우지 않는다
+            for bad in ("**", "D_s", "dv01", "None", "null"):
+                assert bad not in dl[k], (k, bad)
+
+    def test_the_strategy_tabs_carry_their_header_line(self, pay):
+        want = {"rv": "rvHoldings", "mr": "mrHoldings", "momentum": "momHoldings"}
+        for k, key in want.items():
+            dl = pay["strategy"][k]["1.0"]["decisionLines"]
+            assert dl.get(key), (k, dl)
+            assert " · " in dl[key], dl[key]
+
+    def test_the_lines_carry_the_real_numbers(self, pay):
+        """★수가 코드에 박혀 있으면 적재물과 갈린다 — 같은 수인지 본다."""
+        cb = pay["combined"]["1.0"]
+        dl = cb["decisionLines"]
+        assert "%d장" % cb["rvBook"]["lots"] in \
+            pay["strategy"]["rv"]["1.0"]["decisionLines"]["rvHoldings"]
+        assert "%.2f억" % (cb["bridge"]["combined"] / 1e8) in dl["pnl"]
+        assert "%.0f분위" % cb["marketVol"]["statePct"] in dl["marketVol"]

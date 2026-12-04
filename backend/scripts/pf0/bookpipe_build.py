@@ -314,34 +314,75 @@ def rv_credit_trades(df, limit: int = 8) -> tuple[list, int]:
     return rows[-limit:], n_repl
 
 
-def load_rv_holdings(budget_dv01: float = 0.0):
-    """RV 마지막 날 보유 — **헤지 없는 현금 크레딧, 100억 장 단위** [OWNER 2026-12-04 A].
+def _rv_lot_plan(cands: list[dict]) -> tuple[dict[str, int], bool]:
+    """후보 → **장수 배분**. 늘 10장이고, 목표는 평균 듀레이션 ≈3Y (D-23).
 
-    ## 왜 IRS 다리를 뺐나 (A1/A2)
+    DV01 = 1,000억 × 평균듀레이션 × 1e-4 이므로 「DV01 3,000만」과 「평균 3Y」는
+    **같은 말**이다. 그래서 고르는 것은 둘뿐이다 — 어느 채권이고, 몇 장이냐.
 
-    캐시는 `adapter_rv.py:188-196` 의 `hedge_split` 이 크레딧 DV01 마다 IRS
-    페이 다리를 붙여 둔 것이라, 마지막 날 여섯 줄 = 크레딧 셋 + IRS 셋이다.
-    그 **명목을 현금으로 세면 두 번 센다** — 실측 2026-12-04: 현금 273.62억
-    = 크레딧 137.25억 + IRS 136.37억. IRS 는 스왑이라 현금을 안 쓴다.
-    그래서 여기서 **IRS 줄을 버린다.** `adapter_rv.py` 는 **안 건드린다**
-    (다른 레인이 그 헤지판 손익을 쓴다 — 아래 ★).
+    점수(싸다 + 캐리)가 높은 쪽을 많이 담되, 목표 DV01 의 ±15% 안에 드는
+    조합만 본다. 조합은 10장을 후보에 나누는 **모든 경우**를 세어 본다
+    (후보 셋이면 66가지). shortcut: 후보가 8개를 넘으면 점수 상위 8개만 본다 —
+    조합 수가 폭발한다(그때는 정수계획으로 올린다).
 
-    ★**손익 계열은 아직 헤지판이다.** 일별 손익은
-     `src/data/portfolio-backtest.json` 에서 오고 거기엔 헤지가 들어 있다.
-     여기서 벗긴 것은 **보유·DV01·현금·한도 층**뿐이다. DECISIONS 가 그 선을 적는다.
+    한 이름에 **최대 절반(5장)**까지만 — 10장을 한 종목에 넣는 것은 집중위험이고
+    「우량 회사채 10장」의 뜻이 아니다.
 
-    ## 100억 장 (A3)
+    돌려주는 것: `({열쇠: 장수}, 목표 ±15% 안에 들었나)`.
+    """
+    import itertools
+    cands = sorted(cands, key=lambda c: -c["edge"])[:8]
+    n = len(cands)
+    if not n:
+        return {}, False
+    lot_dv01 = [LOT_KRW * c["dur"] * 1e-4 for c in cands]
+    # 한 이름 최대 절반 — 다만 **현금을 다 쓰는 것이 더 세다**. 후보가 적어
+    # 절반 천장으로 10장을 못 채우면 천장을 그만큼 올린다(시험이 잡은 자리:
+    # 후보가 하나뿐이면 옛 판이 **한 장도 못 사고** 빈손으로 돌아왔다).
+    cap = max(bp.RV_LOTS // 2, -(-bp.RV_LOTS // n))
+    lo, hi = bp.RV_TARGET_DV01 * 0.85, bp.RV_TARGET_DV01 * 1.15
+    best = None
+    for combo in itertools.product(range(0, cap + 1), repeat=n):
+        if sum(combo) != bp.RV_LOTS:
+            continue
+        dv = sum(c * d for c, d in zip(combo, lot_dv01))
+        score = sum(c * x["edge"] for c, x in zip(combo, cands))
+        ok = lo <= dv <= hi
+        # 목표 안에 든 것이 먼저, 그 다음 점수. 아무것도 못 들면 목표에 가까운 것.
+        rank = (1 if ok else 0, score if ok else -abs(dv - bp.RV_TARGET_DV01))
+        if best is None or rank > best[0]:
+            best = (rank, combo, dv, ok)
+    if best is None:                              # 후보가 모두 5장 천장에 막혔다
+        return {}, False
+    _, combo, _dv, ok = best
+    return ({c["key"]: n_lots for c, n_lots in zip(cands, combo) if n_lots}, ok)
 
-    모든 크레딧은 100억의 **정수배**(최소 한 장)다. 후보마다 RV 위험예산의
-    1/K 를 목표로 잡아 장수로 **반올림**하고(목표 50억 미만 → 0장),
-    한 거래 천장(RV 예산의 20%)과 순 DV01·현금 1,000억을 **반올림 뒤에** 다시 본다.
-    한 장만으로 천장을 넘으면 **딱 한 장**을 허용하고 깃발을 세운다.
-    순위가 같으면 **짧은 쪽**을 먼저 — 평균 듀레이션 ≈1Y 가 목표다.
+
+def load_rv_holdings():
+    """RV 마지막 날 보유 — **상시 캐리 북**. 늘 100억 10장 [D-23 2026-12-04].
+
+    ## 바뀐 것 (D-15 → D-23)
+
+    옛 판은 RV 위험예산(배분기가 준 비중)에서 장수를 유도했다 — 그래서 어떤
+    날은 세 장, 어떤 날은 열 장이었고 현금이 137억만 돌았다. 새 전제는
+    **현금 1,000억을 늘 다 쓴다**는 것이고, 배분기·낙폭·변동성 타깃은 RV 를
+    **안 건드린다**. 그래서 이 함수는 예산을 **안 받는다**.
+
+    - 장수는 **늘 10장**(100억 × 10 = 1,000억).
+    - 목표 DV01 3,000만원/bp = 평균 듀레이션 ≈3Y (`_rv_lot_plan`).
+    - 고르는 기준은 **싸다(순위) + 캐리**. 헤지는 없다 — 아웃라이트 캐리 북이다.
+    - RV_TRADE_CAP(예산의 20%)은 **안 건다** — 예산이 없어졌다. 대신 한 이름
+      최대 5장이라는 집중 천장을 둔다.
+
+    ★IRS 헤지 레그는 여전히 **버린다**(A2) — 현금은 채권 명목만 쓴다. 그리고
+     일별 손익 계열은 아직 헤지가 들어간 엔진 결과다(★정직 규칙, D-15).
 
     돌려주는 것: `(보유, 대기, 못 읽은 까닭, 깃발)`.
     """
-    flags = {"singleLotOverCap": [], "unusedBudget": 0.0, "avgDuration": None,
-             "replacements": 0, "trades": [], "creditNotional": 0.0}
+    flags = {"onTarget": False, "avgDuration": None, "replacements": 0,
+             "trades": [], "creditNotional": 0.0, "carryPerKrwDay": None,
+             # 캐시 마지막 날의 크레딧 DV01 합 — 손익 척도의 **분모**다.
+             "nativeDv01": 0.0}
     try:
         import pandas as pd
     except Exception:
@@ -364,63 +405,42 @@ def load_rv_holdings(budget_dv01: float = 0.0):
         # 수정 듀레이션은 캐시의 두 수가 **이미** 함의한다: dv01 = 명목 x 듀 x 1e-4
         dur = (dv / (amt * 1e-4)) if amt > 0 else 0.0
         rank = r.get("rank_pct")
+        # 캐시의 캐리는 **하루치**다(`adapter_rv` 가 `/DAYS` 한다). 3개월 = 63영업일.
+        carry_day = (float(r.get("carry_credit_krw") or 0.0) / amt) if amt > 0 else 0.0
+        if dur <= 0:
+            continue
         cands.append({
             "key": key, "sector": parts[1], "tenor": parts[-1], "dur": dur,
             "rank": (float(rank) if rank == rank and rank is not None else None),
-            # 캐시의 캐리는 **하루치**다(`adapter_rv` 가 `/DAYS` 한다). 3개월 =
-            # 63영업일. 그대로 적으면 63배 작다(실측 2026-12-04: 29만원이 섰다).
-            "carryPerKrwDay": (float(r.get("carry_credit_krw") or 0.0) / amt
-                               if amt > 0 else 0.0),
+            "carryPerKrwDay": carry_day,
+            # 고르는 점수 — 「싸다」(0~1) + 연 캐리(%). 둘 다 큰 쪽이 좋다.
+            "edge": (float(rank or 0.0) / 100.0) + carry_day * BARS_Y * 100.0,
         })
     flags["creditNotional"] = round(sum(abs(float(r.get("notional_krw") or 0.0))
                                         for _, r in sub.iterrows()), 0)
-    # 순위 높은 순 → 같으면 **짧은 쪽** 먼저 (평균 듀레이션 1Y 목표)
-    cands.sort(key=lambda c: (-(c["rank"] or 0.0), c["dur"]))
-
-    cap = bp.RV_TRADE_CAP * budget_dv01
-    target = budget_dv01 / max(1, len(cands))
+    flags["nativeDv01"] = round(sum(abs(float(r["dv01_krw_per_bp"]))
+                                    for _, r in sub.iterrows()), 0)
+    plan, on_target = _rv_lot_plan(cands)
+    flags["onTarget"] = on_target
     holds: list = []
     waiting: list = []
-    used_dv01 = 0.0
-    for c in cands:
+    for c in sorted(cands, key=lambda c: -c["edge"]):
         name, kind, grade = _credit_name(c["sector"], c["tenor"])
-        dv_lot = LOT_KRW * c["dur"] * 1e-4          # 한 장의 DV01(원/bp)
-        if dv_lot <= 0:
-            waiting.append({"key": c["key"], "name": name,
-                            "why": "듀레이션을 못 구해 장수를 못 정했어요."})
-            continue
-        lots = int(round(target / dv_lot))
-        if lots * dv_lot > cap:
-            if dv_lot > cap:
-                # 한 장만으로 천장을 넘는다 → 딱 한 장. 깃발을 세운다.
-                lots = 1 if target >= 0.5 * dv_lot else 0
-                if lots:
-                    flags["singleLotOverCap"].append(name)
-            else:
-                lots = int(cap // dv_lot)
-        # 반올림 뒤 재점검 — 순 DV01 한도와 현금 1,000억
-        cash_now = sum(h["amount"] for h in holds)
-        while lots >= 1 and (used_dv01 + lots * dv_lot > bp.NET_DV01_LIMIT
-                             or cash_now + lots * LOT_KRW > bp.CASH_LIMIT):
-            lots -= 1
+        lots = int(plan.get(c["key"], 0))
         if lots < 1:
             waiting.append({
                 "key": c["key"], "name": name,
-                "why": (f"목표 {target / dv_lot * LOT_KRW / 1e8:.0f}억이 반 장(50억)에 "
-                        f"못 미쳐 한 장도 못 샀어요."
-                        if target < 0.5 * dv_lot
-                        else "순 DV01 또는 현금 한도가 남지 않아 못 샀어요.")})
+                "why": ("평균 듀레이션 3년(= DV01 3,000만원/bp)에 맞추는 10장 "
+                        "조합에서 빠졌어요 — 더 싸거나 캐리가 큰 후보가 먼저예요.")})
             continue
         amount = lots * LOT_KRW
-        dv01 = lots * dv_lot
-        used_dv01 += dv01
+        dv01 = lots * LOT_KRW * c["dur"] * 1e-4
         holds.append({
             "key": c["key"], "name": name, "grade": grade, "kind": kind,
             "tenor": c["tenor"],
             # 캐시는 수익률을 안 담는다(캐리와 RP 만 담는다) → 모른다
             "yieldPct": None,
-            # ★스크린이 주는 것은 **분위**(0~100)이고 z 가 아니다. 지금 셋은
-            #  전부 100분위라 z 가 정의되지 않는다 → null. 지어내지 않는다.
+            # ★스크린이 주는 것은 **분위**(0~100)이고 z 가 아니다 → null.
             "zScore": None,
             "carry3m": round(c["carryPerKrwDay"] * amount * 63.0, 0),
             "dv01": round(dv01, 0), "amount": amount, "lots": lots,
@@ -434,11 +454,28 @@ def load_rv_holdings(budget_dv01: float = 0.0):
     global RV_REPL_COUNT
     flags["trades"], flags["replacements"] = rv_credit_trades(df)
     RV_REPL_COUNT = int(flags["replacements"])
-    flags["unusedBudget"] = round(max(0.0, budget_dv01 - used_dv01), 0)
     tot = sum(h["amount"] for h in holds)
+    used_dv01 = sum(h["dv01"] for h in holds)
     flags["avgDuration"] = (round(used_dv01 / (tot * 1e-4), 3) if tot > 0 else None)
+    # 캐리 수익률(원/원/일) — 늘 1,000억이 투자돼 있다는 전제의 「이자」 계열이 쓴다.
+    flags["carryPerKrwDay"] = rv_carry_history(df)
     holds.sort(key=lambda h: -abs(h["dv01"]))
     return holds, waiting, None, flags
+
+
+def rv_carry_history(df) -> dict:
+    """날마다의 **캐리 수익률**(원/원/일) — 그날 보유 바스켓의 캐리 / 명목.
+
+    ★자료는 캐시의 `carry_credit_krw`(하루치)와 `notional_krw` **그것**이다.
+     장수를 날마다 다시 재단하지 않는 까닭: 캐리는 **수익률**이라 명목에 비례하고,
+     현금이 늘 1,000억이면 캐리 = 수익률 × 1,000억이다. 어느 장이 몇 장이었는지는
+     그 수를 바꾸지만(바스켓 구성), 바스켓 자체는 캐시가 날마다 들고 있다.
+    """
+    cred = df[df["instrument_key"].str.startswith("CREDIT")]
+    g = cred.groupby("date").agg(c=("carry_credit_krw", "sum"),
+                                 n=("notional_krw", "sum"))
+    return {str(d): (float(r.c) / float(r.n) if float(r.n) > 0 else 0.0)
+            for d, r in g.iterrows()}
 
 
 def _mom_entry_date(rows: list[dict], tenor: str) -> str | None:
@@ -614,8 +651,30 @@ def load_macro_signals() -> list[dict]:
 # 파이프라인 — 주마다 돈다
 # ══════════════════════════════════════════════════════════════════════
 def dv01_of(w: dict[str, float], k: str, mult: float, sc: dict) -> float:
-    """비중 → DV01(원/bp). **환산이 여기 한 곳**이다 — 두 군데서 유도하면 갈린다."""
+    """비중 → DV01(원/bp). **환산이 여기 한 곳**이다 — 두 군데서 유도하면 갈린다.
+
+    ★RV 는 비중의 함수가 아니다 [D-23] — 늘 10장이라 **실보유**가 그 수다.
+     예전에는 호출부마다 `rv` 를 따로 덮어썼고(한도·방·탭 셋), 한 자리를
+     잊으면 쥐지도 않은 위험이 화면에 섰다. 여기 한 곳에서 가른다.
+    """
+    if k == "rv":
+        return rv_dv01()
     return w[k] * sc["scale"] * sc["dv01Unit"][k] * mult
+
+
+def rv_scale(sc: dict) -> float:
+    """RV 손익 계열을 **실보유 DV01**에 맞추는 배수.
+
+    RV 슬리브 손익은 고유 크기로 들어온다 — 캐시 마지막 날 **크레딧 DV01 합**
+    (버킷 셋 × `UNIT_DV01`)이 그 크기다. 실제 북은 1,000억 10장이므로 배수는
+    `실보유 DV01 / 캐시 크레딧 DV01` 이고, 뜻은 「같은 바스켓을 그만큼 더 쥔다」다.
+
+    ★`scale.dv01Unit["rv"]`(= σ / 시장σ)를 쓰지 않는 까닭: 그 수는 **헤지된**
+     북의 위험이 함의하는 DV01(108만/bp)이라 분모가 너무 작아 배수가 31.8배로
+     튄다. 분모는 **같은 단위의 크레딧 DV01**이어야 한다(실측: 11.5배).
+    """
+    native = RV_FLAGS.get("nativeDv01") or 0.0
+    return (rv_dv01() / native) if native > 0 else 0.0
 
 
 def month_of(d: str) -> tuple[int, int]:
@@ -657,7 +716,9 @@ def run_pipeline(dates: list[str], daily_raw: dict[str, list[float]], vol: dict,
     book_daily = [0.0] * n
     cost_daily = [0.0] * n
     events: list[dict] = []
-    prev_dv01 = {k: 0.0 for k in KEYS}
+    OVL = bp.OVERLAY_KEYS
+    rv_sc = rv_scale(sc)                       # RV 는 날마다 같은 배수다(고정 보유)
+    prev_dv01 = {k: 0.0 for k in OVL}
     cur_w = {k: 0.0 for k in KEYS}
     cur_assigned = {k: 0.0 for k in KEYS}
     cur_mult = 1.0
@@ -678,20 +739,23 @@ def run_pipeline(dates: list[str], daily_raw: dict[str, list[float]], vol: dict,
             if tilt:
                 last_tilt_month = mth
             # ① 전략 사이 비중 (ERC + 월 Calmar 기울임 + 50% 천장)
-            iw = bp.inter_strategy_weights(KEYS, daily, upto=i, tilt=tilt)
+            # ★배분기는 **오버레이만** 본다 [D-23]. RV 는 상시 캐리 북이라
+            #  비중이 없다 — 늘 1,000억 10장이고 아래 어느 층도 안 깎는다.
+            iw = bp.inter_strategy_weights(list(OVL), daily, upto=i, tilt=tilt,
+                                           cap=bp.OVERLAY_CAP)
             assigned = dict(iw["final"])
             # ④ 전략 낙폭 — 걸린 전략은 제 예산의 절반만 쓴다
-            used = {k: assigned[k] * ddc[k]["scale"][i] for k in KEYS}
+            used = {k: assigned[k] * ddc[k]["scale"][i] for k in OVL}
             # ③ 못 쓴 예산을 나머지에 비례 재배분 (천장 안에서)
             rd = bp.redistribute(assigned, used,
-                                 cap={k: bp.STRATEGY_CAP for k in KEYS})
+                                 cap={k: bp.OVERLAY_CAP for k in OVL})
             final_w = rd["final"]
             notes["redistributed"] = sum(abs(v) for v in rd["moved"].values())
             notes["unused"] = rd["unused"]
             # ⑤ 조건부 변동성 타깃
             cur_mult = float(vol["aligned"][i]["mult"])
             # ⑥ 한도 점검 — 비중을 DV01 로 옮겨 실제로 건다
-            net = {k: dv01_of(final_w, k, cur_mult, sc) for k in KEYS}
+            net = {k: dv01_of(final_w, k, cur_mult, sc) for k in OVL}
             net["mr"] = 0.0                       # MR 은 순0 (다리 한도로 따로 본다)
             # ★MR 다리 한도를 **실제로** 건다. 여기 다리는 `load_mr_series` 가
             #  읽어 온 **오늘의 밴드 구성**이라, 지난 주들에도 같은 구성을 씌우는
@@ -701,16 +765,21 @@ def run_pipeline(dates: list[str], daily_raw: dict[str, list[float]], vol: dict,
             mr_dv01_now = abs(dv01_of(final_w, "mr", cur_mult, sc))
             legs_now = (mr_tenor_legs(MR_UNIT_LEGS, mr_dv01_now)
                         if i == starts_last else [])
+            # ★한도는 **오버레이 순**에 건다(±3,000만). RV 는 이 방을 안 먹는다 —
+            #  북 전체 천장(6,000만)은 둘의 합에 따로 걸고 패널이 그것을 적는다.
             lc = bp.limit_check(
-                net, {r["tenor"]: r["dv01"] for r in legs_now}, {})
+                net, {r["tenor"]: r["dv01"] for r in legs_now}, {},
+                net_limit=bp.OVERLAY_DV01_LIMIT)
             for b in lc["breach"]:
                 notes["breaches"].append({"i": i, **b})
-            final_w = {k: final_w[k] * lc["scale"][k] for k in KEYS}
+            final_w = {k: final_w[k] * lc["scale"][k] for k in OVL}
             # ⑦ 네팅 — 되맞춤 주문을 종목군으로 합쳐 순량에만 비용
-            dv01_now = {k: dv01_of(final_w, k, cur_mult, sc) for k in KEYS}
-            orders = {k: {ORDER_INST[k]: dv01_now[k] - prev_dv01[k]} for k in KEYS}
+            # ★되맞춤 비용은 **오버레이만** 낸다 — RV 는 주마다 크기를 안 바꾼다
+            #  (교체는 제 엣지 문턱이 정하고 그 비용은 RV 손익에 이미 들어 있다).
+            dv01_now = {k: dv01_of(final_w, k, cur_mult, sc) for k in OVL}
+            orders = {k: {ORDER_INST[k]: dv01_now[k] - prev_dv01[k]} for k in OVL}
             netted = bp.net_orders(orders, cost_mult=cost_mult)
-            for k in KEYS:
+            for k in OVL:
                 # ★`d` 로 받지 않는다 — 바깥 루프의 **날짜**가 `d` 다. 가렸더니
                 #  사건의 `date` 칸에 DV01 숫자가 들어갔다(실측 2026-12-04).
                 traded = abs(orders[k][ORDER_INST[k]])
@@ -724,7 +793,9 @@ def run_pipeline(dates: list[str], daily_raw: dict[str, list[float]], vol: dict,
             notes["netSaved"] += netted["saved"]
             notes["netGross"] += netted["grossCost"]
             prev_dv01 = dv01_now
-            cur_w, cur_assigned = final_w, assigned
+            # RV 는 비중이 아니라 **고정 보유**다 — 1.0 을 적어 「늘 100%」를 말한다.
+            cur_w = {**final_w, "rv": 1.0}
+            cur_assigned = {**assigned, "rv": 1.0}
             # 사건 기록
             for k in KEYS:
                 for e in ddc[k]["events"]:
@@ -740,8 +811,11 @@ def run_pipeline(dates: list[str], daily_raw: dict[str, list[float]], vol: dict,
             w_hist[k][i] = cur_w[k]
             assigned_hist[k][i] = cur_assigned[k]
         mult_hist[i] = cur_mult
-        book_daily[i] = (sum(cur_w[k] * daily[k][i] for k in KEYS)
-                         * sc["scale"] * cur_mult) - cost_daily[i]
+        # ★한 자리에서만 센다 [§2] — 북 손익 = 오버레이 기여 + RV 기여 − 북 비용.
+        #  `contributions()` 가 같은 식을 연 환산으로 재므로 `residual` 이 0 이다.
+        book_daily[i] = (sum(cur_w[k] * daily[k][i] for k in OVL)
+                         * sc["scale"] * cur_mult
+                         + rv_sc * daily["rv"][i]) - cost_daily[i]
 
     # 배수가 바뀐 자리를 사건으로
     for i in range(1, n):
@@ -836,12 +910,23 @@ def contributions(r: dict, dates: list[str], sc: dict) -> dict[str, float]:
     `bridge.residual` 이 0 이어야 한다(반올림 말고는 남을 것이 없다).
     """
     n = max(1, len(dates))
-    out = {}
-    for k in KEYS:
-        tot = sum(r["w"][k][i] * sc["scale"] * r["mult"][i] * r["dailyAdj"][k][i]
-                  for i in range(len(dates)))
-        out[k] = tot * bp.BARS / n
-    return out
+    return {k: sum(contrib_daily(r, sc, k)) * bp.BARS / n for k in KEYS}
+
+
+def contrib_daily(r: dict, sc: dict, k: str) -> list[float]:
+    """★§2 — 전략의 **유일한** 손익 계열(원/일, 북 척도, 제 비용 뺀 뒤).
+
+    탭 KPI · 손익 차트 · 누적 손익의 선 · 성과 표 · 대사가 **전부 이것**을 읽는다.
+    옛 판은 탭이 슬리브 고유 크기를 읽고 결합 북은 척도를 올린 수를 읽어서,
+    한 화면에 0.58+1.40+0.06 = 2.04억과 10.17억이 같이 섰다(오너 실측).
+
+    RV 는 **고정 보유**라 비중도 변동성 배수도 안 걸린다 [D-23].
+    """
+    if k == "rv":
+        rv_sc = rv_scale(sc)
+        return [rv_sc * x for x in r["dailyAdj"]["rv"]]
+    return [r["w"][k][i] * sc["scale"] * r["mult"][i] * r["dailyAdj"][k][i]
+            for i in range(len(r["dailyAdj"][k]))]
 
 
 def cost_slope(runs: dict) -> float:
@@ -893,18 +978,21 @@ def monthly_weights(dates: list[str], w: dict[str, list[float]],
     months = sorted(last_of)[-12:]
     # 앞 0 을 안 붙인다 — 열 14개에 기둥이 31px 라 「01월」은 이웃과 붙는다.
     cols = ["배정"] + [f"{m[1]}월" for m in months] + ["현재"]
+    # ★오버레이 위험 몫이다 [D-23]. RV 는 비중이 없으므로 **0 으로 싣는다** —
+    #  열을 빼면 계약(세 열쇠)이 깨지고, 1.0 을 적으면 기둥을 RV 가 다 먹는다.
+    OVL = bp.OVERLAY_KEYS
     rows: dict[str, list[float]] = {k: [] for k in KEYS}
-    # 배정 = 가장 최근 주의 **배정** 몫
-    tot0 = sum(assigned[k][-1] for k in KEYS) or 1.0
-    for k in KEYS:
+    rows["rv"] = [0.0] * (len(months) + 2)
+    tot0 = sum(assigned[k][-1] for k in OVL) or 1.0
+    for k in OVL:
         rows[k].append(round(assigned[k][-1] / tot0, 4))
     for m in months:
         i = last_of[m]
-        tot = sum(w[k][i] for k in KEYS) or 1.0
-        for k in KEYS:
+        tot = sum(w[k][i] for k in OVL) or 1.0
+        for k in OVL:
             rows[k].append(round(w[k][i] / tot, 4))
-    totl = sum(w[k][-1] for k in KEYS) or 1.0
-    for k in KEYS:
+    totl = sum(w[k][-1] for k in OVL) or 1.0
+    for k in OVL:
         rows[k].append(round(w[k][-1] / totl, 4))
     markers = []
     for e in events:
@@ -942,22 +1030,40 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
     vh = vol["hist"]
     vlo = max(0, len(vh["dates"]) - 520)
 
+    bdv = book_dv01(r, last, sc)
+    rvp = rv_parts(dates, contrib_daily(r, sc, "rv"))
     combined = {
         "asof": dates[last],
         "cost": cost,
+        # ── v2 [D-23] — RV 캐리 북 · 오버레이 · 북 델타 · 패널마다 한 줄 ──
+        "rvBook": rv_book_contract(),
+        "overlay": {"net": bdv["overlay"], "limit": bdv["overlayLimit"],
+                    "mrNet": bdv["mrNet"], "room": bdv["room"]},
+        "bookDv01": {"rv": bdv["rv"], "overlay": bdv["overlay"],
+                     "total": bdv["total"], "limit": bdv["limit"]},
+        "decisionLines": {
+            "allocation": line_allocation(r, last),
+            "limits": line_limits(bdv),
+            "marketVol": line_market_vol(r["mult"][last],
+                                         vol["aligned"][last]["state"] or 0.0,
+                                         vol["aligned"][last]["regime"]),
+            "pnl": line_pnl(contrib, book_cost, m["annPnl"], rvp),
+        },
         "kpi": {
             "calmar": m["calmar"], "annualPnl": m["annPnl"],
             "maxDrawdown": m["maxDrawdown"], "recoveryDays": m["recoveryDays"],
             "costShare": round(tot_cost / gross, 4) if gross > 0 else 0.0,
             "riskMult": round(r["mult"][last], 4),
         },
+        # ★배분은 **오버레이만**이다 [D-23] — RV 는 비중이 아니라 고정 100% 다.
+        #  RV 행을 끼우면 도넛이 「RV 를 줄였다」로 읽힌다.
         "allocation": {
             "rows": [
                 {"strategy": k,
                  "assigned": round(r["assigned"][k][last], 4),
                  "redistribution": round(r["w"][k][last] - r["assigned"][k][last], 4),
                  "final": round(r["w"][k][last], 4)}
-                for k in KEYS
+                for k in bp.OVERLAY_KEYS
             ] + _unused_row(r, last),
             # ★별표(`**`)를 쓰지 않는다 — 화면은 이 글자를 **그대로** 세우므로
             #  마크다운 강조가 날글자로 보인다(실측 2026-12-04).
@@ -969,9 +1075,9 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         # 전략 선은 **북 척도**로 올려 같은 자에 놓는다(안 그러면 바닥에 붙는다).
         "pnl": {
             "dates": d_thin, "cum": cum_t, "drawdown": dd_t,
+            # ★§2 — 선 셋이 **기여 계열**이다. 셋의 합 − 북 비용 = 결합 선.
             "byStrategy": {
-                k: thin(dates, cum_and_dd([x * r["w"][k][-1] * sc["scale"]
-                                           for x in daily[k]])[0])[1][0]
+                k: thin(dates, cum_and_dd(contrib_daily(r, sc, k))[0])[1][0]
                 for k in KEYS
             },
         },
@@ -1008,7 +1114,9 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         "perfRows": [
             _perf_row("book", "결합 북", metrics(runs[cost]["daily"])),
         ] + [
-            _perf_row(k, LABEL[k], metrics(runs[cost]["dailyAdj"][k])) for k in KEYS
+            # ★§2 — 성과 표도 **기여 계열**을 읽는다(슬리브 고유 크기가 아니다).
+            _perf_row(k, LABEL[k], metrics(contrib_daily(runs[cost], sc, k)))
+            for k in KEYS
         ],
         # 거래비용 합계와 상계로 줄인 몫 — 성과 패널 아래 두 줄.
         "costTotals": {
@@ -1058,7 +1166,7 @@ def _unused_row(r: dict, i: int) -> list[dict]:
     0.1252 + 0.5 + 0.25 = 0.8752 → 12.48%p 가 아무에게도 안 갔다). 도넛에서
     그 조각이 빠지면 합이 안 맞는 그림이 된다.
     """
-    left = 1.0 - sum(r["w"][k][i] for k in KEYS)
+    left = 1.0 - sum(r["w"][k][i] for k in bp.OVERLAY_KEYS)
     if left <= 5e-4:
         return []
     return [{"strategy": "unused", "assigned": 0.0,
@@ -1137,21 +1245,37 @@ def _perf_row(key: str, label: str, m: dict) -> dict:
             "calmar": m["calmar"]}
 
 
+def book_dv01(r: dict, i: int, sc: dict) -> dict:
+    """북 델타 한 벌 — **RV + 오버레이** [D-23]. 한 곳에서만 센다."""
+    w = {k: r["w"][k][i] for k in KEYS}
+    mom = dv01_of(w, "momentum", r["mult"][i], sc)
+    mr = 0.0                                    # MR 은 순0 (다리 한도로 따로 본다)
+    rv = rv_dv01()
+    recv, pay = bp.momentum_room(mr, limit=bp.OVERLAY_DV01_LIMIT)
+    return {"rv": round(rv, 0), "overlay": round(mom + mr, 0),
+            "total": round(rv + mom + mr, 0), "limit": bp.BOOK_DV01_LIMIT,
+            "mrNet": round(mr, 0), "momentum": round(mom, 0),
+            "overlayLimit": bp.OVERLAY_DV01_LIMIT,
+            "room": {"receive": round(recv, 0), "pay": round(pay, 0)}}
+
+
 def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
-    dv = {k: dv01_of({kk: r["w"][kk][i] for kk in KEYS}, k, r["mult"][i], sc)
-          for k in KEYS}
-    dv["mr"] = 0.0
-    # ★RV 는 **장수로 재단한 실보유**가 순 델타에 든다(A2/A3) — 비중에서 유도한
-    #  예산이 아니다. 예산을 세우면 쥐지도 않은 위험이 한도 패널에 선다.
-    dv["rv"] = rv_dv01()
-    net = sum(dv.values())
-    lim = bp.NET_DV01_LIMIT
-    rows = [{"key": "net", "label": "순 델타", "value": round(net, 0), "limit": lim,
-             "signed": True, "breach": abs(net) > lim, "unit": "krwPerBp"}]
-    for k in ("rv", "momentum"):
-        rows.append({"key": k, "label": LABEL[k], "value": round(dv[k], 0),
-                     "limit": lim, "signed": True, "breach": abs(dv[k]) > lim,
-                     "unit": "krwPerBp"})
+    b = book_dv01(r, i, sc)
+    rows = [
+        {"key": "book", "label": "북 델타", "value": b["total"],
+         "limit": bp.BOOK_DV01_LIMIT, "signed": True,
+         "breach": abs(b["total"]) > bp.BOOK_DV01_LIMIT, "unit": "krwPerBp"},
+        # ★한도는 오버레이에 걸린다 — RV 는 이 방을 안 먹는다 [D-23].
+        {"key": "overlay", "label": "오버레이 순", "value": b["overlay"],
+         "limit": bp.OVERLAY_DV01_LIMIT, "signed": True,
+         "breach": abs(b["overlay"]) > bp.OVERLAY_DV01_LIMIT, "unit": "krwPerBp"},
+        {"key": "rv", "label": "RV(고정)", "value": b["rv"],
+         "limit": bp.RV_TARGET_DV01, "signed": True, "breach": False,
+         "unit": "krwPerBp"},
+        {"key": "momentum", "label": LABEL["momentum"], "value": b["momentum"],
+         "limit": bp.OVERLAY_DV01_LIMIT, "signed": True,
+         "breach": abs(b["momentum"]) > bp.OVERLAY_DV01_LIMIT, "unit": "krwPerBp"},
+    ]
     # 현금 — RV 현금채만 쓴다. 브리프 §row2-1 이 이 줄을 요구하고, 없으면
     # 한도 패널 아래가 통째로 빈다(실측 2026-12-04 스크린샷).
     cash = rv_cash()
@@ -1164,7 +1288,8 @@ def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
 def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> dict:
     r = runs[cost]
     last = len(dates) - 1
-    sd = r["dailyAdj"][key]
+    # ★§2 — **기여 계열 하나**가 이 탭의 모든 손익이다(KPI·그림·낙폭·성과).
+    sd = contrib_daily(r, sc, key)
     cum, dd = cum_and_dd(sd)
     m = metrics(sd)
     d_thin, (cum_t, dd_t) = thin(dates, cum, dd)
@@ -1179,12 +1304,14 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
             "finalRisk": round(r["w"][key][last], 4),
             "assigned": round(r["assigned"][key][last], 4),
             "delta": round(r["w"][key][last] - r["assigned"][key][last], 4),
-            # ★N1 — 북 안에서의 기여(북 척도). `annualPnl` 은 신호 혼자의 크기다.
+            # ★§2 — 기여와 연손익은 **같은 수**다(계열이 하나이므로).
             "contribution": round(contributions(r, dates, sc)[key], 2),
             "calmar": m["calmar"], "annualPnl": m["annPnl"],
             "maxDrawdown": m["maxDrawdown"], "recoveryDays": m["recoveryDays"],
         },
         "pnl": {"dates": d_thin, "cum": cum_t},
+        # 패널 머리말 한 줄 — 자료에서 날마다 계산한다(코드에 틀만).
+        "decisionLines": {},
         "limits": [],
         "drawdown": {
             "dates": d_thin, "drawdown": dd_t, "threshold": round(ds, 2),
@@ -1210,13 +1337,16 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
         cash = rv_cash()
         dv = rv_dv01()                             # 실보유(장수로 재단) — A2/A3
         out["limits"] = [
-            {"key": "net", "label": "순 DV01", "value": round(dv, 0),
-             "limit": bp.NET_DV01_LIMIT, "signed": True,
-             "breach": abs(dv) > bp.NET_DV01_LIMIT, "unit": "krwPerBp"},
+            # ★RV 는 한도가 아니라 **목표**다 — 상시 캐리 북이라 깎이지 않는다.
+            {"key": "rv", "label": "RV DV01(고정)", "value": round(dv, 0),
+             "limit": bp.RV_TARGET_DV01, "signed": True, "breach": False,
+             "unit": "krwPerBp"},
             {"key": "cash", "label": "현금", "value": round(cash, 0),
              "limit": bp.CASH_LIMIT, "signed": False,
              "breach": cash > bp.CASH_LIMIT, "unit": "krw"},
         ]
+        out["rvParts"] = rv_parts(dates, sd)
+        out["decisionLines"]["rvHoldings"] = line_rv_holdings(dates[last])
         # ★거래 줄 — 북 층 사건 + **크레딧 월 재선정**(진입·청산·교체, N6).
         out["trades"] = (RV_FLAGS.get("trades") or []) + out["trades"]
         out["trades"] = out["trades"][-10:]
@@ -1244,6 +1374,7 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
              "value": round(r["ddc"]["mr"]["scale"][last], 3),
              "limit": 1.0, "signed": False, "breach": False, "unit": "frac"},
         ]
+        out["decisionLines"]["mrHoldings"] = line_mr_holdings()
         worst = max((abs(l["dv01"]) for l in legs), default=0.0)
         out["mr"] = {
             "holdings": [], "zBars": MR_BARS, "entryZ": 2.0,
@@ -1254,14 +1385,15 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
         }
     else:
         legs, why = load_mom_legs()
-        # ★나머지의 순 = **RV 실보유**(장수 재단) + MR(순0). 예산이 아니다 — 방은
-        #  쥔 것에 대해 열려야 한다(A2).
-        others = rv_dv01()
-        recv, pay = bp.momentum_room(others)
+        # ★나머지의 순 = **MR 순**(≈0)뿐이다 [D-23] — RV 는 오버레이 방을
+        #  안 먹는다(제 한도가 따로 있다). 옛 판은 RV 실보유를 여기 넣어서
+        #  모멘텀의 리시브 방이 RV 만큼 좁아져 있었다.
+        others = 0.0
+        recv, pay = bp.momentum_room(others, limit=bp.OVERLAY_DV01_LIMIT)
         out["limits"] = [
-            {"key": "net", "label": "순 DV01", "value": round(dv, 0),
-             "limit": bp.NET_DV01_LIMIT, "signed": True,
-             "breach": abs(dv) > bp.NET_DV01_LIMIT, "unit": "krwPerBp"},
+            {"key": "net", "label": "오버레이 순 DV01", "value": round(dv, 0),
+             "limit": bp.OVERLAY_DV01_LIMIT, "signed": True,
+             "breach": abs(dv) > bp.OVERLAY_DV01_LIMIT, "unit": "krwPerBp"},
         ]
         # ★다리를 **북 척도로** 옮긴다. 원장의 날 DV01 은 슬리브 제 크기(7만/bp)라
         #  같은 화면의 한도 패널(북 척도 100만/bp)과 자릿수가 다르다 — 한 화면에
@@ -1282,9 +1414,160 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
             "room": {"receive": round(recv, 0), "pay": round(pay, 0),
                      "othersNet": round(others, 0)},
         }
+        out["decisionLines"]["momHoldings"] = line_mom_holdings(legs, dates[last])
         if why:
             out["momentum"]["note"] = why
     return out
+
+
+# ══════════════════════════════════════════════════════════════════════
+# RV 손익 두 조각 · 패널마다 결정 한 줄
+# ══════════════════════════════════════════════════════════════════════
+def rv_parts(dates: list[str], sd: list[float]) -> dict:
+    """RV 손익을 **이자(캐리)와 금리** 둘로 가른다 [D-23 · 오너 축소지시].
+
+    - `carry` 는 **실측**이다: 캐시의 하루치 캐리 / 명목 = 캐리 수익률, 거기에
+      늘 투자돼 있는 현금(채권 명목 합)을 곱한다.
+    - `rate` 는 **나머지**다 = 기여 − 캐리. 금리와 스프레드 평가손익이 함께 든다
+      (둘을 가를 자료가 캐시에 없다 — 롤·스프레드 네 조각은 **안 낸다**).
+
+    ★`roll`·`spread` 는 **빈 목록**이다. 0 을 적으면 「롤이 없었다」로 읽히는데
+     사실은 **「안 쟀다」**다. 계약의 칸은 남기고 점은 안 싣는다.
+    """
+    rate_by_date = RV_FLAGS.get("carryPerKrwDay") or {}
+    cash = rv_cash()
+    carry_c, rate_c = [], []
+    a = b = 0.0
+    for i, d in enumerate(dates):
+        c = float(rate_by_date.get(d, 0.0)) * cash
+        a += c
+        b += sd[i] - c
+        carry_c.append(round(a, 2))
+        rate_c.append(round(b, 2))
+    return {"dates": dates, "carry": carry_c, "rate": rate_c,
+            "roll": [], "spread": [],
+            "note": _plain("이자는 캐시의 실측 캐리 수익률 x 투자 원금이고, 금리는 "
+                           "나머지(금리·스프레드 평가손익)예요. 롤과 스프레드를 "
+                           "따로 가를 자료가 없어서 그 둘은 비워 뒀어요.")}
+
+
+def rv_book_contract() -> dict:
+    """계약의 `RvBook` — 늘 10장. 화면은 이것을 「고정」으로 적는다 [D-23].
+
+    ★두 곳에서 세지 않는다 — 꼭대기의 진단용 `rvBook` 도 이 함수를 쓴다.
+    """
+    lots = sum(h["lots"] for h in RV_HOLD)
+    return {"lots": lots, "notional": round(rv_cash(), 0),
+            "dv01": round(rv_dv01(), 0),
+            "durationY": RV_FLAGS.get("avgDuration"), "fixed": True}
+
+
+def _pct(x: float) -> str:
+    return f"{x * 100:.0f}%"
+
+
+def _eok(x: float) -> str:
+    """원 → 「+1.23억」. 결정 한 줄은 **수와 함께** 말한다."""
+    return f"{x / 1e8:+.2f}억"
+
+
+def _man(x: float) -> str:
+    """원/bp → 「+3,000만」. 북 델타 줄이 쓰는 꼴."""
+    return f"{x / 1e4:+,.0f}만"
+
+
+def _md(date: str) -> str:
+    return date[5:].replace("-", "-") if len(date) >= 10 else date
+
+
+def line_allocation(r: dict, last: int) -> str:
+    OVL = bp.OVERLAY_KEYS
+    tot = sum(r["w"][k][last] for k in OVL) or 1.0
+    # 반올림이 합 101% 가 되지 않게 **마지막 하나는 잔액**으로 적는다.
+    sh = [round(r["w"][k][last] / tot * 100) for k in OVL]
+    sh[-1] = 100 - sum(sh[:-1])
+    head = " · ".join(f"{LABEL[k]} {v}%" for k, v in zip(OVL, sh))
+    cut = [k for k in OVL if r["ddc"][k]["scale"][last] < 1.0]
+    if cut:
+        k = cut[0]
+        when = next((e["date"] for e in reversed(r["events"])
+                     if e.get("strategy") == k and e["kind"] == "ddCut"), None)
+        other = " · ".join(LABEL[x] for x in OVL if x != k)
+        why = (f"{LABEL[k]} 낙폭 감축 중({_md(when)}부터)이라 남은 예산을 {other}로"
+               if when else f"{LABEL[k]} 낙폭 감축 중이라 남은 예산을 {other}로")
+    else:
+        left = 1.0 - sum(r["w"][k][last] for k in OVL)
+        why = (f"천장에 걸려 {left * 100:.0f}%p 는 미배정"
+               if left > 5e-3 else "두 신호 다 감축 없음, 위험 기여가 같아지는 몫")
+    return f"오버레이 {head} — {why}"
+
+
+def line_limits(b: dict) -> str:
+    use = abs(b["overlay"]) / b["overlayLimit"] if b["overlayLimit"] else 0.0
+    return (f"북 델타 {_man(b['total'])}/bp = RV {_man(b['rv'])} · "
+            f"오버레이 {_man(b['overlay'])} — 오버레이 한도 "
+            f"{b['overlayLimit'] / 1e4:,.0f}만 중 {use * 100:.0f}%")
+
+
+def line_market_vol(mult: float, pct: float, regime: str) -> str:
+    tail = {"high": "80분위를 넘어 절반으로 줄임",
+            "low": "20분위 아래라 1.25배까지 올림"}.get(
+        regime, "80분위를 넘으면 줄임")
+    return f"선물 위험 {mult:.2f}배 유지 — 변동성 {pct:.0f}분위, {tail}"
+
+
+def line_pnl(contrib: dict, book_cost: float, combined: float,
+             parts: dict | None) -> str:
+    rv = f"RV {_eok(contrib['rv'])}"
+    if parts and parts["carry"]:
+        rv += f"(이자 {_eok(parts['carry'][-1] * bp.BARS / max(1, len(parts['dates'])))}"               f" · 금리 {_eok(parts['rate'][-1] * bp.BARS / max(1, len(parts['dates'])))})"
+    return (f"결합 {_eok(combined)} = {rv} + MR {_eok(contrib['mr'])} + "
+            f"Momentum {_eok(contrib['momentum'])} − 비용 "
+            f"{abs(book_cost) / 1e8:.2f}억")
+
+
+def line_rv_holdings(asof: str) -> str:
+    lots = sum(h["lots"] for h in RV_HOLD)
+    trades = RV_FLAGS.get("trades") or []
+    today = [t for t in trades if t["date"] == asof]
+    if today:
+        return (f"우량 회사채 {lots}장 보유 · 오늘 {today[0]['kind']} {len(today)}건 — "
+                f"월 재선정이 더 싼 칸으로 옮김")
+    return (f"우량 회사채 {lots}장 보유 · 오늘 교체 없음 — 더 싼 후보와의 차이가 "
+            f"왕복 비용 2bp를 못 넘음")
+
+
+def line_mr_holdings() -> str:
+    held = [b["series"] for b in MR_BARS if b["state"] == "held"]
+    wait = sum(1 for b in MR_BARS if b["state"] == "waiting")
+    if not MR_BARS:
+        return "계열 상태 자료가 없어요 — 25계열 캐시를 못 읽었어요"
+    names = " · ".join(held[:3]) if held else "없음"
+    return (f"{len(held)}개 계열 밴드 밖({names}) · 대기 {wait} — "
+            f"z가 ±2를 넘은 계열만 진입")
+
+
+def line_mom_holdings(legs: list[dict], asof: str) -> str:
+    if not legs:
+        return "원장에서 3Y/10Y 다리를 못 읽었어요"
+    pos = " · ".join(f"{l['tenor']} {'리시브' if l['dv01'] >= 0 else '페이'}"
+                     for l in legs)
+    # 금일 주문 — 원장 **마지막 두 줄**의 다리 DV01 이 같으면 주문이 없다.
+    order = "금일 주문 없음"
+    try:
+        with open(LEDGER_JSON, encoding="utf-8") as fh:
+            rows = (json.load(fh).get("rows") or [])
+        if len(rows) >= 2:
+            a, b = (rows[-2].get("legs") or {}), (rows[-1].get("legs") or {})
+            same = all(abs(float((a.get(t) or {}).get("dv01") or 0.0)
+                           - float((b.get(t) or {}).get("dv01") or 0.0)) < 1.0
+                       for t in ("3Y", "10Y"))
+            order = "금일 주문 없음" if same else "금일 주문 있음"
+    except (OSError, ValueError):
+        pass
+    days = [l["entryDate"] for l in legs if l.get("entryDate")]
+    held = (f"{max(days)}부터 유지" if days else "진입일은 원장 밖")
+    return f"지금 포지션 {pos} 유지 · {order} · 목표와 차이 없음 · {held}"
 
 
 def main() -> None:
@@ -1293,13 +1576,10 @@ def main() -> None:
     dates, daily, meta = load_daily()
     vol = load_vol(dates)
     sc = book_scale(daily, vol.get("sigmaBp") or MARKET_SIGMA_BP)
+    # ★RV 를 **먼저** 읽는다 [D-23] — 늘 10장이라 예산을 안 받고, 거꾸로
+    #  파이프라인이 RV 실보유 DV01 을 손익 척도로 쓴다(`rv_scale`).
+    RV_HOLD, RV_WAIT, RV_WHY, RV_FLAGS = load_rv_holdings()
     runs = {c: run_pipeline(dates, daily, vol, c, sc, meta) for c in COSTS}
-    # RV 보유는 **1.0× 의 마지막 주 예산**으로 한 번 재단한다(A3). 비용 배수는
-    # 보유를 바꾸지 않는다 — 손잡이는 손익에 걸리는 것이고 체결 장수가 아니다.
-    _r, _i = runs[1.0], len(dates) - 1
-    rv_budget = abs(dv01_of({k: _r["w"][k][_i] for k in KEYS}, "rv",
-                            _r["mult"][_i], sc))
-    RV_HOLD, RV_WAIT, RV_WHY, RV_FLAGS = load_rv_holdings(rv_budget)
     payload = {
         "generated": dt.date.today().isoformat(),
         "asof": dates[-1],
@@ -1307,17 +1587,18 @@ def main() -> None:
         "period": {"from": dates[0], "to": dates[-1], "bars": len(dates),
                    "note": (f"모든 지표와 그림이 {dates[0]} ~ {dates[-1]} "
                             f"{len(dates)}영업일 전 구간이에요.")},
-        "rvBook": {"creditNotional": RV_FLAGS.get("creditNotional"),
-                   "lotKrw": LOT_KRW, "lots": sum(h["lots"] for h in RV_HOLD),
-                   "dv01": round(rv_dv01(), 0), "cash": round(rv_cash(), 0),
-                   "budgetDv01": round(rv_budget, 0),
-                   "unusedBudgetDv01": RV_FLAGS.get("unusedBudget"),
+        "rvBook": {**rv_book_contract(),
+                   "creditNotional": RV_FLAGS.get("creditNotional"),
+                   "lotKrw": LOT_KRW, "cash": round(rv_cash(), 0),
+                   "targetDv01": bp.RV_TARGET_DV01,
+                   "onTarget": RV_FLAGS.get("onTarget"),
                    "avgDuration": RV_FLAGS.get("avgDuration"),
-                   "singleLotOverCap": RV_FLAGS.get("singleLotOverCap"),
                    "replacements": RV_FLAGS.get("replacements"),
-                   "note": ("IRS 헤지 레그는 이 북에서 빠졌어요(A2) — 현금은 채권 "
-                            "명목만 써요. 일별 손익 계열은 아직 헤지가 들어간 "
-                            "엔진 결과예요(★정직 규칙).")},
+                   "note": ("상시 캐리 북이에요 — 현금 1,000억을 100억 10장으로 "
+                            "늘 다 쓰고, 배분기·낙폭·변동성 타깃이 줄이지 않아요"
+                            "(D-23). IRS 헤지 레그는 이 북에서 빠졌어요(A2). "
+                            "일별 손익 계열은 아직 헤지가 들어간 엔진 결과예요"
+                            "(★정직 규칙).")},
         "keys": KEYS,
         "source": {
             "daily": "src/data/portfolio-backtest.json (sleeves[].daily)",

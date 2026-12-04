@@ -59,6 +59,23 @@ BASE_RISK = 0.75
 #: 전략 하나가 가질 수 있는 최대 위험 몫.
 STRATEGY_CAP = 0.50
 
+# ── v2 전제 [D-23 2026-12-04] — RV 는 상시 캐리 북, 배분기는 **오버레이만** ───
+#
+# 배분기(ERC·Calmar 기울임·낙폭 절반·변동성 타깃)가 거는 대상은 MR·Momentum
+# 둘뿐이다. RV 는 현금 1,000억을 늘 다 쓰는 캐리 북이라 **줄이지 않는다**.
+#: 배분기가 비중을 나누는 전략 — RV 는 여기 없다.
+OVERLAY_KEYS = ("mr", "momentum")
+#: 오버레이 순 DV01 한도(원/bp). RV 는 이 방을 **안 먹는다**.
+OVERLAY_DV01_LIMIT = NET_DV01_LIMIT
+#: 북 전체(RV + 오버레이) 천장(원/bp).
+BOOK_DV01_LIMIT = 60_000_000.0
+#: RV 장수와 목표 DV01 — 100억 10장 = 1,000억, 평균 듀레이션 ≈3Y.
+RV_LOTS = 10
+RV_TARGET_DV01 = 30_000_000.0
+#: ★오버레이 천장은 **둘**을 전제한 수다. 50% 를 그대로 쓰면 둘이 늘 50/50 이
+#:  되어 배분기가 아무 말도 안 한다(ERC 가 고른 것이 천장에 지워진다).
+OVERLAY_CAP = 0.75
+
 #: RV 한 거래가 가질 수 있는 RV 예산의 최대 몫.
 RV_TRADE_CAP = 0.20
 
@@ -260,7 +277,8 @@ def cap_weights(w: dict[str, float], *, cap: float = STRATEGY_CAP) -> dict[str, 
 
 def inter_strategy_weights(keys: list[str], daily: dict[str, list[float]], *,
                            upto: int, tilt: bool,
-                           halflife: int = EWMA_HALFLIFE) -> dict:
+                           halflife: int = EWMA_HALFLIFE,
+                           cap: float = STRATEGY_CAP) -> dict:
     """§4-1 — ERC → (월 1회) Calmar 기울임 → 재정규화 → 50% 천장.
 
     `tilt=False` 면 기울임을 건너뛴다(기울임은 **달마다**이고 비중은 주마다라서,
@@ -274,7 +292,7 @@ def inter_strategy_weights(keys: list[str], daily: dict[str, list[float]], *,
     tot = sum(mixed.values())
     mixed = {k: (v / tot if tot > 0 else 0.0) for k, v in mixed.items()}
     return {"erc": base, "calmar": cal, "tilt": mult,
-            "final": cap_weights(mixed), "cov": cov}
+            "final": cap_weights(mixed, cap=cap), "cov": cov}
 
 
 # ══════════════════════════════════════════════════════════════════════════
