@@ -27,9 +27,7 @@ import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Text } from '@coinbase/cds-web/typography';
 
 import { SIM_READY } from '@/pm/trading/data';
-import { SEG_LIGHT } from '@/pm/trading/fmt';
 import { SimulationView } from '@/pm/trading/SimulationView';
-import { Segmented } from '@/ui/ControlCard';
 /* 기다림과 실패는 **집 부품**이 진다 — `ui/DataState`. 새로 만들지 않는 까닭은
    그 파일 머리에 적혀 있다: 실패는 기다림과 다르게 생겨야 하고, 되돌림은
    「새로 고치세요」가 아니라 **버튼**이어야 한다. (CDS `Spinner` 는 deprecated 라
@@ -59,10 +57,6 @@ const ALL_TABS: { value: BookTab; label: string; title: string }[] = [
 
 const TABS = ALL_TABS.filter((t) => t.value !== 'sim' || SIM_READY);
 
-/** 알약이 한 줄에 서는 최소폭 — 실측. 말줄임이 안 생기는 폭이고, 칸 수를
- *  따라간다(시뮬이 꺼지면 넷이라 그만큼 좁다). */
-const SEG_W = TABS.length * 88;
-
 export function BookTabs() {
   const [tab, setTab] = useState<BookTab>('combined');
   const [cost, setCost] = useState<CostMult>(1);
@@ -75,10 +69,29 @@ export function BookTabs() {
     <VStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}>
       <HStack gap={2} alignItems="center" width="100%" minWidth={0}>
         <Text font="title3" as="h1" noWrap>Portfolio Trading</Text>
-        <Box width={SEG_W} style={SEG_LIGHT}>
-          <Segmented label="화면" value={tab} fill
-            onChange={(v) => setTab(v as BookTab)} options={TABS} />
-        </Box>
+        {/* 목업은 **밑줄 탭**이다(알약이 아니라). 집 부품 `Segmented` 를 쓰면
+            그 부품을 쓰는 다른 화면까지 바뀌므로, 이 레인 전용으로 여기에
+            둔다 — `role="tablist"`/`role="tab"` 은 그대로 지켜서 키보드와
+            시험이 전과 같이 집는다. */}
+        <div role="tablist" aria-label="화면"
+             style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
+          {TABS.map((o) => {
+            const on = o.value === tab;
+            return (
+              <button key={o.value} role="tab" type="button" aria-selected={on}
+                title={o.title} onClick={() => setTab(o.value)}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  padding: '4px 0 6px', font: 'inherit', fontSize: 14,
+                  fontWeight: on ? 700 : 500, whiteSpace: 'nowrap',
+                  color: on ? 'var(--color-fg)' : 'var(--color-fgMuted)',
+                  borderBottom: on ? '2px solid var(--color-fg)' : '2px solid transparent',
+                }}>
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
         {/* 목업: 기간과 비용 알약이 **탭과 같은 줄** 오른쪽에 선다.
             앞판은 알약이 KPI 상자 **안**에 있어서 지표 하나처럼 읽혔다. */}
         <Box style={{ flexGrow: 1 }} />

@@ -107,6 +107,37 @@ foreach ($k in @("rv", "mr", "momentum")) {
   Say $s.ok "/api/pfbook/strategy/$k 200" $(if ($s.ok) { "최종위험 {0:P1}" -f [double]$s.body.header.finalRisk } else { "$($s.status)" })
 }
 
+# ── 2b. 2026-12-04 디자인/숫자 패스가 건 네 가지 ──────────────────────────
+#
+# 오너가 이름을 지정한 줄들이다. 「고쳤다」는 주장 대신 **적재물의 수**로 잰다.
+if (Test-Path $baked) {
+  $pb2 = Get-Content $baked -Raw -Encoding UTF8 | ConvertFrom-Json
+  $rv = $pb2.strategy.rv."1.0".rv
+
+  # (1) RV 에 IRS 레그가 없다 — 무헤지 현금 크레딧 북
+  $irs = @($rv.holdings | Where-Object { $_.key -like "IRS:*" -or $_.kind -like "*IRS*" })
+  Say ($irs.Count -eq 0) "RV 에 IRS 레그 없음" $(if ($irs.Count) { "$($irs.Count) 개 남아 있어요" } else { "보유 $($rv.holdings.Count) 줄 전부 현금 채권" })
+
+  # (2) 크레딧은 100억 단위 — 장수가 정수고 명목이 100억의 배수
+  $bad = @($rv.holdings | Where-Object { [math]::Abs([double]$_.amount % 1e10) -gt 1 })
+  Say ($bad.Count -eq 0) "크레딧 100억 단위" $(if ($bad.Count) { "$($bad.Count) 줄이 100억 배수가 아니에요" } else { "전부 100억의 배수" })
+
+  # (3) 전략 기여 합 = 결합 손익 (대사)
+  $br = $pb2.combined."1.0".bridge
+  $resOk = $br -and ([math]::Abs([double]$br.residual) -lt 1e7)   # 0.1억 안
+  Say $resOk "전략 기여 합 = 결합 손익" $(if ($br) { "잔차 {0:N0} 원" -f [double]$br.residual } else { "bridge 칸이 없어요" })
+
+  # (4) 비용 비중이 알약 결과와 맞는가 — 0.5x~2.0x 가 함의하는 비용과 견준다
+  $cb = $pb2.combined."1.0".costBreakdown
+  $p05 = [double]$pb2.combined."0.5".kpi.annualPnl
+  $p20 = [double]$pb2.combined."2.0".kpi.annualPnl
+  # 비용이 선형이면 (0.5x - 2.0x) 손익차 = 1.5 x 연비용
+  $impliedCost = ($p05 - $p20) / 1.5
+  $shown = if ($cb) { [double]$cb.ownCost + [double]$cb.bookCost } else { 0 }
+  $costOk = $cb -and $impliedCost -gt 0 -and ([math]::Abs($shown - $impliedCost) / $impliedCost -lt 0.25)
+  Say $costOk "비용 비중 = 알약 결과와 일치" ("표시 {0:N2}억 vs 알약이 함의 {1:N2}억" -f ($shown/1e8), ($impliedCost/1e8))
+}
+
 # ── 3. 옛 끝점 — 그대로 산다 ──────────────────────────────────────────────
 $old = @("/api/instruments", "/api/forwards", "/api/volatility", "/api/universe",
          "/api/wall/summary", "/api/cashbond/instruments", "/api/paper",
