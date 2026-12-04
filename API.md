@@ -3,7 +3,7 @@
 화면 다섯이 읽는 모양. **정본은 `src/pm/book/types.ts`** 이고 이 문서는 그 요약과
 끝점·규약이다. 타입이 바뀌면 이 문서도 같이 바뀐다 — 둘이 갈리면 타입이 이긴다.
 
-모형 자료: `src/pm/book/mock.ts` (`mockCombined` · `mockStrategy` · `mockSimulation`).
+모형 자료: `src/pm/book/mock.ts` (`mockCombined` · `mockStrategy`).
 화면은 **모형으로 먼저 세우고** 엔진이 붙으면 컨테이너만 바꾼다.
 
 ## 끝점 셋
@@ -12,7 +12,6 @@
 |---|---|---|
 | GET | `/api/pfbook/combined?cost=1.0` | `CombinedPayload` |
 | GET | `/api/pfbook/strategy/{rv\|mr\|momentum}?cost=1.0` | `StrategyPayload` |
-| GET | `/api/pfbook/simulation?cost=1.0` | `SimulationPayload` |
 
 - `cost` 는 `0.5` · `1.0` · `2.0` 셋만 받는다. 다른 수는 **400** 이다.
 - 끝점 주소는 **`src/lib/staticPaths.ts` 에만** 적는다. 화면이 `API_BASE` 를 이어
@@ -74,19 +73,17 @@ momentum?    { holdings[], trend[], macro[], target[], room{receive,pay,othersNe
 - `momentum.room` 은 **비대칭**이다: `receive = 3,000만 − 나머지 순`,
   `pay = 3,000만 + 나머지 순`, 둘 다 **양수 크기**.
 
-### 3. 시뮬레이션 — `SimulationPayload`
+### 3. 시뮬레이션 — **이 계약에 없다** [OWNER 2026-12-04]
 
-```
-scenarios  [{key, label, pnl, maxDrawdown, blurb,
-             path{dates[], rate3y[], rate10y[]},
-             weeklyWeights{dates[], rows{strategy: number[]}},
-             multPath[],                       // weeklyWeights.dates 와 같은 축
-             byStrategy{rv,mr,momentum}, events[PathEvent]}]
-basisNote
-```
+「시뮬레이션은 오늘 것을 그대로 두라」는 지시로 범위에서 빠졌다.
 
-- `PathEvent.day` 는 **경과일 오프셋**이다(달력일이 아니라 경로 시작부터의 날수).
-- `multPath` 는 `weeklyWeights.dates` 축을 **공유한다** — 길이가 같아야 한다.
+- 새 서브탭의 **시뮬레이션 칸은 기존 화면을 그대로 띄운다** —
+  `src/pm/trading/SimulationView`. 새 적재물도, 새 끝점도 없다.
+- `/api/pf-sim/*` 와 그 엔진(`portfolio_sim.py`·`ondemand.py`·`allocate.py` 의 A/C)은
+  **안 건드린다**.
+- 주간 재배분을 시나리오 경로에 얹는 일도 **안 한다**.
+
+되살리려면 `types.ts` 끝의 그 주석과 커밋 `a71f1976` 을 본다.
 
 ## 얼린 뒤에 바꾸려면
 

@@ -1,0 +1,381 @@
+'use client';
+
+/**
+ * 결합 북(Combined Book) 화면 — 다섯 화면 중 첫 번째.
+ *
+ * 공용 부품은 전부 `./shell`·`@/pm/trading/fmt` 에서 온다(캐논 규칙 1).
+ * 이 파일이 새로 만드는 것은 둘뿐이다 — 둘 다 카탈로그에 없는 모양이라서다:
+ *   ① 배분 두 겹 도넛(인라인 SVG) — CDS·lightweight-charts 둘 다 도넛이 없다.
+ *   ② 월별 100% 누적 기둥(인라인 SVG) — `lightweight-charts` 는 범주형 기둥을
+ *      못 그린다(브리프 §row2-2 가 그렇게 적어 뒀다).
+ */
+
+import * as React from 'react';
+
+import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cds-web/tables';
+import { Text } from '@coinbase/cds-web/typography';
+
+import type { ScalePriceLine } from '@/chart/ScaleChart';
+import { TimeChart, type TimeLine } from '@/chart/TimeChart';
+import { eok, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
+import { directionVar } from '@/theme/tint';
+
+import {
+  BookGrid, CostPills, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
+  pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
+} from './shell';
+import {
+  STRATEGY_KEYS, STRATEGY_LABEL, type CombinedPayload, type CostMult, type VolRegime,
+} from './types';
+
+const REGIME_LABEL: Record<VolRegime, string> = { high: '고변동', mid: '중립', low: '저변동' };
+
+/** 컨테이너의 산 픽셀 크기 — 도넛·기둥 SVG 가 실제 폭에 맞춰 선을 긋는다
+ *  (viewBox 를 실측 폭과 다르게 두면 텍스트가 가로로 눌린다). */
+function useElSize<T extends HTMLElement>(): readonly [React.RefObject<T | null>, { w: number; h: number }] {
+  const ref = React.useRef<T | null>(null);
+  const [size, setSize] = React.useState({ w: 0, h: 0 });
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize({ w: Math.floor(el.clientWidth), h: Math.floor(el.clientHeight) });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
+
+const costLabel = (m: CostMult) => (m === 1 ? '1.0×' : `${m}×`);
+
+// ══════════════════════════════════════════════════════════════════════
+// 1-1. 배분 — 두 겹 도넛 + 표
+// ══════════════════════════════════════════════════════════════════════
+function ringOffsets(values: readonly number[]): { frac: number; before: number }[] {
+  let acc = 0;
+  return values.map((v) => {
+    const before = acc;
+    acc += v;
+    return { frac: v, before };
+  });
+}
+
+function AllocationPanel({ data }: { data: CombinedPayload }) {
+  const rows = data.allocation.rows;
+  const byKey = new Map(rows.map((r) => [r.strategy, r]));
+  const assigned = STRATEGY_KEYS.map((k) => byKey.get(k)?.assigned ?? 0);
+  const final = STRATEGY_KEYS.map((k) => byKey.get(k)?.final ?? 0);
+  const outer = ringOffsets(final);
+  const inner = ringOffsets(assigned);
+
+  const SIZE = 110;
+  const C = SIZE / 2;
+  const R_OUT = 46;
+  const SW_OUT = 12;
+  const R_IN = 30;
+  const SW_IN = 12;
+  const circOut = 2 * Math.PI * R_OUT;
+  const circIn = 2 * Math.PI * R_IN;
+
+  return (
+    <VStack style={{ height: '100%', gap: 8 }}>
+      <HStack style={{ gap: 14, flexGrow: 1, minHeight: 0 }} alignItems="center">
+        <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ flexShrink: 0 }}
+          aria-hidden="true">
+          <g transform={`rotate(-90 ${C} ${C})`}>
+            {outer.map((s, i) => (
+              <circle key={`o${STRATEGY_KEYS[i]}`} cx={C} cy={C} r={R_OUT} fill="none"
+                stroke={STRAT_COLOR[STRATEGY_KEYS[i]]} strokeWidth={SW_OUT}
+                strokeDasharray={`${s.frac * circOut} ${circOut}`}
+                strokeDashoffset={-s.before * circOut} />
+            ))}
+            {inner.map((s, i) => (
+              <circle key={`i${STRATEGY_KEYS[i]}`} cx={C} cy={C} r={R_IN} fill="none"
+                stroke={STRAT_COLOR[STRATEGY_KEYS[i]]} strokeWidth={SW_IN}
+                strokeDasharray={`${s.frac * circIn} ${circIn}`}
+                strokeDashoffset={-s.before * circIn} />
+            ))}
+          </g>
+        </svg>
+        <Table variant="ruled" compact accessibilityLabel="배분">
+          <TableHeader>
+            <TableRow>
+              <Th>신호</Th>
+              <Th num>배정</Th>
+              <Th num>재배분</Th>
+              <Th num>최종</Th>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.strategy}>
+                <TableCell><StratDot strategy={r.strategy} label={STRATEGY_LABEL[r.strategy]} /></TableCell>
+                <Num>{pct1(r.assigned)}</Num>
+                <Num>{pctDelta(r.redistribution)}</Num>
+                <Num strong>{pct1(r.final)}</Num>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </HStack>
+      <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{data.allocation.note}</Text>
+    </VStack>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 1-2. 누적 손익 + 낙폭
+// ══════════════════════════════════════════════════════════════════════
+function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
+  const { dates, cum, drawdown } = data.pnl;
+  const last = cum[cum.length - 1] ?? 0;
+  const innerGap = 6;
+  const cumH = Math.max(80, Math.floor((bodyH - innerGap) * 0.62));
+  const ddH = Math.max(60, bodyH - innerGap - cumH);
+
+  const cumLines: readonly TimeLine[] = [{
+    id: 'cum',
+    values: cum,
+    color: (p) => p.resolve(directionVar(last)),
+    area: 'solid',
+    areaColor: (p) => p.dim(directionVar(last), 14),
+  }];
+  const ddLines: readonly TimeLine[] = [{
+    id: 'dd',
+    values: drawdown,
+    color: (p) => p.down,
+    area: 'solid',
+    areaColor: (p) => p.dim(p.down, 14),
+  }];
+  const zero: readonly ScalePriceLine[] = [{ value: 0, color: (p) => p.line }];
+
+  return (
+    <VStack style={{ height: '100%', gap: innerGap }}>
+      <TimeChart height={cumH} dates={dates} lines={cumLines} priceLines={zero}
+        accessibilityLabel="누적 손익" />
+      <TimeChart height={ddH} dates={dates} lines={ddLines} priceLines={zero}
+        hideTimeAxis accessibilityLabel="낙폭" />
+    </VStack>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 1-3. 시장 변동성
+// ══════════════════════════════════════════════════════════════════════
+function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
+  const { mult, regime, gauges, history } = data.marketVol;
+  const MULT_ROW = 24;
+  const GAUGE_ROW = 36;
+  const chartH = Math.max(90, bodyH - MULT_ROW - GAUGE_ROW * 2 - GAP * 3);
+
+  const lines: readonly TimeLine[] = [
+    { id: 'pct3', values: history.pct3, color: (p) => p.refCd, width: 1 },
+    { id: 'pct10', values: history.pct10, color: (p) => p.refPolicy, width: 1 },
+    { id: 'state', values: history.state, color: (p) => p.fg, width: 2 },
+  ];
+  const marks: readonly ScalePriceLine[] = [
+    { value: 80, color: (p) => p.resolve(LIMIT_INK), dash: true },
+    { value: 20, color: (p) => p.resolve(LIMIT_INK), dash: true },
+  ];
+
+  return (
+    <VStack style={{ height: '100%', gap: GAP }}>
+      <HStack alignItems="baseline" style={{ gap: 8, flexShrink: 0, height: MULT_ROW }}>
+        <Text as="span" font="title3">{plain(mult, 2)}×</Text>
+        <Text as="span" font="legal" color="fgMuted">{REGIME_LABEL[regime]}</Text>
+      </HStack>
+      {gauges.map((g) => (
+        <Box key={g.tenor} style={{ flexShrink: 0, height: GAUGE_ROW }}>
+          <Gauge label={`${g.tenor} 분위`} pct={g.pct}
+            value={`${plain(g.pct, 0)}분위 · σ${plain(g.volBp, 1)}bp`}
+            note={g.adverse ? '불리' : undefined} />
+        </Box>
+      ))}
+      <TimeChart height={chartH} dates={history.dates} lines={lines} priceLines={marks}
+        accessibilityLabel="3Y·10Y 변동성 분위 역사" />
+    </VStack>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 2-1. 한도 사용
+// ══════════════════════════════════════════════════════════════════════
+function LimitsPanel({ data }: { data: CombinedPayload }) {
+  return (
+    <VStack style={{ gap: 8 }}>
+      {data.limits.rows.map((r) => <LimitBar key={r.key} row={r} height={20} />)}
+      <Text as="span" font="legal" color="fgMuted" style={{ marginTop: 4 }}>MR 다리</Text>
+      {data.limits.mrLegs.map((leg) => (
+        <Gauge key={leg.tenor} label={`${leg.tenor} 다리`} pct={(leg.dv01 / leg.limit) * 100}
+          value={eok(leg.dv01)} />
+      ))}
+    </VStack>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 2-2. 월별 위험 비중 — 100% 누적 기둥 (인라인 SVG)
+// ══════════════════════════════════════════════════════════════════════
+function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
+  const [ref, size] = useElSize<HTMLDivElement>();
+  const { columns, rows, markers } = data.monthly;
+  const n = columns.length;
+  const barGap = 4;
+  const topMargin = 16;
+  const bottomMargin = 16;
+  const plotH = Math.max(1, size.h - topMargin - bottomMargin);
+  const barW = n > 0 ? Math.max(1, (size.w - barGap * (n - 1)) / n) : 0;
+
+  return (
+    <VStack style={{ height: '100%', gap: 6 }}>
+      <HStack style={{ gap: 14, flexShrink: 0 }}>
+        {STRATEGY_KEYS.map((k) => <StratDot key={k} strategy={k} label={STRATEGY_LABEL[k]} />)}
+      </HStack>
+      <div ref={ref} style={{ flexGrow: 1, minHeight: 0, minWidth: 0 }}>
+        {size.w > 0 && size.h > 0 ? (
+          <svg width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}
+            role="img" aria-label="신호별 위험 비중 월별 100% 누적 기둥">
+            {columns.map((col, i) => {
+              const x = i * (barW + barGap);
+              let y = size.h - bottomMargin;
+              const segs = STRATEGY_KEYS.map((k) => {
+                const v = rows[k][i] ?? 0;
+                const hgt = v * plotH;
+                const segY = y - hgt;
+                y = segY;
+                return { k, v, y: segY, h: hgt };
+              });
+              return (
+                <g key={col}>
+                  {segs.map((s) => (
+                    <g key={s.k}>
+                      <rect x={x} y={s.y} width={barW} height={Math.max(0, s.h)}
+                        fill={STRAT_COLOR[s.k]} />
+                      {s.h >= 14 ? (
+                        <>
+                          <rect x={x + barW / 2 - 15} y={s.y + s.h / 2 - 6.5} width={30} height={13}
+                            rx={2} fill="var(--sr-card)" />
+                          <text x={x + barW / 2} y={s.y + s.h / 2} fontSize={10}
+                            textAnchor="middle" dominantBaseline="middle" fill="var(--color-fg)"
+                            style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            {pct1(s.v)}
+                          </text>
+                        </>
+                      ) : null}
+                    </g>
+                  ))}
+                  <text x={x + barW / 2} y={size.h - bottomMargin + 12} fontSize={10}
+                    textAnchor="middle" fill="var(--color-fgMuted)">
+                    {col}
+                  </text>
+                </g>
+              );
+            })}
+            {markers.map((m, i) => {
+              const x = m.column * (barW + barGap) + barW / 2;
+              return (
+                <g key={`${m.column}-${i}`}>
+                  <circle cx={x} cy={topMargin - 6} r={1.5} fill="var(--color-fg)" />
+                  <text x={x} y={topMargin - 8} fontSize={9} textAnchor="middle"
+                    fill="var(--color-fgMuted)">
+                    {m.text}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        ) : null}
+      </div>
+    </VStack>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 2-3. 성과
+// ══════════════════════════════════════════════════════════════════════
+function PerformancePanel({ data, cost }: { data: CombinedPayload; cost: CostMult }) {
+  return (
+    <Table variant="ruled" compact accessibilityLabel="성과">
+      <TableHeader>
+        <TableRow>
+          <Th num>비용</Th>
+          <Th num>연손익</Th>
+          <Th num>낙폭</Th>
+          <Th num>회복</Th>
+          <Th num>Calmar</Th>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {data.performance.map((row) => (
+          <TableRow key={row.cost} backgroundColor={row.cost === cost ? 'bgAlternate' : undefined}>
+            <Num strong={row.cost === cost}>{costLabel(row.cost)}</Num>
+            <Num strong={row.cost === cost}>{eok(row.annualPnl)}</Num>
+            <Num strong={row.cost === cost}>{eok(row.maxDrawdown)}</Num>
+            <Num strong={row.cost === cost}>{recoveryText(row.recoveryDays)}</Num>
+            <Num strong={row.cost === cost}>{plain(row.calmar)}</Num>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 메인
+// ══════════════════════════════════════════════════════════════════════
+export function CombinedView({ data, height, cost, onCost }: {
+  data: CombinedPayload;
+  height: number;
+  cost: CostMult;
+  onCost: (c: CostMult) => void;
+}): React.ReactElement {
+  const kpi: Kpi[] = [
+    { key: 'calmar', label: 'Calmar', value: plain(data.kpi.calmar) },
+    {
+      key: 'pnl', label: '연손익', value: eok(data.kpi.annualPnl),
+      tone: data.kpi.annualPnl > 0 ? 'up' : data.kpi.annualPnl < 0 ? 'down' : undefined,
+    },
+    {
+      key: 'dd', label: '최대낙폭', value: eok(data.kpi.maxDrawdown),
+      tone: data.kpi.maxDrawdown < 0 ? 'down' : undefined,
+    },
+    { key: 'recovery', label: '회복', value: recoveryText(data.kpi.recoveryDays) },
+    { key: 'cost', label: '비용 비중', value: pct1(data.kpi.costShare) },
+    { key: 'risk', label: '위험 배수', value: `${plain(data.kpi.riskMult, 2)}×` },
+  ];
+
+  return (
+    <BookGrid
+      height={height}
+      kpi={<KpiStrip items={kpi} right={<CostPills value={cost} onChange={onCost} />} />}
+      row1={(
+        <>
+          <Panel title="배분" grow={1}>
+            <AllocationPanel data={data} />
+          </Panel>
+          <Panel title="누적 손익" grow={1}>
+            {(bodyH) => <PnlPanel data={data} bodyH={bodyH} />}
+          </Panel>
+          <Panel title="시장 변동성" grow={1}>
+            {(bodyH) => <MarketVolPanel data={data} bodyH={bodyH} />}
+          </Panel>
+        </>
+      )}
+      row2={(
+        <>
+          <Panel title="한도 사용" grow={1}>
+            <LimitsPanel data={data} />
+          </Panel>
+          <Panel title="트레이딩 신호별 위험 비중 · 월별" grow={1}>
+            <MonthlyStackPanel data={data} />
+          </Panel>
+          <Panel title="성과" grow={1}>
+            <PerformancePanel data={data} cost={cost} />
+          </Panel>
+        </>
+      )}
+    />
+  );
+}

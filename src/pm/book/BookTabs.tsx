@@ -1,0 +1,159 @@
+/**
+ * Portfolio 서브탭 — 결합 북 | RV | MR | Momentum | 시뮬레이션 (2026-12-04).
+ *
+ * 이 파일이 **자료를 가져오는 유일한 자리**다. 낱장 화면
+ * (`CombinedView`·`StrategyView`)은 순수하다 — 적재물을 프롭으로 받기만 한다.
+ * 그 가름 덕분에 화면을 모형으로 먼저 세우고 엔진을 나중에 붙일 수 있었다.
+ *
+ * ## 시뮬레이션은 **오늘 것 그대로**다 [OWNER 2026-12-04]
+ *
+ * 그 칸은 기존 `src/pm/trading/SimulationView` 를 **한 자도 안 고치고** 띄운다.
+ * `/api/pf-sim/*` 도 그 엔진도 안 건드린다 — 범위에서 빠졌다(DECISIONS D-11).
+ *
+ * ## 창이 안 구른다
+ *
+ * `useBookHeight` 가 이 요소의 위부터 창 바닥까지 남은 픽셀을 **재서** 준다.
+ * 크롬(상단 내비 + 탭 줄) 높이를 상수로 적지 않는 까닭: 크롬이 바뀌면 조용히
+ * 깨지고, 그 깨짐은 「창이 조금 구른다」로만 보여서 오래 안 보인다.
+ */
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
+import { Text } from '@coinbase/cds-web/typography';
+
+import { SEG_LIGHT } from '@/pm/trading/fmt';
+import { SimulationView } from '@/pm/trading/SimulationView';
+import { Segmented } from '@/ui/ControlCard';
+/* 기다림과 실패는 **집 부품**이 진다 — `ui/DataState`. 새로 만들지 않는 까닭은
+   그 파일 머리에 적혀 있다: 실패는 기다림과 다르게 생겨야 하고, 되돌림은
+   「새로 고치세요」가 아니라 **버튼**이어야 한다. (CDS `Spinner` 는 deprecated 라
+   쓰지 않는다 — CLAUDE.md 규칙 5.) */
+import { ErrorState, LoadingState } from '@/ui/DataState';
+
+import { BookUnavailable, fetchCombined, fetchStrategy } from './api';
+import { CombinedView } from './CombinedView';
+import { useBookHeight } from './shell';
+import { StrategyView } from './StrategyView';
+import type { CombinedPayload, CostMult, StrategyKey, StrategyPayload } from './types';
+
+export type BookTab = 'combined' | StrategyKey | 'sim';
+
+const TABS: { value: BookTab; label: string; title: string }[] = [
+  { value: 'combined', label: '결합 북', title: '세 신호를 한 북으로 섞은 결과' },
+  { value: 'rv', label: 'RV', title: '상대가치 — 크레딧 싼 칸 매수 + IRS 헤지' },
+  { value: 'mr', label: 'MR', title: '평균회귀 — 25계열 (내부 규칙 불변)' },
+  { value: 'momentum', label: 'Momentum', title: '추세 + 매크로 — IRS 3Y/10Y' },
+  { value: 'sim', label: '시뮬레이션', title: '시나리오마다 경로 하나를 앞으로 돌린 결과' },
+];
+
+/** 다섯 알약이 한 줄에 서는 최소폭 — 실측. 말줄임이 안 생기는 폭이다. */
+const SEG_W = 440;
+
+export function BookTabs() {
+  const [tab, setTab] = useState<BookTab>('combined');
+  const [cost, setCost] = useState<CostMult>(1);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const height = useBookHeight(bodyRef);
+
+  return (
+    <VStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}>
+      <HStack gap={2} alignItems="center" width="100%" minWidth={0}>
+        <Text font="title3" as="h1" noWrap>Portfolio Trading</Text>
+        <Box width={SEG_W} style={SEG_LIGHT}>
+          <Segmented label="화면" value={tab} fill
+            onChange={(v) => setTab(v as BookTab)} options={TABS} />
+        </Box>
+      </HStack>
+      <div ref={bodyRef} style={{ width: '100%', minWidth: 0 }}>
+        {height == null ? null : tab === 'sim' ? (
+          /* 기존 화면 — 제 높이를 스스로 쓴다. 감싸서 넘치는 것만 막는다. */
+          <div style={{ height, overflow: 'hidden' }}><SimulationView /></div>
+        ) : tab === 'combined' ? (
+          <CombinedPane height={height} cost={cost} onCost={setCost} />
+        ) : (
+          <StrategyPane key={tab} strategy={tab} height={height} cost={cost} onCost={setCost} />
+        )}
+      </div>
+    </VStack>
+  );
+}
+
+/** 적재물을 기다리는 동안·못 읽었을 때 — 높이를 **그대로 차지한다**(안 구르게). */
+function Shell({ height, children }: { height: number; children: React.ReactNode }) {
+  return (
+    <Box height={height} alignItems="center" justifyContent="center"
+         style={{ overflow: 'hidden' }}>
+      {children}
+    </Box>
+  );
+}
+
+function Failed({ height, what, message, onRetry }: {
+  height: number; what: string; message: string; onRetry: () => void;
+}) {
+  return (
+    <Shell height={height}>
+      <VStack gap={1} style={{ maxWidth: 560 }}>
+        <ErrorState what={what} detail={message} onRetry={onRetry} />
+        {/* 화면이 더하는 것은 **제가 무엇을 읽는지**이고 **원인이 아니다**
+            (CLAUDE.md 「오류 문구는 원인을 단정하지 않는다」). 원인 문구는
+            `lib/apiBase::ROUTE_MISSING_DETAIL` 한 곳이 진다. */}
+        <Text font="legal" color="fgMuted" as="p">
+          이 화면은 `/api/pfbook` 을 읽어요.
+        </Text>
+      </VStack>
+    </Shell>
+  );
+}
+
+/** 한 번 더 부르게 하는 작은 수 — `ErrorState` 의 버튼이 이것을 올린다. */
+function useReload(): [number, () => void] {
+  const [n, setN] = useState(0);
+  return [n, () => setN((x) => x + 1)];
+}
+
+function CombinedPane({ height, cost, onCost }: {
+  height: number; cost: CostMult; onCost: (c: CostMult) => void;
+}) {
+  const [data, setData] = useState<CombinedPayload | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [nonce, reload] = useReload();
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    fetchCombined(cost)
+      .then((d) => { if (live) setData(d); })
+      .catch((e: unknown) => {
+        if (live) setErr(e instanceof BookUnavailable ? e.message : String(e));
+      });
+    return () => { live = false; };
+  }, [cost, nonce]);
+  if (err) return <Failed height={height} what="결합 북" message={err} onRetry={reload} />;
+  if (!data) return <Shell height={height}><LoadingState what="결합 북" /></Shell>;
+  return <CombinedView data={data} height={height} cost={cost} onCost={onCost} />;
+}
+
+function StrategyPane({ strategy, height, cost, onCost }: {
+  strategy: StrategyKey; height: number; cost: CostMult; onCost: (c: CostMult) => void;
+}) {
+  const [data, setData] = useState<StrategyPayload | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [nonce, reload] = useReload();
+  const what = `${strategy.toUpperCase()} 신호`;
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    setData(null);
+    fetchStrategy(strategy, cost)
+      .then((d) => { if (live) setData(d); })
+      .catch((e: unknown) => {
+        if (live) setErr(e instanceof BookUnavailable ? e.message : String(e));
+      });
+    return () => { live = false; };
+  }, [strategy, cost, nonce]);
+  if (err) return <Failed height={height} what={what} message={err} onRetry={reload} />;
+  if (!data) return <Shell height={height}><LoadingState what={what} /></Shell>;
+  return <StrategyView data={data} height={height} cost={cost} onCost={onCost} />;
+}

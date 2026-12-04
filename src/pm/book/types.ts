@@ -289,47 +289,12 @@ export type StrategyPayload = {
   };
 };
 
-// ── 3. 시뮬레이션 ────────────────────────────────────────────────────────────
-
-export type ScenarioKey = 'base' | 'bull' | 'bear' | 'crisis';
-
-export const SCENARIO_LABEL: Record<ScenarioKey, string> = {
-  base: 'Base',
-  bull: 'Bull',
-  bear: 'Bear',
-  crisis: 'Crisis',
-};
-
-export type Scenario = {
-  key: ScenarioKey;
-  label: string;
-  /** 총손익(원). */
-  pnl: number;
-  maxDrawdown: number;
-  /** 한 줄 설명 — 「10년이 50bp 내린다」처럼. */
-  blurb: string;
-  /** 경로의 금리(%) — 3Y · 10Y. */
-  path: {
-    dates: readonly string[];
-    rate3y: readonly number[];
-    rate10y: readonly number[];
-  };
-  /** 주마다 다시 배분된 위험 비중(0~1). `dates` 는 주 시작일. */
-  weeklyWeights: {
-    dates: readonly string[];
-    rows: Record<StrategyKey, readonly number[]>;
-  };
-  /** 배수 경로 — 같은 주 날짜축. */
-  multPath: readonly number[];
-  /** 전략별 손익(원). */
-  byStrategy: Record<StrategyKey, number>;
-  events: readonly PathEvent[];
-};
-
-export type SimulationPayload = {
-  asof: string;
-  cost: CostMult;
-  scenarios: readonly Scenario[];
-  /** 근거 한 줄 — 몬테카를로도 부트스트랩도 아니라는 사실을 적는다. */
-  basisNote: string;
-};
+// ── 3. 시뮬레이션은 이 계약에 없다 [OWNER 2026-12-04 12:xx] ────────────────────
+//
+// 「시뮬레이션은 오늘 것을 그대로 두라」는 지시로 범위에서 빠졌다. 새 서브탭의
+// 「시뮬레이션」 칸은 **기존 화면을 그대로 띄운다**(`src/pm/trading/SimulationView`),
+// 그래서 여기에 적재물 모양이 없다. `/api/pf-sim/*` 와 그 엔진도 안 건드린다.
+//
+// 되살리려면: 이 자리에 `Scenario`·`PathEvent`·`SimulationPayload` 를 다시 두고
+// `mock.ts` 의 `mockSimulation` 과 `API.md` 의 셋째 끝점을 함께 되살린다.
+// 지운 판은 커밋 a71f1976 에 있다.

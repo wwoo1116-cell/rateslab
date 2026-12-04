@@ -315,8 +315,9 @@ class TestCaps:
 # ══════════════════════════════════════════════════════════════════════
 class TestDrawdownControl:
     def test_ds_is_half_the_in_sample_max_drawdown(self):
-        daily = [10.0, -40.0, 5.0, 5.0]       # 고점 10 → 저점 -25 ⇒ MDD 35
-        assert bp.ds_threshold(daily) == pytest.approx(17.5)
+        # 누적: 10 → -30 → -25 → -20. 고점 10, 저점 **-30** ⇒ MDD 40 ⇒ D_s 20
+        daily = [10.0, -40.0, 5.0, 5.0]
+        assert bp.ds_threshold(daily) == pytest.approx(20.0)
 
     def test_halves_when_threshold_is_crossed(self):
         daily = [0.0, -10.0, -10.0, 0.0]

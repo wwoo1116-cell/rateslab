@@ -89,6 +89,7 @@ from . import flow
 from . import flowlab
 from . import ktb_issuance
 from . import mysqldb
+from . import pfbook
 from . import mr as mr_mod
 from . import mrbacktest as mrbt
 from . import mrbook
@@ -4613,3 +4614,6 @@ app.include_router(simulate.router)
 # Portfolio Trading 시뮬 패널의 주문형 런 [W-P2, 2026-12-03] —
 # `/api/pf-sim/run`. 사전굽기에 없는 입력(경유점 경로 등)만 돈다.
 app.include_router(portfolio_sim_run.router)
+# 결합 북 [revision-2026-12-04] — `/api/pfbook/*`. 미리 구운 output/pfbook.json 을
+# 화면별로 잘라 준다 (산술은 scripts/pf0/bookpipe.py).
+app.include_router(pfbook.router)

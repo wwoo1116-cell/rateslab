@@ -11,9 +11,6 @@
 import {
   type CombinedPayload,
   type CostMult,
-  type Scenario,
-  type ScenarioKey,
-  type SimulationPayload,
   type StrategyKey,
   type StrategyPayload,
 } from './types';
@@ -299,70 +296,5 @@ export function mockStrategy(strategy: StrategyKey, cost: CostMult = 1): Strateg
       ],
       room: { receive: 11_600_000, othersNet: 18_400_000, pay: 48_400_000 },
     },
-  };
-}
-
-// ── 시뮬레이션 ───────────────────────────────────────────────────────────────
-const SCEN: [ScenarioKey, string, number, string][] = [
-  ['base', 'Base', 1, '커브가 지금 모양을 유지해요'],
-  ['bull', 'Bull', 2.1, '10년이 50bp 내려요'],
-  ['bear', 'Bear', -1.4, '10년이 60bp 올라요'],
-  ['crisis', 'Crisis', -3.2, '단기가 120bp 튀고 크레딧이 벌어져요'],
-];
-
-function mockScenario(key: ScenarioKey, label: string, k: number, blurb: string, cost: CostMult): Scenario {
-  const n = 130;
-  const dates = businessDays(n, '2027-06-04');
-  const r = rng(key.length * 97 + 5);
-  const rate3y = dates.map((_, i) => Math.round((3.8 + (k * i) / n * 0.3 + (r() - 0.5) * 0.06) * 1000) / 1000);
-  const rate10y = dates.map((_, i) => Math.round((3.96 + (k * i) / n * 0.45 + (r() - 0.5) * 0.06) * 1000) / 1000);
-  const weeks = dates.filter((_, i) => i % 5 === 0);
-  const wr = rng(key.length * 13 + 2);
-  const rows = { rv: [] as number[], mr: [] as number[], momentum: [] as number[] };
-  weeks.forEach(() => {
-    const a = 0.26 + wr() * 0.12;
-    const b = 0.34 + wr() * 0.14;
-    const c = Math.max(0.08, 1 - a - b);
-    const t = a + b + c;
-    rows.rv.push(Math.round((a / t) * 1000) / 1000);
-    rows.mr.push(Math.round((b / t) * 1000) / 1000);
-    rows.momentum.push(Math.round((c / t) * 1000) / 1000);
-  });
-  const multPath = weeks.map((_, i) => (k < -2 && i > weeks.length * 0.4 ? 0.5 : k < 0 && i > weeks.length * 0.6 ? 0.74 : 1));
-  const total = Math.round(k * 1_480_000_000 / cost ** 0.3);
-  return {
-    key,
-    label,
-    pnl: total,
-    maxDrawdown: Math.round(-Math.abs(total) * 0.42 - 320_000_000),
-    blurb,
-    path: { dates, rate3y, rate10y },
-    weeklyWeights: { dates: weeks, rows },
-    multPath,
-    byStrategy: {
-      rv: Math.round(total * 0.3),
-      mr: Math.round(total * 0.44),
-      momentum: Math.round(total * 0.26),
-    },
-    events: [
-      { day: 0, date: weeks[0], kind: 'realloc', strategy: null, text: '첫 주 배분을 세웠어요', from: null, to: null },
-      ...(k < 0
-        ? [{ day: 45, date: weeks[Math.floor(weeks.length * 0.45)], kind: 'volMult' as const, strategy: null, text: '변동성이 80분위를 넘어 총위험 배수를 0.74 로 줄였어요', from: 1, to: 0.74 }]
-        : []),
-      ...(k < -2
-        ? [{ day: 70, date: weeks[Math.floor(weeks.length * 0.6)], kind: 'ddCut' as const, strategy: 'mr' as StrategyKey, text: 'MR 이 D_s 를 넘어 예산이 절반이 됐어요', from: 0.42, to: 0.21 }]
-        : []),
-    ],
-  };
-}
-
-export function mockSimulation(cost: CostMult = 1): SimulationPayload {
-  return {
-    asof: ASOF,
-    cost,
-    scenarios: SCEN.map(([k, l, m, b]) => mockScenario(k, l, m, b, cost)),
-    basisNote:
-      '기존 시나리오 엔진의 경로를 그대로 쓰고, 그 경로를 따라 주마다 배분을 다시 돌린 결과예요. ' +
-      '몬테카를로도 부트스트랩도 아니고, 정해진 네 경로예요.',
   };
 }

@@ -306,3 +306,21 @@ export const simulateUrl = () => liveUrl("/api/simulate");
 export const pfSimRunUrl = () => liveUrl("/api/pf-sim/run");
 /** 그 런의 **단계 글자와 경과 초** — 면이 1초마다 읽는다. */
 export const pfSimProgressUrl = () => liveUrl("/api/pf-sim/progress");
+
+/** 결합 북 적재물 [revision-2026-12-04] — `/api/pfbook/*`.
+ *
+ * 미리 구운 `backend/output/pfbook.json` 을 백엔드가 화면별로 잘라 준다.
+ * URL 조립이 `lib/` 안에 있어야 한다는 규칙은 `guards/production-env.test.ts` 가
+ * 잰다 — 화면이 `API_BASE` 를 이어 붙이면 그 시험이 깨진다.
+ *
+ * `cost` 는 `0.5`·`1.0`·`2.0` 셋뿐이고, 백엔드가 그 밖의 수에 **400** 을 준다.
+ * 숫자를 `toFixed(1)` 로 보내는 까닭: `1` 과 `1.0` 이 다른 글자가 되면
+ * 조용히 404 가 난다(`app/pfbook.py::_cost_key` 의 그 주석과 한 쌍이다).
+ */
+export const pfbookCombinedUrl = (cost: number) =>
+  liveUrl(`/api/pfbook/combined?cost=${cost.toFixed(1)}`);
+/** 그 북의 신호 하나 — `rv`·`mr`·`momentum`. */
+export const pfbookStrategyUrl = (key: string, cost: number) =>
+  liveUrl(`/api/pfbook/strategy/${key}?cost=${cost.toFixed(1)}`);
+/** 언제 구웠나·무엇을 읽었나·척도. 화면 밑줄이 쓴다. */
+export const pfbookMetaUrl = () => liveUrl("/api/pfbook/meta");

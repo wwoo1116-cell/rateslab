@@ -38,45 +38,27 @@
  *      안 자라면 카드가 회색 바탕 위에 떠서 밑에 빈 띠가 남는다.
  *
  * 메타 줄·손잡이·카드는 모드마다 다르므로 **모드 화면이** 진다.
+ *
+ * ## 2026-12-04 개정 — 탭이 **둘에서 다섯으로** [OWNER]
+ *
+ * 「모드 둘(백테스트 | 시뮬레이션)」이 「서브탭 다섯」으로 바뀌었다:
+ *
+ *     결합 북 | RV | MR | Momentum | 시뮬레이션
+ *
+ * 그 다섯을 지는 것은 `src/pm/book/BookTabs.tsx` 이고, 이 파일은 **그것을 띄우는
+ * 한 줄**로 줄었다. 틀 셋(제목 하나·스위치가 제목 오른쪽·높이를 채운다)은
+ * `BookTabs` 가 그대로 이어받았다.
+ *
+ * 두 가지를 **안 지웠다**:
+ *   - **`BacktestView` 는 파일로 남아 있다.** 새 탭 목록에 백테스트 칸이 없어서
+ *     이 화면에서 안 걸리는 것뿐이고, 코드는 그대로다(되살리려면 `BookTabs` 의
+ *     `TABS` 에 한 줄 더하면 된다). 지시가 「다섯」이라 목록만 따랐다.
+ *   - **`SimulationView` 는 한 자도 안 고쳤다** [OWNER 2026-12-04]. 시뮬레이션
+ *     칸은 오늘 것을 그대로 띄운다 — `/api/pf-sim/*` 도 그 엔진도 범위 밖이다.
  */
 
-import { useState } from 'react';
-
-import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
-import { Text } from '@coinbase/cds-web/typography';
-
-import { Segmented } from '@/ui/ControlCard';
-
-import { BacktestView } from './BacktestView';
-import { SIM_READY } from './data';
-import { SEG_LIGHT } from './fmt';
-import { SimulationView } from './SimulationView';
-
-export type Mode = 'backtest' | 'sim';
+import { BookTabs } from '@/pm/book/BookTabs';
 
 export function PortfolioTrading() {
-  const [mode, setMode] = useState<Mode>('backtest');
-  /* `SIM_READY` 가 꺼지면 **스위치를 안 그린다** — 비활성 알약을 남기면 「눌러도
-     아무 일이 없는 칸」이 서고, 그건 손잡이가 없는 것보다 나쁘다. 근거와 한계는
-     `data.ts::SIM_READY` 머리에 있다 [오너 2026-12-03 20:00 go/no-go]. */
-  const sim = SIM_READY && mode === 'sim';
-  return (
-    <VStack gap={1} width="100%" minWidth={0} minHeight={0} flexGrow={1}>
-      <HStack gap={2} alignItems="center" width="100%" minWidth={0}>
-        <Text font="title3" as="h1" noWrap>Portfolio Trading</Text>
-        {/* 240px — 「백테스트」·「시뮬레이션」이 한 줄에 서는 최소폭 실측. */}
-        {SIM_READY ? (
-          <Box width={240} style={SEG_LIGHT}>
-            <Segmented label="모드" value={mode} fill
-              onChange={(v) => setMode(v as Mode)}
-              options={[
-                { value: 'backtest', label: '백테스트', title: '지난 744영업일 자료로 돌린 결과' },
-                { value: 'sim', label: '시뮬레이션', title: '시나리오마다 경로 하나를 앞으로 돌린 결과' },
-              ]} />
-          </Box>
-        ) : null}
-      </HStack>
-      {sim ? <SimulationView /> : <BacktestView />}
-    </VStack>
-  );
+  return <BookTabs />;
 }
