@@ -75,6 +75,16 @@ export function mockCombined(cost: CostMult = 1): CombinedPayload {
   return {
     asof: ASOF,
     cost,
+    rvBook: { lots: 10, notional: 100_000_000_000, dv01: 30_000_000,
+              durationY: 3.0, fixed: true },
+    overlay: { net: 840_000, limit: 30_000_000, mrNet: 0,
+               room: { receive: 30_000_000, pay: 30_000_000 } },
+    bookDv01: { rv: 30_000_000, overlay: 840_000, total: 30_840_000,
+                limit: 60_000_000 },
+    decisionLines: {
+      allocation: '오버레이 MR 67% · Momentum 33%',
+      limits: '북 델타 +3,084만/bp = RV +3,000만 · 오버레이 +84만',
+    },
     kpi: {
       calmar: 1.84,
       annualPnl: cum[last],
@@ -202,6 +212,7 @@ export function mockStrategy(strategy: StrategyKey, cost: CostMult = 1): Strateg
     strategy,
     header,
     pnl: { dates: DATES, cum },
+    decisionLines: {},
     limits: [],
     drawdown: {
       dates: DATES,
@@ -216,6 +227,11 @@ export function mockStrategy(strategy: StrategyKey, cost: CostMult = 1): Strateg
       kind: (i % 3 === 0 ? '진입' : i % 3 === 1 ? '청산' : '교체') as TradeKind,
       amount: 10_000_000_000,
       deltaDv01: Math.round((r() - 0.45) * 8_000_000),
+      dv01From: -1_310_000,
+      dv01To: -50_000,
+      direction: i % 2 ? '페이' : '리시브',
+      rate: 3.7 + (i % 5) * 0.01,
+      trigger: i % 3 === 0 ? '신호 발생' : i % 3 === 1 ? '크기 조정' : '교체',
       cost: Math.round(r() * 2_400_000 * cost),
       reason:
         strategy === 'rv'

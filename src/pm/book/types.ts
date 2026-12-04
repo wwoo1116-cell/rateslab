@@ -14,6 +14,68 @@
  *   - 낙폭은 **음수**로 내려온다(`maxDrawdown: -1234`) — 기존 적재물 규약과 같다.
  */
 
+// ── v2 전제 [OWNER 2026-12-04 D-16] ─────────────────────────────────────────
+//
+// RV 는 **상시 캐리 북**이다 — 현금 1,000억을 늘 다 쓰고(100억 10장), 배분기·
+// 낙폭 통제·변동성 타깃이 **줄이지 않는다**. 신호는 「어느 채권을 담을까」와
+// 「갈아탈까」만 고른다. 오버레이(MR·Momentum)만 배분기가 건드린다.
+
+/** RV 캐리 북 — 늘 10장. 화면은 이것을 「고정」으로 적는다. */
+export type RvBook = {
+  /** 장수. 늘 10 이어야 한다(100억 × 10 = 1,000억). */
+  lots: number;
+  /** 액면 합(원) = 1,000억. */
+  notional: number;
+  /** 원/bp. 목표 3,000만 ±15%. */
+  dv01: number;
+  /** 평균 듀레이션(년). 목표 ≈3. */
+  durationY: number;
+  /** 늘 참 — 배분기가 안 건드린다는 사실을 화면이 적는다. */
+  fixed: true;
+};
+
+/** 오버레이 — MR + Momentum 만. 제 순 한도가 따로 있다. */
+export type Overlay = {
+  /** 오버레이 순 DV01(원/bp, 부호 있음). */
+  net: number;
+  /** ±3,000만. */
+  limit: number;
+  /** MR 순(≈0). */
+  mrNet: number;
+  /** Momentum 이 쓸 수 있는 방 — 양쪽 다 양수 크기. */
+  room: { receive: number; pay: number };
+};
+
+/** 북 전체 DV01 — RV + 오버레이. 천장은 6,000만. */
+export type BookDv01 = {
+  rv: number;
+  overlay: number;
+  total: number;
+  limit: number;
+};
+
+/** RV 손익의 네 조각 — 각각 계열이다(원, 누적). */
+export type RvPnlParts = {
+  dates: readonly string[];
+  carry: readonly number[];
+  roll: readonly number[];
+  rate: readonly number[];
+  spread: readonly number[];
+};
+
+/**
+ * 패널마다 **한 줄**. 「무엇을 들고 있고 왜 그런가」를 수와 함께 적는다.
+ *
+ * ★차트 설명이 아니다. Strategy > Momentum 머리말이 기준이다:
+ *  「지금 포지션 3Y·10Y 페이 유지 · 금일 주문 없음 · 차이가 무거래 밴드 안 …」
+ * 백엔드가 **자료에서 날마다 계산**한다(코드에 틀만, 수를 박지 않는다).
+ * 70자 안팎, 절은 ` · ` 로 가른다. 규칙 설명은 ⓘ 와 REPORT 에만.
+ */
+export type DecisionLines = Partial<Record<
+  | 'allocation' | 'limits' | 'marketVol' | 'pnl' | 'monthly'
+  | 'rvHoldings' | 'rvDrawdown' | 'mrHoldings' | 'momHoldings' | 'overlayDrawdown',
+  string>>;
+
 /** 전략 셋. 사용자에게 보이는 글자는 「트레이딩 신호」다(슬리브라고 적지 않는다). */
 export type StrategyKey = 'rv' | 'mr' | 'momentum';
 
@@ -130,6 +192,11 @@ export type MonthlyWeights = {
 export type CombinedPayload = {
   asof: string;
   cost: CostMult;
+  /** v2: RV 캐리 북(고정) · 오버레이 · 북 전체 DV01 · 패널별 결정 한 줄. */
+  rvBook: RvBook;
+  overlay: Overlay;
+  bookDv01: BookDv01;
+  decisionLines: DecisionLines;
   kpi: CombinedKpi;
   allocation: {
     rows: readonly AllocationRow[];
@@ -304,6 +371,15 @@ export type TradeRow = {
   amount: number | null;
   /** 치고 난 뒤의 ΔDV01(원/bp). 부호가 방향이다. `null` = 모름. */
   deltaDv01: number | null;
+  /** 「−131만 → −5만」 꼴로 적기 위한 앞뒤 값(원/bp). */
+  dv01From: number | null;
+  dv01To: number | null;
+  /** 페이/리시브/매수/매도. */
+  direction: string | null;
+  /** 체결 금리 또는 수익률(%). */
+  rate: number | null;
+  /** 계기 — 신호 발생 / 크기 조정 / 교체 / 청산 / 예산 절반 / 예산 복원. */
+  trigger: string | null;
   cost: number | null;
   reason: string;
 };
@@ -324,7 +400,12 @@ export type StrategyPayload = {
   cost: CostMult;
   strategy: StrategyKey;
   header: StrategyHeader;
+  /** ★**기여 계열**(북 척도, 제 비용 뺀 뒤). 화면의 모든 손익이 이것을 읽는다 —
+   *  탭 KPI · 손익 차트 · 누적 손익의 선 · 성과 표가 같은 수를 본다. */
   pnl: { dates: readonly string[]; cum: readonly number[] };
+  decisionLines: DecisionLines;
+  /** RV 만 — 손익 네 조각(이자·롤·금리·스프레드). */
+  rvParts?: RvPnlParts;
   limits: readonly LimitRow[];
   drawdown: DrawdownPanel;
   trades: readonly TradeRow[];
