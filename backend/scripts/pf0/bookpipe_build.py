@@ -99,6 +99,11 @@ MARKET_SIGMA_BP = 5.0
 #:  RV 는 크레딧 쪽이라(편도 2bp) 따로 둔다 — 비용이 다르고 상쇄되지도 않는다.
 ORDER_INST = {"rv": "CREDIT", "mr": "IRS", "momentum": "IRS"}
 
+#: MR 25계열의 오늘 밴드 상태와 단위명목 다리 — **한 번만** 읽는다(파일 25개).
+MR_BARS: list[dict] = []
+MR_UNIT_LEGS: dict[str, float] = {}
+MR_WHY: str | None = None
+
 
 # ══════════════════════════════════════════════════════════════════════
 # 자료 읽기
@@ -232,6 +237,86 @@ def load_mom_legs() -> tuple[list[dict], str | None]:
     return out, (None if out else "원장 마지막 줄에 3Y/10Y 다리가 없어요.")
 
 
+#: MR 계열 계획 캐시 — 25개, 계열마다 `id`·`kind`·`z`·`state`·`cond`.
+MR_PLAN_GLOB = ".cache/mr-plan-1y-*.json"
+
+
+def load_mr_series() -> tuple[list[dict], dict[str, float], str | None]:
+    """MR 25계열의 **오늘 밴드 상태**와 그것이 함의하는 **다리별 DV01**.
+
+    ## MR 내부는 한 글자도 안 바꾼다 — **읽기만 한다**
+
+    - 계열·조건·z·상태는 `backend/.cache/mr-plan-1y-*.json` 을 **그대로 읽는다**
+      (`app/mrplan` 이 구운 것).
+    - 다리 산술은 `pf0sim/signal.mr_leg_dv01` **그 함수**를 부른다. 스프레드/
+      플라이의 다리 사상을 여기서 다시 적지 않는다(적으면 두 곳이 갈린다).
+
+    ## ★「보유」가 아니라 「밴드 밖」이다
+
+    `app/mr.py:440` 의 `_state` 는 **판정만 있고 행동이 없다**고 제 머리에 적어
+    뒀다. 그래서 여기 `held` 는 **체결된 보유가 아니라 밴드를 벗어난 상태**이고,
+    적재물의 글이 그렇게 적는다. 방향은 그 파일이 정한 그대로다
+    (`app/mr.py:451` — `below` = `+1` · `above` = `-1`).
+    `reentry-*` 는 최근에 들어왔다 나간 자리라 **대기**, `inside` 는 **없음**.
+
+    돌려주는 것: `(zBars, 단위명목 다리별 DV01, 못 읽은 까닭)`.
+    """
+    import glob
+    root = os.path.join(BACKEND, "")
+    files = sorted(glob.glob(os.path.join(root, MR_PLAN_GLOB)))
+    if not files:
+        return [], {}, "MR 계열 캐시(`.cache/mr-plan-1y-*.json`)가 없어요."
+    try:
+        from pf0sim.signal import mr_leg_dv01
+    except Exception as exc:                       # pragma: no cover - 배관
+        return [], {}, f"MR 다리 산술을 못 불렀어요 ({exc})."
+
+    bars: list[dict] = []
+    legs: dict[str, float] = {}
+    for f in files:
+        try:
+            pay = (json.load(open(f, encoding="utf-8")).get("payload") or {})
+        except (OSError, ValueError):
+            continue
+        sid, kind = pay.get("id"), pay.get("kind")
+        if not sid or not kind:
+            continue
+        st = (pay.get("state") or {}).get("kind")
+        hold = 1.0 if st == "below" else (-1.0 if st == "above" else 0.0)
+        state = ("held" if hold else
+                 ("waiting" if str(st).startswith("reentry") else "none"))
+        bars.append({"series": sid, "z": float(pay.get("z") or 0.0), "state": state})
+        if hold:
+            for leg, v in mr_leg_dv01(sid, kind, hold).items():
+                legs[leg] = legs.get(leg, 0.0) + v
+    bars.sort(key=lambda b: b["series"])
+    return bars, legs, None
+
+
+def mr_tenor_legs(unit_legs: dict[str, float], mr_dv01: float) -> list[dict]:
+    """단위명목 다리 → **북 척도**의 테너별 다리. 한도는 절댓값에 걸린다.
+
+    `IRS:3Y`·`KTB:3Y` 처럼 상품이 달라도 **같은 테너면 한 다리**로 본다 —
+    한도가 테너별이기 때문이다(브리프 §4 「each tenor leg」).
+
+    척도: 스프레드는 순0 이라 한쪽 다리의 크기가 곧 그 블록의 DV01 이다.
+    그래서 `Σ|다리| = 2 x (MR 이 쥔 DV01)` 이 되게 맞춘다.
+    """
+    gross_unit = sum(abs(v) for v in unit_legs.values())
+    if gross_unit <= 0 or mr_dv01 <= 0:
+        return []
+    f = (2.0 * mr_dv01) / gross_unit
+    by_tenor: dict[str, float] = {}
+    for leg, v in unit_legs.items():
+        tenor = leg.split(":", 1)[1] if ":" in leg else leg
+        by_tenor[tenor] = by_tenor.get(tenor, 0.0) + v * f
+    # ★0 인 다리는 안 싣는다 — 한 칸을 먹으면서 말하는 것이 없다(실측: 3Y 가
+    #  0.00억으로 서서 결합 북의 한도 패널이 59px 넘쳤다).
+    return [{"tenor": t, "dv01": round(v, 0), "limit": bp.MR_LEG_DV01_LIMIT}
+            for t, v in sorted(by_tenor.items(), key=lambda kv: -abs(kv[1]))
+            if abs(v) >= 1.0]
+
+
 def load_macro_signals() -> list[dict]:
     """매크로 신호 넷 — 실제 바탕 계열 이름을 함께 적는다 (DIAG §6).
 
@@ -295,6 +380,8 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
     """§4 의 1~7 을 주마다 돌린다. 날마다의 비중·배수·손익과 사건을 낸다."""
     n = len(dates)
     starts = set(week_starts(dates))
+    #: 마지막 주 — MR 다리 한도를 거는 유일한 자리(까닭은 아래 주석).
+    starts_last = max(starts) if starts else -1
 
     # 전략 낙폭 문턱 D_s — **표본내** MDD 의 절반 (전 구간으로 한 번 잰다)
     ds = {k: bp.ds_threshold(daily[k]) for k in KEYS}
@@ -339,7 +426,16 @@ def run_pipeline(dates: list[str], daily: dict[str, list[float]], vol: dict,
             # ⑥ 한도 점검 — 비중을 DV01 로 옮겨 실제로 건다
             net = {k: dv01_of(final_w, k, cur_mult, sc) for k in KEYS}
             net["mr"] = 0.0                       # MR 은 순0 (다리 한도로 따로 본다)
-            lc = bp.limit_check(net, {}, {})
+            # ★MR 다리 한도를 **실제로** 건다. 여기 다리는 `load_mr_series` 가
+            #  읽어 온 **오늘의 밴드 구성**이라, 지난 주들에도 같은 구성을 씌우는
+            #  것은 거짓이 된다(그날의 구성은 캐시에 없다). 그래서 **마지막 주에만**
+            #  건다 — 화면의 한도 패널이 보여 주는 바로 그 주다. 지난 경로에
+            #  다리 한도가 **안 걸렸다는 사실**은 적재물과 인계문이 적는다.
+            mr_dv01_now = abs(dv01_of(final_w, "mr", cur_mult, sc))
+            legs_now = (mr_tenor_legs(MR_UNIT_LEGS, mr_dv01_now)
+                        if i == starts_last else [])
+            lc = bp.limit_check(
+                net, {r["tenor"]: r["dv01"] for r in legs_now}, {})
             for b in lc["breach"]:
                 notes["breaches"].append({"i": i, **b})
             final_w = {k: final_w[k] * lc["scale"][k] for k in KEYS}
@@ -538,7 +634,9 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         },
         "limits": {
             "rows": limit_rows(r, last, sc),
-            "mrLegs": [],
+            "mrLegs": mr_tenor_legs(
+                MR_UNIT_LEGS, abs(dv01_of({k: r["w"][k][last] for k in KEYS},
+                                          "mr", r["mult"][last], sc))),
         },
         "monthly": monthly_weights(dates, r["w"], r["assigned"], r["events"]),
         # ★계약의 열쇠는 `annualPnl` 인데 `metrics()` 는 `annPnl` 을 낸다.
@@ -554,6 +652,17 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         ],
     }
     return combined
+
+
+def _plain(s: str) -> str:
+    """적재물에 싣는 글에서 **마크다운 강조를 뗀다.**
+
+    화면은 이 글자를 **그대로** 세운다(문장은 백엔드가 쓴다는 계약의 뒷면이다).
+    그래서 `**…**` 를 남기면 별표가 날글자로 보인다 — 실측 2026-12-04 에
+    결합 북의 배분 줄이 그렇게 섰다. 문장마다 조심하는 대신 **나가는 자리
+    한 곳**에서 뗀다.
+    """
+    return s.replace("**", "")
 
 
 def _alloc_note(r: dict) -> str:
@@ -579,7 +688,7 @@ def _alloc_note(r: dict) -> str:
                     f"아꼈어요(합치기 전 {gross / 1e8:.2f}억)")
     bits.append("신호 안쪽의 거래비용은 이미 각 신호 손익에 들어 있어요 — "
                 "여기 비용은 북이 주마다 되맞출 때 치는 것만이에요")
-    return ". ".join(bits) + "."
+    return _plain(". ".join(bits) + ".")
 
 
 def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
@@ -661,7 +770,7 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
                 "pnl": None,
                 "carry3m": round(sum(h["carry3m"] for h in holds), 0),
             },
-            "calibrationNote": (
+            "calibrationNote": _plain(
                 "Cheap σ 칸은 **미보정 분위**예요 — 섹터×테너 칸마다 거래가 30건에 "
                 "못 미쳐서(47칸 전부, 최대 26건) 보정된 기대 이동폭을 만들지 않고 "
                 "원점수 순위로만 골랐어요."
@@ -669,17 +778,36 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
             ),
         }
     elif key == "mr":
+        mr_dv01 = abs(dv01_of({k: r["w"][k][last] for k in KEYS}, "mr",
+                              r["mult"][last], sc))
+        legs = mr_tenor_legs(MR_UNIT_LEGS, mr_dv01)
         out["limits"] = [
-            {"key": "block", "label": "블록 배율", "value": round(r["ddc"]["mr"]["scale"][last], 3),
+            {"key": f"leg{l['tenor']}", "label": f"{l['tenor']} 다리",
+             "value": l["dv01"], "limit": l["limit"], "signed": True,
+             "breach": abs(l["dv01"]) > l["limit"], "unit": "krwPerBp"}
+            for l in legs
+        ] + [
+            {"key": "block", "label": "블록 배율",
+             "value": round(r["ddc"]["mr"]["scale"][last], 3),
              "limit": 1.0, "signed": False, "breach": False, "unit": "frac"},
         ]
+        worst = max((abs(l["dv01"]) for l in legs), default=0.0)
         out["mr"] = {
-            "holdings": [], "zBars": [], "entryZ": 2.0,
+            "holdings": [], "zBars": MR_BARS, "entryZ": 2.0,
             "blockMult": round(r["ddc"]["mr"]["scale"][last], 3),
-            "unchangedNote": (
-                "MR 내부 규칙(신호·25계열·내부 사이징)은 **바뀌지 않았어요** — 북은 "
-                "블록 배율만 조정해요. 계열별 보유와 25계열 z 는 값싸게 읽을 산출물이 "
-                "없어서 이번 판에 **싣지 못했어요**(지어내지 않았어요)."
+            "unchangedNote": _plain(
+                "MR 내부 규칙(신호·25계열·내부 사이징)은 바뀌지 않았어요 — 북은 "
+                "블록 배율만 조정해요. 아래 25계열은 `app/mrplan` 이 구운 캐시를 "
+                "그대로 읽은 것이고, 「보유」는 체결된 포지션이 아니라 **밴드를 "
+                "벗어난 상태**예요(그 판정에는 행동이 없어요). "
+                + (f"테너 다리 한도 3,000만원/bp 는 **이번 주에 걸어서** 쟀고, "
+                   f"가장 큰 다리가 {worst / 1e8:.2f}억이라 "
+                   + ("걸리지 않았어요. " if worst <= bp.MR_LEG_DV01_LIMIT
+                      else "걸려서 블록을 깎았어요. ")
+                   if legs else "테너 다리를 못 읽었어요. ")
+                + "지난 경로의 다리 구성은 캐시에 없어서 **과거에는 다리 한도를 "
+                  "안 걸었어요**."
+                + (f" ({MR_WHY})" if MR_WHY else "")
             ),
         }
     else:
@@ -718,6 +846,8 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
 
 
 def main() -> None:
+    global MR_BARS, MR_UNIT_LEGS, MR_WHY
+    MR_BARS, MR_UNIT_LEGS, MR_WHY = load_mr_series()
     dates, daily, meta = load_daily()
     vol = load_vol(dates)
     sc = book_scale(daily, vol.get("sigmaBp") or MARKET_SIGMA_BP)

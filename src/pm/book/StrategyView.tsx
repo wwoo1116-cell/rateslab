@@ -112,6 +112,13 @@ export function StrategyView({ data, height, cost, onCost }: {
       row2={(
         <>
           <Panel title="최근 거래" grow={1.2} scroll>
+            {data.trades.length === 0 ? (
+              /* ★머리만 선 표는 「0건이다」로 읽힌다 — 이 신호엔 북 층 사건이
+                 없었다는 뜻이므로 그렇게 적는다. */
+              <Text as="p" font="legal" color="fgMuted">
+                이 신호에는 이번 구간에 기록된 북 층 사건이 없어요.
+              </Text>
+            ) : (
             <Table variant="ruled">
               <TableHeader>
                 <TableRow>
@@ -144,6 +151,7 @@ export function StrategyView({ data, height, cost, onCost }: {
                 ))}
               </TableBody>
             </Table>
+            )}
           </Panel>
           <Panel title="한도 사용">
             <VStack gap={2} width="100%">

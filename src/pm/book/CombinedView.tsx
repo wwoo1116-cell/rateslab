@@ -207,8 +207,9 @@ function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number 
 // ══════════════════════════════════════════════════════════════════════
 function LimitsPanel({ data }: { data: CombinedPayload }) {
   return (
-    <VStack style={{ gap: 8 }}>
-      {data.limits.rows.map((r) => <LimitBar key={r.key} row={r} height={20} />)}
+    /* 간격을 조인다 — 다리 넷이 실리면서 59px 넘쳤다(실측 1440x900). */
+    <VStack style={{ gap: 5 }}>
+      {data.limits.rows.map((r) => <LimitBar key={r.key} row={r} height={14} />)}
       <Text as="span" font="legal" color="fgMuted" style={{ marginTop: 4 }}>MR 다리</Text>
       {data.limits.mrLegs.length ? (
         data.limits.mrLegs.map((leg) => (

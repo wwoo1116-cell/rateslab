@@ -103,6 +103,14 @@ function HoldingRow({ h }: { h: MrHolding }) {
 function HoldingsTable({ holdings, bodyH }: { holdings: readonly MrHolding[]; bodyH: number }) {
   return (
     <Box style={{ height: bodyH, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
+      {/* ★줄이 없으면 **표를 안 세운다.** 머리만 선 표는 「0건이다」로 읽히는데
+          사실은 「못 읽었다」이고, 그 둘은 다른 말이다. */}
+      {holdings.length === 0 ? (
+        <Text font="legal" as="p" color="fgMuted">
+          계열별 보유는 이번 판에 싣지 못했어요 — 아래 25계열의 현재 z 와 밴드
+          상태는 진짜 수예요.
+        </Text>
+      ) : (
       <Table>
         <TableHeader>
           <TableRow style={ROW}>
@@ -120,6 +128,7 @@ function HoldingsTable({ holdings, bodyH }: { holdings: readonly MrHolding[]; bo
           {holdings.map((h) => <HoldingRow key={h.key} h={h} />)}
         </TableBody>
       </Table>
+      )}
     </Box>
   );
 }
