@@ -22,6 +22,7 @@ import { TimeChart, type TimeLine } from '@/chart/TimeChart';
 import { eok, eokAbs, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
 import { directionVar } from '@/theme/tint';
 
+import { Info } from './Info';
 import { eokRound } from './num';
 import {
   DecisionLine, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
@@ -544,45 +545,27 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
 // 베껴 이 띠를 kpi 와 row1 사이에 끼운다.
 // ══════════════════════════════════════════════════════════════════════
 function BookSummaryStrip({ data }: { data: CombinedPayload }) {
-  // 오나 모든 칸 왼정렬 · 가족은 낱말이 아니라 **사실 단위**로 접혀진다 —
-  // 사실 하나는 nowrap, 접힐 자리는 사실 「사이」만이다(· 구분자).
+  // 오너: 칸마다 **한 줄**이다 — 둘째 줄도, 잘림도 없다. 한도와 변동성 목표화의
+  // 정의는 화면에서 빼서 오른쪽 ⓘ 하나로 옮겼다(카피 규칙 — 화면은 상태, 규칙은 ⓘ).
   const rb = data.rvBook;
   const bd = data.bookDv01;
-  const groups: {
-    key: string; label: string; grow: number;
-    facts: string[]; sep?: string; sub?: string[];
-  }[] = [
+  const groups: { key: string; label: string; grow: number; value: string }[] = [
     {
       key: 'notional', label: '노셔널', grow: 1,
-      facts: [`RV 현물 ${eokRound(rb.notional)}`, `${rb.lots}장`],
+      value: `RV ${eokRound(rb.notional)} · ${rb.lots}장`,
     },
     {
       key: 'delta', label: '델타', grow: 2,
-      facts: [
-        `북 ${manBp(bd.total, true)}`,
-        `= RV ${manBp(bd.rv, true)}`,
-        `+ 오버레이 ${manBp(bd.overlay, true)}`,
-      ],
-      sep: ' ',
-      sub: [
-        `한도 RV ${manBp(3e7)}`,
-        `오버레이 ±${manBp(data.overlay.limit)}`,
-        `북 ${manBp(bd.limit)}`,
-      ],
+      value: `북 ${manBp(bd.total, true)} = RV ${manBp(bd.rv, true)}`
+        + ` + 오버레이 ${manBp(bd.overlay, true)}`,
     },
     {
-      key: 'vol', label: '변동성 목표화', grow: 2.4,
-      facts: [`현재 ${Math.round(data.marketVol.statePct)}분위 → ${plain(data.marketVol.mult, 2)}배`],
-      sub: ['3Y·10Y 선물 20일 실현변동성 중 높은 쪽', '80↑ 줍소', '20↓ 확대', '오버레이만'],
+      key: 'vol', label: '변동성 목표화', grow: 2.2,
+      value: `${Math.round(data.marketVol.statePct)}분위 → ${plain(data.marketVol.mult, 2)}배`
+        + ' (80↑ 축소 · 20↓ 확대)',
     },
-    {
-      key: 'alloc', label: '배분', grow: 1.6,
-      facts: ['위험 균등 + Calmar 기울임', '낙폭 시 절반'],
-    },
-    {
-      key: 'cost', label: '비용', grow: 0.8,
-      facts: ['0.5bp', '크레딧 2bp'],
-    },
+    { key: 'alloc', label: '배분', grow: 1.6, value: '위험 균등 + Calmar 기울임' },
+    { key: 'cost', label: '비용', grow: 1, value: '0.5bp · 크레딧 2bp' },
   ];
   return (
     <Box
@@ -593,7 +576,7 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
         background: 'var(--sr-card)',
         border: '1px solid var(--sr-hairline, var(--color-bgLine))',
         paddingLeft: 14,
-        paddingRight: 14,
+        paddingRight: 6,
         overflow: 'hidden',
       }}
     >
@@ -607,45 +590,32 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
             flexGrow: g.grow,
             flexBasis: 0,
             minWidth: 0,
-            paddingRight: 16,
-            paddingLeft: i === 0 ? 0 : 16,
+            paddingRight: 14,
+            paddingLeft: i === 0 ? 0 : 14,
             borderLeft: i === 0 ? undefined : '1px solid var(--sr-hairline, var(--color-bgLine))',
             textAlign: 'left',
           }}
         >
           <Text as="span" font="legal" color="fgMuted">{g.label}</Text>
-          <span style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.25, textAlign: 'left' }}>
-            <Facts items={g.facts} sep={g.sep} />
+          <span
+            style={{
+              fontVariantNumeric: 'tabular-nums',
+              lineHeight: 1.25,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {g.value}
           </span>
-          {g.sub ? (
-            <span
-              style={{
-                fontVariantNumeric: 'tabular-nums',
-                lineHeight: 1.25,
-                textAlign: 'left',
-                color: 'var(--color-fgMuted)',
-              }}
-            >
-              <Facts items={g.sub} />
-            </span>
-          ) : null}
         </Box>
       ))}
+      <Box alignItems="center" style={{ flexShrink: 0 }}>
+        <Info label="북 요약의 한도와 변동성 목표화">
+          {`한도는 RV ${manBp(3e7)} · 오버레이 ±${manBp(data.overlay.limit)} · 북 전체 `
+            + `${manBp(bd.limit)} 입니다. 변동성 목표화는 3년·10년 국채선물 20영업일 `
+            + '실현변동성의 분위 중 높은 쪽을 보고 오버레이에만 걸립니다.'}
+        </Info>
+      </Box>
     </Box>
-  );
-}
-
-/** 사실마다 nowrap — 접힐 자리는 구분자뿐이다. */
-function Facts({ items, sep = ' · ' }: { items: string[]; sep?: string }) {
-  return (
-    <>
-      {items.map((f, i) => (
-        <React.Fragment key={f}>
-          {i > 0 ? <span>{sep}</span> : null}
-          <span style={{ whiteSpace: 'nowrap' }}>{f}</span>
-        </React.Fragment>
-      ))}
-    </>
   );
 }
 
@@ -686,7 +656,7 @@ export function CombinedView({ data, height, cost, onCost }: {
   // 여기서 그대로 베껴 네 번째 고정 행(stripH)을 더한다 — row1·row2 몫이
   // 그만큼(stripH + GAP 한 칸) 줄어든다.
   const kpiH = 60;
-  const stripH = 56;
+  const stripH = 48;
   const rows: readonly [number, number] = [1, 1.06];
   const body = height - kpiH - stripH - GAP * 3;
   const tot = rows[0] + rows[1];
