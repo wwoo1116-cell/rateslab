@@ -300,15 +300,14 @@ def rv_credit_trades(df, limit: int = 8) -> tuple[list, int]:
                 "date": str(b), "instrument": nm,
                 "kind": "교체" if swap else "진입",
                 "amount": None, "deltaDv01": None, "cost": None,
-                "reason": (f"{nm} 로 갈아탔어요 — 같은 날 {len(out_k)}개가 나가고 "
-                           f"{len(in_k)}개가 들어왔어요."
-                           if swap else f"{nm} 가 월 재선정에서 뽑혔어요.")})
+                # 사유는 **꼬리표**다 — 문장이 아니다 [OWNER 카피 패스 규칙 7].
+                "reason": ("교체" if swap else "신규 편입")})
         if not swap:
             for k in sorted(out_k):
                 nm = _credit_name(k.split(":")[1], k.split(":")[-1])[0]
                 rows.append({"date": str(b), "instrument": nm, "kind": "청산",
                              "amount": None, "deltaDv01": None, "cost": None,
-                             "reason": f"{nm} 가 월 재선정에서 빠졌어요."})
+                             "reason": "재선정 제외"})
     return rows[-limit:], n_repl
 
 
