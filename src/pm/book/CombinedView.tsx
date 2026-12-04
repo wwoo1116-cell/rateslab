@@ -48,7 +48,8 @@ function useElSize<T extends HTMLElement>(): readonly [React.RefObject<T | null>
   return [ref, size] as const;
 }
 
-const costLabel = (m: CostMult) => (m === 1 ? '1.0×' : `${m}×`);
+/** 비용 글자는 **셋 다 소수 한 자리**다 — 「2×」만 다르면 같은 줄에서 눈에 걸린다. */
+const costLabel = (m: CostMult) => `${m.toFixed(1)}×`;
 
 // ══════════════════════════════════════════════════════════════════════
 // 1-1. 배분 — 두 겹 도넛 + 표

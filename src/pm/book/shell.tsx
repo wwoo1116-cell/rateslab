@@ -254,7 +254,7 @@ export function CostPills({ value, onChange }: {
           data-on={m === value ? '' : undefined}
           onClick={() => onChange(m)}
         >
-          {m === 1 ? '1.0×' : `${m}×`}
+          {`${m.toFixed(1)}×`}
         </button>
       ))}
     </Box>
