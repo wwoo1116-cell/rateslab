@@ -482,6 +482,106 @@ def load_rv_holdings():
     return holds, waiting, None, flags
 
 
+#: 무헤지 RV 손익 캐시 — DB 없이도 다시 구울 수 있게 적어 둔다.
+RV_UNHEDGED_JSON = os.path.join(BACKEND, ".cache", "pf0_rv_unhedged.json")
+#: 채워지면 RV 손익 계열이 **무헤지 현금 북**의 것이다 [D-17 2026-12-04].
+RV_UNHEDGED: dict = {}
+
+
+def rv_unhedged(dates: list[str], holds: list) -> dict:
+    """RV **무헤지** 일별 손익 — 버킷 수익률 계열 그것으로 직접 센다 [P1b].
+
+        순캐리   = 명목 x (채권수익률 - 조달금리) / 100 / 365 x 경과일수
+        금리변동 = -DV01 x d(같은 만기 IRS, bp)
+        스프레드 = -DV01 x d(채권수익률 - 같은 만기 IRS, bp)
+
+    - **조달금리는 `call_rate`**(RP/콜 오버나이트)다 — `mkt_irs_close` 에 있어서
+      CD91 로 내려갈 까닥이 없다. `adapter_rv` 의 캐리도 같은 수를 쓴다.
+    - **IRS 헤지 레그가 경로에 없다.** 이 함수는 IRS 금리를 *커브*로만 읽는다
+      (금리와 스프레드를 가르기 위해) — 포지션으로 쥐지 않는다.
+    - 롤다운은 **순캐리에 섞여 있다**: 버킷은 테너 꼬리표(1Y·3Y)라 같은 채권이
+      날마다 짧아지는 커브가 없다. 따로 못 내므로 안 낸다(0 을 적지 않는다).
+    - 비용은 **0**이다 — 이 계열은 지금 북을 **그대로** 과거에 세운 것이라
+      교체가 없다. 교체·만기재투자 비용은 북 층 비용이 따로 센다.
+
+    자료가 없으면 `{}` 를 돌려주고 파이프라인은 헤지판 계열을 그대로 쓴다.
+    """
+    key = "|".join(["%s:%s" % (h["key"], h["lots"]) for h in holds]) + \
+        "@%s..%s" % (dates[0], dates[-1])
+    if os.path.exists(RV_UNHEDGED_JSON):
+        try:
+            with open(RV_UNHEDGED_JSON, encoding="utf-8") as fh:
+                c = json.load(fh)
+            if c.get("key") == key:
+                return c
+        except Exception:
+            pass
+    try:
+        from pf0.adapter_rv import marks
+        import pandas as pd
+        cr, ir = marks()
+    except Exception as e:                        # DB 없는 세션
+        print("  (무헤지 RV: 자료를 못 읽었어요 — %s)" % e)
+        return {}
+    # 같은 만기 IRS — 버킷 테너와 **정확히 같은** 꼬리표만 쓴다(보간하지 않는다).
+    legs = []
+    for h in holds:
+        sec, tn = h["key"].split(":")[1], h["key"].split(":")[-1]
+        col = "IRS:" + tn
+        if (sec, tn) not in cr.columns or col not in ir.columns:
+            print("  (무헤지 RV: %s 의 수익률/IRS 계열이 없어요)" % h["key"])
+            return {}
+        legs.append((h["key"], cr[(sec, tn)], ir[col], h["amount"], h["dv01"]))
+    fund = ir["call_rate"]
+    idx = [d for d in dates if d in fund.index
+           and all(d in y.index and y[d] == y[d] and d in g.index and g[d] == g[d]
+                   for _k, y, g, _a, _v in legs)]
+    if len(idx) < 100:
+        print("  (무헤지 RV: 공통 날짜가 %d일뿐이에요)" % len(idx))
+        return {}
+    carry, rate, spread = [0.0], [0.0], [0.0]
+    for a, b in zip(idx, idx[1:]):
+        days = (pd.Timestamp(b) - pd.Timestamp(a)).days
+        c = r = sp = 0.0
+        for _k, y, g, amt, dv in legs:
+            c += amt * (float(y[a]) - float(fund[a])) / 100.0 / 365.0 * days
+            dg = (float(g[b]) - float(g[a])) * 100.0
+            dy = (float(y[b]) - float(y[a])) * 100.0
+            r += -dv * dg
+            sp += -dv * (dy - dg)
+        carry.append(c)
+        rate.append(r)
+        spread.append(sp)
+    wsum = sum(h["amount"] for h in holds) or 1.0
+    wy = sum(sum(float(y[d]) for d in idx) / len(idx) * amt
+             for _k, y, _g, amt, _dv in legs) / wsum
+    out = {"key": key, "dates": idx, "carry": carry, "rate": rate, "spread": spread,
+           "daily": [x + y2 + z for x, y2, z in zip(carry, rate, spread)],
+           "avgYieldPct": round(wy, 4),
+           "avgFundingPct": round(sum(float(fund[d]) for d in idx) / len(idx), 4),
+           "fundingSeries": "call_rate (RP/콜 오버나이트, mkt_irs_close)",
+           "notional": sum(h["amount"] for h in holds),
+           "dv01": sum(h["dv01"] for h in holds),
+           "corrNegDKtb3y": None}
+    if ("KTB", "3Y") in cr.columns:
+        k3 = cr[("KTB", "3Y")]
+        pn, dk = [], []
+        for i, (a, b) in enumerate(zip(idx, idx[1:])):
+            if (a in k3.index and b in k3.index
+                    and k3[a] == k3[a] and k3[b] == k3[b]):
+                pn.append(out["daily"][i + 1])
+                dk.append(-(float(k3[b]) - float(k3[a])) * 100.0)
+        if len(pn) > 30:
+            mp, mk = sum(pn) / len(pn), sum(dk) / len(dk)
+            cov = sum((x - mp) * (z - mk) for x, z in zip(pn, dk))
+            den = (sum((x - mp) ** 2 for x in pn)
+                   * sum((z - mk) ** 2 for z in dk)) ** 0.5
+            out["corrNegDKtb3y"] = round(cov / den, 4) if den > 0 else None
+    with open(RV_UNHEDGED_JSON, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False)
+    return out
+
+
 def rv_carry_history(df) -> dict:
     """날마다의 **캐리 수익률**(원/원/일) — 그날 보유 바스켓의 캐리 / 명목.
 
@@ -692,6 +792,8 @@ def rv_scale(sc: dict) -> float:
      북의 위험이 함의하는 DV01(108만/bp)이라 분모가 너무 작아 배수가 31.8배로
      튄다. 분모는 **같은 단위의 크레딧 DV01**이어야 한다(실측: 11.5배).
     """
+    if RV_UNHEDGED:
+        return 1.0                 # 무헤지 계열은 **이미 북 크기**(1,000억)다
     native = RV_FLAGS.get("nativeDv01") or 0.0
     return (rv_dv01() / native) if native > 0 else 0.0
 
@@ -1066,7 +1168,7 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
             "marketVol": line_market_vol(r["mult"][last],
                                          vol["aligned"][last]["state"] or 0.0,
                                          vol["aligned"][last]["regime"]),
-            "pnl": line_pnl(contrib, book_cost, m["annPnl"], rvp),
+            "pnl": line_pnl(contrib, book_cost, m["annPnl"], rvp, n),
         },
         "kpi": {
             "calmar": m["calmar"], "annualPnl": m["annPnl"],
@@ -1507,16 +1609,37 @@ def mom_trades(limit_from: str) -> list:
 # RV 손익 두 조각 · 패널마다 결정 한 줄
 # ══════════════════════════════════════════════════════════════════════
 def rv_parts(dates: list[str], sd: list[float]) -> dict:
-    """RV 손익을 **스프레드 캐리와 헤지 후 잔여** 둘로 가른다 [D-23 · 라벨 D-24].
+    """RV 손익을 **순캐리 / 금리 변동 / 스프레드 변동** 셋으로 가른다 [P1b].
 
-    - `carry` 는 **실측**이다: 캐시의 하루치 캐리 / 명목 = 캐리 수익률, 거기에
-      늘 투자돼 있는 현금(채권 명목 합)을 곱한다.
-    - `rate` 는 **나머지**다 = 기여 − 캐리. 금리와 스프레드 평가손익이 함께 든다
-      (둘을 가를 자료가 캐시에 없다 — 롤·스프레드 네 조각은 **안 낸다**).
+    무헤지 계열은 세 조각을 제가 만들면서 세어 뒀으므로 여기서는 **그것을 쌓기만**
+    한다(두 곳에서 세지 않는다). 롤다운은 순캐리에 섞여 있다 — 버킷이 테너
+    꼬리표라 같은 채권이 짧아지는 커브가 없다.
 
-    ★`roll`·`spread` 는 **빈 목록**이다. 0 을 적으면 「롤이 없었다」로 읽히는데
-     사실은 **「안 쟀다」**다. 계약의 칸은 남기고 점은 안 싣는다.
+    무헤지 계열이 없는 세션은 옛 두 조각(스프레드 캐리 / 헤지 후 잔여)으로
+    떨어지고, `method` 가 어느 쪽인지 적는다.
     """
+    if RV_UNHEDGED:
+        byd = {d: i for i, d in enumerate(RV_UNHEDGED["dates"])}
+        a = b = c = 0.0
+        ca, ra, sa = [], [], []
+        for d in dates:
+            i = byd.get(d)
+            if i is not None:
+                a += RV_UNHEDGED["carry"][i]
+                b += RV_UNHEDGED["rate"][i]
+                c += RV_UNHEDGED["spread"][i]
+            ca.append(round(a, 2))
+            ra.append(round(b, 2))
+            sa.append(round(c, 2))
+        return {"dates": dates, "method": "unhedgedCash",
+                "carry": ca, "rate": ra, "spread": sa, "roll": [],
+                "labels": {"carry": "순캐리", "rate": "금리 변동",
+                           "spread": "스프레드 변동"},
+                "note": _plain(
+                    "순캐리는 명목 x (채권수익률 - 콜금리) / 365 이고, 금리 변동은 "
+                    "-DV01 x 같은 만기 IRS 변화, 스프레드 변동은 -DV01 x (채권수익률 "
+                    "- 그 IRS) 변화예요. IRS 헤지는 이 손익 경로에 없어요. 롤다운은 "
+                    "따로 가를 커브가 없어서 순캐리에 섞여 있어요.")}
     rate_by_date = RV_FLAGS.get("carryPerKrwDay") or {}
     cash = rv_cash()
     carry_c, rate_c = [], []
@@ -1527,12 +1650,12 @@ def rv_parts(dates: list[str], sd: list[float]) -> dict:
         b += sd[i] - c
         carry_c.append(round(a, 2))
         rate_c.append(round(b, 2))
-    return {"dates": dates, "carry": carry_c, "rate": rate_c,
-            "roll": [], "spread": [],
+    return {"dates": dates, "method": "hedgedResidual",
+            "carry": carry_c, "rate": rate_c, "roll": [], "spread": [],
+            "labels": {"carry": "스프레드 캐리", "rate": "헤지 후 잔여"},
             "note": _plain("스프레드 캐리는 캐시의 실측 캐리 수익률 x 투자 원금이고, "
-                           "헤지 후 잔여는 나머지(금리·스프레드 평가손익)예요. 롤과 스프레드를 "
-                           "따로 가를 자료가 없어서 그 둘은 비워 뒀어요.")}
-
+                           "헤지 후 잔여는 나머지(금리·스프레드 평가손익)예요. 롤과 "
+                           "스프레드를 따로 가를 자료가 없어서 그 둘은 비워 뒀어요.")}
 
 def rv_book_contract() -> dict:
     """계약의 `RvBook` — 늘 10장. 화면은 이것을 「고정」으로 적는다 [D-23].
@@ -1540,9 +1663,17 @@ def rv_book_contract() -> dict:
     ★두 곳에서 세지 않는다 — 꼭대기의 진단용 `rvBook` 도 이 함수를 쓴다.
     """
     lots = sum(h["lots"] for h in RV_HOLD)
+    u = RV_UNHEDGED
     return {"lots": lots, "notional": round(rv_cash(), 0),
             "dv01": round(rv_dv01(), 0),
-            "durationY": RV_FLAGS.get("avgDuration"), "fixed": True}
+            "durationY": RV_FLAGS.get("avgDuration"), "fixed": True,
+            # ★릴리스 점검이 읽는 증거 — 이 북의 손익에 IRS 헤지가 없다.
+            "pnlMethod": ("unhedgedCash" if u else "hedgedEngine"),
+            "hedged": (False if u else True),
+            "fundingSeries": (u.get("fundingSeries") if u else None),
+            "corrNegDKtb3y": (u.get("corrNegDKtb3y") if u else None),
+            "avgYieldPct": (u.get("avgYieldPct") if u else None),
+            "avgFundingPct": (u.get("avgFundingPct") if u else None)}
 
 
 def _pct(x: float) -> str:
@@ -1600,14 +1731,25 @@ def line_market_vol(mult: float, pct: float, regime: str) -> str:
 
 
 def line_pnl(contrib: dict, book_cost: float, combined: float,
-             parts: dict | None) -> str:
-    rv = f"RV {_eok(contrib['rv'])}"
-    if parts and parts["carry"]:
-        rv += f"(스프레드 캐리 {_eok(parts['carry'][-1] * bp.BARS / max(1, len(parts['dates'])))}"               f" · 헤지 후 잔여 {_eok(parts['rate'][-1] * bp.BARS / max(1, len(parts['dates'])))})"
-    return (f"결합 {_eok(combined)} = {rv} + MR {_eok(contrib['mr'])} + "
-            f"Momentum {_eok(contrib['momentum'])} − 비용 "
-            f"{abs(book_cost) / 1e8:.2f}억")
+             parts: dict | None, bars: int) -> str:
+    """★누적이 먼저, 연 환산은 괄호 안 [OWNER P2 2026-12-04].
 
+    차트 오른끝 라벨은 **누적**을 적는데 이 줄은 연 환산을 적어서 같은 화면에
+    두 수가 섰다(실측: 라벨 결합 +22.88억 ↔ 줄 +7.75억). 둘은 같은 자여야 하므로
+    여기서도 누적을 머리에 세운다 — 누적 = 연 환산 ÷ (252/영업일수).
+    """
+    ann = bp.BARS / max(1, bars)                  # 연 환산 배수
+    cum = {k: v / ann for k, v in contrib.items()}
+    rv = f"RV {_eok(cum['rv'])}"
+    if parts and parts["carry"]:
+        # 조각은 **이미 누적**이다(날마다 쌓은 계열의 마지막 값).
+        two = parts.get("method") == "unhedgedCash"
+        mv = parts["rate"][-1] + (parts["spread"][-1] if parts.get("spread") else 0.0)
+        rv += (f"({'순캐리' if two else '스프레드 캐리'} {_eok(parts['carry'][-1])}"
+               f" · {'금리·스프레드' if two else '헤지 후 잔여'} {_eok(mv)})")
+    return (f"누적 {_eok(combined / ann)} (연 {_eok(combined)}) = {rv} + "
+            f"MR {_eok(cum['mr'])} + Momentum {_eok(cum['momentum'])} − 비용 "
+            f"{abs(book_cost / ann) / 1e8:.2f}억")
 
 def line_rv_holdings(asof: str) -> str:
     lots = sum(h["lots"] for h in RV_HOLD)
@@ -1662,6 +1804,13 @@ def main() -> None:
     # ★RV 를 **먼저** 읽는다 [D-23] — 늘 10장이라 예산을 안 받고, 거꾸로
     #  파이프라인이 RV 실보유 DV01 을 손익 척도로 쓴다(`rv_scale`).
     RV_HOLD, RV_WAIT, RV_WHY, RV_FLAGS = load_rv_holdings()
+    # ★P1b — RV 손익은 **무헤지 현금 북**의 것이다. 버킷 수익률에서 직접 세고,
+    #  못 세면 헤지판 계열을 그대로 둔다(지어내지 않는다).
+    global RV_UNHEDGED
+    RV_UNHEDGED = rv_unhedged(dates, RV_HOLD)
+    if RV_UNHEDGED:
+        byd = dict(zip(RV_UNHEDGED["dates"], RV_UNHEDGED["daily"]))
+        daily["rv"] = [float(byd.get(d, 0.0)) for d in dates]
     runs = {c: run_pipeline(dates, daily, vol, c, sc, meta) for c in COSTS}
     payload = {
         "generated": dt.date.today().isoformat(),
@@ -1679,9 +1828,9 @@ def main() -> None:
                    "replacements": RV_FLAGS.get("replacements"),
                    "note": ("상시 캐리 북이에요 — 현금 1,000억을 100억 10장으로 "
                             "늘 다 쓰고, 배분기·낙폭·변동성 타깃이 줄이지 않아요"
-                            "(D-23). IRS 헤지 레그는 이 북에서 빠졌어요(A2). "
-                            "일별 손익 계열은 아직 헤지가 들어간 엔진 결과예요"
-                            "(★정직 규칙).")},
+                            "(D-23). 손익도 **무헤지 현금 북**의 것이에요 — "
+                            "버킷 수익률과 콜금리에서 직접 셌고 IRS 헤지가 "
+                            "경로에 없어요(D-17).")},
         "keys": KEYS,
         "source": {
             "daily": "src/data/portfolio-backtest.json (sleeves[].daily)",

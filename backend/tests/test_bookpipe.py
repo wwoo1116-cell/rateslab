@@ -908,7 +908,9 @@ class TestDecisionLines:
         dl = pay["combined"]["1.0"]["decisionLines"]
         for k in self.FIVE:
             assert dl.get(k), k
-            assert len(dl[k]) <= 95, (k, len(dl[k]))
+            # ★`pnl` 만 천장이 다르다 — 누적과 연 환산을 **둘 다** 적고
+            #  RV 쪼개기까지 안으로 들어간다 [OWNER P2].
+            assert len(dl[k]) <= (140 if k == "pnl" else 95), (k, len(dl[k]))
             # 변수명·기호를 화면에 세우지 않는다
             for bad in ("**", "D_s", "dv01", "None", "null"):
                 assert bad not in dl[k], (k, bad)
@@ -951,3 +953,49 @@ class TestTrades3m:
     def test_mr_says_why_it_is_empty(self, pay):
         sp = pay["strategy"]["mr"]["1.0"]
         assert sp["trades_3m"] == [] and sp["trades_3m_note"]
+
+
+class TestRvUnhedged:
+    """P1b — RV 손익은 **무헤지 현금 북**의 것이다 [D-17]."""
+
+    def test_the_payload_proves_there_is_no_irs_hedge(self, pay):
+        rb = pay["rvBook"]
+        assert rb["pnlMethod"] == "unhedgedCash", rb["pnlMethod"]
+        assert rb["hedged"] is False
+        assert rb["fundingSeries"] and "call" in rb["fundingSeries"]
+
+    def test_the_series_moves_with_falling_rates(self, pay):
+        """검산① — −Δ(국고 3Y)와의 상관이 **분명히 양수**."""
+        c = pay["rvBook"]["corrNegDKtb3y"]
+        assert c is not None and c > 0.3, c
+
+    def test_net_carry_matches_the_arithmetic(self, pay):
+        """검산② — 연 순캐리 ≈ 1,000억 × (평균수익률 − 조달금리)."""
+        rb = pay["rvBook"]
+        want = bp.CASH_LIMIT * (rb["avgYieldPct"] - rb["avgFundingPct"]) / 100.0
+        parts = pay["strategy"]["rv"]["1.0"]["rvParts"]
+        ann = bp.BARS / len(parts["dates"])
+        got = parts["carry"][-1] * ann
+        assert got == pytest.approx(want, rel=0.05), (got, want)
+
+    def test_the_split_is_three_pieces_with_its_own_labels(self, pay):
+        parts = pay["strategy"]["rv"]["1.0"]["rvParts"]
+        assert parts["method"] == "unhedgedCash"
+        assert parts["labels"] == {"carry": "순캐리", "rate": "금리 변동",
+                                   "spread": "스프레드 변동"}
+        assert parts["spread"] and parts["roll"] == []
+        assert "헤지" in parts["note"]              # 「헤지가 없다」를 적는다
+
+
+class TestPnlLineIsCumulativeFirst:
+    """P2 — 줄의 머리 수가 차트 오른끝 라벨과 **같은 자**여야 한다."""
+
+    def test_the_line_leads_with_the_chart_label_number(self, pay):
+        for c in ("0.5", "1.0", "2.0"):
+            cb = pay["combined"][c]
+            line = cb["decisionLines"]["pnl"]
+            assert line.startswith("누적 "), line
+            want = f"누적 {cb['pnl']['cum'][-1] / 1e8:+.2f}억"
+            assert line.startswith(want), (want, line[:30])
+            # 연 환산은 괄호 안에 **같이** 선다
+            assert f"(연 {cb['kpi']['annualPnl'] / 1e8:+.2f}억)" in line, line
