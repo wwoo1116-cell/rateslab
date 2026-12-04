@@ -26,10 +26,11 @@ import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
-import { directionClass, directionGlyph, tintStyle, unsignedDelta } from '@/table/tint';
+import { unsignedDelta } from '@/table/tint';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 
-import { eok, eokAbs, Num, plain, Th } from '../trading/fmt';
+import { eokAbs, Num, Th } from '../trading/fmt';
+import { manBp } from './shell';
 import type { RvHolding, StrategyPayload } from './types';
 
 const ROW = { height: DENSE_ROW_H } as const;
@@ -40,17 +41,6 @@ const NAME_W = 148;
 
 /** 손익 칸 — 네 부품 한 벌(`tintStyle`+`directionClass`+`directionGlyph`+
  *  `unsignedDelta`), `table/tint.ts` 의 캐논 그대로. */
-function PnlCell({ v }: { v: number }) {
-  const text = eok(v);
-  return (
-    <TableCell className="sr-num" justifyContent="flex-end" style={tintStyle(v)}>
-      <Text font="label2" as="span" tabularNumbers noWrap className={directionClass(v)}>
-        {directionGlyph(v)}{unsignedDelta(text)}
-      </Text>
-    </TableCell>
-  );
-}
-
 function HoldingRow({ h }: { h: RvHolding }) {
   return (
     <TableRow style={ROW} title={`${h.name} · ${h.kind}`}>
@@ -61,14 +51,10 @@ function HoldingRow({ h }: { h: RvHolding }) {
         <Text font="legal" as="span" color="fgMuted" noWrap>{h.kind}</Text>
       </TableCell>
       <Num>{h.tenor}</Num>
-      {/* 모르는 값에 `%` 를 붙이면 「n/a%」가 된다 — 단위는 수가 있을 때만. */}
-      <Num>{h.yieldPct == null ? '—' : `${plain(h.yieldPct, 3)}%`}</Num>
-      <Num>{plain(h.cheapSigma, 2)}</Num>
-      <Num>{eokAbs(h.carry3m)}</Num>
-      <Num>{eokAbs(h.dv01)}</Num>
+      <Num>{manBp(h.carry3m)}</Num>
+      <Num>{manBp(h.dv01)}</Num>
       <Num>{eokAbs(h.amount)}</Num>
       <Num>{h.entryDate}</Num>
-      <PnlCell v={h.pnl} />
     </TableRow>
   );
 }
@@ -83,11 +69,10 @@ function TotalsRow({ totals }: { totals: NonNullable<StrategyPayload['rv']>['tot
       <TableCell>{''}</TableCell>
       <TableCell>{''}</TableCell>
       <TableCell>{''}</TableCell>
-      <Num strong>{eokAbs(totals.carry3m)}</Num>
-      <Num strong>{eokAbs(totals.dv01)}</Num>
+      <Num strong>{manBp(totals.carry3m)}</Num>
+      <Num strong>{manBp(totals.dv01)}</Num>
       <Num strong>{eokAbs(totals.amount)}</Num>
       <TableCell>{''}</TableCell>
-      <PnlCell v={totals.pnl} />
     </TableRow>
   );
 }
@@ -126,13 +111,10 @@ export function RvHoldings({ rv, bodyH }: {
               <Th>이름</Th>
               <Th>종류·등급</Th>
               <Th num>만기</Th>
-              <Th num>수익률</Th>
-              <Th num title="미보정 — 섹터×테너 칸마다 거래 30건 미달">Cheap σ</Th>
-              <Th num>3M 캐리</Th>
-              <Th num>DV01</Th>
-              <Th num>금액</Th>
+              <Th num title="만원">3M 캐리</Th>
+              <Th num title="만원/bp">DV01</Th>
+              <Th num title="억원">금액</Th>
               <Th num>진입일</Th>
-              <Th num>손익</Th>
             </TableRow>
           </TableHeader>
           <TableBody>

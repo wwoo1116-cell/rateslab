@@ -33,13 +33,12 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import {
-  directionClass, directionGlyph, signalTint, tintStyle, unsignedDelta,
-} from '@/table/tint';
+  directionClass, directionGlyph, signalTint, } from '@/table/tint';
 
 import {
-  eok, eokAbs, Num, plain, signed, signInk, Th,
+  Num, plain, signed, signInk, Th,
 } from '../trading/fmt';
-import { Gauge } from './shell';
+import { Gauge, manBp } from './shell';
 import type { MomHolding, SignalBar, StrategyPayload } from './types';
 
 const ROW = { height: DENSE_ROW_H } as const;
@@ -47,11 +46,12 @@ const ROW = { height: DENSE_ROW_H } as const;
 /** 네 부품 한 벌 — DV01·손익이 같이 쓴다(`table/tint.ts` 캐논, `RvHoldings::PnlCell`
  *  과 같은 조합). */
 function SignedCell({ v }: { v: number }) {
-  const text = eok(v);
+  // DV01 은 **만원/bp** 다 — 억으로 적으면 전부 「0.00억」이 된다(오너 지적).
+  const text = manBp(v, true);
   return (
-    <TableCell className="sr-num" justifyContent="flex-end" style={tintStyle(v)}>
+    <TableCell className="sr-num" justifyContent="flex-end" >
       <Text font="label2" as="span" tabularNumbers noWrap className={directionClass(v)}>
-        {directionGlyph(v)}{unsignedDelta(text)}
+        {text}
       </Text>
     </TableCell>
   );
@@ -106,7 +106,7 @@ function SignalRow({ s }: { s: SignalBar }) {
       <Text font="legal" as="span" tabularNumbers noWrap
         className={directionClass(s.value)}
         style={{ width: 44, textAlign: 'right', flexShrink: 0 }}>
-        {directionGlyph(s.value)}{unsignedDelta(text)}
+        {directionGlyph(s.value)}{text}
       </Text>
     </Box>
   );
@@ -130,10 +130,10 @@ function TargetRow({ t }: { t: NonNullable<StrategyPayload['momentum']>['target'
  *  (`+DV01=리시브`)을 그대로 따라간다. */
 function roomNote(othersNet: number): string {
   if (othersNet > 0) {
-    return `나머지 신호가 리시브로 ${eokAbs(othersNet)}/bp 를 쓰고 있어서 리시브 방이 그만큼 좁아요.`;
+    return `나머지 신호가 리시브로 ${manBp(Math.abs(othersNet))}/bp 를 쓰고 있어서 리시브 방이 그만큼 좁아요.`;
   }
   if (othersNet < 0) {
-    return `나머지 신호가 페이로 ${eokAbs(othersNet)}/bp 를 쓰고 있어서 페이 방이 그만큼 좁아요.`;
+    return `나머지 신호가 페이로 ${manBp(Math.abs(othersNet))}/bp 를 쓰고 있어서 페이 방이 그만큼 좁아요.`;
   }
   return '나머지 신호의 순 DV01 이 0 이라 방이 대칭이에요.';
 }
@@ -198,9 +198,9 @@ export function MomHoldings({ momentum, bodyH }: {
         </Table>
         <VStack gap={1} style={{ marginTop: 4 }}>
           <Gauge label="리시브 방" pct={(momentum.room.receive / maxRoom) * 100}
-            value={`${eokAbs(momentum.room.receive)}/bp`} marks={[]} tone={signInk(1)} />
+            value={`${manBp(momentum.room.receive)}/bp`} marks={[]} tone={signInk(1)} />
           <Gauge label="페이 방" pct={(momentum.room.pay / maxRoom) * 100}
-            value={`${eokAbs(momentum.room.pay)}/bp`} marks={[]} tone={signInk(-1)} />
+            value={`${manBp(momentum.room.pay)}/bp`} marks={[]} tone={signInk(-1)} />
         </VStack>
         <Text font="legal" as="p" color="fgMuted">{roomNote(momentum.room.othersNet)}</Text>
       </Box>

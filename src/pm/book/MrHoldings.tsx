@@ -105,12 +105,9 @@ function HoldingsTable({ holdings, bodyH }: { holdings: readonly MrHolding[]; bo
     <Box style={{ height: bodyH, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
       {/* ★줄이 없으면 **표를 안 세운다.** 머리만 선 표는 「0건이다」로 읽히는데
           사실은 「못 읽었다」이고, 그 둘은 다른 말이다. */}
-      {holdings.length === 0 ? (
-        <Text font="legal" as="p" color="fgMuted">
-          계열별 보유는 이번 판에 싣지 못했어요 — 아래 25계열의 현재 z 와 밴드
-          상태는 진짜 수예요.
-        </Text>
-      ) : (
+      {/* 계열별 보유가 없으면 **표를 아예 안 세운다**(안내 문구도 안 쓴다) —
+          목업처럼 z 그림이 그 자리를 채운다. 빈 패널도, 변명도 남기지 않는다. */}
+      {holdings.length === 0 ? null : (
       <Table>
         <TableHeader>
           <TableRow style={ROW}>

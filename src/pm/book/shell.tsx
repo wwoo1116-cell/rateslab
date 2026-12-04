@@ -23,7 +23,7 @@ import { Box } from '@coinbase/cds-web/layout';
 import { Text } from '@coinbase/cds-web/typography';
 import * as React from 'react';
 
-import { MINUS, eok, signInk } from '@/pm/trading/fmt';
+import { MINUS, signInk } from '@/pm/trading/fmt';
 
 import { COST_MULTS, type CostMult, type LimitRow, type StrategyKey } from './types';
 
@@ -35,7 +35,7 @@ export const STRAT_COLOR: Record<StrategyKey, string> = {
 };
 
 /** 한도·문턱 선은 **점선 빨강**이다(브리프 §5). 방향색의 그 빨강을 쓴다. */
-export const LIMIT_INK = 'var(--sr-down)';
+export const LIMIT_INK = 'var(--sr-limit-mark)';
 
 /** 패널 사이·안쪽 여백. 한 수로 두는 까닭: 행 높이 계산이 이 수를 쓴다. */
 export const GAP = 8;
@@ -61,13 +61,23 @@ export function useBookHeight(ref: React.RefObject<HTMLElement | null>): number 
     if (!el) return;
     const measure = () => {
       const top = el.getBoundingClientRect().top;
-      setH(Math.max(240, Math.floor(window.innerHeight - top - BOTTOM_PAD)));
+      /* ★바닥 띠(`ui/BottomStrip`)를 **빼야** 한다 [2026-12-04 디자인 패스].
+         띠는 `position: fixed` 가 아니라 페이지 flex 의 마지막 칸인데,
+         `window.innerHeight` 는 그걸 포함한 높이라 안 빼면 그리드가 띠
+         아래로 내려가 **패널 바닥이 가려진다**(오너가 프리뷰에서 본 결함 —
+         MR 10Y 레그·낙폭 차트·x축 글자가 잘렸다). 높이를 상수로 적지 않고
+         **재는** 까닭은 띠가 접히면 34↔12 로 바뀌기 때문이다. */
+      const strip = document.querySelector('.sr-strip');
+      const stripH = strip ? Math.ceil(strip.getBoundingClientRect().height) : 0;
+      setH(Math.max(240, Math.floor(window.innerHeight - top - stripH - BOTTOM_PAD)));
     };
     measure();
     window.addEventListener('resize', measure);
     // 내비가 접히거나 글꼴이 늦게 와서 위치가 바뀌는 자리를 잡는다
     const ro = new ResizeObserver(measure);
     ro.observe(document.body);
+    const strip = document.querySelector('.sr-strip');
+    if (strip) ro.observe(strip);          // 띠가 접히면 다시 잰다
     return () => {
       window.removeEventListener('resize', measure);
       ro.disconnect();
@@ -264,83 +274,54 @@ export function CostPills({ value, onChange }: {
 // ══════════════════════════════════════════════════════════════════════
 // 한도 사용
 // ══════════════════════════════════════════════════════════════════════
-function limitText(r: LimitRow): string {
-  if (r.unit === 'frac') return `${(r.value * 100).toFixed(1)}%`;
-  if (r.unit === 'krw') return eok(r.value);
-  return eok(r.value);
-}
-
 /**
- * 한도 한 줄.
+ * 한도 한 줄 — **목업의 얇은 막대 게이지** [2026-12-04 디자인 패스].
  *
- * `signed` 면 축이 **±한도의 4/3** 로 펴지고(브리프: −4,000..+4,000 에 ±3,000 표시)
- * 0 이 가운데 선다. 아니면 0..한도 다.
- * 한도선은 **점선 빨강**이고, 넘으면 막대가 그 색이 된다.
+ *     라벨          ▓▓▓▓▓▓▌░░░░░        +1,000만
+ *                         ↑ 빨간 한도 눈금
+ *
+ * 앞판은 눈금이 **거의 안 보였다**(오너 지적). 바뀐 것 셋:
+ *   (1) 채운 칸을 **진한 면**으로 — 1px 선이 아니라 6px 막대
+ *   (2) 한도 눈금을 **빨간 2px 세로선**으로(점선은 이 두께에서 안 보인다)
+ *   (3) 수를 **만원/bp** 로 오른쪽에 — 「0.30억」이 아니라 「3,000만」
+ *
+ * 라벨 열이 **고정폭**이라 여러 줄이 서도 막대 시작점이 계단지지 않는다
+ * (CLAUDE.md 얼라인 §2 의 「고정폭 라벨 열」).
  */
-export function LimitBar({ row, height = 26 }: { row: LimitRow; height?: number }) {
-  const span = row.signed ? (row.limit * 4) / 3 : row.limit;
-  const frac = Math.max(-1, Math.min(1, row.value / (span || 1)));
-  const barInk = row.breach ? LIMIT_INK : 'var(--color-fg)';
-  const markPct = row.signed ? (row.limit / span) * 50 : 100;
+export function LimitBar({ row, labelW = 86 }: { row: LimitRow; labelW?: number }) {
+  const frac = row.limit > 0 ? row.value / row.limit : 0;
+  // 부호 있는 축은 한도를 폭의 4/5 에 둔다 — 넘친 칸이 보일 자리를 남긴다
+  const span = row.signed ? 1.25 : 1.0;
+  const fill = Math.max(0, Math.min(1, Math.abs(frac) / span));
+  const markAt = (1 / span) * 100;
+  const ink = row.breach ? LIMIT_INK : 'var(--sr-strat-rv)';
+  const text = row.unit === 'frac'
+    ? `${(row.value * 100).toFixed(0)}%`
+    : row.unit === 'krw'
+      // 현금만 억이다. 소수를 떼고 천단위를 넣는다(목업 「960 / 1,000억」) —
+      // 「273.62억 / 1000.00억」은 자릿수가 눈에 안 들어온다.
+      ? `${Math.round(row.value / 1e8).toLocaleString('en-US')} / `
+        + `${Math.round(row.limit / 1e8).toLocaleString('en-US')}억`
+      : manBp(row.value, row.signed);
   return (
-    <Box flexDirection="column" style={{ gap: 2 }}>
-      <Box alignItems="baseline" style={{ gap: 6, whiteSpace: 'nowrap' }}>
+    <Box alignItems="center" style={{ gap: 8, height: 22, whiteSpace: 'nowrap' }}>
+      <Box style={{ width: labelW, flexShrink: 0 }}>
         <Text as="span" font="legal" color="fgMuted">{row.label}</Text>
-        <Box style={{ flexGrow: 1 }} />
-        <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12, color: barInk }}>
-          {limitText(row)}
-        </span>
-        <Text as="span" font="legal" color="fgMuted">
-          {`/ ${row.unit === 'frac' ? `${(row.limit * 100).toFixed(0)}%` : eok(row.limit)}`}
-        </Text>
       </Box>
-      <div style={{ position: 'relative', height, background: 'var(--sr-control)', borderRadius: 3 }}>
-        {/* 0 선 — 부호 있는 축에서만 */}
-        {row.signed ? (
-          <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--color-bgLine)' }} />
+      <div style={{ position: 'relative', flexGrow: 1, minWidth: 0, height: 6,
+                    background: 'var(--sr-control)', borderRadius: 999 }}>
+        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0,
+                      width: `${fill * 100}%`, background: ink, borderRadius: 999 }} />
+        {row.limit > 0 ? (
+          <div style={{ position: 'absolute', left: `${markAt}%`, top: -3, bottom: -3,
+                        width: 2, background: LIMIT_INK, borderRadius: 1 }} />
         ) : null}
-        {/* 막대 */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 4,
-            bottom: 4,
-            borderRadius: 2,
-            background: barInk,
-            opacity: 0.85,
-            ...(row.signed
-              ? frac >= 0
-                ? { left: '50%', width: `${frac * 50}%` }
-                : { right: '50%', width: `${-frac * 50}%` }
-              : { left: 0, width: `${Math.max(0, frac) * 100}%` }),
-          }}
-        />
-        {/* 한도 표시 — 점선 빨강 */}
-        {row.signed ? (
-          <>
-            <LimitMark left={`${50 + markPct}%`} />
-            <LimitMark left={`${50 - markPct}%`} />
-          </>
-        ) : (
-          <LimitMark left="100%" />
-        )}
       </div>
+      <span className="sr-num" style={{ flexShrink: 0, minWidth: 96, textAlign: 'right',
+              fontVariantNumeric: 'tabular-nums', fontSize: 12, color: 'var(--color-fg)' }}>
+        {text}
+      </span>
     </Box>
-  );
-}
-
-function LimitMark({ left }: { left: string }) {
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left,
-        top: -1,
-        bottom: -1,
-        width: 0,
-        borderLeft: `1px dashed ${LIMIT_INK}`,
-      }}
-    />
   );
 }
 
@@ -399,6 +380,26 @@ export function StratDot({ strategy, label }: { strategy: StrategyKey; label: st
     </Box>
   );
 }
+
+/**
+ * DV01·한도는 **만원/bp** 로 읽는다 [2026-12-04 오너].
+ *
+ * 억으로 적으면 데스크가 쓰는 자릿수(3,000만/bp)가 「0.30억」이 되어 **0 이 둘**
+ * 붙은 채로 읽힌다 — 실측으로 한도 패널이 전부 「0.0x억」이었다. 현금만 억이다.
+ *
+ * 탭 넷이 **이 함수 하나**를 쓴다(목업: 「357만 / 3,000만」).
+ */
+export const manBp = (v: number | null | undefined, sign = false): string => {
+  if (v == null) return '—';
+  const man = Math.round(v / 1e4);
+  const s = Math.abs(man).toLocaleString('en-US');
+  if (!sign) return `${man < 0 ? MINUS : ''}${s}만`;
+  return `${man < 0 ? MINUS : '+'}${s}만`;
+};
+
+/** 「쓴 것 / 한도」 한 벌. */
+export const manBpPair = (v: number, limit: number): string =>
+  `${manBp(v)} / ${manBp(limit)}`;
 
 /** 몫(0~1)을 퍼센트 글자로. 비중 표가 다 이것을 쓴다. */
 export const pct1 = (v: number | null | undefined): string =>

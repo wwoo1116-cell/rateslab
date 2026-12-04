@@ -490,7 +490,12 @@
  *
  * 패널(#1c2127) 위 대비 실측(위 블록에서 이미 잰 값): 8.3 / 9.4 / 8.2 — 셋 다 문턱 위다. */
 :root {
-  --sr-strat-rv: var(--sr-obj-issuer); /* turquoise5 #7ae1d8 */
-  --sr-strat-mr: var(--sr-obj-sector); /* indigo5 #bdadff */
-  --sr-strat-momentum: var(--sr-obj-issue); /* orange5 #fbb360 */
+  /* 2026-12-04 디자인 패스 — **승인된 목업의 수**로 바꿨다
+     (`design/mockup/Overview.dc.html`). 앞판은 팔란티어 5단을 빌려 썼는데
+     목업이 더 가라앉은 색을 쓴다: 민트/주황이 화면에서 튀었다. */
+  --sr-strat-rv: #2c6e74; /* teal */
+  --sr-strat-mr: #9a86c9; /* purple */
+  --sr-strat-momentum: #d9b26f; /* sand */
+  /* 한도·문턱 선 — 목업의 빨강. 방향색 빨강과 같은 뜻(넘음/위험)이다. */
+  --sr-limit-mark: #d92d3c;
 }

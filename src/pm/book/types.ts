@@ -148,7 +148,18 @@ export type CombinedPayload = {
     mrLegs: readonly { tenor: string; dv01: number; limit: number }[];
   };
   monthly: MonthlyWeights;
-  /** 성과 — 비용 배수마다 한 벌. 화면이 비용 선 셋을 겹쳐 그린다. */
+  /** 성과 표 — **전략 행**이다(결합 북 + 셋). 비용은 알약이 진다(목업). */
+  perfRows: readonly {
+    key: string;
+    label: string;
+    annualPnl: number;
+    maxDrawdown: number;
+    recoveryDays: number | null;
+    calmar: number | null;
+  }[];
+  /** 성과 패널 아래 두 줄 — 거래비용(음수)과 상계로 줄인 몫(%). */
+  costTotals: { traded: number; savedPct: number };
+  /** 비용 배수마다의 요약 — 지금 화면은 안 쓰지만 적재물에 남긴다. */
   performance: readonly {
     cost: CostMult;
     annualPnl: number;

@@ -18,12 +18,12 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import type { ScalePriceLine } from '@/chart/ScaleChart';
 import { TimeChart, type TimeLine } from '@/chart/TimeChart';
-import { eok, eokAbs, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
+import { eok, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
 import { directionVar } from '@/theme/tint';
 
 import {
-  BookGrid, CostPills, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
-  pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
+  BookGrid, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
+  manBp, pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
 } from './shell';
 import {
   STRATEGY_KEYS, STRATEGY_LABEL, type CombinedPayload, type CostMult, type VolRegime,
@@ -121,7 +121,17 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
           </TableBody>
         </Table>
       </HStack>
-      <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{data.allocation.note}</Text>
+      {/* 목업: 긴 문단이 아니라 **짧은 줄**이다. 앞판은 네 줄짜리 설명이 패널
+          절반을 먹었다(오너 지적). 적재물의 긴 글은 안 쓰고, 수만 세운다. */}
+      <Box alignItems="baseline" style={{ gap: 10, flexShrink: 0, whiteSpace: 'nowrap' }}>
+        <Text as="span" font="legal" color="fgMuted">배수</Text>
+        <Text as="span" font="label2">{plain(data.kpi.riskMult, 2)}</Text>
+        <Box style={{ flexGrow: 1 }} />
+        <Text as="span" font="legal" color="fgMuted">상계</Text>
+        <Text as="span" font="legal">
+          {`${manBp(data.costTotals.traded / 100)} → ${manBp(data.costTotals.traded / 100 * (1 - data.costTotals.savedPct / 100))}/bp`}
+        </Text>
+      </Box>
     </VStack>
   );
 }
@@ -207,23 +217,18 @@ function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number 
 // 2-1. 한도 사용
 // ══════════════════════════════════════════════════════════════════════
 function LimitsPanel({ data }: { data: CombinedPayload }) {
+  /* 목업: 머리 오른쪽에 **단위**를 적고, MR 다리도 같은 막대로 잇는다.
+     앞판은 다리만 다른 부품(Gauge)이라 한 패널에 두 문법이 섞여 있었다. */
+  const legs = data.limits.mrLegs.map((l) => ({
+    key: `leg${l.tenor}`, label: `MR ${l.tenor} 레그`, value: l.dv01,
+    limit: l.limit, signed: true, breach: Math.abs(l.dv01) > l.limit,
+    unit: 'krwPerBp' as const,
+  }));
   return (
-    /* 간격을 조인다 — 다리 넷이 실리면서 59px 넘쳤다(실측 1440x900). */
-    <VStack style={{ gap: 5 }}>
-      {data.limits.rows.map((r) => <LimitBar key={r.key} row={r} height={14} />)}
-      <Text as="span" font="legal" color="fgMuted" style={{ marginTop: 4 }}>MR 다리</Text>
-      {data.limits.mrLegs.length ? (
-        data.limits.mrLegs.map((leg) => (
-          <Gauge key={leg.tenor} label={`${leg.tenor} 다리`} pct={(leg.dv01 / leg.limit) * 100}
-            value={eokAbs(leg.dv01)} />
-        ))
-      ) : (
-        /* ★비어 있을 때 **라벨만 남기지 않는다** — 빈 칸은 「0 이다」로 읽히는데
-           사실은 「못 읽었다」이다. 둘은 다른 말이고, 발표에서 갈린다. */
-        <Text as="span" font="legal" color="fgMuted">
-          테너별 다리는 이번 판에 싣지 못했어요 — MR 블록 배율만 쓰고 있어요.
-        </Text>
-      )}
+    <VStack style={{ gap: 6 }}>
+      {[...data.limits.rows.filter((r) => r.unit !== 'krw'), ...legs,
+        ...data.limits.rows.filter((r) => r.unit === 'krw')]
+        .map((r) => <LimitBar key={r.key} row={r} />)}
     </VStack>
   );
 }
@@ -235,11 +240,12 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
   const [ref, size] = useElSize<HTMLDivElement>();
   const { columns, rows, markers } = data.monthly;
   const n = columns.length;
-  const barGap = 4;
-  const topMargin = 16;
-  const bottomMargin = 16;
+  const barGap = 3;
+  const sidePad = 10;   // 목업: 양 끝 기둥이 패널 모서리에 안 붙는다
+  const topMargin = 14;
+  const bottomMargin = 14;
   const plotH = Math.max(1, size.h - topMargin - bottomMargin);
-  const barW = n > 0 ? Math.max(1, (size.w - barGap * (n - 1)) / n) : 0;
+  const barW = n > 0 ? Math.max(1, (size.w - sidePad * 2 - barGap * (n - 1)) / n) : 0;
 
   return (
     <VStack style={{ height: '100%', gap: 6 }}>
@@ -256,7 +262,7 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
           <svg width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}
             role="img" aria-label="신호별 위험 비중 월별 100% 누적 기둥">
             {columns.map((col, i) => {
-              const x = i * (barW + barGap);
+              const x = sidePad + i * (barW + barGap);
               let y = size.h - bottomMargin;
               const segs = STRATEGY_KEYS.map((k) => {
                 const v = rows[k][i] ?? 0;
@@ -275,22 +281,24 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
                           28px 라 이웃을 덮어 「27.528.628.6」처럼 읽혔다(실측
                           2026-12-04 · 열 14개). 자르는 것은 금지이므로 생략한다 —
                           값은 아래 표와 범례가 이미 말한다. */}
-                      {s.h >= 14 && barW >= 34 ? (
-                        <>
-                          <rect x={x + barW / 2 - 15} y={s.y + s.h / 2 - 6.5} width={30} height={13}
-                            rx={2} fill="var(--sr-card)" />
-                          <text x={x + barW / 2} y={s.y + s.h / 2} fontSize={10}
-                            textAnchor="middle" dominantBaseline="middle" fill="var(--color-fg)"
-                            style={{ fontVariantNumeric: 'tabular-nums' }}>
-                            {pct1(s.v)}
-                          </text>
-                        </>
+                      {/* 목업: 칸 안 글자는 **정수**다(「28.6%」가 아니라 「29」).
+                          받침을 깔지 않고 칸 색 위에 바로 올린다 — 받침이
+                          이웃을 덮는 것이 앞판의 겹침 원인이었다. 칸이 낮거나
+                          좁으면 **안 적는다**(자르지 않는다). */}
+                      {s.h >= 15 && barW >= 20 ? (
+                        <text x={x + barW / 2} y={s.y + s.h / 2} fontSize={10}
+                          textAnchor="middle" dominantBaseline="middle"
+                          fill="var(--color-fg)" opacity={0.85}
+                          style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {Math.round(s.v * 100)}
+                        </text>
                       ) : null}
                     </g>
                   ))}
-                  <text x={x + barW / 2} y={size.h - bottomMargin + 12} fontSize={10}
-                    textAnchor="middle" fill="var(--color-fgMuted)">
-                    {col}
+                  <text x={x + barW / 2} y={size.h - bottomMargin + 11} fontSize={9.5}
+                    textAnchor="middle" fill="var(--color-fgMuted)"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {barW >= 18 ? col : ''}
                   </text>
                 </g>
               );
@@ -299,7 +307,7 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
                 (실측 2026-12-04). 글자는 범례 줄 오른쪽이 진다 — 겹치지 않고
                 잘리지도 않는다. 표식에는 `<title>` 로 같은 말을 달아 둔다. */}
             {markers.map((m, i) => {
-              const x = m.column * (barW + barGap) + barW / 2;
+              const x = sidePad + m.column * (barW + barGap) + barW / 2;
               return (
                 <g key={`${m.column}-${i}`}>
                   <title>{`${columns[m.column] ?? ''} ${m.text}`}</title>
@@ -318,32 +326,57 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
 // ══════════════════════════════════════════════════════════════════════
 // 2-3. 성과
 // ══════════════════════════════════════════════════════════════════════
-function PerformancePanel({ data, cost }: { data: CombinedPayload; cost: CostMult }) {
+function PerformancePanel({ data }: { data: CombinedPayload }) {
+  /* 목업: 행은 **전략**이다(결합 북 + 셋). 비용 시나리오는 알약이 지므로
+     여기 넣지 않는다 — 앞판은 비용 행 셋이라 같은 수를 두 곳에서 말했다. */
   return (
-    <Table variant="ruled" compact accessibilityLabel="성과">
-      <TableHeader>
-        <TableRow>
-          <Th num>비용</Th>
-          <Th num>연손익</Th>
-          <Th num>낙폭</Th>
-          <Th num>회복</Th>
-          <Th num>Calmar</Th>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {data.performance.map((row) => (
-          <TableRow key={row.cost} backgroundColor={row.cost === cost ? 'bgAlternate' : undefined}>
-            <Num strong={row.cost === cost}>{costLabel(row.cost)}</Num>
-            <Num strong={row.cost === cost}>{eok(row.annualPnl)}</Num>
-            <Num strong={row.cost === cost}>{eok(row.maxDrawdown)}</Num>
-            <Num strong={row.cost === cost}>{recoveryText(row.recoveryDays)}</Num>
-            <Num strong={row.cost === cost}>{plain(row.calmar)}</Num>
+    <VStack style={{ height: '100%', gap: 6 }}>
+      <Table variant="ruled" compact accessibilityLabel="성과">
+        <TableHeader>
+          <TableRow>
+            <Th> </Th>
+            <Th num>연손익</Th>
+            <Th num>낙폭</Th>
+            <Th num>회복</Th>
+            <Th num>Calmar</Th>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {data.perfRows.map((row) => (
+            <TableRow key={row.key}>
+              <TableCell>
+                <Text as="span" font={row.key === 'book' ? 'label2' : 'legal'} noWrap>
+                  {row.label}
+                </Text>
+              </TableCell>
+              <Num strong={row.key === 'book'} tone={row.annualPnl}>{eok(row.annualPnl)}</Num>
+              <Num strong={row.key === 'book'}>{eok(row.maxDrawdown)}</Num>
+              <Num strong={row.key === 'book'}>{recoveryText(row.recoveryDays)}</Num>
+              <Num strong={row.key === 'book'}>{plain(row.calmar)}</Num>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Box style={{ flexGrow: 1 }} />
+      <Box alignItems="baseline" style={{ gap: 8 }}>
+        <Text as="span" font="legal" color="fgMuted">거래비용</Text>
+        <Box style={{ flexGrow: 1 }} />
+        <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
+          {eok(data.costTotals.traded)}
+        </span>
+      </Box>
+      <Box alignItems="baseline" style={{ gap: 8 }}>
+        <Text as="span" font="legal" color="fgMuted">상계로 줄인 비용 (주간)</Text>
+        <Box style={{ flexGrow: 1 }} />
+        <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12,
+                color: 'var(--sr-strat-momentum)' }}>
+          {`${data.costTotals.savedPct.toFixed(0)}%`}
+        </span>
+      </Box>
+    </VStack>
   );
 }
+
 
 // ══════════════════════════════════════════════════════════════════════
 // 메인
@@ -372,7 +405,7 @@ export function CombinedView({ data, height, cost, onCost }: {
   return (
     <BookGrid
       height={height}
-      kpi={<KpiStrip items={kpi} right={<CostPills value={cost} onChange={onCost} />} />}
+      kpi={<KpiStrip items={kpi} />}
       row1={(
         <>
           <Panel title="배분" grow={1}>
@@ -386,6 +419,7 @@ export function CombinedView({ data, height, cost, onCost }: {
           </Panel>
         </>
       )}
+      rows={[1, 1.06]}
       row2={(
         <>
           <Panel title="한도 사용" grow={1}>
@@ -395,7 +429,7 @@ export function CombinedView({ data, height, cost, onCost }: {
             <MonthlyStackPanel data={data} />
           </Panel>
           <Panel title="성과" grow={1}>
-            <PerformancePanel data={data} cost={cost} />
+            <PerformancePanel data={data} />
           </Panel>
         </>
       )}

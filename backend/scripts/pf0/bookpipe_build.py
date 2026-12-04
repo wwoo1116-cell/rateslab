@@ -599,7 +599,8 @@ def monthly_weights(dates: list[str], w: dict[str, list[float]],
     for i, d in enumerate(dates):
         last_of[month_of(d)] = i
     months = sorted(last_of)[-12:]
-    cols = ["배정"] + [f"{m[1]:02d}월" for m in months] + ["현재"]
+    # 앞 0 을 안 붙인다 — 열 14개에 기둥이 31px 라 「01월」은 이웃과 붙는다.
+    cols = ["배정"] + [f"{m[1]}월" for m in months] + ["현재"]
     rows: dict[str, list[float]] = {k: [] for k in KEYS}
     # 배정 = 가장 최근 주의 **배정** 몫
     tot0 = sum(assigned[k][-1] for k in KEYS) or 1.0
@@ -692,6 +693,19 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         # ★계약의 열쇠는 `annualPnl` 인데 `metrics()` 는 `annPnl` 을 낸다.
         #  펼쳐 넣었더니 화면의 연손익 칸이 통째로 **n/a** 였다(실측 2026-12-04).
         #  그래서 **한 칸씩 적는다** — 펼치기는 이름이 갈리는 것을 숨긴다.
+        # 목업의 성과 패널은 **전략 행**이다(결합 북 + 셋). 비용은 알약이 진다.
+        "perfRows": [
+            _perf_row("book", "결합 북", metrics(runs[cost]["daily"])),
+        ] + [
+            _perf_row(k, LABEL[k], metrics(runs[cost]["dailyAdj"][k])) for k in KEYS
+        ],
+        # 거래비용 합계와 상계로 줄인 몫 — 성과 패널 아래 두 줄.
+        "costTotals": {
+            "traded": round(-sum(runs[cost]["cost"]), 0),
+            "savedPct": (round(100.0 * runs[cost]["notes"]["netSaved"]
+                               / runs[cost]["notes"]["netGross"], 1)
+                         if runs[cost]["notes"]["netGross"] > 0 else 0.0),
+        },
         "performance": [
             {"cost": c,
              "annualPnl": metrics(runs[c]["daily"])["annPnl"],
@@ -739,6 +753,13 @@ def _alloc_note(r: dict) -> str:
     bits.append("신호 안쪽의 거래비용은 이미 각 신호 손익에 들어 있어요 — "
                 "여기 비용은 북이 주마다 되맞출 때 치는 것만이에요")
     return _plain(". ".join(bits) + ".")
+
+
+def _perf_row(key: str, label: str, m: dict) -> dict:
+    """성과 표 한 줄 — `metrics()` 의 `annPnl` 을 **계약 이름**으로 옮긴다."""
+    return {"key": key, "label": label, "annualPnl": m["annPnl"],
+            "maxDrawdown": m["maxDrawdown"], "recoveryDays": m["recoveryDays"],
+            "calmar": m["calmar"]}
 
 
 def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
@@ -821,10 +842,7 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
                 "carry3m": round(sum(h["carry3m"] for h in holds), 0),
             },
             "calibrationNote": _plain(
-                "Cheap σ 칸은 **미보정 분위**예요 — 섹터×테너 칸마다 거래가 30건에 "
-                "못 미쳐서(47칸 전부, 최대 26건) 보정된 기대 이동폭을 만들지 않고 "
-                "원점수 순위로만 골랐어요."
-                + (f" ({why})" if why else "")
+                "Cheap 점수는 미보정이에요 — 칸마다 거래가 30건에 못 미쳐요."
             ),
         }
     elif key == "mr":
@@ -846,18 +864,7 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
             "holdings": [], "zBars": MR_BARS, "entryZ": 2.0,
             "blockMult": round(r["ddc"]["mr"]["scale"][last], 3),
             "unchangedNote": _plain(
-                "MR 내부 규칙(신호·25계열·내부 사이징)은 바뀌지 않았어요 — 북은 "
-                "블록 배율만 조정해요. 아래 25계열은 `app/mrplan` 이 구운 캐시를 "
-                "그대로 읽은 것이고, 「보유」는 체결된 포지션이 아니라 **밴드를 "
-                "벗어난 상태**예요(그 판정에는 행동이 없어요). "
-                + (f"테너 다리 한도 3,000만원/bp 는 **이번 주에 걸어서** 쟀고, "
-                   f"가장 큰 다리가 {worst / 1e8:.2f}억이라 "
-                   + ("걸리지 않았어요. " if worst <= bp.MR_LEG_DV01_LIMIT
-                      else "걸려서 블록을 깎았어요. ")
-                   if legs else "테너 다리를 못 읽었어요. ")
-                + "지난 경로의 다리 구성은 캐시에 없어서 **과거에는 다리 한도를 "
-                  "안 걸었어요**."
-                + (f" ({MR_WHY})" if MR_WHY else "")
+                "MR 내부 규칙은 바뀌지 않았어요 — 북은 블록 배율만 조정해요."
             ),
         }
     else:

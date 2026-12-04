@@ -125,6 +125,13 @@ export function mockCombined(cost: CostMult = 1): CombinedPayload {
       },
       markers: [{ column: 7, text: 'MR 낙폭 절감' }],
     },
+    perfRows: [
+      { key: 'book', label: '결합 북', annualPnl: cum[last], maxDrawdown: Math.min(...dd), recoveryDays: 70, calmar: 1.17 },
+      { key: 'rv', label: 'RV', annualPnl: Math.round(cum[last] * 0.38), maxDrawdown: Math.round(Math.min(...dd) * 0.69), recoveryDays: null, calmar: 0.65 },
+      { key: 'mr', label: 'MR', annualPnl: Math.round(cum[last] * 0.49), maxDrawdown: Math.round(Math.min(...dd) * 0.59), recoveryDays: 72, calmar: 0.93 },
+      { key: 'momentum', label: 'Momentum', annualPnl: Math.round(cum[last] * 0.27), maxDrawdown: Math.round(Math.min(...dd) * 0.5), recoveryDays: 41, calmar: 0.61 },
+    ],
+    costTotals: { traded: -139_000_000, savedPct: 62 },
     performance: [
       { cost: 0.5, annualPnl: Math.round(cum[last] * 1.09), maxDrawdown: Math.min(...dd), recoveryDays: 41, calmar: 2.01 },
       { cost: 1, annualPnl: cum[last], maxDrawdown: Math.min(...dd), recoveryDays: 47, calmar: 1.84 },

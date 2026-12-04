@@ -37,6 +37,7 @@ import { Segmented } from '@/ui/ControlCard';
 import { ErrorState, LoadingState } from '@/ui/DataState';
 
 import { BookUnavailable, fetchCombined, fetchStrategy } from './api';
+import { CostPills } from './shell';
 import { CombinedView } from './CombinedView';
 import { useBookHeight } from './shell';
 import { StrategyView } from './StrategyView';
@@ -65,6 +66,8 @@ const SEG_W = TABS.length * 88;
 export function BookTabs() {
   const [tab, setTab] = useState<BookTab>('combined');
   const [cost, setCost] = useState<CostMult>(1);
+  /** 머리 오른쪽의 기간 글자 — 적재물이 오면 채운다(목업). */
+  const [span, setSpan] = useState<string>('');
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const height = useBookHeight(bodyRef);
 
@@ -76,6 +79,13 @@ export function BookTabs() {
           <Segmented label="화면" value={tab} fill
             onChange={(v) => setTab(v as BookTab)} options={TABS} />
         </Box>
+        {/* 목업: 기간과 비용 알약이 **탭과 같은 줄** 오른쪽에 선다.
+            앞판은 알약이 KPI 상자 **안**에 있어서 지표 하나처럼 읽혔다. */}
+        <Box style={{ flexGrow: 1 }} />
+        {span ? (
+          <Text as="span" font="legal" color="fgMuted" noWrap>{span}</Text>
+        ) : null}
+        <CostPills value={cost} onChange={setCost} />
       </HStack>
       <div ref={bodyRef} style={{ width: '100%', minWidth: 0 }}>
         {height == null ? null : tab === 'sim' ? (
@@ -83,9 +93,10 @@ export function BookTabs() {
              (실측 763 vs 768) `hidden` 으로 두면 그만큼 잘린다 — 구르게 둔다. */
           <div style={{ height, overflowY: 'auto', overflowX: 'hidden' }}><SimulationView /></div>
         ) : tab === 'combined' ? (
-          <CombinedPane height={height} cost={cost} onCost={setCost} />
+          <CombinedPane height={height} cost={cost} onCost={setCost} onSpan={setSpan} />
         ) : (
-          <StrategyPane key={tab} strategy={tab} height={height} cost={cost} onCost={setCost} />
+          <StrategyPane key={tab} strategy={tab} height={height} cost={cost}
+            onCost={setCost} onSpan={setSpan} />
         )}
       </div>
     </VStack>
@@ -126,8 +137,9 @@ function useReload(): [number, () => void] {
   return [n, () => setN((x) => x + 1)];
 }
 
-function CombinedPane({ height, cost, onCost }: {
+function CombinedPane({ height, cost, onCost, onSpan }: {
   height: number; cost: CostMult; onCost: (c: CostMult) => void;
+  onSpan: (s: string) => void;
 }) {
   const [data, setData] = useState<CombinedPayload | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -136,19 +148,24 @@ function CombinedPane({ height, cost, onCost }: {
     let live = true;
     setErr(null);
     fetchCombined(cost)
-      .then((d) => { if (live) setData(d); })
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        onSpan(`${d.pnl.dates[0] ?? ''} ~ ${d.asof}`);
+      })
       .catch((e: unknown) => {
         if (live) setErr(e instanceof BookUnavailable ? e.message : String(e));
       });
     return () => { live = false; };
-  }, [cost, nonce]);
+  }, [cost, nonce, onSpan]);
   if (err) return <Failed height={height} what="Backtest" message={err} onRetry={reload} />;
   if (!data) return <Shell height={height}><LoadingState what="Backtest" /></Shell>;
   return <CombinedView data={data} height={height} cost={cost} onCost={onCost} />;
 }
 
-function StrategyPane({ strategy, height, cost, onCost }: {
-  strategy: StrategyKey; height: number; cost: CostMult; onCost: (c: CostMult) => void;
+function StrategyPane({ strategy, height, cost, onCost, onSpan }: {
+  strategy: StrategyKey; height: number; cost: CostMult;
+  onCost: (c: CostMult) => void; onSpan: (s: string) => void;
 }) {
   const [data, setData] = useState<StrategyPayload | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -159,12 +176,16 @@ function StrategyPane({ strategy, height, cost, onCost }: {
     setErr(null);
     setData(null);
     fetchStrategy(strategy, cost)
-      .then((d) => { if (live) setData(d); })
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        onSpan(`${d.pnl.dates[0] ?? ''} ~ ${d.asof}`);
+      })
       .catch((e: unknown) => {
         if (live) setErr(e instanceof BookUnavailable ? e.message : String(e));
       });
     return () => { live = false; };
-  }, [strategy, cost, nonce]);
+  }, [strategy, cost, nonce, onSpan]);
   if (err) return <Failed height={height} what={what} message={err} onRetry={reload} />;
   if (!data) return <Shell height={height}><LoadingState what={what} /></Shell>;
   return <StrategyView data={data} height={height} cost={cost} onCost={onCost} />;
