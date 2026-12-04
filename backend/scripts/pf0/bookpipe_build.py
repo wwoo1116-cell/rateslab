@@ -110,6 +110,9 @@ MR_BARS: list[dict] = []
 MR_UNIT_LEGS: dict[str, float] = {}
 MR_WHY: str | None = None
 
+#: 구간 전체 RV 교체 건수 — 배분 패널의 셋째 줄이 쓴다. load_rv_holdings 가 채운다.
+RV_REPL_COUNT: int = 0
+
 # ── RV 보유 — **한 번만** 장수로 재단한다 ────────────────────────────────────
 #
 # ★장수로 반올림한 뒤의 DV01·현금이 **실제로 쥔 것**이고, 한도·순 델타·모멘텀의
@@ -428,7 +431,9 @@ def load_rv_holdings(budget_dv01: float = 0.0):
         ed = _rv_entry_dates(df, [h["key"] for h in holds], last)
         for h in holds:
             h["entryDate"] = ed.get(h["key"])
+    global RV_REPL_COUNT
     flags["trades"], flags["replacements"] = rv_credit_trades(df)
+    RV_REPL_COUNT = int(flags["replacements"])
     flags["unusedBudget"] = round(max(0.0, budget_dv01 - used_dv01), 0)
     tot = sum(h["amount"] for h in holds)
     flags["avgDuration"] = (round(used_dv01 / (tot * 1e-4), 3) if tot > 0 else None)
@@ -957,6 +962,8 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
             # ★별표(`**`)를 쓰지 않는다 — 화면은 이 글자를 **그대로** 세우므로
             #  마크다운 강조가 날글자로 보인다(실측 2026-12-04).
             "note": _alloc_note(r),
+            # 구간 전체 교체 건수 — 배분 패널의 셋째 줄.
+            "replaceCount": RV_REPL_COUNT,
         },
         # 목업: 누적 손익에 **네 선**(결합 북 + 신호 셋)과 KPI 칸마다 작은 계열.
         # 전략 선은 **북 척도**로 올려 같은 자에 놓는다(안 그러면 바닥에 붙는다).

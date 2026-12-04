@@ -93,6 +93,7 @@ export function mockCombined(cost: CostMult = 1): CombinedPayload {
       note:
         'RV 가 예산의 18% 를 못 써서 MR·Momentum 에 비례로 넘겼어요. ' +
         '네팅으로 IRS 3Y 주문이 상쇄돼 비용 1,240만원을 아꼈고, RV 교체는 한 건이에요.',
+      replaceCount: 1,
     },
     pnl: {
       dates: DATES, cum, drawdown: dd,

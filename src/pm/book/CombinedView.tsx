@@ -139,6 +139,13 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
           {`${manBp(data.costTotals.traded / 100)} → ${manBp(data.costTotals.traded / 100 * (1 - data.costTotals.savedPct / 100))}/bp`}
         </Text>
       </Box>
+      {/* 목업의 셋째 줄 — 교체 건수. 없으면 안 그린다(0 을 지어내지 않는다). */}
+      {data.allocation.replaceCount != null ? (
+        <Box alignItems="baseline" style={{ gap: 10, flexShrink: 0, whiteSpace: 'nowrap' }}>
+          <Text as="span" font="legal" color="fgMuted">교체</Text>
+          <Text as="span" font="legal">{`${data.allocation.replaceCount}건`}</Text>
+        </Box>
+      ) : null}
     </VStack>
   );
 }
@@ -292,8 +299,8 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
   const n = columns.length;
   const barGap = 3;
   const sidePad = 10;   // 목업: 양 끝 기둥이 패널 모서리에 안 붙는다
-  const topMargin = 14;
-  const bottomMargin = 14;
+  const topMargin = 12;
+  const bottomMargin = 12;
   const plotH = Math.max(1, size.h - topMargin - bottomMargin);
   const barW = n > 0 ? Math.max(1, (size.w - sidePad * 2 - barGap * (n - 1)) / n) : 0;
   /* ★「미사용」— 한도 중 아무 신호도 못 받은 몫. `rows` 는 셋뿐이라(타입에

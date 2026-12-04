@@ -133,8 +133,11 @@ export type CombinedPayload = {
   kpi: CombinedKpi;
   allocation: {
     rows: readonly AllocationRow[];
-    /** 이번 주에 무슨 일이 있었나 — 재배분·네팅·교체를 **한 줄**로. 백엔드가 쓴다. */
+    /** 이번 주에 무슨 일이 있었나 — 재배분·네팅·교체를 **한 줄**로. 백엔드가 쓴다.
+     *  ★화면은 이 문장을 **안 쓴다**(카피 패스) — ⓘ 안으로 갔다. */
     note: string;
+    /** 구간 전체 교체 건수. 배분 패널의 셋째 줄이 이 수를 적는다. */
+    replaceCount: number | null;
   };
   /** 누적 손익(원)과 그 아래 낙폭(원, 음수). 같은 날짜축. */
   pnl: {
