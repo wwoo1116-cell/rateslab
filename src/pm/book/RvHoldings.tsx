@@ -22,15 +22,19 @@
  *  잡는다(`minWidth`). 실제로 이름이 넘치면 고칠 자리는 이 폭 상수다.
  */
 
+import * as React from 'react';
+
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
-import { unsignedDelta } from '@/table/tint';
+import { directionClass, directionGlyph, tintStyle, unsignedDelta } from '@/table/tint';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 
-import { eokAbs, Num, Th } from '../trading/fmt';
+import { eokAbs, Num, plain, signed, Th } from '../trading/fmt';
 import { manBp } from './shell';
+import { INFO_RV_CALIBRATION } from './copy';
+import { Info } from './Info';
 import type { RvHolding, StrategyPayload } from './types';
 
 const ROW = { height: DENSE_ROW_H } as const;
@@ -40,54 +44,95 @@ const ROW = { height: DENSE_ROW_H } as const;
 const NAME_W = 148;
 
 /** 손익 칸 — 네 부품 한 벌(`tintStyle`+`directionClass`+`directionGlyph`+
- *  `unsignedDelta`), `table/tint.ts` 의 캐논 그대로. */
-function HoldingRow({ h }: { h: RvHolding }) {
+ *  `unsignedDelta`), `table/tint.ts` 의 캐논 그대로. `MrHoldings::PnlCell` 과
+ *  같은 조합이다(캐논 규칙 1 — 손으로 다시 만들지 않는다). */
+function PnlCell({ v, strong }: { v: number; strong?: boolean }) {
+  const text = manBp(v, true);
   return (
-    <TableRow style={ROW} title={`${h.name} · ${h.kind}`}>
-      <TableCell style={{ minWidth: NAME_W }}>
-        <Text font="label2" as="span" noWrap>{h.name}</Text>
-      </TableCell>
-      <TableCell>
-        <Text font="legal" as="span" color="fgMuted" noWrap>{h.kind}</Text>
-      </TableCell>
-      <Num>{h.tenor}</Num>
-      <Num>{manBp(h.carry3m)}</Num>
-      <Num>{manBp(h.dv01)}</Num>
-      <Num>{eokAbs(h.amount)}</Num>
-      <Num>{h.entryDate}</Num>
-    </TableRow>
+    <TableCell className="sr-num" justifyContent="flex-end" style={tintStyle(v)}>
+      <Text font={strong ? 'label1' : 'label2'} as="span" tabularNumbers noWrap className={directionClass(v)}>
+        {directionGlyph(v)}{unsignedDelta(text)}
+      </Text>
+    </TableCell>
   );
 }
 
-/** 합계 행 — 윗줄 하나로만 갈라 보여준다(지나친 볼드 대신 머리카락 선). */
-function TotalsRow({ totals }: { totals: NonNullable<StrategyPayload['rv']>['totals'] }) {
-  return (
-    <TableRow style={{ ...ROW, borderTop: '1px solid var(--sr-hairline, var(--color-bgLine))' }}>
-      <TableCell colSpan={2}>
-        <Text font="label2" as="span">합계</Text>
-      </TableCell>
-      <TableCell>{''}</TableCell>
-      <TableCell>{''}</TableCell>
-      <TableCell>{''}</TableCell>
-      <Num strong>{manBp(totals.carry3m)}</Num>
-      <Num strong>{manBp(totals.dv01)}</Num>
-      <Num strong>{eokAbs(totals.amount)}</Num>
-      <TableCell>{''}</TableCell>
-    </TableRow>
-  );
-}
+/** 보이는 칸의 모양 — 패널 8 지시의 11칸 중, **값이 전부 `null` 인 칸은
+ *  빠진다**(지시: 「no n/a, no — columns」). 전부가 아니라 일부만 비면 그
+ *  줄만 `—`(기존 거래표의 그 규약)로 비운다. */
+type ColDef = {
+  key: string;
+  show: boolean;
+  th: React.ReactNode;
+  cell: (h: RvHolding) => React.ReactNode;
+  total: React.ReactNode;
+};
 
-/** `calibrationNote` 는 `**…**` 마크다운 강조를 품고 있다 — 별표 그대로 찍지
- *  않고 그 구간만 굵게 잘라 세운다. 지시: 문구를 바꿔 쓰지 않는다. */
-function EmphasisText({ text }: { text: string }) {
-  const parts = text.split(/\*\*(.+?)\*\*/g);
-  return (
-    <Text font="legal" as="p" color="fgMuted">
-      {parts.map((p, i) => (i % 2 === 1
-        ? <strong key={i}>{p}</strong>
-        : <span key={i}>{p}</span>))}
-    </Text>
-  );
+function buildColumns(holdings: readonly RvHolding[], totals: NonNullable<StrategyPayload['rv']>['totals']): ColDef[] {
+  const has = (sel: (h: RvHolding) => unknown) => holdings.some((h) => sel(h) != null);
+  const hasGrade = has((h) => h.grade);
+  const hasYield = has((h) => h.yieldPct);
+  const hasZ = has((h) => h.zScore);
+  const hasCarry = has((h) => h.carry3m);
+  const hasEntryDate = has((h) => h.entryDate);
+  const hasPnl = has((h) => h.pnl);
+  const blank = <TableCell>{''}</TableCell>;
+
+  return [
+    {
+      key: 'name', show: true, th: <Th>종목</Th>,
+      cell: (h) => (
+        <TableCell style={{ minWidth: NAME_W }}>
+          <Text font="label2" as="span" noWrap>{h.name}</Text>
+        </TableCell>
+      ),
+      total: <TableCell><Text font="label2" as="span">합계</Text></TableCell>,
+    },
+    {
+      key: 'grade', show: hasGrade, th: <Th>등급</Th>,
+      cell: (h) => <Num>{h.grade ?? '—'}</Num>, total: blank,
+    },
+    {
+      key: 'tenor', show: true, th: <Th num>만기</Th>,
+      cell: (h) => <Num>{h.tenor}</Num>, total: blank,
+    },
+    {
+      key: 'yield', show: hasYield, th: <Th num>수익률(%)</Th>,
+      cell: (h) => <Num>{h.yieldPct == null ? '—' : plain(h.yieldPct, 3)}</Num>, total: blank,
+    },
+    {
+      key: 'z', show: hasZ, th: <Th num title="미보정 — 순위용">싸다(σ)</Th>,
+      cell: (h) => <Num>{h.zScore == null ? '—' : `${signed(h.zScore, 1)}σ`}</Num>, total: blank,
+    },
+    {
+      key: 'carry', show: hasCarry, th: <Th num title="만원">3개월 캐리</Th>,
+      cell: (h) => <Num>{manBp(h.carry3m)}</Num>,
+      total: <Num strong>{manBp(totals.carry3m)}</Num>,
+    },
+    {
+      key: 'dv01', show: true, th: <Th num title="만원/bp">DV01</Th>,
+      cell: (h) => <Num>{manBp(h.dv01)}</Num>,
+      total: <Num strong>{manBp(totals.dv01)}</Num>,
+    },
+    {
+      key: 'amount', show: true, th: <Th num title="억원">금액</Th>,
+      cell: (h) => <Num>{eokAbs(h.amount)}</Num>,
+      total: <Num strong>{eokAbs(totals.amount)}</Num>,
+    },
+    {
+      key: 'lots', show: true, th: <Th num>장수</Th>,
+      cell: (h) => <Num>{h.lots.toLocaleString('en-US')}장</Num>, total: blank,
+    },
+    {
+      key: 'entryDate', show: hasEntryDate, th: <Th num>진입일</Th>,
+      cell: (h) => <Num>{h.entryDate ?? '—'}</Num>, total: blank,
+    },
+    {
+      key: 'pnl', show: hasPnl, th: <Th num title="만원">손익</Th>,
+      cell: (h) => (h.pnl == null ? <Num>{'—'}</Num> : <PnlCell v={h.pnl} />),
+      total: <PnlCell v={totals.pnl} strong />,
+    },
+  ];
 }
 
 export function RvHoldings({ rv, bodyH }: {
@@ -101,6 +146,7 @@ export function RvHoldings({ rv, bodyH }: {
   const noteH = 34;
   const gapH = 12;
   const tableH = Math.max(DENSE_ROW_H * 3, bodyH - waitH - noteH - gapH);
+  const cols = buildColumns(rv.holdings, rv.totals).filter((c) => c.show);
 
   return (
     <VStack gap={1.5} width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden' }}>
@@ -108,18 +154,18 @@ export function RvHoldings({ rv, bodyH }: {
         <Table>
           <TableHeader>
             <TableRow style={ROW}>
-              <Th>이름</Th>
-              <Th>종류·등급</Th>
-              <Th num>만기</Th>
-              <Th num title="만원">3M 캐리</Th>
-              <Th num title="만원/bp">DV01</Th>
-              <Th num title="억원">금액</Th>
-              <Th num>진입일</Th>
+              {cols.map((c) => <React.Fragment key={c.key}>{c.th}</React.Fragment>)}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rv.holdings.map((h) => <HoldingRow key={h.key} h={h} />)}
-            <TotalsRow totals={rv.totals} />
+            {rv.holdings.map((h) => (
+              <TableRow key={h.key} style={ROW} title={`${h.name} · ${h.kind}`}>
+                {cols.map((c) => <React.Fragment key={c.key}>{c.cell(h)}</React.Fragment>)}
+              </TableRow>
+            ))}
+            <TableRow style={{ ...ROW, borderTop: '1px solid var(--sr-hairline, var(--color-bgLine))' }}>
+              {cols.map((c) => <React.Fragment key={c.key}>{c.total}</React.Fragment>)}
+            </TableRow>
           </TableBody>
         </Table>
       </Box>
@@ -136,8 +182,10 @@ export function RvHoldings({ rv, bodyH }: {
         </VStack>
       ) : null}
 
-      <Box style={{ flexShrink: 0 }}>
-        <EmphasisText text={rv.calibrationNote} />
+      {/* ★긴 안내는 **ⓘ 안**으로 [OWNER 카피 패스] — 화면엔 짧은 꼬리표만. */}
+      <Box alignItems="center" style={{ gap: 6, flexShrink: 0 }}>
+        <Text as="span" font="legal" color="fgMuted">미보정 · 순위용</Text>
+        <Info label="RV 보유 규칙">{INFO_RV_CALIBRATION}</Info>
       </Box>
     </VStack>
   );

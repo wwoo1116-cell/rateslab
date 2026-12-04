@@ -527,3 +527,274 @@ def test_base_risk_leaves_room_for_the_low_vol_lift():
     """0.75 × 1.25 = 0.9375 < 1 — 낮은 변동성에서 배수를 올려도 한도를 안 넘는다.
     이 곱이 1 을 넘으면 「기본 75%」가 한도를 지키지 못한다."""
     assert bp.BASE_RISK * bp.VOL_MULT_CEIL < 1.0
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 구운 적재물 — RV 무헤지 현금 크레딧 · 수 감사 (A2~A4 · N1~N7)
+# ══════════════════════════════════════════════════════════════════════
+#
+# 여기 시험은 **구운 파일**을 잰다(`backend/output/pfbook.json`). 순수 함수가
+# 아니라 「베이크가 실제로 낸 수」가 재는 대상이기 때문이다 — D-13 의 교훈이
+# 그것이다(함수는 옳았고 베이크가 빈 사전을 넘겼다).
+# 파일이 없으면 **건너뛴다**(DB 없이 돌아야 하는 규율, D-10).
+
+import json as _json
+
+_PFBOOK = os.path.join(os.path.dirname(__file__), "..", "output", "pfbook.json")
+LOT = 10_000_000_000.0
+
+
+def _pay():
+    if not os.path.exists(_PFBOOK):
+        pytest.skip("pfbook.json 이 없습니다 — `python scripts/pf0/bookpipe_build.py` 먼저")
+    with open(_PFBOOK, encoding="utf-8") as fh:
+        return _json.load(fh)
+
+
+@pytest.fixture(scope="module")
+def pay():
+    return _pay()
+
+
+class TestRvBookIsUnhedgedCashCredit:
+    """A2 — IRS 헤지 레그는 RV 북에 **없다**. 현금은 채권 명목만 쓴다."""
+
+    def test_no_irs_legs_in_the_rv_book(self, pay):
+        for c in ("0.5", "1.0", "2.0"):
+            holds = pay["strategy"]["rv"][c]["rv"]["holdings"]
+            for h in holds:
+                assert h["key"].startswith("CREDIT"), f"IRS 레그가 남아 있다: {h['key']}"
+                assert "IRS" not in (h["kind"] or ""), h
+                assert h["dv01"] > 0, "크레딧은 리시브(+DV01) 한 쪽이다"
+
+    def test_cash_equals_the_bond_notional(self, pay):
+        """현금 = 채권 명목의 합. IRS 명목(136.37억)이 더해져 있으면 두 배가 된다."""
+        s = pay["strategy"]["rv"]["1.0"]
+        holds = s["rv"]["holdings"]
+        want = sum(h["amount"] for h in holds)
+        cash_row = [r for r in s["limits"] if r["key"] == "cash"][0]
+        assert cash_row["value"] == pytest.approx(want, abs=1.0)
+        assert s["rv"]["totals"]["amount"] == pytest.approx(want, abs=1.0)
+        # 결합 북의 현금 줄도 같은 수여야 한다 — 두 화면이 갈리면 그게 결함이다
+        book_cash = [r for r in pay["combined"]["1.0"]["limits"]["rows"]
+                     if r["key"] == "cash"][0]
+        assert book_cash["value"] == pytest.approx(want, abs=1.0)
+        assert want <= bp.CASH_LIMIT
+
+    def test_rv_dv01_enters_book_net_dv01(self, pay):
+        rows = {r["key"]: r for r in pay["combined"]["1.0"]["limits"]["rows"]}
+        rv_dv = sum(h["dv01"] for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"])
+        assert rows["rv"]["value"] == pytest.approx(rv_dv, abs=1.0)
+        # 순 델타 = RV + Momentum (MR 은 순0)
+        assert rows["net"]["value"] == pytest.approx(
+            rows["rv"]["value"] + rows["momentum"]["value"], abs=2.0)
+        assert abs(rows["net"]["value"]) <= bp.NET_DV01_LIMIT
+
+    def test_rv_dv01_enters_the_momentum_room(self, pay):
+        """비대칭 방 = 3,000만 ∓ 나머지 순. 나머지 순에 RV 실보유가 들어야 한다."""
+        room = pay["strategy"]["momentum"]["1.0"]["momentum"]["room"]
+        rv_dv = sum(h["dv01"] for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"])
+        assert room["othersNet"] == pytest.approx(rv_dv, abs=1.0)
+        recv, payr = bp.momentum_room(room["othersNet"])
+        assert room["receive"] == pytest.approx(recv, abs=1.0)
+        assert room["pay"] == pytest.approx(payr, abs=1.0)
+        assert room["pay"] > room["receive"], "리시브를 쥐고 있으면 방이 비대칭이다"
+
+
+class TestCreditLotSizing:
+    """A3 — 모든 크레딧은 100억의 정수배(최소 한 장)."""
+
+    def test_every_notional_is_a_whole_lot(self, pay):
+        holds = pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]
+        assert holds, "보유가 비면 이 시험이 아무것도 안 잰다"
+        for h in holds:
+            assert h["lots"] >= 1, h
+            assert h["amount"] == pytest.approx(h["lots"] * LOT, abs=1.0), h
+            assert h["amount"] % LOT == pytest.approx(0.0, abs=1.0), h
+
+    def test_dv01_matches_notional_times_duration(self, pay):
+        """DV01 = 명목 x 수정듀레이션 x 1e-4. 100억 1Y 는 100만원/bp 쯤이다."""
+        for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]:
+            dur = h["dv01"] / (h["amount"] * 1e-4)
+            assert 0.2 < dur < 12.0, f"듀레이션이 격자 밖이다: {dur}"
+            yrs = float(h["tenor"].rstrip("Y")) if h["tenor"].endswith("Y") else None
+            if yrs:
+                # 파 듀레이션은 만기보다 **짧다**(쿠폰). 반 이상은 돼야 한다.
+                assert 0.5 * yrs <= dur <= yrs + 0.05, (h["tenor"], dur)
+
+    def test_per_trade_cap_or_a_flagged_single_lot(self, pay):
+        """RV 예산의 20% 천장. 한 장만으로 넘으면 딱 한 장이고 **깃발이 선다**."""
+        rb = pay["rvBook"]
+        cap = bp.RV_TRADE_CAP * rb["budgetDv01"]
+        for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]:
+            if h["dv01"] > cap:
+                assert h["lots"] == 1, "천장을 넘는데 두 장 이상이다"
+                assert h["name"] in rb["singleLotOverCap"], \
+                    "천장을 넘었는데 깃발이 없다 — 조용히 넘기면 안 된다"
+
+    def test_average_duration_is_short(self, pay):
+        """평균 RV 듀레이션 목표 ≈1Y (헤지판은 2.19Y 였다)."""
+        assert pay["rvBook"]["avgDuration"] is not None
+        assert pay["rvBook"]["avgDuration"] <= 1.6
+
+    def test_readable_names_not_raw_codes(self, pay):
+        for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]:
+            assert h["name"] not in ("BD", "CB1", h["key"]), h["name"]
+            assert h["tenor"] in h["name"]
+            assert h["kind"] and h["kind"] != h["name"]
+
+
+class TestReconciliation:
+    """N1 — Σ기여 − 북층비용 = 결합 손익. `residual` 이 0 이어야 한다."""
+
+    def test_bridge_closes(self, pay):
+        for c in ("0.5", "1.0", "2.0"):
+            b = pay["combined"][c]["bridge"]
+            assert b["sumContrib"] == pytest.approx(sum(b["contributions"].values()),
+                                                    abs=1.0)
+            assert b["residual"] == pytest.approx(0.0, abs=100.0), (c, b["residual"])
+            assert (b["sumContrib"] - b["bookCost"]) == pytest.approx(
+                b["combined"], abs=100.0)
+
+    def test_strategy_tabs_carry_the_same_contribution(self, pay):
+        b = pay["combined"]["1.0"]["bridge"]
+        for k in ("rv", "mr", "momentum"):
+            h = pay["strategy"][k]["1.0"]["header"]
+            assert h["contribution"] == pytest.approx(b["contributions"][k], abs=1.0)
+            # ★기여와 「연손익」은 **다른 수**다 — 같으면 척도를 안 올린 것이다
+            assert h["contribution"] != pytest.approx(h["annualPnl"], rel=1e-6)
+
+
+class TestCostShare:
+    """N2 — 비용 비중 = (신호 자신 + 북 층) / 총이익. KPI 와 알약이 맞아야 한다."""
+
+    def test_kpi_matches_the_breakdown(self, pay):
+        for c in ("0.5", "1.0", "2.0"):
+            cb = pay["combined"][c]["costBreakdown"]
+            kpi = pay["combined"][c]["kpi"]
+            assert kpi["costShare"] == pytest.approx(cb["share"], abs=1e-4)
+            assert cb["share"] == pytest.approx(
+                (cb["ownCost"] + cb["bookCost"]) / cb["gross"], abs=1e-3)
+            assert cb["gross"] == pytest.approx(
+                kpi["annualPnl"] + cb["ownCost"] + cb["bookCost"], abs=100.0)
+
+    def test_cost_share_agrees_with_the_pills(self, pay):
+        """알약 셋의 기울기가 총비용이다 — 그래서 둘이 구조적으로 맞는다."""
+        perf = {p["cost"]: p["annualPnl"] for p in pay["combined"]["1.0"]["performance"]}
+        slope = (perf[0.5] - perf[2.0]) / 1.5
+        cb = pay["combined"]["1.0"]["costBreakdown"]
+        assert cb["ownCost"] + cb["bookCost"] == pytest.approx(slope, rel=1e-6)
+        # 옛 수(4.3%)로 돌아가면 이 줄이 잡는다
+        assert cb["share"] > 0.10, "비용 비중이 다시 「오른 날의 합」 분모로 돌아갔다"
+
+    def test_cost_share_is_not_the_sum_of_up_days(self, pay):
+        """★옛 정의는 Σ비용 / Σ(오른 날)이었다 — 분모가 구간 길이로 커지는 수다."""
+        cum = pay["combined"]["1.0"]["pnl"]["cum"]
+        ups = sum(max(0.0, b - a) for a, b in zip([0.0] + list(cum), cum))
+        cb = pay["combined"]["1.0"]["costBreakdown"]
+        assert cb["gross"] < ups, "총이익이 「오른 날의 합」이면 안 된다"
+
+
+class TestAllocationIsReallyErc:
+    """N3 — ERC 가 EWMA 공분산에서 **실제로** 나온다(기본값으로 조용히 떨어지지 않는다)."""
+
+    def test_erc_follows_the_covariance_not_a_default(self):
+        daily = {"a": [], "b": [], "c": []}
+        for t in range(300):
+            daily["a"].append(1.0 * ((-1) ** t))
+            daily["b"].append(4.0 * ((-1) ** (t // 2)))
+            daily["c"].append(10.0 * ((-1) ** (t // 3)))
+        w = bp.inter_strategy_weights(["a", "b", "c"], daily, upto=300, tilt=False)
+        # 역변동성이면 σ 가 작은 쪽이 가장 큰 몫 → 1/3 균등이 **아니다**
+        assert w["erc"]["a"] > w["erc"]["b"] > w["erc"]["c"]
+        assert abs(w["erc"]["a"] - 1 / 3) > 0.05, "ERC 가 균등 기본값으로 떨어졌다"
+
+    def test_momentum_wins_erc_because_its_sigma_is_smallest(self, pay):
+        """실측 근거 — 모멘텀의 σ 가 가장 작아 ERC 가 그쪽을 든다. 천장이 깎는다."""
+        u = pay["scale"]["dv01Unit"]
+        assert u["momentum"] < u["rv"] < u["mr"], u
+        rows = {r["strategy"]: r for r in pay["combined"]["1.0"]["allocation"]["rows"]}
+        assert rows["momentum"]["assigned"] == pytest.approx(bp.STRATEGY_CAP, abs=1e-3), \
+            "ERC 가 모멘텀을 천장까지 들어야 한다"
+
+    def test_unused_share_is_emitted_and_the_rows_sum_to_one(self, pay):
+        rows = pay["combined"]["1.0"]["allocation"]["rows"]
+        assert sum(r["final"] for r in rows) == pytest.approx(1.0, abs=1e-3), \
+            "천장에 걸려 아무도 못 받은 몫을 안 실으면 도넛의 합이 안 맞는다"
+        keys = [r["strategy"] for r in rows]
+        if len(keys) > 3:
+            assert "unused" in keys
+
+
+class TestMomentumScale:
+    """N4 — 모멘텀 DV01 의 단위·척도. 들여온 델타가 다른 자에 있으면 안 된다."""
+
+    def test_book_dv01_is_the_weight_times_the_scale(self, pay):
+        row = [r for r in pay["combined"]["1.0"]["limits"]["rows"]
+               if r["key"] == "momentum"][0]
+        h = pay["strategy"]["momentum"]["1.0"]["header"]
+        want = (h["finalRisk"] * pay["scale"]["bookScale"]
+                * pay["scale"]["dv01Unit"]["momentum"]
+                * pay["combined"]["1.0"]["kpi"]["riskMult"])
+        assert row["value"] == pytest.approx(want, rel=5e-3), (row["value"], want)
+
+    def test_the_legs_sum_to_the_book_dv01(self, pay):
+        """다리 둘의 합이 북 척도의 그 수여야 한다 — 두 자가 한 화면에 서면 결함이다."""
+        mom = pay["strategy"]["momentum"]["1.0"]["momentum"]
+        row = [r for r in pay["strategy"]["momentum"]["1.0"]["limits"]
+               if r["key"] == "net"][0]
+        assert sum(l["dv01"] for l in mom["holdings"]) == pytest.approx(
+            row["value"], rel=1e-2)
+
+    def test_native_sigma_implies_the_ledger_dv01(self, pay):
+        """★단위 점검 — 고유 dv01 = σ / 시장σ. 들여온 델타가 1e4 배 틀렸으면 여기 걸린다."""
+        u = pay["scale"]["dv01Unit"]["momentum"]
+        assert 1e4 < u < 1e7, f"모멘텀 고유 DV01 이 자릿수 밖이다: {u}"
+
+
+class TestEntryDatesAndReplacements:
+    """N5 · N6 — 진입일은 **진짜**이거나 `null` 이다. 교체는 증거가 있다."""
+
+    def test_no_entry_date_is_the_bake_date(self, pay):
+        baked = pay["generated"]
+        for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]:
+            assert h["entryDate"] != baked, "굽는 날짜를 진입일로 적었다"
+        for h in pay["strategy"]["momentum"]["1.0"]["momentum"]["holdings"]:
+            assert h["entryDate"] in (None, "") or h["entryDate"] != baked
+
+    def test_entry_dates_are_inside_the_period(self, pay):
+        per = pay["period"]
+        for h in pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]:
+            assert h["entryDate"] is None or h["entryDate"] <= per["to"]
+
+    def test_replacements_exist_with_evidence(self, pay):
+        assert pay["rvBook"]["replacements"] > 0, \
+            "교체 규칙이 한 번도 안 돌았으면 돈다고 적지 않는다"
+        kinds = [t["kind"] for t in pay["strategy"]["rv"]["1.0"]["trades"]]
+        assert "교체" in kinds, kinds
+
+    def test_trade_rows_carry_kind_and_amount_keys(self, pay):
+        for k in ("rv", "mr", "momentum"):
+            for t in pay["strategy"][k]["1.0"]["trades"]:
+                assert "kind" in t and "amount" in t, t
+                assert t["kind"] in (None, "진입", "청산", "교체"), t
+
+
+class TestOnePeriod:
+    """N7 — 지표와 그림이 **같은 구간**이다."""
+
+    def test_series_span_the_whole_period(self, pay):
+        per = pay["period"]
+        c = pay["combined"]["1.0"]
+        assert len(c["pnl"]["dates"]) == per["bars"]
+        assert c["pnl"]["dates"][0] == per["from"]
+        assert c["pnl"]["dates"][-1] == per["to"] == pay["asof"]
+        for k in ("rv", "mr", "momentum"):
+            assert len(c["pnl"]["byStrategy"][k]) == per["bars"]
+            s = pay["strategy"][k]["1.0"]
+            assert len(s["pnl"]["dates"]) == per["bars"]
+            assert len(s["drawdown"]["dates"]) == per["bars"]
+
+    def test_the_period_is_stated(self, pay):
+        assert pay["period"]["bars"] > 700
+        assert pay["period"]["from"] in pay["period"]["note"]

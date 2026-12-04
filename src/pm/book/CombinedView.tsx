@@ -19,7 +19,7 @@ import { Text } from '@coinbase/cds-web/typography';
 import type { ScalePriceLine } from '@/chart/ScaleChart';
 import type { LwPalette } from '@/chart/palette';
 import { TimeChart, type TimeLine } from '@/chart/TimeChart';
-import { eok, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
+import { eok, eokAbs, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
 import { directionVar } from '@/theme/tint';
 
 import {
@@ -27,10 +27,10 @@ import {
   manBp, pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
 } from './shell';
 import {
-  STRATEGY_KEYS, STRATEGY_LABEL, type CombinedPayload, type CostMult, type VolRegime,
+  STRATEGY_KEYS, STRATEGY_LABEL, type CombinedPayload, type CostMult, type StrategyKey, type VolRegime,
 } from './types';
 
-const REGIME_LABEL: Record<VolRegime, string> = { high: '고변동', mid: '중립', low: '저변동' };
+const REGIME_LABEL: Record<VolRegime, string> = { high: '고변동', mid: '보통', low: '저변동' };
 
 /** 컨테이너의 산 픽셀 크기 — 도넛·기둥 SVG 가 실제 폭에 맞춰 선을 긋는다
  *  (viewBox 를 실측 폭과 다르게 두면 텍스트가 가로로 눌린다). */
@@ -220,10 +220,14 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
 // 1-3. 시장 변동성
 // ══════════════════════════════════════════════════════════════════════
 function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
-  const { mult, regime, gauges, history } = data.marketVol;
+  const { mult, regime, gauges, history, statePct } = data.marketVol;
   const MULT_ROW = 24;
   const GAUGE_ROW = 36;
-  const chartH = Math.max(90, bodyH - MULT_ROW - GAUGE_ROW * 2 - GAP * 3);
+  const BASIS_ROW = 30;
+  const chartH = Math.max(70, bodyH - MULT_ROW - GAUGE_ROW * 2 - BASIS_ROW - GAP * 4);
+  /* 목업: 헤드라인이 **어느 테너가 불리한 쪽인지**까지 적는다 — 「76분위, 10Y 기준」.
+     `adverse` 가 그 테너를 가리킨다(타입 주석: 「상태를 만든 쪽」). */
+  const adverseTenor = gauges.find((g) => g.adverse)?.tenor;
 
   const lines: readonly TimeLine[] = [
     { id: 'pct3', values: history.pct3, color: (p) => p.refCd, width: 1 },
@@ -238,8 +242,10 @@ function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number 
   return (
     <VStack style={{ height: '100%', gap: GAP }}>
       <HStack alignItems="baseline" style={{ gap: 8, flexShrink: 0, height: MULT_ROW }}>
-        <Text as="span" font="title3">{plain(mult, 2)}×</Text>
-        <Text as="span" font="legal" color="fgMuted">{REGIME_LABEL[regime]}</Text>
+        <Text as="span" font="title3">{`위험 배수 ${plain(mult, 2)}×`}</Text>
+        <Text as="span" font="legal" color="fgMuted">
+          {`· 변동성 ${REGIME_LABEL[regime]}${adverseTenor ? ` (${plain(statePct, 0)}분위, ${adverseTenor} 기준)` : ''}`}
+        </Text>
       </HStack>
       {gauges.map((g) => (
         <Box key={g.tenor} style={{ flexShrink: 0, height: GAUGE_ROW }}>
@@ -248,6 +254,9 @@ function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number 
             note={g.adverse ? '불리' : undefined} />
         </Box>
       ))}
+      <Text as="span" font="legal" color="fgMuted" style={{ flexShrink: 0, height: BASIS_ROW }}>
+        3년·10년 국채선물 20영업일 실현변동성의 과거 분위, 둘 중 높은 쪽
+      </Text>
       <TimeChart height={chartH} dates={history.dates} lines={lines} priceLines={marks}
         accessibilityLabel="3Y·10Y 변동성 분위 역사" />
     </VStack>
@@ -287,11 +296,24 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
   const bottomMargin = 14;
   const plotH = Math.max(1, size.h - topMargin - bottomMargin);
   const barW = n > 0 ? Math.max(1, (size.w - sidePad * 2 - barGap * (n - 1)) / n) : 0;
+  /* ★「미사용」— 한도 중 아무 신호도 못 받은 몫. `rows` 는 셋뿐이라(타입에
+     `unused` 가 없다) **지어내지 않고** 1 에서 셋의 합을 뺀 나머지로 그린다.
+     지금 적재물은 열마다 합이 이미 1 이라 이 띠는 평소엔 안 보인다 — 그래도
+     합이 1 미만으로 오는 날을 위해 미리 둔다. 안 보이면 범례도 안 세운다. */
+  const unused = columns.map((_, i) =>
+    Math.max(0, 1 - (rows.rv[i] ?? 0) - (rows.mr[i] ?? 0) - (rows.momentum[i] ?? 0)));
+  const hasUnused = Math.max(0, ...unused) > 0.005;
 
   return (
     <VStack style={{ height: '100%', gap: 6 }}>
       <HStack style={{ gap: 14, flexShrink: 0 }}>
         {STRATEGY_KEYS.map((k) => <StratDot key={k} strategy={k} label={STRATEGY_LABEL[k]} />)}
+        {hasUnused ? (
+          <Box alignItems="center" style={{ gap: 5, whiteSpace: 'nowrap' }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--sr-control)', flexShrink: 0 }} />
+            <Text as="span" font="legal" color="fgMuted">미사용</Text>
+          </Box>
+        ) : null}
         {markers.length ? (
           <Text as="span" font="legal" color="fgMuted">
             {markers.map((m) => `▾ ${columns[m.column] ?? ''} ${m.text}`).join(' · ')}
@@ -305,19 +327,27 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
             {columns.map((col, i) => {
               const x = sidePad + i * (barW + barGap);
               let y = size.h - bottomMargin;
-              const segs = STRATEGY_KEYS.map((k) => {
-                const v = rows[k][i] ?? 0;
+              const segs: { k: StrategyKey | 'unused'; v: number; y: number; h: number; fill: string }[] =
+                STRATEGY_KEYS.map((k) => {
+                  const v = rows[k][i] ?? 0;
+                  const hgt = v * plotH;
+                  const segY = y - hgt;
+                  y = segY;
+                  return { k, v, y: segY, h: hgt, fill: STRAT_COLOR[k] };
+                });
+              if (hasUnused) {
+                const v = unused[i];
                 const hgt = v * plotH;
                 const segY = y - hgt;
                 y = segY;
-                return { k, v, y: segY, h: hgt };
-              });
+                segs.push({ k: 'unused', v, y: segY, h: hgt, fill: 'var(--sr-control)' });
+              }
               return (
                 <g key={col}>
                   {segs.map((s) => (
                     <g key={s.k}>
                       <rect x={x} y={s.y} width={barW} height={Math.max(0, s.h)}
-                        fill={STRAT_COLOR[s.k]} />
+                        fill={s.fill} />
                       {/* ★칸이 좁으면 **안 적는다.** 글자 받침이 30px 인데 기둥이
                           28px 라 이웃을 덮어 「27.528.628.6」처럼 읽혔다(실측
                           2026-12-04 · 열 14개). 자르는 것은 금지이므로 생략한다 —
@@ -408,13 +438,24 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
         </span>
       </Box>
       <Box alignItems="baseline" style={{ gap: 8 }}>
-        <Text as="span" font="legal" color="fgMuted">상계로 줄인 비용 (주간)</Text>
+        <Text as="span" font="legal" color="fgMuted">상계로 줄인 비용</Text>
         <Box style={{ flexGrow: 1 }} />
         <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12,
                 color: 'var(--sr-strat-momentum)' }}>
           {`${data.costTotals.savedPct.toFixed(0)}%`}
         </span>
       </Box>
+      {/* ★대사(N1) — **수만** 적는다 [OWNER 카피 패스: 화면은 상태, 규칙은 ⓘ].
+          앞판은 백엔드 문장을 그대로 세워 석 줄짜리 설명이 패널 밖으로 넘쳤다. */}
+      {data.bridge ? (
+        <Box alignItems="baseline" style={{ gap: 8, whiteSpace: 'nowrap' }}>
+          <Text as="span" font="legal" color="fgMuted">기여 합 − 북 비용</Text>
+          <Box style={{ flexGrow: 1 }} />
+          <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
+            {`${eok(data.bridge.sumContrib)} − ${eokAbs(data.bridge.bookCost)} = ${eok(data.bridge.combined)}`}
+          </span>
+        </Box>
+      ) : null}
     </VStack>
   );
 }

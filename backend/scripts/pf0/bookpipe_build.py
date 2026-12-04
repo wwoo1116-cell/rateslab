@@ -39,6 +39,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))          # backend/scripts
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 BACKEND = os.path.join(REPO, "backend")
+# ★스크립트로 돌리면 `sys.path[0]` 이 **이 파일의 폴더**라 `backend` 가 안 들어간다
+#  (`-c`/`-m` 과 다르다). 그래서 `app.creditmatrix` 의 종목군 이름 사상이 조용히
+#  빗나가 화면에 「BD 1Y」가 섰다(실측 2026-12-04). 한 줄로 못 박는다.
+sys.path.insert(0, BACKEND)
 
 from pf0 import bookpipe as bp  # noqa: E402
 # 주 시작 색인은 **이미 있는 것**을 쓴다 — `allocate.week_starts` 는 ISO 주로 가르고
@@ -105,6 +109,27 @@ ORDER_INST = {"rv": "CREDIT", "mr": "IRS", "momentum": "IRS"}
 MR_BARS: list[dict] = []
 MR_UNIT_LEGS: dict[str, float] = {}
 MR_WHY: str | None = None
+
+# ── RV 보유 — **한 번만** 장수로 재단한다 ────────────────────────────────────
+#
+# ★장수로 반올림한 뒤의 DV01·현금이 **실제로 쥔 것**이고, 한도·순 델타·모멘텀의
+#  방은 그 수를 봐야 한다(A2/A3). 비중에서 유도한 「예산」을 보면 한도 패널이
+#  쥐지도 않은 위험을 세운다 — 실측 2026-12-04: 예산 273만/bp 대 실보유 98만/bp.
+#  파케이를 자리마다 다시 읽지 않도록(그렇게 네 번 읽고 있었다) 전역에 한 번 담는다.
+RV_HOLD: list[dict] = []
+RV_WAIT: list[dict] = []
+RV_WHY: str | None = None
+RV_FLAGS: dict = {}
+
+
+def rv_dv01() -> float:
+    """장수로 재단한 **실보유** RV DV01(원/bp). 한도·순 델타·방이 이 수를 본다."""
+    return sum(h["dv01"] for h in RV_HOLD)
+
+
+def rv_cash() -> float:
+    """RV 현금 사용 = **채권 명목만**(IRS 명목은 현금을 안 쓴다 — A2)."""
+    return sum(h["amount"] for h in RV_HOLD)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -207,42 +232,235 @@ def load_vol(dates: list[str]) -> dict:
                      "state": st["state"]}}
 
 
-def load_rv_holdings() -> tuple[list[dict], list[dict], str | None]:
-    """RV 마지막 날 보유. 없으면 빈 목록과 까닭을 돌려준다."""
+#: 크레딧 한 장 = 100억. 「장」은 오너가 정한 거래 단위다 [OWNER 2026-12-04 A3].
+LOT_KRW = 10_000_000_000.0
+
+
+def _credit_name(sector: str, tenor: str) -> tuple[str, str, str | None]:
+    """`BD`·`CB1` → (읽을 이름, 종류, 등급). 코드를 화면에 그대로 세우지 않는다.
+
+    사상은 `app/creditmatrix.BOND_TYPES` **그것**을 읽는다 — 여기 다시 적으면
+    두 곳이 갈린다. 그 값은 「은행채 AAA」처럼 **종류 + 등급**이 붙어 있어서
+    마지막 낱말이 등급이면 떼어 낸다.
+    """
+    try:
+        from app.creditmatrix import BOND_TYPES
+        full = BOND_TYPES.get(sector, sector)
+    except Exception:                              # pragma: no cover - 배관
+        full = sector
+    bits = full.split()
+    if len(bits) > 1 and bits[-1][0] in "ABC":
+        return (f"{full} {tenor}", bits[0], bits[-1])
+    return (f"{full} {tenor}", full, None)
+
+
+def _rv_entry_dates(df, keys, last) -> dict:
+    """지금 쥔 것이 **언제 들어왔나** — 캐시 역사에서 끊기지 않은 구간의 첫 날.
+
+    ★굽는 날짜를 진입일로 적지 않는다(N5). 열쇠가 날마다 실리는 캐시라
+     「지금 구간의 시작」이 진짜 진입일이다.
+    """
+    out: dict = {}
+    all_dates = sorted(df["date"].unique())
+    pos = {d: i for i, d in enumerate(all_dates)}
+    held = {d: set(g["instrument_key"]) for d, g in df.groupby("date")}
+    for k in keys:
+        i = pos[last]
+        while i > 0 and k in held.get(all_dates[i - 1], ()):
+            i -= 1
+        out[k] = str(all_dates[i])
+    return out
+
+
+def rv_credit_trades(df, limit: int = 8) -> tuple[list, int]:
+    """크레딧 보유가 **갈린 자리** — 진입 · 청산 · 교체 (N6).
+
+    증거는 캐시 그 자체다: 날마다의 보유 열쇠 집합을 견줘, 같은 날 나간 것과
+    들어온 것이 **둘 다 있으면 교체**다(RV 규칙의 월 K=3 재선정이 그 모양이다).
+
+    ★`bookpipe.rv_replace`(엣지 문턱으로 거는 교체)는 베이크에 **안 꿰여 있다**.
+     여기 교체는 그 함수가 아니라 `adapter_rv.picks` 의 월 재선정에서 온 것이고,
+     DECISIONS 가 그 사실을 적는다 — 안 도는 규칙을 돈다고 적지 않는다.
+    """
+    cred = df[df["instrument_key"].str.startswith("CREDIT")]
+    by_date = {d: set(g["instrument_key"]) for d, g in cred.groupby("date")}
+    dates = sorted(by_date)
+    rows: list = []
+    n_repl = 0
+    for a, b in zip(dates, dates[1:]):
+        out_k, in_k = by_date[a] - by_date[b], by_date[b] - by_date[a]
+        if not out_k and not in_k:
+            continue
+        swap = bool(out_k and in_k)
+        if swap:
+            n_repl += min(len(out_k), len(in_k))
+        for k in sorted(in_k):
+            nm = _credit_name(k.split(":")[1], k.split(":")[-1])[0]
+            rows.append({
+                "date": str(b), "instrument": nm,
+                "kind": "교체" if swap else "진입",
+                "amount": None, "deltaDv01": None, "cost": None,
+                "reason": (f"{nm} 로 갈아탔어요 — 같은 날 {len(out_k)}개가 나가고 "
+                           f"{len(in_k)}개가 들어왔어요."
+                           if swap else f"{nm} 가 월 재선정에서 뽑혔어요.")})
+        if not swap:
+            for k in sorted(out_k):
+                nm = _credit_name(k.split(":")[1], k.split(":")[-1])[0]
+                rows.append({"date": str(b), "instrument": nm, "kind": "청산",
+                             "amount": None, "deltaDv01": None, "cost": None,
+                             "reason": f"{nm} 가 월 재선정에서 빠졌어요."})
+    return rows[-limit:], n_repl
+
+
+def load_rv_holdings(budget_dv01: float = 0.0):
+    """RV 마지막 날 보유 — **헤지 없는 현금 크레딧, 100억 장 단위** [OWNER 2026-12-04 A].
+
+    ## 왜 IRS 다리를 뺐나 (A1/A2)
+
+    캐시는 `adapter_rv.py:188-196` 의 `hedge_split` 이 크레딧 DV01 마다 IRS
+    페이 다리를 붙여 둔 것이라, 마지막 날 여섯 줄 = 크레딧 셋 + IRS 셋이다.
+    그 **명목을 현금으로 세면 두 번 센다** — 실측 2026-12-04: 현금 273.62억
+    = 크레딧 137.25억 + IRS 136.37억. IRS 는 스왑이라 현금을 안 쓴다.
+    그래서 여기서 **IRS 줄을 버린다.** `adapter_rv.py` 는 **안 건드린다**
+    (다른 레인이 그 헤지판 손익을 쓴다 — 아래 ★).
+
+    ★**손익 계열은 아직 헤지판이다.** 일별 손익은
+     `src/data/portfolio-backtest.json` 에서 오고 거기엔 헤지가 들어 있다.
+     여기서 벗긴 것은 **보유·DV01·현금·한도 층**뿐이다. DECISIONS 가 그 선을 적는다.
+
+    ## 100억 장 (A3)
+
+    모든 크레딧은 100억의 **정수배**(최소 한 장)다. 후보마다 RV 위험예산의
+    1/K 를 목표로 잡아 장수로 **반올림**하고(목표 50억 미만 → 0장),
+    한 거래 천장(RV 예산의 20%)과 순 DV01·현금 1,000억을 **반올림 뒤에** 다시 본다.
+    한 장만으로 천장을 넘으면 **딱 한 장**을 허용하고 깃발을 세운다.
+    순위가 같으면 **짧은 쪽**을 먼저 — 평균 듀레이션 ≈1Y 가 목표다.
+
+    돌려주는 것: `(보유, 대기, 못 읽은 까닭, 깃발)`.
+    """
+    flags = {"singleLotOverCap": [], "unusedBudget": 0.0, "avgDuration": None,
+             "replacements": 0, "trades": [], "creditNotional": 0.0}
     try:
         import pandas as pd
     except Exception:
-        return [], [], "pandas 가 없어서 RV 보유를 못 읽었어요."
+        return [], [], "pandas 가 없어서 RV 보유를 못 읽었어요.", flags
     if not os.path.exists(RV_PARQUET):
-        return [], [], "RV 보유 캐시(`pf0_rv.parquet`)가 없어요."
+        return [], [], "RV 보유 캐시(`pf0_rv.parquet`)가 없어요.", flags
     df = pd.read_parquet(RV_PARQUET)
     last = df["date"].max()
-    sub = df[df["date"] == last]
-    out = []
+    # ★A2 — IRS 헤지 레그를 버린다. 현금은 **채권 명목만** 쓴다.
+    sub = df[(df["date"] == last) & df["instrument_key"].str.startswith("CREDIT")]
+    if sub.empty:
+        return [], [], "마지막 날에 크레딧 보유가 없어요.", flags
+
+    cands = []
     for _, r in sub.iterrows():
         key = str(r["instrument_key"])
-        rank = r.get("rank_pct")
-        is_credit = key.startswith("CREDIT")
         parts = key.split(":")
-        name = parts[1] if len(parts) > 2 else key
-        tenor = parts[-1]
-        out.append({
-            "key": key,
-            "name": name if is_credit else key,
-            # 종류는 열쇠가 말해 주는 것까지만 적는다 — 등급을 지어내지 않는다
-            "kind": ("크레딧" if is_credit else "IRS 헤지"),
-            "tenor": tenor,
-            "yieldPct": None,
-            # ★분위를 그대로 적는다. 「Cheap σ」라는 이름이지만 **미보정**이다
-            "cheapSigma": (round(float(rank), 1) if rank == rank and rank is not None else None),
-            "carry3m": float(r.get("carry_credit_krw") or 0.0) + float(r.get("carry_swap_krw") or 0.0),
-            "dv01": float(r["dv01_krw_per_bp"]),
-            "amount": float(r.get("notional_krw") or 0.0),
-            "entryDate": str(last),
-            "pnl": None,
+        amt = abs(float(r.get("notional_krw") or 0.0))
+        dv = abs(float(r["dv01_krw_per_bp"]))
+        # 수정 듀레이션은 캐시의 두 수가 **이미** 함의한다: dv01 = 명목 x 듀 x 1e-4
+        dur = (dv / (amt * 1e-4)) if amt > 0 else 0.0
+        rank = r.get("rank_pct")
+        cands.append({
+            "key": key, "sector": parts[1], "tenor": parts[-1], "dur": dur,
+            "rank": (float(rank) if rank == rank and rank is not None else None),
+            # 캐시의 캐리는 **하루치**다(`adapter_rv` 가 `/DAYS` 한다). 3개월 =
+            # 63영업일. 그대로 적으면 63배 작다(실측 2026-12-04: 29만원이 섰다).
+            "carryPerKrwDay": (float(r.get("carry_credit_krw") or 0.0) / amt
+                               if amt > 0 else 0.0),
         })
-    out.sort(key=lambda h: -abs(h["dv01"]))
-    return out, [], None
+    flags["creditNotional"] = round(sum(abs(float(r.get("notional_krw") or 0.0))
+                                        for _, r in sub.iterrows()), 0)
+    # 순위 높은 순 → 같으면 **짧은 쪽** 먼저 (평균 듀레이션 1Y 목표)
+    cands.sort(key=lambda c: (-(c["rank"] or 0.0), c["dur"]))
+
+    cap = bp.RV_TRADE_CAP * budget_dv01
+    target = budget_dv01 / max(1, len(cands))
+    holds: list = []
+    waiting: list = []
+    used_dv01 = 0.0
+    for c in cands:
+        name, kind, grade = _credit_name(c["sector"], c["tenor"])
+        dv_lot = LOT_KRW * c["dur"] * 1e-4          # 한 장의 DV01(원/bp)
+        if dv_lot <= 0:
+            waiting.append({"key": c["key"], "name": name,
+                            "why": "듀레이션을 못 구해 장수를 못 정했어요."})
+            continue
+        lots = int(round(target / dv_lot))
+        if lots * dv_lot > cap:
+            if dv_lot > cap:
+                # 한 장만으로 천장을 넘는다 → 딱 한 장. 깃발을 세운다.
+                lots = 1 if target >= 0.5 * dv_lot else 0
+                if lots:
+                    flags["singleLotOverCap"].append(name)
+            else:
+                lots = int(cap // dv_lot)
+        # 반올림 뒤 재점검 — 순 DV01 한도와 현금 1,000억
+        cash_now = sum(h["amount"] for h in holds)
+        while lots >= 1 and (used_dv01 + lots * dv_lot > bp.NET_DV01_LIMIT
+                             or cash_now + lots * LOT_KRW > bp.CASH_LIMIT):
+            lots -= 1
+        if lots < 1:
+            waiting.append({
+                "key": c["key"], "name": name,
+                "why": (f"목표 {target / dv_lot * LOT_KRW / 1e8:.0f}억이 반 장(50억)에 "
+                        f"못 미쳐 한 장도 못 샀어요."
+                        if target < 0.5 * dv_lot
+                        else "순 DV01 또는 현금 한도가 남지 않아 못 샀어요.")})
+            continue
+        amount = lots * LOT_KRW
+        dv01 = lots * dv_lot
+        used_dv01 += dv01
+        holds.append({
+            "key": c["key"], "name": name, "grade": grade, "kind": kind,
+            "tenor": c["tenor"],
+            # 캐시는 수익률을 안 담는다(캐리와 RP 만 담는다) → 모른다
+            "yieldPct": None,
+            # ★스크린이 주는 것은 **분위**(0~100)이고 z 가 아니다. 지금 셋은
+            #  전부 100분위라 z 가 정의되지 않는다 → null. 지어내지 않는다.
+            "zScore": None,
+            "carry3m": round(c["carryPerKrwDay"] * amount * 63.0, 0),
+            "dv01": round(dv01, 0), "amount": amount, "lots": lots,
+            "entryDate": None, "pnl": None,
+        })
+    # 진입일 — 캐시 역사에서 지금 구간의 첫 날 (N5)
+    if holds:
+        ed = _rv_entry_dates(df, [h["key"] for h in holds], last)
+        for h in holds:
+            h["entryDate"] = ed.get(h["key"])
+    flags["trades"], flags["replacements"] = rv_credit_trades(df)
+    flags["unusedBudget"] = round(max(0.0, budget_dv01 - used_dv01), 0)
+    tot = sum(h["amount"] for h in holds)
+    flags["avgDuration"] = (round(used_dv01 / (tot * 1e-4), 3) if tot > 0 else None)
+    holds.sort(key=lambda h: -abs(h["dv01"]))
+    return holds, waiting, None, flags
+
+
+def _mom_entry_date(rows: list[dict], tenor: str) -> str | None:
+    """이 다리의 **지금 방향**이 시작된 날. 원장 안에 뒤집힘이 없으면 `None`.
+
+    ★`None` 은 「모른다」이고 「오늘 들어왔다」가 아니다 — 원장이 11줄뿐이라
+     그보다 전의 진입은 자료가 없다(N5).
+    """
+    def side(r: dict) -> float | None:
+        leg = (r.get("legs") or {}).get(tenor)
+        if not leg:
+            return None
+        s = leg.get("side")
+        if s is None:
+            dv = leg.get("dv01")
+            s = (1.0 if (dv or 0.0) >= 0 else -1.0) if dv is not None else None
+        return None if s is None else float(s)
+
+    cur = side(rows[-1])
+    if cur is None:
+        return None
+    for i in range(len(rows) - 1, 0, -1):
+        prev = side(rows[i - 1])
+        if prev is not None and prev != cur:
+            return str(rows[i].get("date") or "") or None
+    return None
 
 
 def load_mom_legs() -> tuple[list[dict], str | None]:
@@ -267,7 +485,10 @@ def load_mom_legs() -> tuple[list[dict], str | None]:
             "dv01": float(leg.get("dv01") or 0.0),
             "entryRatePct": None,
             "currentRatePct": None,
-            "entryDate": str(last.get("date") or ""),
+            # ★N5 — 굽는 날짜를 진입일로 적지 않는다. 원장에서 **방향이 뒤집힌
+            #  마지막 날**이 지금 자리의 진입일이고, 원장 안에 뒤집힘이 없으면
+            #  그건 「11줄보다 전에 들어왔다」는 뜻이므로 `null` 이다.
+            "entryDate": _mom_entry_date(rows, tenor),
             "pnl": None,
         })
     return out, (None if out else "원장 마지막 줄에 3Y/10Y 다리가 없어요.")
@@ -507,10 +728,9 @@ def run_pipeline(dates: list[str], daily_raw: dict[str, list[float]], vol: dict,
                         events.append({
                             "date": d, "kind": "ddCut" if e["kind"] == "cut" else "ddRestore",
                             "strategy": k,
-                            "text": (f"{LABEL[k]} 가 D_s({e.get('threshold', 0) / 1e8:.2f}억)를 넘어 "
-                                     f"예산이 절반이 됐어요."
-                                     if e["kind"] == "cut"
-                                     else f"{LABEL[k]} 가 낙폭의 절반을 되찾아 예산이 돌아왔어요."),
+                            # ★화면에 **내부 이름**(D_s)을 적지 않는다 [OWNER 카피 패스].
+                            #  화면은 상태를 말한다 — 규칙은 패널의 ⓘ 가 진다.
+                            "text": ("예산 절반" if e["kind"] == "cut" else "예산 복원"),
                         })
         for k in KEYS:
             w_hist[k][i] = cur_w[k]
@@ -582,11 +802,79 @@ def cum_and_dd(daily: list[float]) -> tuple[list[float], list[float]]:
     return cum, dd
 
 
-def thin(dates: list[str], *series: list, keep: int = 260) -> tuple[list, list[list]]:
-    """그림용으로 **뒤에서** `keep` 개만 남긴다. 744일 전부를 적재물에 실으면
-    적재물이 커지고 화면이 느려진다. 지표는 **전 구간**으로 이미 쟀다."""
+def thin(dates: list[str], *series: list, keep: int | None = None) -> tuple[list, list[list]]:
+    """계열을 **전 구간** 그대로 낸다 [N7 2026-12-04].
+
+    ★처음에는 뒤에서 260개만 남겼다. 그러면 KPI 는 744영업일로 재는데 그림은
+     2026년만 보여 주고, 화면에 **두 개의 구간**이 돌았다(실측 2026-12-04:
+     「연손익 10.17억」 밑에 1년치 그림). 같은 구간을 보게 하는 쪽이 맞고,
+     744점은 그릴 수 있는 길이다(적재물 258KB → 측정은 베이크 출력에 찍힌다).
+    `keep` 는 시험용으로만 남긴다.
+    """
+    if keep is None:
+        return dates, [list(s) for s in series]
     lo = max(0, len(dates) - keep)
     return dates[lo:], [s[lo:] for s in series]
+
+
+def contributions(r: dict, dates: list[str], sc: dict) -> dict[str, float]:
+    """★N1 — 전략이 **북 안에서** 낸 기여(원/년, 북 척도).
+
+    전략 탭의 「연손익」은 슬리브 **고유 크기**의 수라서(RV 0.58 · MR 1.40 ·
+    Mom 0.06 = 2.04억) 결합 북의 10.17억과 안 맞는다 — 실측 2026-12-04 에
+    오너가 그 자리를 짚었다. 둘은 다른 자의 수이고, 화면이 한 줄에 세우면 거짓이다.
+
+    기여는 **북이 실제로 쥔 만큼**이다:
+
+        기여[k] = (252/n) x Σ_i w[k][i] x BOOK_SCALE x 배수[i] x 손익[k][i]
+
+    그러면 `book_daily` 의 정의상 **Σ기여 − 북층비용 = 결합 손익**이 되고,
+    `bridge.residual` 이 0 이어야 한다(반올림 말고는 남을 것이 없다).
+    """
+    n = max(1, len(dates))
+    out = {}
+    for k in KEYS:
+        tot = sum(r["w"][k][i] * sc["scale"] * r["mult"][i] * r["dailyAdj"][k][i]
+                  for i in range(len(dates)))
+        out[k] = tot * bp.BARS / n
+    return out
+
+
+def cost_slope(runs: dict) -> float:
+    """비용 배수 1.0× 에서의 **총비용**(원/년) = 알약 셋이 그리는 직선의 기울기.
+
+    ★N2 — 전에는 비용 비중을 `Σ비용 / Σ(오른 날)` 로 쟀고 4.3% 가 나왔다.
+     분모가 「총이익」이 아니라 **오른 날의 합**이라 아무 뜻이 없는 수였다
+     (오른 날의 합은 구간이 길면 그냥 커진다). 알약은 같은 화면에서
+     0.5× 11.66억 · 2.0× 6.92억 을 세우고 있었으니, **그 기울기**가 비용이다:
+
+        총비용(1.0×) = (연손익@0.5 − 연손익@2.0) / 1.5
+
+    이 수는 모형이 아니라 **엔진 자신의 세 실행**에서 읽은 것이고, 그래서 KPI 와
+    알약이 **구조적으로** 맞는다. 선형성은 실측으로 1% 안이다(세 점의 총이익이
+    13.24 · 13.33 · 13.24억).
+    """
+    lo = metrics(runs[0.5]["daily"])["annPnl"]
+    hi = metrics(runs[2.0]["daily"])["annPnl"]
+    return (lo - hi) / 1.5
+
+
+def _rv_note() -> str:
+    """RV 탭의 한 줄 — 미보정 표기 + 장수 재단에서 생긴 사실들."""
+    bits = ["Cheap 점수는 미보정이에요 — 칸마다 거래가 30건에 못 미쳐요",
+            "싸다(σ) 칸은 스크린이 분위(0~100)만 주고 z 를 주지 않아서 비워 뒀어요"]
+    f = RV_FLAGS or {}
+    if f.get("singleLotOverCap"):
+        bits.append(f"{', '.join(f['singleLotOverCap'])} 는 100억 한 장만으로도 "
+                    f"한 거래 천장(RV 예산의 20%)을 넘어서, 딱 한 장만 세웠어요")
+    if (f.get("unusedBudget") or 0) > 0:
+        bits.append(f"100억 장 단위라 RV 위험예산의 "
+                    f"{f['unusedBudget'] / 1e4:.0f}만원/bp 은 못 썼어요")
+    if f.get("avgDuration") is not None:
+        bits.append(f"평균 듀레이션은 {f['avgDuration']:.2f}년이에요")
+    bits.append("IRS 헤지 다리는 이 북에서 빠졌어요 — 현금은 채권 명목만 써요. "
+                "다만 일별 손익 계열은 아직 헤지가 들어간 엔진 결과예요")
+    return ". ".join(bits) + "."
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -634,8 +922,14 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
     r = runs[cost]
     cum, dd = cum_and_dd(r["daily"])
     m = metrics(r["daily"])
-    gross = sum(x for x in r["daily"] if x > 0) or 1.0
-    tot_cost = sum(r["cost"])
+    n = max(1, len(dates))
+    # ★N1/N2 — 대사와 비용 분해. 둘 다 **연 환산 원**이다(KPI 와 같은 자).
+    contrib = contributions(r, dates, sc)
+    book_cost = sum(r["cost"]) * bp.BARS / n
+    total_cost = cost_slope(runs) * cost
+    own_cost = total_cost - book_cost
+    gross = m["annPnl"] + total_cost
+    tot_cost = total_cost
     last = len(dates) - 1
     v = vol["aligned"][last]
     pct3, pct10 = v["pct3"] or 0.0, v["pct10"] or 0.0
@@ -650,7 +944,7 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         "kpi": {
             "calmar": m["calmar"], "annualPnl": m["annPnl"],
             "maxDrawdown": m["maxDrawdown"], "recoveryDays": m["recoveryDays"],
-            "costShare": round(tot_cost / gross, 4),
+            "costShare": round(tot_cost / gross, 4) if gross > 0 else 0.0,
             "riskMult": round(r["mult"][last], 4),
         },
         "allocation": {
@@ -660,12 +954,23 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
                  "redistribution": round(r["w"][k][last] - r["assigned"][k][last], 4),
                  "final": round(r["w"][k][last], 4)}
                 for k in KEYS
-            ],
+            ] + _unused_row(r, last),
             # ★별표(`**`)를 쓰지 않는다 — 화면은 이 글자를 **그대로** 세우므로
             #  마크다운 강조가 날글자로 보인다(실측 2026-12-04).
             "note": _alloc_note(r),
         },
-        "pnl": {"dates": d_thin, "cum": cum_t, "drawdown": dd_t},
+        # 목업: 누적 손익에 **네 선**(결합 북 + 신호 셋)과 KPI 칸마다 작은 계열.
+        # 전략 선은 **북 척도**로 올려 같은 자에 놓는다(안 그러면 바닥에 붙는다).
+        "pnl": {
+            "dates": d_thin, "cum": cum_t, "drawdown": dd_t,
+            "byStrategy": {
+                k: thin(dates, cum_and_dd([x * r["w"][k][-1] * sc["scale"]
+                                           for x in daily[k]])[0])[1][0]
+                for k in KEYS
+            },
+        },
+        # KPI 스파크라인 — 60점으로 줄인 계열. 지표마다 하나.
+        "spark": _spark(dates, r, daily, sc),
         "marketVol": {
             "mult": round(r["mult"][last], 4),
             "regime": v["regime"],
@@ -706,6 +1011,28 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
                                / runs[cost]["notes"]["netGross"], 1)
                          if runs[cost]["notes"]["netGross"] > 0 else 0.0),
         },
+        # ★N1 — 전략 기여 합이 결합 손익과 어떻게 맞는가. 화면이 한 줄로 세운다.
+        "bridge": {
+            "contributions": {k: round(contrib[k], 2) for k in KEYS},
+            "sumContrib": round(sum(contrib.values()), 2),
+            "bookCost": round(book_cost, 2),
+            "combined": m["annPnl"],
+            "residual": round(sum(contrib.values()) - book_cost - m["annPnl"], 2),
+            "text": _plain(
+                f"신호 기여 {sum(contrib.values()) / 1e8:.2f}억 "
+                f"(RV {contrib['rv'] / 1e8:.2f} · MR {contrib['mr'] / 1e8:.2f} · "
+                f"Momentum {contrib['momentum'] / 1e8:.2f}) 에서 북 층 되맞춤 비용 "
+                f"{book_cost / 1e8:.2f}억을 빼면 결합 북 {m['annPnl'] / 1e8:.2f}억이에요. "
+                f"전략 탭의 「연손익」은 그 신호 **혼자의** 크기이고, 여기 기여는 "
+                f"북이 실제로 쥔 몫만큼이라 둘이 다른 수예요."),
+        },
+        # ★N2 — 비용 비중의 분해. 분모는 「오른 날의 합」이 아니라 **총이익**이다.
+        "costBreakdown": {
+            "ownCost": round(own_cost, 2),
+            "bookCost": round(book_cost, 2),
+            "gross": round(gross, 2),
+            "share": round(tot_cost / gross, 4) if gross > 0 else 0.0,
+        },
         "performance": [
             {"cost": c,
              "annualPnl": metrics(runs[c]["daily"])["annPnl"],
@@ -716,6 +1043,20 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         ],
     }
     return combined
+
+
+def _unused_row(r: dict, i: int) -> list[dict]:
+    """**천장에 걸려 아무도 못 받은 몫** 한 줄 — 있을 때만 싣는다.
+
+    셋의 최종 몫 합이 1 에 못 미치는 자리가 그것이다(실측 2026-12-04:
+    0.1252 + 0.5 + 0.25 = 0.8752 → 12.48%p 가 아무에게도 안 갔다). 도넛에서
+    그 조각이 빠지면 합이 안 맞는 그림이 된다.
+    """
+    left = 1.0 - sum(r["w"][k][i] for k in KEYS)
+    if left <= 5e-4:
+        return []
+    return [{"strategy": "unused", "assigned": 0.0,
+             "redistribution": round(left, 4), "final": round(left, 4)}]
 
 
 def _plain(s: str) -> str:
@@ -755,6 +1096,34 @@ def _alloc_note(r: dict) -> str:
     return _plain(". ".join(bits) + ".")
 
 
+def _spark(dates, r, daily, sc) -> dict:
+    """KPI 칸 옆 작은 계열 — **60점**으로 줄인다.
+
+    목업의 KPI 줄은 수 옆에 작은 선이 하나씩 붙는다. 그림이 아니라 **방향**을
+    말하는 것이라 점이 많을 필요가 없다 — 60점이면 모양이 남는다.
+    """
+    def pick(series: list[float], n: int = 60) -> list[float]:
+        if len(series) <= n:
+            return [round(x, 2) for x in series]
+        step = len(series) / n
+        return [round(series[int(i * step)], 2) for i in range(n)]
+
+    cum, dd = cum_and_dd(r["daily"])
+    # 비용 비중과 배수는 수준이 아니라 **경로**를 보여 준다
+    run_cost, acc = [], 0.0
+    for x in r["cost"]:
+        acc += x
+        run_cost.append(acc)
+    return {
+        "calmar": pick(cum),
+        "annualPnl": pick(cum),
+        "maxDrawdown": pick(dd),
+        "recoveryDays": pick(dd),
+        "costShare": pick(run_cost),
+        "riskMult": pick(r["mult"]),
+    }
+
+
 def _perf_row(key: str, label: str, m: dict) -> dict:
     """성과 표 한 줄 — `metrics()` 의 `annPnl` 을 **계약 이름**으로 옮긴다."""
     return {"key": key, "label": label, "annualPnl": m["annPnl"],
@@ -766,6 +1135,9 @@ def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
     dv = {k: dv01_of({kk: r["w"][kk][i] for kk in KEYS}, k, r["mult"][i], sc)
           for k in KEYS}
     dv["mr"] = 0.0
+    # ★RV 는 **장수로 재단한 실보유**가 순 델타에 든다(A2/A3) — 비중에서 유도한
+    #  예산이 아니다. 예산을 세우면 쥐지도 않은 위험이 한도 패널에 선다.
+    dv["rv"] = rv_dv01()
     net = sum(dv.values())
     lim = bp.NET_DV01_LIMIT
     rows = [{"key": "net", "label": "순 델타", "value": round(net, 0), "limit": lim,
@@ -776,7 +1148,7 @@ def limit_rows(r: dict, i: int, sc: dict) -> list[dict]:
                      "unit": "krwPerBp"})
     # 현금 — RV 현금채만 쓴다. 브리프 §row2-1 이 이 줄을 요구하고, 없으면
     # 한도 패널 아래가 통째로 빈다(실측 2026-12-04 스크린샷).
-    cash = sum(abs(h["amount"]) for h in load_rv_holdings()[0])
+    cash = rv_cash()
     rows.append({"key": "cash", "label": "현금", "value": round(cash, 0),
                  "limit": bp.CASH_LIMIT, "signed": False,
                  "breach": cash > bp.CASH_LIMIT, "unit": "krw"})
@@ -801,6 +1173,8 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
             "finalRisk": round(r["w"][key][last], 4),
             "assigned": round(r["assigned"][key][last], 4),
             "delta": round(r["w"][key][last] - r["assigned"][key][last], 4),
+            # ★N1 — 북 안에서의 기여(북 척도). `annualPnl` 은 신호 혼자의 크기다.
+            "contribution": round(contributions(r, dates, sc)[key], 2),
             "calmar": m["calmar"], "annualPnl": m["annPnl"],
             "maxDrawdown": m["maxDrawdown"], "recoveryDays": m["recoveryDays"],
         },
@@ -816,34 +1190,39 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
         "trades": [
             # ★수를 **모른다** → `null`. 0 을 적으면 「안 쳤다」로 읽힌다.
             #  이 줄들은 북 층의 사건(낙폭 절감·복원)이라 체결 수량이 없다.
-            {"date": e["date"], "instrument": LABEL[key],
-             "deltaDv01": None, "cost": None, "reason": e["text"]}
+            # ★`kind` 도 `null` 이다 — 낙폭 절감/복원은 진입도 청산도 교체도
+            #  아니다(예산 배율이 바뀐 것이다). 셋 중 하나를 고르면 거짓이 된다.
+            {"date": e["date"], "instrument": LABEL[key], "kind": None,
+             "amount": None, "deltaDv01": None, "cost": None, "reason": e["text"]}
             for e in r["events"] if e.get("strategy") == key
         ][-8:],
     }
     dv = dv01_of({k: r["w"][k][last] for k in KEYS}, key, r["mult"][last], sc)
 
     if key == "rv":
-        holds, waiting, why = load_rv_holdings()
+        holds, waiting, why = RV_HOLD, RV_WAIT, RV_WHY
+        cash = rv_cash()
+        dv = rv_dv01()                             # 실보유(장수로 재단) — A2/A3
         out["limits"] = [
             {"key": "net", "label": "순 DV01", "value": round(dv, 0),
              "limit": bp.NET_DV01_LIMIT, "signed": True,
              "breach": abs(dv) > bp.NET_DV01_LIMIT, "unit": "krwPerBp"},
-            {"key": "cash", "label": "현금", "value": round(sum(abs(h["amount"]) for h in holds), 0),
+            {"key": "cash", "label": "현금", "value": round(cash, 0),
              "limit": bp.CASH_LIMIT, "signed": False,
-             "breach": sum(abs(h["amount"]) for h in holds) > bp.CASH_LIMIT, "unit": "krw"},
+             "breach": cash > bp.CASH_LIMIT, "unit": "krw"},
         ]
+        # ★거래 줄 — 북 층 사건 + **크레딧 월 재선정**(진입·청산·교체, N6).
+        out["trades"] = (RV_FLAGS.get("trades") or []) + out["trades"]
+        out["trades"] = out["trades"][-10:]
         out["rv"] = {
             "holdings": holds, "waiting": waiting,
             "totals": {
-                "dv01": round(sum(h["dv01"] for h in holds), 0),
-                "amount": round(sum(h["amount"] for h in holds), 0),
+                "dv01": round(dv, 0),
+                "amount": round(cash, 0),
                 "pnl": None,
                 "carry3m": round(sum(h["carry3m"] for h in holds), 0),
             },
-            "calibrationNote": _plain(
-                "Cheap 점수는 미보정이에요 — 칸마다 거래가 30건에 못 미쳐요."
-            ),
+            "calibrationNote": _plain(_rv_note()),
         }
     elif key == "mr":
         mr_dv01 = abs(dv01_of({k: r["w"][k][last] for k in KEYS}, "mr",
@@ -869,9 +1248,9 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
         }
     else:
         legs, why = load_mom_legs()
-        others = sum(dv01_of({kk: r["w"][kk][last] for kk in KEYS}, k,
-                             r["mult"][last], sc)
-                     for k in KEYS if k != "momentum")
+        # ★나머지의 순 = **RV 실보유**(장수 재단) + MR(순0). 예산이 아니다 — 방은
+        #  쥔 것에 대해 열려야 한다(A2).
+        others = rv_dv01()
         recv, pay = bp.momentum_room(others)
         out["limits"] = [
             {"key": "net", "label": "순 DV01", "value": round(dv, 0),
@@ -903,15 +1282,36 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
 
 
 def main() -> None:
-    global MR_BARS, MR_UNIT_LEGS, MR_WHY
+    global MR_BARS, MR_UNIT_LEGS, MR_WHY, RV_HOLD, RV_WAIT, RV_WHY, RV_FLAGS
     MR_BARS, MR_UNIT_LEGS, MR_WHY = load_mr_series()
     dates, daily, meta = load_daily()
     vol = load_vol(dates)
     sc = book_scale(daily, vol.get("sigmaBp") or MARKET_SIGMA_BP)
     runs = {c: run_pipeline(dates, daily, vol, c, sc, meta) for c in COSTS}
+    # RV 보유는 **1.0× 의 마지막 주 예산**으로 한 번 재단한다(A3). 비용 배수는
+    # 보유를 바꾸지 않는다 — 손잡이는 손익에 걸리는 것이고 체결 장수가 아니다.
+    _r, _i = runs[1.0], len(dates) - 1
+    rv_budget = abs(dv01_of({k: _r["w"][k][_i] for k in KEYS}, "rv",
+                            _r["mult"][_i], sc))
+    RV_HOLD, RV_WAIT, RV_WHY, RV_FLAGS = load_rv_holdings(rv_budget)
     payload = {
         "generated": dt.date.today().isoformat(),
         "asof": dates[-1],
+        # ★N7 — 지표와 그림이 **같은 구간**을 본다. 여기 적어 화면이 말할 수 있게 한다.
+        "period": {"from": dates[0], "to": dates[-1], "bars": len(dates),
+                   "note": (f"모든 지표와 그림이 {dates[0]} ~ {dates[-1]} "
+                            f"{len(dates)}영업일 전 구간이에요.")},
+        "rvBook": {"creditNotional": RV_FLAGS.get("creditNotional"),
+                   "lotKrw": LOT_KRW, "lots": sum(h["lots"] for h in RV_HOLD),
+                   "dv01": round(rv_dv01(), 0), "cash": round(rv_cash(), 0),
+                   "budgetDv01": round(rv_budget, 0),
+                   "unusedBudgetDv01": RV_FLAGS.get("unusedBudget"),
+                   "avgDuration": RV_FLAGS.get("avgDuration"),
+                   "singleLotOverCap": RV_FLAGS.get("singleLotOverCap"),
+                   "replacements": RV_FLAGS.get("replacements"),
+                   "note": ("IRS 헤지 레그는 이 북에서 빠졌어요(A2) — 현금은 채권 "
+                            "명목만 써요. 일별 손익 계열은 아직 헤지가 들어간 "
+                            "엔진 결과예요(★정직 규칙).")},
         "keys": KEYS,
         "source": {
             "daily": "src/data/portfolio-backtest.json (sleeves[].daily)",

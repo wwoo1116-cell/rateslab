@@ -54,6 +54,7 @@ if ((Test-Path $log) -and ((Get-Item $log).Length -gt 5MB)) { Remove-Item $log -
 Add-Content $log "`n===== start $(Get-Date -Format o) port=$Port local=$($Local.IsPresent) ====="
 
 $env:PYTHONUTF8 = "1"
+$env:SAURON_DEMO_2026_12_03 = "1"   # 2026-12-04 발표용 - 발표 후 이 줄 삭제
 if ($Local) {
   $env:SAURON_DEV_LOCAL = "1"
   Write-Host "-Local: 개발용 쪽지를 남깁니다 (백엔드 테스트가 이 포트를 자기 것으로 인정합니다)"

@@ -17,6 +17,9 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cd
 import { Text } from '@coinbase/cds-web/typography';
 
 import { TimeChart } from '@/chart/TimeChart';
+
+import { cutLineLabel, INFO_DRAWDOWN } from './copy';
+import { Info } from './Info';
 import {
   eok, eokAbs, eokTick, Num, recoveryText, signInk, Th,
 } from '@/pm/trading/fmt';
@@ -33,6 +36,23 @@ import { STRATEGY_LABEL, type CostMult, type StrategyPayload } from './types';
 function netDir(values: readonly number[]): number {
   if (values.length < 2) return 0;
   return Math.sign(values[values.length - 1] - values[0]);
+}
+
+/** 지금의 「절반」 구간이 **언제 시작했나** — `rule` 이 적은 그 히스테리시스
+ *  (문턱 아래로 들어가면 절반, 문턱의 **절반**을 되찾으면 돌아온다)를 이미
+ *  있는 `drawdown` 배열에 그대로 적용해 찾는다. 적재물이 과거 절반 구간을
+ *  따로 안 주므로(계약에 없다) **자리 계산**이다 — 새 수를 만드는 게 아니라
+ *  이미 적힌 규칙을 좌표로 읽는다(`guards/screen-arithmetic` 의 그 구분). 지금
+ *  절반이 아니면(`active` 가 끝에서 거짓) `null`. */
+function cutStartIndex(dd: readonly number[], threshold: number): number | null {
+  const restore = threshold / 2;
+  let active = false;
+  let start: number | null = null;
+  for (let i = 0; i < dd.length; i += 1) {
+    if (!active && dd[i] <= -threshold) { active = true; start = i; }
+    else if (active && dd[i] >= -restore) { active = false; start = null; }
+  }
+  return start;
 }
 
 /** 전략별 보유 슬롯 — 짝이 아직 없으면 조용한 한 줄로 떨어진다. */
@@ -167,32 +187,56 @@ export function StrategyView({ data, height, cost, onCost }: {
                 color={data.drawdown.cut ? undefined : 'fgMuted'}
                 style={data.drawdown.cut ? { color: LIMIT_INK } : undefined}
               >
-                {data.drawdown.cut ? '걸려 있어요' : '정상'}
+                {(() => {
+                  if (!data.drawdown.cut) return '정상';
+                  const last = data.drawdown.drawdown[data.drawdown.drawdown.length - 1];
+                  const start = cutStartIndex(data.drawdown.drawdown, data.drawdown.threshold);
+                  // 시작일을 못 찾으면(자료가 짧아 경계가 안 보이면) 수를 지어내지 않고 날짜를 뺀다.
+                  const since = start == null ? '' : ` (${data.drawdown.dates[start].slice(5)}부터)`;
+                  return `현재 ${eok(last)} · 예산 절반${since}`;
+                })()}
               </Text>
             )}
           >
             {(bodyH) => {
               const ruleH = 34;
               const chartH = Math.max(100, bodyH - ruleH - GAP);
+              const cutStart = data.drawdown.cut
+                ? cutStartIndex(data.drawdown.drawdown, data.drawdown.threshold)
+                : null;
               return (
                 <Box flexDirection="column" style={{ height: bodyH, gap: GAP }}>
                   <Box style={{ flexShrink: 0 }}>
                     <TimeChart
                       height={chartH}
-                      accessibilityLabel={`${label} 낙폭, 문턱 ${eok(-data.drawdown.threshold)}`}
+                      accessibilityLabel={`${label} 낙폭, 절반 문턱 ${eok(-data.drawdown.threshold)}, 복원 문턱 ${eok(-data.drawdown.threshold / 2)}`}
                       dates={data.drawdown.dates}
                       lines={[{
-                        id: 'dd', values: data.drawdown.drawdown, color: (p) => p.down, area: 'solid',
+                        // 얇은 선 + 옅은 면 — 「굵은 파란 덩어리」금지(브리프 지시).
+                        id: 'dd', values: data.drawdown.drawdown, color: (p) => p.down, area: 'dots',
                         format: eokTick,
                       }]}
-                      priceLines={[{ value: -data.drawdown.threshold, color: (p) => p.resolve(LIMIT_INK), dash: true }]}
+                      priceLines={[
+                        // 감축선 — 빨강 점선(캐논 한도선).
+                        { value: -data.drawdown.threshold, color: (p) => p.resolve(LIMIT_INK), dash: true },
+                        // 복원선 — 절반(규칙의 그 절반)을 되찾으면 돌아온다. 회색 점선.
+                        { value: -data.drawdown.threshold / 2, color: (p) => p.resolve('var(--color-fgMuted)'), dash: true },
+                      ]}
+                      markLines={cutStart == null ? undefined : [
+                        { index: cutStart, label: '절반 시작', tone: 'muted' },
+                      ]}
                       precision={0}
                       hoverLabel={(i) => `${data.drawdown.dates[i]} · 낙폭 ${eok(data.drawdown.drawdown[i])}`}
                     />
                   </Box>
-                  <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>
-                    {data.drawdown.rule}
-                  </Text>
+                  {/* ★규칙 문장은 **ⓘ 안**으로 갔다 [OWNER 카피 패스].
+                      화면에 남는 것은 상태와 기준선뿐이다. */}
+                  <Box alignItems="center" style={{ gap: 6, flexShrink: 0 }}>
+                    <Text as="span" font="legal" color="fgMuted">
+                      {cutLineLabel(eok(-data.drawdown.threshold))}
+                    </Text>
+                    <Info label="낙폭 관리 규칙">{INFO_DRAWDOWN}</Info>
+                  </Box>
                 </Box>
               );
             }}

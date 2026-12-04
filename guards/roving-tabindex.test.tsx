@@ -234,6 +234,11 @@ describe('② 전수 등록 — 새 파일이 조용히 빠져나가지 못한�
     'pm/book/CombinedView.tsx',
     'pm/book/MomHoldings.tsx',
     'pm/book/MrHoldings.tsx',
+    /* `pm/book/shell.tsx::Spark` — KPI 줄 옆의 작은 선. 축도 눈금도 없고
+       `aria-hidden="true"` 로 이미 보조기기에서 숨어 있다(값은 옆 숫자가
+       말한다). 핸들러도 탭 정지도 없다 — 이 svg 는 **처음부터** 여기 있었는데
+       [2026-12-04 디자인 패스] 전수 등록에서 빠져 있었다(발견: TASK C 검증). */
+    'pm/book/shell.tsx',
   ];
 
   it('그림 축 전부가 넷 중 하나로 분류돼 있다', () => {

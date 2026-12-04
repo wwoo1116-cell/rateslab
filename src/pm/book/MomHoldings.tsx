@@ -39,7 +39,7 @@ import {
   Num, plain, signed, signInk, Th,
 } from '../trading/fmt';
 import { Gauge, manBp } from './shell';
-import type { MomHolding, SignalBar, StrategyPayload } from './types';
+import type { SignalBar, StrategyPayload } from './types';
 
 const ROW = { height: DENSE_ROW_H } as const;
 
@@ -57,15 +57,53 @@ function SignedCell({ v }: { v: number }) {
   );
 }
 
-function HoldingRow({ h }: { h: MomHolding }) {
+/** 보유 한 줄과 목표 한 줄을 **테너로 합친다** — 패널 10 지시의 「ONE table」.
+ *  두 표(보유·목표)가 따로 섰던 앞판은 같은 테너를 두 번 적었다. 테너가
+ *  같은 짝이 없으면(목표만 있고 아직 안 들어간 테너) 금리·손익 칸은 `null` —
+ *  화면이 그 칸을 지어내지 않는다. */
+type MomRow = {
+  tenor: '3Y' | '10Y';
+  targetDv01: number;
+  heldDv01: number;
+  diff: number;
+  entryRatePct: number | null;
+  currentRatePct: number | null;
+  pnl: number | null;
+};
+
+function buildRows(momentum: NonNullable<StrategyPayload['momentum']>): MomRow[] {
+  return momentum.target.map((t) => {
+    const h = momentum.holdings.find((x) => x.tenor === t.tenor);
+    return {
+      tenor: t.tenor,
+      targetDv01: t.targetDv01,
+      heldDv01: t.heldDv01,
+      diff: t.targetDv01 - t.heldDv01,
+      entryRatePct: h?.entryRatePct ?? null,
+      currentRatePct: h?.currentRatePct ?? null,
+      pnl: h?.pnl ?? null,
+    };
+  });
+}
+
+function HoldingRow({ row, hasEntryRate, hasCurrentRate, hasPnl }: {
+  row: MomRow; hasEntryRate: boolean; hasCurrentRate: boolean; hasPnl: boolean;
+}) {
   return (
     <TableRow style={ROW}>
-      <Num>{h.tenor}</Num>
-      <SignedCell v={h.dv01} />
-      <Num>{h.entryRatePct == null ? '—' : `${plain(h.entryRatePct, 3)}%`}</Num>
-      <Num>{h.currentRatePct == null ? '—' : `${plain(h.currentRatePct, 3)}%`}</Num>
-      <Num>{h.entryDate}</Num>
-      <SignedCell v={h.pnl} />
+      <Num>{row.tenor}</Num>
+      <SignedCell v={row.targetDv01} />
+      <SignedCell v={row.heldDv01} />
+      <SignedCell v={row.diff} />
+      {hasEntryRate ? (
+        <Num>{row.entryRatePct == null ? '—' : `${plain(row.entryRatePct, 3)}%`}</Num>
+      ) : null}
+      {hasCurrentRate ? (
+        <Num>{row.currentRatePct == null ? '—' : `${plain(row.currentRatePct, 3)}%`}</Num>
+      ) : null}
+      {hasPnl ? (
+        row.pnl == null ? <Num>{'—'}</Num> : <SignedCell v={row.pnl} />
+      ) : null}
     </TableRow>
   );
 }
@@ -80,7 +118,13 @@ function SignalRow({ s }: { s: SignalBar }) {
   return (
     <Box
       alignItems="center"
-      style={{ flexGrow: 1, minHeight: 0, gap: 8, ...signalTint(s.value) }}
+      style={{
+        // ★고정 줄 높이다 — `flexGrow` 로 6행을 똑같이 나누면 패널이 좁을 때
+        // (실측 2026-12-04: 보유 표가 (a)로 합쳐진 뒤 남는 높이가 모자랐다)
+        // 글자가 제 줄 밖으로 넘쳐 다음 신호와 겹쳐 보였다. 줄은 내용 높이로
+        // 두고, 모자라면 부모가 **구른다**(아래 overflowY).
+        flexShrink: 0, minHeight: s.source ? 34 : 20, gap: 8, ...signalTint(s.value),
+      }}
     >
       <VStack gap={0} style={{ width: 168, flexShrink: 0, minWidth: 0 }}>
         <Text font="legal" as="span" noWrap>{s.label}</Text>
@@ -112,19 +156,6 @@ function SignalRow({ s }: { s: SignalBar }) {
   );
 }
 
-/** 목표 표 — 만기/목표 DV01/보유 DV01/차이(= 목표 − 보유). */
-function TargetRow({ t }: { t: NonNullable<StrategyPayload['momentum']>['target'][number] }) {
-  const diff = t.targetDv01 - t.heldDv01;
-  return (
-    <TableRow style={ROW}>
-      <Num>{t.tenor}</Num>
-      <SignedCell v={t.targetDv01} />
-      <SignedCell v={t.heldDv01} />
-      <SignedCell v={diff} />
-    </TableRow>
-  );
-}
-
 /** 리시브/페이 방이 쓰는 비대칭의 까닭 — `othersNet` 의 부호가 어느 쪽을
  *  좁히는지를 한 줄로 말한다. 화면이 숫자를 보고 짓는 것이 아니라 규약
  *  (`+DV01=리시브`)을 그대로 따라간다. */
@@ -144,59 +175,56 @@ export function MomHoldings({ momentum, bodyH }: {
 }): React.ReactElement {
   const signals = [...momentum.trend, ...momentum.macro];
   const maxRoom = Math.max(momentum.room.receive, momentum.room.pay, 1);
+  const rows = buildRows(momentum);
+  const hasEntryRate = rows.some((r) => r.entryRatePct != null);
+  const hasCurrentRate = rows.some((r) => r.currentRatePct != null);
+  const hasPnl = rows.some((r) => r.pnl != null);
 
   return (
     /* ★`hidden` 이 아니라 `auto` 다 [실측 2026-12-04 1440x900]: 내용이 392px 인데
        상자가 297px 이라 **95px 이 조용히 잘리고 있었다**(손익 칸과 방 설명줄이
        사라졌다). 자르는 것보다 패널 안에서 구르는 쪽이 낫다 — 창은 그대로 안 구른다. */
     <VStack width="100%" minWidth={0} style={{ height: bodyH, overflowY: 'auto', overflowX: 'hidden', gap: 8 }}>
-      {/* (a) 보유 — ★안쪽 제목을 **안 적는다**. 패널 제목이 이미 「보유」라
-          같은 낱말이 세로로 두 번 섰다(실측 2026-12-04). */}
+      {/* (a) 보유 — **표 하나**(패널 10 지시): 목표·보유·차이·금리·손익을 테너로
+          합친다. ★안쪽 제목을 **안 적는다** — 패널 제목이 이미 「보유」라 같은
+          낱말이 세로로 두 번 섰다(실측 2026-12-04). */}
       <Box flexDirection="column" style={{ flexShrink: 0, gap: 2 }}>
-        <Table>
-          <TableHeader>
-            <TableRow style={ROW}>
-              <Th num>만기</Th>
-              <Th num title="양수 = 리시브(금리 하락 시 이익)">DV01</Th>
-              <Th num>진입 금리</Th>
-              <Th num>현재 금리</Th>
-              <Th num>진입일</Th>
-              <Th num>손익</Th>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {momentum.holdings.map((h) => <HoldingRow key={h.key} h={h} />)}
-          </TableBody>
-        </Table>
-      </Box>
-
-      {/* (b) 신호 균형 — 남는 높이를 전부 먹고, 6행이 그 안에서 똑같이 나눈다 */}
-      <Box flexDirection="column" style={{ flexGrow: 1, minHeight: 0, gap: 2, overflow: 'hidden' }}>
-        <Text font="legal" as="span" color="fgMuted">
-          신호 균형 — 추세·매크로, 금리 방향 −1~+1
-        </Text>
-        <Box flexDirection="column" style={{ flexGrow: 1, minHeight: 0 }}>
-          {signals.map((s) => <SignalRow key={s.key} s={s} />)}
-        </Box>
-      </Box>
-
-      {/* (c) 목표 · 방 */}
-      <Box flexDirection="column" style={{ flexShrink: 0, gap: 2 }}>
-        <Text font="legal" as="span" color="fgMuted">목표 · 방</Text>
         <Table>
           <TableHeader>
             <TableRow style={ROW}>
               <Th num>만기</Th>
               <Th num>목표 DV01</Th>
-              <Th num>보유 DV01</Th>
+              <Th num title="양수 = 리시브(금리 하락 시 이익)">보유 DV01</Th>
               <Th num title="목표 − 보유">차이</Th>
+              {hasEntryRate ? <Th num>진입 금리</Th> : null}
+              {hasCurrentRate ? <Th num>현재 금리</Th> : null}
+              {hasPnl ? <Th num>손익</Th> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {momentum.target.map((t) => <TargetRow key={t.tenor} t={t} />)}
+            {rows.map((r) => (
+              <HoldingRow key={r.tenor} row={r}
+                hasEntryRate={hasEntryRate} hasCurrentRate={hasCurrentRate} hasPnl={hasPnl} />
+            ))}
           </TableBody>
         </Table>
-        <VStack gap={1} style={{ marginTop: 4 }}>
+      </Box>
+
+      {/* (b) 신호 균형 — 남는 높이를 먼저 먹고, 그래도 모자라면 **이 안에서만**
+          구른다(줄 겹침 대신). 바깥 창은 그대로 안 구른다. */}
+      <Box flexDirection="column" style={{ flexGrow: 1, minHeight: 0, gap: 2, overflow: 'hidden' }}>
+        <Text font="legal" as="span" color="fgMuted">
+          신호 균형 — 추세·매크로, 금리 방향 −1~+1
+        </Text>
+        <Box flexDirection="column" style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+          {signals.map((s) => <SignalRow key={s.key} s={s} />)}
+        </Box>
+      </Box>
+
+      {/* (c) 방 — 목표 표는 (a)로 합쳐졌고, 여기엔 리시브/페이 방 계기만 남는다. */}
+      <Box flexDirection="column" style={{ flexShrink: 0, gap: 2 }}>
+        <Text font="legal" as="span" color="fgMuted">방</Text>
+        <VStack gap={1}>
           <Gauge label="리시브 방" pct={(momentum.room.receive / maxRoom) * 100}
             value={`${manBp(momentum.room.receive)}/bp`} marks={[]} tone={signInk(1)} />
           <Gauge label="페이 방" pct={(momentum.room.pay / maxRoom) * 100}

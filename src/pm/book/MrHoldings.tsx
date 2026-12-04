@@ -253,8 +253,13 @@ export function MrHoldings({ mr, bodyH }: {
   // 각주와 막대 그림을 먼저 떼고 남는 픽셀만 표에 준다(지시) — 표만 구른다.
   const noteH = 40;
   const chartH = Math.max(140, Math.min(210, Math.round(bodyH * 0.34)));
-  const gapH = 20;
+  // ★목업의 「신호 N / 25계열」 각주 한 줄이 늘어서 20 → 40 — 표가 그 몫을
+  //   져도 안 깨진다(아래가 `overflowY: auto` 인 그 표).
+  const gapH = 40;
   const tableH = Math.max(DENSE_ROW_H * 3, bodyH - noteH - chartH - gapH);
+
+  const heldCount = mr.zBars.filter((b) => b.state === 'held').length;
+  const waitingCount = mr.zBars.filter((b) => b.state === 'waiting').length;
 
   return (
     <VStack gap={1.5} width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden' }}>
@@ -262,10 +267,14 @@ export function MrHoldings({ mr, bodyH }: {
 
       <VStack gap={0.5} style={{ flexShrink: 0 }}>
         <HStack alignItems="baseline" justifyContent="space-between">
-          <Text font="legal" as="span" color="fgMuted">현재 z — 25계열</Text>
+          <Text font="legal" as="span" color="fgMuted">{`현재 z — ${mr.zBars.length}계열`}</Text>
           <Legend />
         </HStack>
         <ZBarChart zBars={mr.zBars} entryZ={mr.entryZ} height={chartH} />
+        {/* 목업의 그 각주 — 그림 25개를 다 못 읽는 사람에게 같은 말을 숫자로. */}
+        <Text font="legal" as="span" color="fgMuted">
+          {`신호 ${heldCount} / ${mr.zBars.length}계열${waitingCount > 0 ? ` · 대기 ${waitingCount}` : ''}`}
+        </Text>
       </VStack>
 
       <VStack gap={0.25} style={{ flexShrink: 0 }}>

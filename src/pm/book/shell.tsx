@@ -25,6 +25,7 @@ import * as React from 'react';
 
 import { MINUS, signInk } from '@/pm/trading/fmt';
 
+import { dv01, dv01Pair, eokRound, pctChart, pctTable } from './num';
 import { COST_MULTS, type CostMult, type LimitRow, type StrategyKey } from './types';
 
 /** 전략 색 — 토큰에서만 온다(hex 는 `theme/direction.css` 에만). */
@@ -98,7 +99,9 @@ export function BookGrid({ height, kpi, row1, row2, rows = [1, 1] }: {
   row2: React.ReactNode;
   rows?: readonly [number, number];
 }) {
-  const kpiH = 56;
+  // 60 = 목업 KPI 줄 실측. 첫 칸이 28px 헤드라인 값(나머지는 17px)이라 56 에서는
+  // 바닥이 눌렸다 [2026-12-04 디자인 패스].
+  const kpiH = 60;
   const body = height - kpiH - GAP * 2;
   const tot = rows[0] + rows[1];
   const h1 = Math.floor((body * rows[0]) / tot);
@@ -188,10 +191,13 @@ export type Kpi = {
   spark?: readonly number[];
 };
 
-/** KPI 옆 작은 선. 축도 눈금도 없다 — 모양만 읽는 자리다. */
-function Spark({ values, tone }: { values: readonly number[]; tone?: 'up' | 'down' }) {
-  const W = 78;
-  const H = 26;
+/** KPI 옆 작은 선. 축도 눈금도 없다 — 모양만 읽는 자리다.
+ *  `big` 은 머리 KPI(칸 0) 전용 — 목업 실측 110×30, 나머지는 78×26. */
+function Spark({ values, tone, big }: {
+  values: readonly number[]; tone?: 'up' | 'down'; big?: boolean;
+}) {
+  const W = big ? 96 : 78;
+  const H = big ? 28 : 26;
   if (values.length < 2) return null;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
@@ -240,12 +246,16 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
           }}
         >
           <Text as="span" font="legal" color="fgMuted">{k.label}</Text>
-          <Box alignItems="baseline" style={{ gap: 5 }}>
+          {/* ★칸 0 은 **헤드라인**이다(목업 실측: 28/700, 나머지는 17/600) —
+              「결합 북 Calmar」가 이 줄의 머리 수이고 나머지는 보조 지표다.
+              하나로 두면 KPI 여섯이 전부 같은 무게로 읽혀 중요도가 안 보인다. */}
+          <Box alignItems="baseline" style={{ gap: i === 0 ? 10 : 5 }}>
             <span
               className="sr-num"
               style={{
-                fontSize: 17,
-                fontWeight: 600,
+                fontSize: i === 0 ? 28 : 17,
+                fontWeight: i === 0 ? 700 : 600,
+                lineHeight: 1,
                 fontVariantNumeric: 'tabular-nums',
                 color: k.tone ? signInk(k.tone === 'up' ? 1 : -1) : 'var(--color-fg)',
               }}
@@ -253,7 +263,7 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
               {k.value}
             </span>
             {k.note ? <Text as="span" font="legal" color="fgMuted">{k.note}</Text> : null}
-            {k.spark ? <Spark values={k.spark} tone={k.tone} /> : null}
+            {k.spark ? <Spark values={k.spark} tone={k.tone} big={i === 0} /> : null}
           </Box>
         </Box>
       ))}
@@ -284,7 +294,12 @@ export function CostPills({ value, onChange }: {
           type="button"
           className="sr-pillbtn"
           aria-pressed={m === value}
-          data-on={m === value ? '' : undefined}
+          /* ★선택 칩이 채워지지 않던 결함 [2026-12-04 디자인 패스] —
+             `type.css` 의 `.sr-pillbtn[data-on='true']` 는 **글자 "true"** 를
+             보는데 여기가 빈 문자열(`''`)을 줬다. 속성은 섰지만 값이 안 맞아
+             CSS 가 못 집었고, 선택 알약이 호버와 구별이 안 됐다(목업은 채운
+             칩). `type.css` 는 공용 파일이라 못 고치므로 **여기서 값을 맞춘다**. */
+          data-on={m === value ? 'true' : undefined}
           onClick={() => onChange(m)}
         >
           {`${m.toFixed(1)}×`}
@@ -298,49 +313,95 @@ export function CostPills({ value, onChange }: {
 // 한도 사용
 // ══════════════════════════════════════════════════════════════════════
 /**
- * 한도 한 줄 — **목업의 얇은 막대 게이지** [2026-12-04 디자인 패스].
+ * 한도 한 줄 — **발산 막대**(diverging bar)[2026-12-04 디자인 패스 2].
  *
- *     라벨          ▓▓▓▓▓▓▌░░░░░        +1,000만
- *                         ↑ 빨간 한도 눈금
+ * ‒부호 있는 축(순 DV01 류)은 **가운데가 0**이다. 채움은 가운데에서 값까지만
+ *  나가고, 한도는 **양쪽**에 빨간 세로선 둘로 선다(목업 RV 「순델타 기여」줄
+ *  실측: 두 눈금이 대칭으로 섰다). 첫 판은 채움을 왼쪽 끝에서부터 그렸는데
+ *  그건 「부호 있는 수가 0 에서 갈린다」는 사실을 숨긴다.
+ * ‒부호 없는 축(현금 같은 크기)은 그대로 **왼→오 단순 막대**다(아래쪽이
+ *  요구한 그대로 — 「137억 / 1,000억 · 14%」).
  *
- * 앞판은 눈금이 **거의 안 보였다**(오너 지적). 바뀐 것 셋:
- *   (1) 채운 칸을 **진한 면**으로 — 1px 선이 아니라 6px 막대
- *   (2) 한도 눈금을 **빨간 2px 세로선**으로(점선은 이 두께에서 안 보인다)
- *   (3) 수를 **만원/bp** 로 오른쪽에 — 「0.30억」이 아니라 「3,000만」
+ * 한도 눈금 위치는 **한도가 반쪽 축의 75%**에 서도록 잡는다(목업 실측치를
+ * 거슬러 푼 값) — 넘친 칸이 눈금 너머로 보일 여백 25%가 남는다.
  *
  * 라벨 열이 **고정폭**이라 여러 줄이 서도 막대 시작점이 계단지지 않는다
  * (CLAUDE.md 얼라인 §2 의 「고정폭 라벨 열」).
  */
-export function LimitBar({ row, labelW = 86 }: { row: LimitRow; labelW?: number }) {
-  const frac = row.limit > 0 ? row.value / row.limit : 0;
-  // 부호 있는 축은 한도를 폭의 4/5 에 둔다 — 넘친 칸이 보일 자리를 남긴다
-  const span = row.signed ? 1.25 : 1.0;
-  const fill = Math.max(0, Math.min(1, Math.abs(frac) / span));
-  const markAt = (1 / span) * 100;
-  const ink = row.breach ? LIMIT_INK : 'var(--sr-strat-rv)';
+export function LimitBar({ row, labelW = 86, color }: {
+  row: LimitRow;
+  labelW?: number;
+  /* shortcut: `LimitRow` 에 전략 키가 없어 이 막대는 **제가 어느 전략인지
+     모른다**. 지금은 옛 판처럼 RV 색이 기본이라 MR·Momentum 패널에서 틀린
+     색으로 채워질 수 있다 — 호출부가 `color` 를 주기 전까지는 못 고친다.
+     올릴 자리: `types.ts` 에 전략 키가 붙거나 호출부 셋(CombinedView·
+     StrategyView)이 이 prop 을 넘겨줄 때. */
+  color?: string;
+}) {
+  const ink = row.breach ? LIMIT_INK : (color ?? STRAT_COLOR.rv);
+  const trackStyle: React.CSSProperties = {
+    position: 'relative', flexGrow: 1, minWidth: 0, height: 6,
+    background: 'var(--sr-control)', borderRadius: 999,
+  };
+
+  if (row.signed) {
+    // 한도가 반쪽 축의 75%에 서도록 — 축 반폭 R = limit / 0.75
+    const half = row.limit > 0 ? row.limit / 0.75 : Math.abs(row.value) * 1.25 || 1;
+    const pct = (v: number) => Math.max(1, Math.min(99, 50 + (v / half) * 50));
+    const valueAt = pct(row.value);
+    const fillLeft = Math.min(50, valueAt);
+    const fillWidth = Math.abs(valueAt - 50);
+    const pctUsed = row.limit > 0 ? Math.round((Math.abs(row.value) / row.limit) * 100) : 0;
+    const text = `${dv01(row.value, { sign: true })} ${row.value < 0 ? '숏' : '롱'} · ${pctUsed}%`;
+    return (
+      <Box alignItems="center" style={{ gap: 8, height: 22, whiteSpace: 'nowrap' }}>
+        <Box style={{ width: labelW, flexShrink: 0 }}>
+          <Text as="span" font="legal" color="fgMuted">{row.label}</Text>
+        </Box>
+        <div style={trackStyle}>
+          {/* 0 선 — 가운데 기준선(옅은 선, 한도선과는 다른 결) */}
+          <div style={{ position: 'absolute', left: '50%', top: -3, bottom: -3,
+                        width: 1, background: 'var(--sr-hairline, var(--color-bgLine))' }} />
+          <div style={{ position: 'absolute', left: `${fillLeft}%`, top: 0, bottom: 0,
+                        width: `${fillWidth}%`, background: ink, borderRadius: 999 }} />
+          {row.limit > 0 ? (
+            <>
+              <div style={{ position: 'absolute', left: `${pct(row.limit)}%`, top: -3, bottom: -3,
+                            width: 2, background: LIMIT_INK, borderRadius: 1 }} />
+              <div style={{ position: 'absolute', left: `${pct(-row.limit)}%`, top: -3, bottom: -3,
+                            width: 2, background: LIMIT_INK, borderRadius: 1 }} />
+            </>
+          ) : null}
+        </div>
+        <span className="sr-num" style={{ flexShrink: 0, minWidth: 110, textAlign: 'right',
+                fontVariantNumeric: 'tabular-nums', fontSize: 12, color: 'var(--color-fg)' }}>
+          {text}
+        </span>
+      </Box>
+    );
+  }
+
+  // 부호 없는 축 — 단순 왼→오 막대(현금·크레딧 비중 등).
+  const fill = row.limit > 0 ? Math.max(0, Math.min(1, row.value / row.limit)) : 0;
+  const pctUsed = row.limit > 0 ? Math.round(fill * 100) : 0;
   const text = row.unit === 'frac'
-    ? `${(row.value * 100).toFixed(0)}%`
-    : row.unit === 'krw'
-      // 현금만 억이다. 소수를 떼고 천단위를 넣는다(목업 「960 / 1,000억」) —
-      // 「273.62억 / 1000.00억」은 자릿수가 눈에 안 들어온다.
-      ? `${Math.round(row.value / 1e8).toLocaleString('en-US')} / `
-        + `${Math.round(row.limit / 1e8).toLocaleString('en-US')}억`
-      : manBp(row.value, row.signed);
+    ? pctChart(row.value)
+    // 현금만 억이다. 양쪽 다 「억」을 붙이고 끝에 한도 사용률을 더한다
+    // (목업 「960 / 1,000억」에 브리프의 「· 14%」를 더한 것).
+    : `${eokRound(row.value)} / ${eokRound(row.limit)} · ${pctUsed}%`;
   return (
     <Box alignItems="center" style={{ gap: 8, height: 22, whiteSpace: 'nowrap' }}>
       <Box style={{ width: labelW, flexShrink: 0 }}>
         <Text as="span" font="legal" color="fgMuted">{row.label}</Text>
       </Box>
-      <div style={{ position: 'relative', flexGrow: 1, minWidth: 0, height: 6,
-                    background: 'var(--sr-control)', borderRadius: 999 }}>
+      <div style={trackStyle}>
+        {/* 한도는 이 막대의 **분모**다(fill = value/limit) — 오른끝이 늘 한도라서
+            거기 또 눈금을 그리면 늘 같은 자리에 선 하나가 고정으로 서는 것뿐이고
+            정보가 없다. 발산 막대처럼 눈금이 「따로」 필요한 자리가 아니다. */}
         <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0,
                       width: `${fill * 100}%`, background: ink, borderRadius: 999 }} />
-        {row.limit > 0 ? (
-          <div style={{ position: 'absolute', left: `${markAt}%`, top: -3, bottom: -3,
-                        width: 2, background: LIMIT_INK, borderRadius: 1 }} />
-        ) : null}
       </div>
-      <span className="sr-num" style={{ flexShrink: 0, minWidth: 96, textAlign: 'right',
+      <span className="sr-num" style={{ flexShrink: 0, minWidth: 110, textAlign: 'right',
               fontVariantNumeric: 'tabular-nums', fontSize: 12, color: 'var(--color-fg)' }}>
         {text}
       </span>
@@ -410,23 +471,17 @@ export function StratDot({ strategy, label }: { strategy: StrategyKey; label: st
  * 억으로 적으면 데스크가 쓰는 자릿수(3,000만/bp)가 「0.30억」이 되어 **0 이 둘**
  * 붙은 채로 읽힌다 — 실측으로 한도 패널이 전부 「0.0x억」이었다. 현금만 억이다.
  *
- * 탭 넷이 **이 함수 하나**를 쓴다(목업: 「357만 / 3,000만」).
+ * ★셈은 `num.ts::dv01` 로 옮겼다(공용 숫자 모듈 — 브리프 TASK B). 이 이름은
+ *  **그대로 둔다** — 다른 화면 넷이 지금 이 이름으로 임포트하고 있다.
  */
-export const manBp = (v: number | null | undefined, sign = false): string => {
-  if (v == null) return '—';
-  const man = Math.round(v / 1e4);
-  const s = Math.abs(man).toLocaleString('en-US');
-  if (!sign) return `${man < 0 ? MINUS : ''}${s}만`;
-  return `${man < 0 ? MINUS : '+'}${s}만`;
-};
+export const manBp = (v: number | null | undefined, sign = false): string =>
+  dv01(v, { sign });
 
 /** 「쓴 것 / 한도」 한 벌. */
-export const manBpPair = (v: number, limit: number): string =>
-  `${manBp(v)} / ${manBp(limit)}`;
+export const manBpPair = (v: number, limit: number): string => dv01Pair(v, limit);
 
-/** 몫(0~1)을 퍼센트 글자로. 비중 표가 다 이것을 쓴다. */
-export const pct1 = (v: number | null | undefined): string =>
-  v == null ? '—' : `${(v * 100).toFixed(1)}%`;
+/** 몫(0~1)을 퍼센트 글자로(1 decimal). 비중 표가 다 이것을 쓴다. `num.ts::pctTable` 과 같다. */
+export const pct1 = (v: number | null | undefined): string => pctTable(v);
 
 /** 부호 있는 몫 — `+2.4%p` / `−6.0%p`. 재배분 칸이 쓴다. */
 export const pctDelta = (v: number | null | undefined): string => {
