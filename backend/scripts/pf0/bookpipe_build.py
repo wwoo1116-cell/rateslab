@@ -1826,7 +1826,8 @@ def main() -> None:
                    "onTarget": RV_FLAGS.get("onTarget"),
                    "avgDuration": RV_FLAGS.get("avgDuration"),
                    "replacements": RV_FLAGS.get("replacements"),
-                   "note": ("상시 캐리 북이에요 — 현금 1,000억을 100억 10장으로 "
+                   # 별표 금지 — 화면이 이 글자를 그대로 세운다(guards/book-payload-copy).
+                   "note": _plain("상시 캐리 북이에요 — 현금 1,000억을 100억 10장으로 "
                             "늘 다 쓰고, 배분기·낙폭·변동성 타깃이 줄이지 않아요"
                             "(D-23). 손익도 **무헤지 현금 북**의 것이에요 — "
                             "버킷 수익률과 콜금리에서 직접 셌고 IRS 헤지가 "

@@ -22,8 +22,9 @@ import { TimeChart, type TimeLine } from '@/chart/TimeChart';
 import { eok, eokAbs, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
 import { directionVar } from '@/theme/tint';
 
+import { eokRound } from './num';
 import {
-  BookGrid, DecisionLine, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
+  DecisionLine, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
   manBp, pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
 } from './shell';
 import {
@@ -536,6 +537,70 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
 
 
 // ══════════════════════════════════════════════════════════════════════
+// P4 — 북 요약 띠. KPI 줄 바로 아래, 전폭 한 줄. `KpiStrip` 과 같은 모양
+// (헤어라인 카드·칸 사이 세로선) 을 그대로 쓴다 — 새 모양을 안 만든다
+// (캐논 규칙 1). `BookGrid` 는 kpi/row1/row2 세 슬롯만 받아 이 줄이 낄 자리가
+// 없어서(shell.tsx 는 안 건드린다), 아래 메인에서 그 격자 계산을 그대로
+// 베껴 이 띠를 kpi 와 row1 사이에 끼운다.
+// ══════════════════════════════════════════════════════════════════════
+function BookSummaryStrip({ data }: { data: CombinedPayload }) {
+  const groups: { key: string; label: string; value: string; grow?: number }[] = [
+    {
+      key: 'notional', label: '노셔널',
+      value: `${eokRound(data.rvBook.notional)} · ${data.rvBook.lots}장`,
+    },
+    {
+      key: 'delta', label: '델타', grow: 1.5,
+      value: `북 = RV + 오버레이 · RV ${manBp(data.bookDv01.rv)}(한도 3,000만) · `
+        + `오버레이 ${manBp(data.bookDv01.overlay, true)}(한도 ±${manBp(data.overlay.limit)}) · `
+        + `북 ${manBp(data.bookDv01.total, true)}(한도 ${manBp(data.bookDv01.limit)})`,
+    },
+    {
+      key: 'vol', label: '변동성 목표화', grow: 1.8,
+      value: '조건부 · 오버레이만 · 3년·10년 국채선물 20영업일 실현변동성 분위 중 높은 쪽 · '
+        + '80분위 초과 축소(0.5배까지) · 20분위 미만 확대(1.25배까지) · '
+        + `현재 ${Math.round(data.marketVol.statePct)}분위 · ${plain(data.marketVol.mult, 2)}배`,
+    },
+    { key: 'alloc', label: '배분', value: '위험 균등 + Calmar 기울임 · 낙폭 시 절반' },
+    { key: 'cost', label: '비용', value: '0.5bp · 크레딧 2bp' },
+  ];
+  return (
+    <Box
+      alignItems="stretch"
+      borderRadius={200}
+      style={{
+        height: '100%',
+        background: 'var(--sr-card)',
+        border: '1px solid var(--sr-hairline, var(--color-bgLine))',
+        paddingLeft: 14,
+        paddingRight: 14,
+        overflow: 'hidden',
+      }}
+    >
+      {groups.map((g, i) => (
+        <Box
+          key={g.key}
+          flexDirection="column"
+          justifyContent="center"
+          style={{
+            flexGrow: g.grow ?? 1,
+            minWidth: 0,
+            paddingRight: 16,
+            paddingLeft: i === 0 ? 0 : 16,
+            borderLeft: i === 0 ? undefined : '1px solid var(--sr-hairline, var(--color-bgLine))',
+          }}
+        >
+          <Text as="span" font="legal" color="fgMuted">{g.label}</Text>
+          <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>
+            {g.value}
+          </span>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════
 // 메인
 // ══════════════════════════════════════════════════════════════════════
 export function CombinedView({ data, height, cost, onCost }: {
@@ -567,37 +632,44 @@ export function CombinedView({ data, height, cost, onCost }: {
       spark: sp.riskMult },
   ];
 
+  // ★P4 — 북 요약 띠를 KPI 줄과 row1 사이에 끼운다. `BookGrid`(shell.tsx, 안
+  // 건드림) 는 kpi/row1/row2 세 슬롯뿐이라 그 격자 계산(kpiH=60·GAP 분배)을
+  // 여기서 그대로 베껴 네 번째 고정 행(stripH)을 더한다 — row1·row2 몫이
+  // 그만큼(stripH + GAP 한 칸) 줄어든다.
+  const kpiH = 60;
+  const stripH = 56;
+  const rows: readonly [number, number] = [1, 1.06];
+  const body = height - kpiH - stripH - GAP * 3;
+  const tot = rows[0] + rows[1];
+  const h1 = Math.floor((body * rows[0]) / tot);
+  const h2 = body - h1 - GAP;
+
   return (
-    <BookGrid
-      height={height}
-      kpi={<KpiStrip items={kpi} />}
-      row1={(
-        <>
-          <Panel title="배분" grow={1}>
-            <AllocationPanel data={data} />
-          </Panel>
-          <Panel title="누적 손익" grow={1}>
-            {(bodyH) => <PnlPanel data={data} bodyH={bodyH} />}
-          </Panel>
-          <Panel title="시장 변동성" grow={1}>
-            {(bodyH) => <MarketVolPanel data={data} bodyH={bodyH} />}
-          </Panel>
-        </>
-      )}
-      rows={[1, 1.06]}
-      row2={(
-        <>
-          <Panel title="한도 사용" grow={1}>
-            <LimitsPanel data={data} />
-          </Panel>
-          <Panel title="트레이딩 신호별 위험 비중 · 월별" grow={1}>
-            <MonthlyStackPanel data={data} />
-          </Panel>
-          <Panel title="성과" grow={1}>
-            <PerformancePanel data={data} />
-          </Panel>
-        </>
-      )}
-    />
+    <Box flexDirection="column" style={{ height, gap: GAP, overflow: 'hidden' }}>
+      <Box style={{ height: kpiH, flexShrink: 0 }}><KpiStrip items={kpi} /></Box>
+      <Box style={{ height: stripH, flexShrink: 0 }}><BookSummaryStrip data={data} /></Box>
+      <Box style={{ height: h1, gap: GAP, flexShrink: 0 }}>
+        <Panel title="배분" grow={1}>
+          <AllocationPanel data={data} />
+        </Panel>
+        <Panel title="누적 손익" grow={1}>
+          {(bodyH) => <PnlPanel data={data} bodyH={bodyH} />}
+        </Panel>
+        <Panel title="시장 변동성" grow={1}>
+          {(bodyH) => <MarketVolPanel data={data} bodyH={bodyH} />}
+        </Panel>
+      </Box>
+      <Box style={{ height: h2, gap: GAP, flexShrink: 0 }}>
+        <Panel title="한도 사용" grow={1}>
+          <LimitsPanel data={data} />
+        </Panel>
+        <Panel title="트레이딩 신호별 위험 비중 · 월별" grow={1}>
+          <MonthlyStackPanel data={data} />
+        </Panel>
+        <Panel title="성과" grow={1}>
+          <PerformancePanel data={data} />
+        </Panel>
+      </Box>
+    </Box>
   );
 }
