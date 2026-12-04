@@ -44,6 +44,7 @@ BACKEND = os.path.join(REPO, "backend")
 #  빗나가 화면에 「BD 1Y」가 섰다(실측 2026-12-04). 한 줄로 못 박는다.
 sys.path.insert(0, BACKEND)
 
+from app.creditmatrix import TENOR_YEARS  # noqa: E402  (만기 천장 판정용)
 from pf0 import bookpipe as bp  # noqa: E402
 # 주 시작 색인은 **이미 있는 것**을 쓴다 — `allocate.week_starts` 는 ISO 주로 가르고
 # 휴일이면 그 주 첫 거래일을 집는다. 다시 적으면 두 레인의 「주」가 갈린다.
@@ -315,9 +316,9 @@ def rv_credit_trades(df, limit: int = 8) -> tuple[list, int]:
 
 
 def _rv_lot_plan(cands: list[dict]) -> tuple[dict[str, int], bool]:
-    """후보 → **장수 배분**. 늘 10장이고, 목표는 평균 듀레이션 ≈3Y (D-23).
+    """후보 → **장수 배분**. 늘 10장이고, 목표는 평균 듀레이션 ≈1Y (D-24).
 
-    DV01 = 1,000억 × 평균듀레이션 × 1e-4 이므로 「DV01 3,000만」과 「평균 3Y」는
+    DV01 = 1,000억 × 평균듀레이션 × 1e-4 이므로 「DV01 1,000만」과 「평균 1Y」는
     **같은 말**이다. 그래서 고르는 것은 둘뿐이다 — 어느 채권이고, 몇 장이냐.
 
     점수(싸다 + 캐리)가 높은 쪽을 많이 담되, 목표 DV01 의 ±15% 안에 드는
@@ -369,7 +370,9 @@ def load_rv_holdings():
     **안 건드린다**. 그래서 이 함수는 예산을 **안 받는다**.
 
     - 장수는 **늘 10장**(100억 × 10 = 1,000억).
-    - 목표 DV01 3,000만원/bp = 평균 듀레이션 ≈3Y (`_rv_lot_plan`).
+    - 목표 DV01 1,000만원/bp = 평균 듀레이션 ≈1Y (`_rv_lot_plan`) — 3,000만은
+      RV 의 **천장**이고 목표가 아니다 [D-24].
+    - 후보는 **잔존만기 3Y 이하 · AA− 이상**만. 5Y·10Y 는 안 본다 [D-24].
     - 고르는 기준은 **싸다(순위) + 캐리**. 헤지는 없다 — 아웃라이트 캐리 북이다.
     - RV_TRADE_CAP(예산의 20%)은 **안 건다** — 예산이 없어졌다. 대신 한 이름
       최대 5장이라는 집중 천장을 둔다.
@@ -396,7 +399,7 @@ def load_rv_holdings():
     if sub.empty:
         return [], [], "마지막 날에 크레딧 보유가 없어요.", flags
 
-    cands = []
+    cands, excluded = [], []
     for _, r in sub.iterrows():
         key = str(r["instrument_key"])
         parts = key.split(":")
@@ -408,6 +411,19 @@ def load_rv_holdings():
         # 캐시의 캐리는 **하루치**다(`adapter_rv` 가 `/DAYS` 한다). 3개월 = 63영업일.
         carry_day = (float(r.get("carry_credit_krw") or 0.0) / amt) if amt > 0 else 0.0
         if dur <= 0:
+            continue
+        # ★D-24 — 잔존만기 3Y 천장 · AA− 이상. 떨어진 것은 **버리지 않고** 대기에
+        #  까닥과 함께 세운다(조용히 사라지는 것이 이 리포의 실패 모양이다).
+        years = TENOR_YEARS.get(parts[-1])
+        nm, _kind, gr = _credit_name(parts[1], parts[-1])
+        if years is None or years > bp.RV_MAX_TENOR_Y:
+            excluded.append({"key": key, "name": nm,
+                             "why": (f"잔존만기 {parts[-1]} — 3년 천장을 넘어서 "
+                                     f"후보가 아니에요.")})
+            continue
+        if gr is not None and gr not in bp.RV_MIN_GRADES:
+            excluded.append({"key": key, "name": nm,
+                             "why": f"등급 {gr} — AA− 아래라 후보가 아니에요."})
             continue
         cands.append({
             "key": key, "sector": parts[1], "tenor": parts[-1], "dur": dur,
@@ -430,7 +446,7 @@ def load_rv_holdings():
         if lots < 1:
             waiting.append({
                 "key": c["key"], "name": name,
-                "why": ("평균 듀레이션 3년(= DV01 3,000만원/bp)에 맞추는 10장 "
+                "why": ("평균 듀레이션 1년(= DV01 1,000만원/bp)에 맞추는 10장 "
                         "조합에서 빠졌어요 — 더 싸거나 캐리가 큰 후보가 먼저예요.")})
             continue
         amount = lots * LOT_KRW
@@ -446,6 +462,7 @@ def load_rv_holdings():
             "dv01": round(dv01, 0), "amount": amount, "lots": lots,
             "entryDate": None, "pnl": None,
         })
+    waiting.extend(excluded)
     # 진입일 — 캐시 역사에서 지금 구간의 첫 날 (N5)
     if holds:
         ed = _rv_entry_dates(df, [h["key"] for h in holds], last)
@@ -453,11 +470,13 @@ def load_rv_holdings():
             h["entryDate"] = ed.get(h["key"])
     global RV_REPL_COUNT
     flags["trades"], flags["replacements"] = rv_credit_trades(df)
+    # 3개월 창은 8줄 자르기 **전**의 역사를 쓴다 (P5)
+    flags["tradesAll"] = rv_credit_trades(df, limit=10_000)[0]
     RV_REPL_COUNT = int(flags["replacements"])
     tot = sum(h["amount"] for h in holds)
     used_dv01 = sum(h["dv01"] for h in holds)
     flags["avgDuration"] = (round(used_dv01 / (tot * 1e-4), 3) if tot > 0 else None)
-    # 캐리 수익률(원/원/일) — 늘 1,000억이 투자돼 있다는 전제의 「이자」 계열이 쓴다.
+    # 캐리 수익률(원/원/일) — 늘 1,000억이 투자돼 있다는 전제의 「스프레드 캐리」 계열이 쓴다.
     flags["carryPerKrwDay"] = rv_carry_history(df)
     holds.sort(key=lambda h: -abs(h["dv01"]))
     return holds, waiting, None, flags
@@ -1329,6 +1348,8 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
              "amount": None, "deltaDv01": None, "cost": None, "reason": e["text"]}
             for e in r["events"] if e.get("strategy") == key
         ][-8:],
+        # P5 — 최근 3개월 체결. 전략마다 아래에서 채운다(없으면 빈 목록).
+        "trades_3m": [],
     }
     dv = dv01_of({k: r["w"][k][last] for k in KEYS}, key, r["mult"][last], sc)
 
@@ -1346,6 +1367,10 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
              "breach": cash > bp.CASH_LIMIT, "unit": "krw"},
         ]
         out["rvParts"] = rv_parts(dates, sd)
+        # ★장수·체결수익률·비용은 캐시에 **없다**(장수는 마지막 날만 재단된다) → None
+        rv3 = [{**t, "lots": None, "fillYield": None}
+               for t in (RV_FLAGS.get("tradesAll") or [])]
+        out["trades_3m"] = trades_3m(rv3, dates[last])
         out["decisionLines"]["rvHoldings"] = line_rv_holdings(dates[last])
         # ★거래 줄 — 북 층 사건 + **크레딧 월 재선정**(진입·청산·교체, N6).
         out["trades"] = (RV_FLAGS.get("trades") or []) + out["trades"]
@@ -1375,6 +1400,12 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
              "limit": 1.0, "signed": False, "breach": False, "unit": "frac"},
         ]
         out["decisionLines"]["mrHoldings"] = line_mr_holdings()
+        # ★mrplan 캐시는 **지금 한 장면**이다(z·밴드·asof) — 체결 역사가 없다.
+        #  지어내지 않고 빈 목록과 까닥을 싣는다.
+        out["trades_3m"] = []
+        out["trades_3m_note"] = _plain(
+            "MR 체결 역사가 캐시에 없어요 — mrplan 캐시는 계열마다 지금의 z와 "
+            "밴드만 담은 한 장면이에요. MR 내부는 읽기만 해서 비워 뒀어요.")
         worst = max((abs(l["dv01"]) for l in legs), default=0.0)
         out["mr"] = {
             "holdings": [], "zBars": MR_BARS, "entryZ": 2.0,
@@ -1415,16 +1446,68 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
                      "othersNet": round(others, 0)},
         }
         out["decisionLines"]["momHoldings"] = line_mom_holdings(legs, dates[last])
+        out["trades_3m"] = trades_3m(mom_trades(dates[last]), dates[last])
         if why:
             out["momentum"]["note"] = why
+    out["trades_3m_count"] = len(out["trades_3m"])
     return out
 
+
+# ══════════════════════════════════════════════════════════════════════
+# 전략마다 **최근 3개월 체결** (P5) — 자료가 있는 칸만 싣는다
+# ══════════════════════════════════════════════════════════════════════
+def _three_months_before(asof: str) -> str:
+    y, m, d = (int(x) for x in asof.split("-"))
+    m -= 3
+    if m <= 0:
+        y, m = y - 1, m + 12
+    return f"{y:04d}-{m:02d}-{min(d, 28):02d}"
+
+
+def trades_3m(rows: list, asof: str) -> list:
+    """as-of −3개월 · **최신이 먼저**. 빈 칸은 `None` 이고 0 을 적지 않는다."""
+    lo = _three_months_before(asof)
+    return sorted([t for t in rows if str(t.get("date") or "") >= lo],
+                  key=lambda t: t["date"], reverse=True)
+
+
+def mom_trades(limit_from: str) -> list:
+    """Momentum 체결 — 원장(`sleeve_daily_ledger.json`) 줄 사이의 다리 DV01 변화.
+
+    ★DV01 은 **원장 제 척도**(슬리브 고유 7만/bp 급)다. 북 척도로 옮기려면
+     마지막 날의 배율을 과거에 소급해야 하는데 그것은 지어내는 것이라 안 한다 —
+     `dv01Unit: "ledger"` 로 적어 화면이 무엇인지 알게 한다.
+    ★체결 금리는 원장에 **없다** → `fillRate: None`.
+    """
+    try:
+        with open(LEDGER_JSON, encoding="utf-8") as fh:
+            rows = json.load(fh).get("rows") or []
+    except Exception:
+        return []
+    out: list = []
+    for a, b in zip(rows, rows[1:]):
+        for tn, lb in (b.get("legs") or {}).items():
+            la = (a.get("legs") or {}).get(tn) or {}
+            f, t = la.get("dv01"), lb.get("dv01")
+            if f is None or t is None or abs(float(t) - float(f)) < 1.0:
+                continue
+            f, t = float(f), float(t)
+            sign_a = (la.get("side") or 0), (lb.get("side") or 0)
+            flip = sign_a[0] and sign_a[1] and sign_a[0] != sign_a[1]
+            out.append({
+                "date": str(b.get("date")), "tenor": tn,
+                "side": ("리시브" if (lb.get("side") or 0) >= 0 else "페이"),
+                "deltaDv01": {"from": round(f, 0), "to": round(t, 0)},
+                "dv01Unit": "ledger", "fillRate": None, "cost": None,
+                "reason": ("방향 전환" if flip else "크기 조정"),
+            })
+    return out
 
 # ══════════════════════════════════════════════════════════════════════
 # RV 손익 두 조각 · 패널마다 결정 한 줄
 # ══════════════════════════════════════════════════════════════════════
 def rv_parts(dates: list[str], sd: list[float]) -> dict:
-    """RV 손익을 **이자(캐리)와 금리** 둘로 가른다 [D-23 · 오너 축소지시].
+    """RV 손익을 **스프레드 캐리와 헤지 후 잔여** 둘로 가른다 [D-23 · 라벨 D-24].
 
     - `carry` 는 **실측**이다: 캐시의 하루치 캐리 / 명목 = 캐리 수익률, 거기에
       늘 투자돼 있는 현금(채권 명목 합)을 곱한다.
@@ -1446,8 +1529,8 @@ def rv_parts(dates: list[str], sd: list[float]) -> dict:
         rate_c.append(round(b, 2))
     return {"dates": dates, "carry": carry_c, "rate": rate_c,
             "roll": [], "spread": [],
-            "note": _plain("이자는 캐시의 실측 캐리 수익률 x 투자 원금이고, 금리는 "
-                           "나머지(금리·스프레드 평가손익)예요. 롤과 스프레드를 "
+            "note": _plain("스프레드 캐리는 캐시의 실측 캐리 수익률 x 투자 원금이고, "
+                           "헤지 후 잔여는 나머지(금리·스프레드 평가손익)예요. 롤과 스프레드를 "
                            "따로 가를 자료가 없어서 그 둘은 비워 뒀어요.")}
 
 
@@ -1520,7 +1603,7 @@ def line_pnl(contrib: dict, book_cost: float, combined: float,
              parts: dict | None) -> str:
     rv = f"RV {_eok(contrib['rv'])}"
     if parts and parts["carry"]:
-        rv += f"(이자 {_eok(parts['carry'][-1] * bp.BARS / max(1, len(parts['dates'])))}"               f" · 금리 {_eok(parts['rate'][-1] * bp.BARS / max(1, len(parts['dates'])))})"
+        rv += f"(스프레드 캐리 {_eok(parts['carry'][-1] * bp.BARS / max(1, len(parts['dates'])))}"               f" · 헤지 후 잔여 {_eok(parts['rate'][-1] * bp.BARS / max(1, len(parts['dates'])))})"
     return (f"결합 {_eok(combined)} = {rv} + MR {_eok(contrib['mr'])} + "
             f"Momentum {_eok(contrib['momentum'])} − 비용 "
             f"{abs(book_cost) / 1e8:.2f}억")

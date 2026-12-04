@@ -656,13 +656,52 @@ class TestCreditLotSizing:
             plan, _ok = bb._rv_lot_plan(cands)
             assert sum(plan.values()) == bp.RV_LOTS, (durs, plan)
 
-    def test_rv_dv01_hits_the_three_thousand_man_target(self, pay):
-        """목표 3,000만원/bp ±15% (= 평균 듀레이션 ≈3Y, 1,000억 기준)."""
+    def test_rv_dv01_hits_the_one_thousand_man_target(self, pay):
+        """목표 1,000만원/bp ±15% (= 평균 듀레이션 ≈1Y, 1,000억 기준) [D-24].
+
+        ★3,000만은 RV 의 **천장**이고 목표가 아니다 — 옛 판이 그것을 목표로 잡아
+         5Y·10Y 를 샀고 듀레이션이 3.44Y 였다.
+        """
         rb = pay["rvBook"]
         assert rb["dv01"] == pytest.approx(bp.RV_TARGET_DV01, rel=0.15), rb["dv01"]
         assert rb["onTarget"] is True
         assert rb["avgDuration"] is not None
-        assert 2.55 <= rb["avgDuration"] <= 3.45, rb["avgDuration"]
+
+    def test_rv_average_duration_sits_in_the_band(self, pay):
+        """RV 평균 듀레이션 0.8~1.2Y [D-24]."""
+        lo, hi = bp.RV_DUR_BAND
+        rb = pay["rvBook"]
+        assert lo <= rb["avgDuration"] <= hi, rb["avgDuration"]
+        assert lo <= rb["dv01"] / (bp.CASH_LIMIT * 1e-4) <= hi, rb["dv01"]
+
+    def test_rv_holds_nothing_longer_than_three_years(self, pay):
+        """RV 만기 ≤ 3Y — 5Y·10Y 는 보유가 아니라 **대기**에 까닥과 함께 선다."""
+        from app.creditmatrix import TENOR_YEARS
+        rv = pay["strategy"]["rv"]["1.0"]["rv"]
+        assert rv["holdings"], "보유가 비면 이 시험이 아무것도 안 잰다"
+        for h in rv["holdings"]:
+            y = TENOR_YEARS[h["tenor"]]
+            assert y <= bp.RV_MAX_TENOR_Y, (h["name"], y)
+        for w in rv["waiting"]:
+            assert w["why"], w
+
+    def test_rv_always_holds_ten_lots_of_ten_billion(self, pay):
+        """RV 10장 상시 보유 — 100억 × 10 = 1,000억, 비용 배수와 무관하다."""
+        for c in ("0.5", "1.0", "2.0"):
+            rb = pay["combined"][c]["rvBook"]
+            assert rb["lots"] == bp.RV_LOTS and rb["fixed"] is True
+            assert rb["notional"] == pytest.approx(bp.CASH_LIMIT, abs=1.0)
+        hs = pay["strategy"]["rv"]["1.0"]["rv"]["holdings"]
+        assert sum(h["lots"] for h in hs) == bp.RV_LOTS
+        assert all(h["amount"] == h["lots"] * 10_000_000_000.0 for h in hs)
+
+    def test_book_dv01_total_is_rv_plus_overlay(self, pay):
+        """`bookDv01.total = rvBook.dv01 + overlay.net` — 두 곳에서 세지 않는다."""
+        for c in ("0.5", "1.0", "2.0"):
+            cb = pay["combined"][c]
+            b = cb["bookDv01"]
+            assert b["rv"] == pytest.approx(cb["rvBook"]["dv01"], abs=1.0)
+            assert b["total"] == pytest.approx(b["rv"] + b["overlay"], abs=1.0)
 
     def test_the_allocator_never_scales_the_rv_book(self, pay):
         """배분기·낙폭·변동성 배수가 RV 를 **안 건드린다** — 비중은 늘 100% 다."""
@@ -889,3 +928,26 @@ class TestDecisionLines:
             pay["strategy"]["rv"]["1.0"]["decisionLines"]["rvHoldings"]
         assert "%.2f억" % (cb["bridge"]["combined"] / 1e8) in dl["pnl"]
         assert "%.0f분위" % cb["marketVol"]["statePct"] in dl["marketVol"]
+
+
+class TestTrades3m:
+    """P5 — 전략마다 최근 3개월 체결. 빈 칸은 `None` 이고 0 이 아니다."""
+
+    def test_every_strategy_carries_the_window_and_its_count(self, pay):
+        from pf0.bookpipe_build import _three_months_before
+        asof = pay["asof"]
+        lo = _three_months_before(asof)
+        for k in ("rv", "mr", "momentum"):
+            sp = pay["strategy"][k]["1.0"]
+            rows = sp["trades_3m"]
+            assert sp["trades_3m_count"] == len(rows), k
+            assert all(r["date"] >= lo for r in rows), (k, lo)
+            assert [r["date"] for r in rows] == sorted(
+                (r["date"] for r in rows), reverse=True), k
+            for r in rows:
+                for v in r.values():
+                    assert v != 0, (k, r)          # 0 은 「안 쟀다」의 자리가 아니다
+
+    def test_mr_says_why_it_is_empty(self, pay):
+        sp = pay["strategy"]["mr"]["1.0"]
+        assert sp["trades_3m"] == [] and sp["trades_3m_note"]

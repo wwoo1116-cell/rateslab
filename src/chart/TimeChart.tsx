@@ -48,7 +48,11 @@ export type TimeLine = {
   /** `dates` 와 **같은 길이**. `null` 은 그날 값이 없다는 뜻이고 선이 끊긴다. */
   values: readonly (number | null)[];
   color: (p: LwPalette) => string;
-  width?: 1 | 2;
+  /** 선 굵기(px). 1·2 가 캐논이고, **2.5 를 허용한 까닭**은 결합 북 선을 전략
+   *  셋보다 한 단계 굵게 세워야 네 선이 겹쳐도 어느 것이 북인지 보이기
+   *  때문이다 [OWNER 2026-12-04 「아무것도 안 보인다」]. lightweight-charts 는
+   *  임의 두께를 받으므로 이 넓힘은 라이브러리 쪽 제약이 아니다. */
+  width?: number;
   dash?: boolean;
   /** 각진 계단 — 기준금리가 쓴다(`series.ts::ChartLine.step`). */
   step?: boolean;
