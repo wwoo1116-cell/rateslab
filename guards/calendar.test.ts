@@ -104,6 +104,14 @@ describe('항목마다 출처와 검증 표시를 든다', () => {
     expect(bad).toEqual([]);
   });
 
+  it('미검증은 **0 이다** — 래칫 [2026-12-07]', () => {
+    /* 2027 여덟은 한국은행 보도자료(2026-10-29 · nttId 11066075)의 PDF 첨부를
+       **받아 읽어** 대조했고 `verified: true` 로 올렸다. 그래서 지금 미검증은 0 이다.
+       그 수를 천장으로 박는다 — 아래 「앞날만 허용」은 **다음 해 일정이 공표 전일 때**를
+       위한 규칙이고, 이 래칫이 그 틈으로 추측이 흘러드는 것을 막는다. 올리지 않는다. */
+    expect(cal.events.filter((e) => !e.verified).map((e) => `${e.kind} ${e.date}`)).toEqual([]);
+  });
+
   it('검증 안 된 것은 **앞날**뿐이고, 그것도 출처를 든다', () => {
     const today = new Date().toISOString().slice(0, 10);
     for (const e of cal.events.filter((x) => !x.verified)) {
