@@ -22,11 +22,13 @@
 
 - **차트는 호버에 툴팁을 띄운다.** σ 기준선을 **색 있는 선으로 긋지 않는다**.
 - 변화 값은 **Chg 와 % 를 함께** 적는다.
-- **우리에게 좋은 것이 초록, 나쁜 것이 빨강** — 글리프는 수의 방향을 따르고 색은
-  좋/나쁨을 따른다(금리 −3bp 는 ↘ 가 초록일 수 있다).
+- **상승은 빨강(`--sr-up`) · 하락은 파랑(`--sr-down`)** — 한국 관례·토스 실측,
+  근거는 `src/theme/direction.css` 머리 [OWNER 2026-08-13]. 손익도 **부호색**이다
+  (양수 빨강 · 0 은 뮤트 — `fmt.tsx::signInk`). CDS `fgPositive/fgNegative` 는
+  **참조 0건이 의도**다. ⚠「좋으면 초록」은 **딴 제품(Argus)의 규칙** — 옮겨 적으면
+  한국 독자에게 하락이 초록이 된다. 가드 `direction-ink-mapping`.
 - 화면 말투: **「트레이딩 신호」**, 「슬리브」라 쓰지 않는다. 라벨에 **약어 금지**
-  (`LKTB` 같은 것). ★이 둘을 재는 가드가 **아직 없다**(2026-12-07 변이 시험에서
-  확인) — 손으로 본다.
+  (`LKTB` 같은 것). 가드 `screen-wording`(src + 백엔드 사람 말) · `label-abbrev`.
 - 말줄임(`text-overflow: ellipsis`)·낱말중간 줄바꿈 금지 → 캐논의 그 두 절.
 
 ## 북의 전제 [OWNER]
@@ -46,9 +48,10 @@
 - `npm run release:check` = **검사 버튼**. 줄마다 PASS/FAIL 을 찍고 요약으로 끝나며,
   하나라도 FAIL 이면 **exit 1**. 잘리거나 말을 잃으면 `guards/release-gate-intact`
   가 빨개진다. 백엔드 :8200 이 떠 있어야 돈다.
-- **dev 서버는 깃발 없이는 옛 「페이퍼 북」을 띄운다** — Portfolio 탭을 재려면
-  `NEXT_PUBLIC_SAURON_DEMO_2026_12_03=1 npx next dev -p 3200`. 깃발 없이 재면
-  **딴 화면을 재고 PASS 를 적는다**(2026-12-07 에 한 번 밟았다).
+- **Portfolio 탭은 깃발과 무관하다** [2026-12-07] — `?g=portfolio` 는 언제나
+  `PortfolioTrading`→`BookTabs` 다. 옛 페이퍼 북(`pm/PortfolioPage.tsx`)은 UI 에서
+  내려왔고 **파일로만** 남는다(가드 다섯이 그 소스를 읽는다).
+  `NEXT_PUBLIC_SAURON_DEMO_2026_12_03` 은 **Flow·Momentum·밀린 대사**를 아직 가른다.
 - **이 PC 브라우저로는 운영 화면을 못 본다** — 크롬 Private Network Access 가
   `*.ts.net`(사설 주소)로 가는 요청을 막는다. 확인은 **휴대폰 LTE** 로.
 - 백엔드 시험: `tests/test_static_agreement.py` 는 `backend/.cache/dev-backend.json`

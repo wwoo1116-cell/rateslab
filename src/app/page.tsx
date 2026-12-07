@@ -49,14 +49,12 @@ import { BondTypeFilter } from '@/ui/BondTypeFilter';
 import { SimulationPage, type CaseRuns } from '@/sim/SimulationPage';
 import { FlowPage } from '@/flow/FlowPage';
 import { MomentumPage } from '@/momentum/MomentumPage';
-import { PortfolioPage } from '@/pm/PortfolioPage';
 import { PortfolioTrading } from '@/pm/trading/PortfolioTrading';
 import { MrPage } from '@/mr/MrPage';
 import { RvPage } from '@/rv/RvPage';
 import { FloatingWindow } from '@/ui/window/FloatingWindow';
 import { StartFilter } from '@/ui/StartFilter';
 import { TopNav } from '@/ui/TopNav';
-import { DEMO_2026_12_03 } from '@/lib/demoFlag';
 import { useUrlState } from '@/ui/useUrlState';
 import {
   LAB_ITEMS,
@@ -208,7 +206,9 @@ export default function Home() {
      제목만 빼지 않고 **줄을 통째로** 걷는 까닭: 이 탭에서는 오른쪽 손잡이가
      전부 `null` 이라 제목을 비우면 빈 행이 `gap` 만큼의 **빈 띠**로 남는다 —
      「1920×911 에 빈 띠 없음」이 이 화면의 합격선이다. */
-  const ptOwnsTitle = DEMO_2026_12_03 && section === 'portfolio' && !isGroupTab;
+  /* ★깃발 조건을 걷었다 [OWNER 2026-12-07] — 이 탭의 주인은 이제 **항상**
+     Portfolio Trading 이다(아래 분기 주석). */
+  const ptOwnsTitle = section === 'portfolio' && !isGroupTab;
 
   /* 자료가 없을 때 무엇을 그리나 — **한 자리**에서 정한다 [2026-09-15 디자인 점검].
    *
@@ -649,22 +649,24 @@ const BANNER_H = 34;
 
              라이브 전용이다 — 장부가 서버에 있고(`/api/paper`) 계열 목록은
              계획면이 준다. 그래서 `data` 로드와 무관하게 자기 fetch 로 선다. */
-          /* ★깃발이 이 탭의 **주인을 바꾼다** [OWNER 2026-12-03 개정].
-               ON  → Portfolio Trading (백테스트 | 시뮬레이션) · 미리 구운 JSON 만 읽는다
-               OFF → 페이퍼 북, **오늘과 한 글자도 안 다르다**
-             페이퍼 북은 UI 에서만 내린다 — `pm/PortfolioPage.tsx` 도 `/api/paper/*` 도
-             `backend/data/paper_book.json` 도 그대로다. Portfolio 탭 밖에서 그
-             백엔드를 쓰는 자리(`lab/irs` 의 `/api/paper/live`)도 영향이 없다. */
-          DEMO_2026_12_03 ? (
-            <ErrorBoundary region="Portfolio Trading"
-              fallback="Portfolio Trading 을 그리지 못했어요.">
-              <PortfolioTrading />
-            </ErrorBoundary>
-          ) : (
-            <ErrorBoundary region="페이퍼 북" fallback="페이퍼 북을 그리지 못했어요.">
-              <PortfolioPage />
-            </ErrorBoundary>
-          )
+          /* ★이 탭의 주인은 **Portfolio Trading** 이다 — 깃발 없이도
+               [OWNER 2026-12-07 「트레이더가 Portfolio 를 열면 실제로 이 화면을 본다」].
+
+             2026-12-03 개정에서는 `DEMO_2026_12_03` 깃발이 주인을 갈랐다(ON →
+             Portfolio Trading · OFF → 페이퍼 북). 그 분기를 걷는다: 깃발이 꺼진
+             환경(개발 서버·깃발 없는 빌드)에서 **옛 화면이 뜨는 것**이 오늘의
+             문제였고, 「기본값이 아닌 것」은 트레이더에게 없는 기능이다.
+
+             ★`pm/PortfolioPage.tsx` 는 **파일로 남는다** — UI 에서만 내려온다.
+              가드 다섯이 그 소스를 읽어 캐논을 재기 때문이다(`portfolio-canon` ·
+              `portfolio-risk` · `portfolio-split-row` · `paper-suggest` ·
+              `control-fill`). `/api/paper/*` 도 `backend/data/paper_book.json` 도
+              그대로이고, 그 백엔드를 쓰는 다른 자리(`lab/irs` 의
+              `/api/paper/live`)도 영향이 없다. */
+          <ErrorBoundary region="Portfolio Trading"
+            fallback="Portfolio Trading 을 그리지 못했어요.">
+            <PortfolioTrading />
+          </ErrorBoundary>
         ) : section === 'setting' && !isGroupTab ? (
           /* Setting — 다른 화면이 읽는 값을 정하는 자리 [OWNER, 2026-08-14].
              데이터가 없어도 선다: 저장은 브라우저 몫이고 서버는 출처만 답한다. */

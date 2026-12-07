@@ -70,9 +70,16 @@ describe('Portfolio — 섹션은 Strategy 와 같은 위계다', () => {
   });
 
   it('페이지가 그 섹션에서 실제로 그려진다', () => {
+    /* ★2026-12-07: 그 섹션의 주인이 **Portfolio Trading** 으로 바뀌었다
+       [OWNER]. 명제는 그대로다 — 「portfolio 섹션이 실제로 화면을 그린다」.
+       그리는 대상의 이름만 옮겨 적는다. 깃발 분기는 걷혔으므로 `DEMO_` 조건이
+       이 섹션에 **다시 들어오면** 이 시험이 그것도 잡는다. */
     const app = src('src/app/page.tsx');
     expect(app).toMatch(/section === 'portfolio'/);
-    expect(app).toContain('<PortfolioPage />');
+    expect(app).toContain('<PortfolioTrading />');
+    expect(app).not.toContain('<PortfolioPage />');
+    const branch = app.slice(app.indexOf("section === 'portfolio' && !isGroupTab ?"));
+    expect(branch.slice(0, 1600)).not.toMatch(/DEMO_2026_12_03 \?/);
   });
 });
 
