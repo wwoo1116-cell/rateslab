@@ -413,6 +413,23 @@ def _scenario(al, ps, inp: dict, path, cell, wdates, warm, sigma,
     for x in d_path:
         acc += x
         cum.append(round(acc, 2))
+    # 주 끝마다의 **슬리브별 누적 손익** — `portfolio_sim.build` 의 그 블록과
+    # **같은 셈**이다(마디는 주 **끝**). 굽는 쪽에만 있어서 주문형 런의 시나리오는
+    # `cumBySleeve` 가 없었고, 타입(`types.ts::SimScenario`)은 그것을 **필수**로
+    # 적는다 — 화면이 `?? {}` 로 받아 사용자 런에서만 「경로 위 누적 손익」이
+    # 조용히 비었다. 아래 `assert` 가 그림의 끝점과 표의 손익을 묶는다.
+    wk = [starts[j] - pad for j in keep]
+    seg_end = [(wk[i + 1] - 1) if i + 1 < len(wk) else len(d_path) - 1
+               for i in range(len(wk))]
+    cum_sleeve = {}
+    for k in keys:
+        acc_k, pre = 0.0, []
+        for x in r["bySleeveDaily"][k]:
+            acc_k += x
+            pre.append(acc_k)
+        cum_sleeve[k] = [round(pre[e], 2) for e in seg_end]
+    assert abs(sum(cum_sleeve[k][-1] for k in keys) - sum(d_path)) < 1.0, \
+        "슬리브 누적의 끝이 북 손익과 안 맞아요 — 그림과 표가 갈린다"
     assert all(len(weights[k]) == len(rows) for k in keys), \
         "주간 비중과 path 의 길이가 안 맞아요 — 화면이 조용히 잘린 그림을 그린다"
     assert all(len(dv01_wk[k]) == len(rows) for k in keys), \
@@ -424,6 +441,7 @@ def _scenario(al, ps, inp: dict, path, cell, wdates, warm, sigma,
         "bySleeve": {k: round(r["bySleeve"][k], 2) for k in keys},
         "maxDrawdown": round(-ps.mdd_of(d_path), 2),
         "weights": weights,
+        "cumBySleeve": cum_sleeve,
         "dv01": dv01_wk,
         "riskScale": risk_scale,
         "daily": cum,
