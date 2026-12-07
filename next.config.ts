@@ -1,8 +1,41 @@
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 import type { NextConfig } from 'next';
 
+/** 빌드 때 번들에 박을 **커밋**. Vercel 은 제 변수를 넣어 주고, 로컬은 git 에 묻는다.
+ *
+ *  `git` 이 없거나 리포 밖에서 빌드하면 `'unknown'` 이다 — 거짓 커밋을
+ *  적는 것보다 「모른다」가 낫다(그게 12-04 에 사람이 추측하게 된 까닭이다). */
+function gitSha(): string {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA;
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: import.meta.dirname }).toString().trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
+function gitBranch(): string {
+  if (process.env.VERCEL_GIT_COMMIT_REF) return process.env.VERCEL_GIT_COMMIT_REF;
+  try {
+    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'],
+      { cwd: import.meta.dirname }).toString().trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
 const nextConfig: NextConfig = {
+  /* 번들에 **커밋을 박는다** [2026-12-07] — `src/app/version/route.ts` 와
+   * `layout.tsx` 의 `sauron-commit` 머리가 이 값을 읽는다. `NEXT_PUBLIC_` 이라
+   * 빌드 시각에 글자로 들어가고, 비밀이 아니다(공개 리포지터리의 커밋 해시다). */
+  env: {
+    NEXT_PUBLIC_SAURON_COMMIT: gitSha(),
+    NEXT_PUBLIC_SAURON_BRANCH: gitBranch(),
+    NEXT_PUBLIC_SAURON_BUILT_AT: new Date().toISOString(),
+  },
+
   /* A stray `package-lock.json` in the user's home directory makes Next pick
    * `C:\Users\infomax` as the workspace root for file tracing. Pin it here so
    * the build traces this project and nothing above it. */
