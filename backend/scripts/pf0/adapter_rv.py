@@ -62,6 +62,8 @@ IRS_COL = {"6M": "irs_6m", "9M": "irs_9m", "1Y": "irs_1y", "1.5Y": "irs_18m",
 #: hedgeable credit tenors = inside the IRS grid.
 CREDIT_TENORS = [lab for _c, lab, y in cm.TENOR_COLS if 0.5 <= y <= 10.0]
 K = 3
+#: 마지막 `_build()` 에서 제약을 다 못 지킨 달 — `(날짜, 까닭)`.
+LAST_SHORTFALLS: list[tuple[str, str]] = []
 UNIT_DV01 = 1_000_000.0          # KRW/bp per bucket — PF0 choice, flagged
 DAYS = 252
 CACHE = Path(__file__).resolve().parents[2] / ".cache" / "pf0_rv.parquet"
@@ -160,45 +162,70 @@ def picks(cr: pd.DataFrame) -> dict[str, list[tuple[str, str, float]]]:
 
 
 def _build() -> pd.DataFrame:
+    """보유표 — **실제 종목·실제 티켓**이다 [OWNER 2026-12-08].
+
+    ## 바뀐 것 (어제까지의 추상 → 오늘의 북)
+
+    종전에는 싼 3칸에 **단위 DV01 100만원/bp** 씩 얹고 IRS 테너매칭 헤지를
+    붙였다. 그것은 화면이 보여 주는 북(100억 10장 현물)과 **다른 포트폴리오**
+    였고, 그래서 12-04 에 화면 평균 듀레이션이 2.37년이 됐을 때 백테스트는
+    그 사실을 모른 채 1년짜리 헤지 북을 계속 채점했다.
+
+    지금은 `rvbook` 하나가 장수를 짜고(제약: ≤3Y · AA− · 100억 티켓 · 평균
+    듀레이션 0.8~1.2Y · 한 종목 절반 이하 · O1 순위 내려가기), 이 표에 그
+    **장수·명목·DV01** 이 그대로 실린다. 백테스트는 이 표를 값매기고
+    (`rateslab.rv_engine` → `cashbond`, IRS 다리 없음 — 아웃라이트 캐리 북이다)
+    화면은 이 표의 마지막 날을 세운다. `guards/rv-book-single-source` 가 둘이
+    갈리지 않는지 잰다.
+
+    ## 미완성 달은 안 들어온다
+
+    결정일은 그 달의 마지막 관측일이고, **미완성 달의 결정일은 자료가 하루 늘
+    때마다 움직인다**(2026-12 실측: 나흘에 네 번 다른 셋). 백테스트가 그것을
+    쥐면 채점이 날마다 바뀌므로 완성된 달만 쥔다
+    (`rvbook.decision_dates(include_provisional=False)`). 잠정 선택은 화면이
+    따로 세운다(`rvbook.provisional_book`).
+    """
+    from scripts.pf0 import rvbook
+
     cr, ir = marks()
-    chosen = picks(cr)
+    books = rvbook.monthly_books(cr, ir)
     dates = [d for d in cr.index if d in ir.index]            # common calendar
-    held, rows, skipped = None, [], []
+    held: dict | None = None
+    rows, skipped = [], []
+    shortfalls: list[tuple[str, str]] = []
     for d in dates:
-        if d in chosen:
-            held = chosen[d]
-        if held is None:
+        if d in books:
+            held = books[d]
+            if held.get("shortfall"):
+                # ★모자람은 **적는 것**이고 터뜨리는 것이 아니다 [OWNER 2026-12-08].
+                #  아래 `skipped` 는 「골랐는데 값을 못 매겼다」는 **결함**이고 그건
+                #  여전히 터진다. 둘을 섞으면 모자람이 굽기를 멈춘다.
+                shortfalls.append((d, held["shortfall"]))
+        if held is None or not held["lots"]:
             continue
-        for sector, tenor, pct in held:
-            years = cm.TENOR_YEARS[tenor]
-            y_cr = cr.at[d, (sector, tenor)]
+        by = {c["key"]: c for c in held["cands"]}
+        rp = float(ir.at[d, "call_rate"])
+        for key, lots in held["lots"].items():
+            c = by[key]
+            # 액면은 **티켓 수**다. 듀레이션은 진입일(결정일) 것을 쓴다 —
+            # 엔진이 제 민평으로 다시 DV01 을 내므로 액면이 정본이다.
+            face = lots * rvbook.LOT_KRW
+            y_cr = cr.at[d, (c["sector"], c["tenor"])]
             if pd.isna(y_cr):
-                skipped.append((d, sector, tenor, "no mark"))
+                skipped.append((d, c["sector"], c["tenor"], "no mark"))
                 continue
-            dur = rvscreen.par_duration(float(y_cr) / 100.0, years)
-            if dur <= 0:
-                skipped.append((d, sector, tenor, f"duration {dur}"))
-                continue
-            face = UNIT_DV01 / (dur * 1e-4)
-            rp = float(ir.at[d, "call_rate"])
-            cd = float(ir.at[d, "cd_rate"])
-            rows.append({"date": d, "sleeve": "RV",
-                         "instrument_key": f"CREDIT:{sector}:{tenor}",
-                         "dv01_krw_per_bp": UNIT_DV01,
+            rows.append({"date": d, "sleeve": "RV", "instrument_key": key,
+                         "dv01_krw_per_bp": face * c["dur"] * 1e-4,
                          "carry_credit_krw": face * (float(y_cr) - rp) / 100.0 / DAYS,
-                         "carry_swap_krw": 0.0, "notional_krw": face, "rank_pct": pct})
-            for itn, w in hedge_split(years):
-                y_ir = ir.at[d, f"IRS:{itn}"]
-                if pd.isna(y_ir):
-                    continue
-                d_ir = rvscreen.par_duration(float(y_ir) / 100.0, IRS_YEARS[itn])
-                face_ir = (UNIT_DV01 * w) / (d_ir * 1e-4) if d_ir > 0 else 0.0
-                rows.append({"date": d, "sleeve": "RV",
-                             "instrument_key": f"IRS:{itn}",
-                             "dv01_krw_per_bp": -UNIT_DV01 * w,
-                             "carry_credit_krw": 0.0,
-                             "carry_swap_krw": face_ir * (cd - float(y_ir)) / 100.0 / DAYS,
-                             "notional_krw": -face_ir, "rank_pct": float("nan")})
+                         "carry_swap_krw": 0.0, "notional_krw": face,
+                         "rank_pct": c["rank"], "lots": int(lots),
+                         "shortfall": held.get("shortfall")})
+    #: 이 굽기에서 제약을 다 못 지킨 달 — 화면과 굽기 로그가 읽는다.
+    global LAST_SHORTFALLS
+    LAST_SHORTFALLS = list(shortfalls)
+    for d, why in shortfalls:
+        print(f"  [RV 모자람] {d}: {why}")
     df = pd.DataFrame(rows)
     # Silence is the failure mode to avoid here: a bucket the rule picked but could not
     # be marked used to vanish without a word. Dropping any is a defect, so say so.
@@ -212,8 +239,11 @@ def _build() -> pd.DataFrame:
            if (pd.Timestamp(b) - pd.Timestamp(a)).days > 10]
     if gap:
         raise RuntimeError(f"RV: holding gaps longer than 10 days: {gap}")
+    #: `lots`·`shortfall` 은 **합치지 않는다** — 장수는 그 종목의 수이고(합치면
+    #  의미가 없다) 모자람은 그 날의 말이다. 화면이 둘 다 읽는다.
     agg = {"dv01_krw_per_bp": "sum", "carry_credit_krw": "sum",
-           "carry_swap_krw": "sum", "notional_krw": "sum", "rank_pct": "mean"}
+           "carry_swap_krw": "sum", "notional_krw": "sum", "rank_pct": "mean",
+           "lots": "max", "shortfall": "first"}
     return df.groupby(["date", "sleeve", "instrument_key"], as_index=False).agg(agg)
 
 

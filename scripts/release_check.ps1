@@ -240,9 +240,13 @@ if (Test-Path $baked) {
 
   # P1: 크레딧 잔존만기는 3년을 넘지 않는다(5Y/10Y 금지).
   $rvH = $pb2.strategy.rv."1.0".rv.holdings
+  # ★단위를 읽는다 [고침 2026-12-08]. `9M` 은 **9개월(0.75년)**이고 9년이 아니다 —
+  #  수만 뽑아 쓰던 옛 줄은 짧은 칸을 쥔 북을 전부 「3년 초과」로 읽었다.
+  #  문턱은 그대로 3년이다.
   $longOnes = @($rvH | Where-Object {
-      $m = [regex]::Match([string]$_.tenor, '([0-9.]+)')
-      $m.Success -and [double]$m.Groups[1].Value -gt 3.0001 })
+      $m = [regex]::Match([string]$_.tenor, '([0-9.]+)\s*([MY])')
+      $yrs = if ($m.Success) { if ($m.Groups[2].Value -eq 'M') { [double]$m.Groups[1].Value / 12.0 } else { [double]$m.Groups[1].Value } } else { 0.0 }
+      $yrs -gt 3.0001 })
   Say ($longOnes.Count -eq 0) "RV 만기 ≤ 3Y" $(if ($longOnes.Count) { ($longOnes | ForEach-Object { $_.tenor }) -join ' ' } else { "{0}종목 전부 3년 이하" -f $rvH.Count })
 
   # P1: 평균 듀레이션 0.8~1.2년 (DV01 ≈ 1,000만/bp 가 그 결과다).
@@ -351,6 +355,24 @@ if (Test-Path $baked) {
 
   Say $dvCeil "RV DV01 이 천장 3,000만 안" $(if ($rb) { "{0:N0}원/bp" -f [double]$rb.dv01 } else { "-" })
   Say $dvTgt "RV DV01 ≈ 설계목표 1,000만 (±15%)" $(if ($rb) { "{0:N0}원/bp · 듀레이션 {1:N2}년" -f [double]$rb.dv01, [double]$rb.durationY } else { "-" })
+
+  # (2c) ★쥔 북이 **언제 정해졌나** + 한 종목 절반 천장 [OWNER 2026-12-08].
+  #
+  # 보유는 「마지막으로 끝난 월 결정」의 것이다. 그 날짜가 없으면 화면이
+  # 「이 수가 언제 것인가」를 말할 수 없고, 되돌려 출하한 날 12-04 처럼
+  # 오늘 것으로 읽힌다.
+  $asofOk = $rb -and $rb.asof
+  $shareOk = $rb -and ($rb.maxShare -eq $null -or [double]$rb.maxShare -le 0.5000001)
+  Say ($asofOk -and $shareOk) "RV 보유: 결정일 있고 한 종목 절반 이하" $(if ($rb) { "결정일 {0} · 최대비중 {1}" -f $rb.asof, $rb.maxShare } else { "-" })
+
+  # (2d) 잠정 북 **계약** — 문턱이 아니라 「제대로 서 있나」를 본다(머리 주석).
+  $pv = $rb.provisional
+  if ($pv) {
+    $pvOk = $pv.asof -and $pv.note -and ($pv.lotsTotal -ne $null) -and ($pv.avgDuration -ne $null)
+    Say $pvOk "잠정 북이 기준일·확정시점과 함께 선다" $("{0} · {1} · {2}장 · 평균 {3:N2}년{4}" -f $pv.asof, $pv.note, [int]$pv.lotsTotal, [double]$pv.avgDuration, $(if ($pv.shortfall) { " · 모자람: " + $pv.shortfall } else { "" }))
+  } else {
+    Say $true "잠정 북 없음 (달이 끝났어요)" "현재 보유가 그 달의 확정 북이에요"
+  }
 
 
 

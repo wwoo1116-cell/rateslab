@@ -165,12 +165,26 @@ export function RvHoldings({ rv, bodyH }: {
   const lineH = 20;
   const noteH = 34;
   const gapH = 12;
-  const tableH = Math.max(DENSE_ROW_H * 3, bodyH - lineH - noteH - gapH);
+  /* 잠정 줄의 높이를 **먼저 떼어** 둔다 — 안 떼면 표가 그만큼 넘치고, 이 패널은
+     `overflow: hidden` 이라 조용히 잘린다(이 파일이 이미 그 규율로 짜여 있다). */
+  const prov = rv.provisional ?? null;
+  const provH = prov ? 38 : 0;
+  const tableH = Math.max(DENSE_ROW_H * 3, bodyH - lineH - noteH - gapH - provH);
   const cols = buildColumns(rv.holdings, rv.totals).filter((c) => c.show);
 
   return (
     <VStack gap={1.5} width="100%" minWidth={0} style={{ height: bodyH, overflow: 'hidden' }}>
-      <Text as="p" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>{decisionLine}</Text>
+      <Box alignItems="baseline" style={{ gap: 8, flexShrink: 0, whiteSpace: 'nowrap' }}>
+        <Text as="p" font="legal" color="fgMuted">{decisionLine}</Text>
+        <Box style={{ flexGrow: 1 }} />
+        {/* ★쥔 북이 **언제 정해졌나**. 아래 잠정 줄과 한 쌍으로 읽힌다 —
+            둘 중 하나만 있으면 「지금 보는 수가 어느 쪽인지」를 알 수 없다. */}
+        {rv.asof ? (
+          <Text as="span" font="legal" color="fgMuted">
+            {`보유 확정 ${rv.asof}`}
+          </Text>
+        ) : null}
+      </Box>
       <Box style={{ height: tableH, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
         <Table>
           <TableHeader>
@@ -190,6 +204,32 @@ export function RvHoldings({ rv, bodyH }: {
           </TableBody>
         </Table>
       </Box>
+
+      {/* ★**잠정** 다음 선택 — 쥔 북이 아니다 [OWNER 2026-12-08].
+          아직 안 끝난 달의 선택은 자료가 하루 늘 때마다 움직인다(2026-12 실측:
+          나흘에 네 번). 그래서 위 표(쥔 북)와 **다른 줄**에 서고, 기준일과
+          「월말에 확정돼요」를 함께 적는다. 섞으면 미리보기가 쥔 북의 무게로
+          읽힌다. */}
+      {prov ? (
+        <Box alignItems="baseline"
+          style={{
+            gap: 8, flexShrink: 0, whiteSpace: 'nowrap',
+            borderTop: '1px dashed var(--sr-hairline, var(--color-bgLine))',
+            paddingTop: 6,
+          }}>
+          <Text as="span" font="legal" color="fgMuted">
+            {`잠정 다음 선택 (${prov.asof} 기준 · ${prov.note})`}
+          </Text>
+          <Box style={{ flexGrow: 1 }} />
+          <Text as="span" font="legal" color="fgMuted" title={prov.holdings
+            .map((h) => `${h.name} ${h.lots}장`).join(' · ')}>
+            {prov.holdings.map((h) => `${h.name} ${h.lots}장`).join(' · ')}
+          </Text>
+          <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
+            {`평균 ${(prov.avgDuration ?? 0).toFixed(2)}년`}
+          </span>
+        </Box>
+      ) : null}
 
       {/* ★「미보정 · 순위용」은 화면 글자가 아니라 ⓘ 툴팁 안으로만
           [OWNER 2026-12-04 15:5x]. */}

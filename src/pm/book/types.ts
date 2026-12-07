@@ -28,10 +28,37 @@ export type RvBook = {
   notional: number;
   /** 원/bp. 목표 3,000만 ±15%. */
   dv01: number;
-  /** 평균 듀레이션(년). 목표 ≈3. */
+  /** 평균 듀레이션(년). 목표 **0.8~1.2** [OWNER 2026-12-08]. */
   durationY: number;
   /** 늘 참 — 배분기가 안 건드린다는 사실을 화면이 적는다. */
   fixed: true;
+  /** 현재 보유가 정해진 날 = **마지막으로 끝난** 월 결정 [OWNER 2026-12-08]. */
+  asof?: string | null;
+  /** 한 종목의 최대 비중(0~1). 절반을 넘을 수 없다. */
+  maxShare?: number | null;
+  /** 제약을 다 못 지킨 달이면 그 까닭 — **숨기지 않는다**. */
+  shortfall?: string | null;
+  /**
+   * **잠정** 다음 선택 — 아직 안 끝난 달의 것.
+   *
+   * 미완성 달의 결정일은 「자료의 끝날」이라 날마다 움직인다(2026-12 실측:
+   * 나흘에 네 번). 그래서 북에 안 넣고 이 칸으로 따로 오며, 화면은 기준일과
+   * 「월말에 확정돼요」를 함께 적는다. 달이 끝났으면 `null` 이다.
+   */
+  provisional?: {
+    asof: string;
+    note: string;
+    avgDuration: number | null;
+    dv01: number;
+    notional: number;
+    lotsTotal: number;
+    maxShare: number | null;
+    shortfall?: string | null;
+    holdings: {
+      key: string; name: string; kind: string; grade: string | null;
+      tenor: string; lots: number; amount: number; dv01: number;
+    }[];
+  } | null;
 };
 
 /** 오버레이 — MR + Momentum 만. 제 순 한도가 따로 있다. */
@@ -416,6 +443,16 @@ export type StrategyPayload = {
     totals: { dv01: number; amount: number; pnl: number; carry3m: number };
     /** ★미보정 표기 — 화면이 이 문장을 그대로 세운다. */
     calibrationNote: string;
+    /** 현재 보유가 정해진 날 = **마지막으로 끝난** 월 결정 [OWNER 2026-12-08]. */
+    asof?: string | null;
+    /** 그 북의 평균 듀레이션(년) — 제약은 0.8~1.2. */
+    avgDuration?: number | null;
+    /** 한 종목 최대 비중(0~1) — 절반을 넘을 수 없다. */
+    maxShare?: number | null;
+    /** 제약을 다 못 지킨 달이면 그 까닭. 숨기지 않는다. */
+    shortfall?: string | null;
+    /** **잠정** 다음 선택(미완성 달). 모양은 `RvBook['provisional']` 과 같다. */
+    provisional?: RvBook['provisional'];
   };
   mr?: {
     holdings: readonly MrHolding[];

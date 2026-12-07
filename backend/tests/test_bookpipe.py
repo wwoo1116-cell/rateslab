@@ -642,19 +642,44 @@ class TestCreditLotSizing:
         assert rb["lots"] == bp.RV_LOTS and rb["fixed"] is True
         assert rb["notional"] == pytest.approx(bp.CASH_LIMIT, abs=1.0)
 
-    def test_the_lot_plan_always_fills_ten_lots(self):
-        """★「날마다 10장」의 순수 함수 판 — 후보가 어떻게 생겨도 10장이다.
+    def test_the_lot_plan_fills_ten_lots_without_breaking_the_half_cap(self):
+        """★장수 배분의 순수 함수 판 — 이제 `rvbook.plan_lots` 가 그것이다.
 
-        구운 파일은 **마지막 날 한 장면**뿐이라 「어떤 날은 세 장」이 다시 생기는
-        것을 못 잡는다. 장수를 정하는 것은 배분기가 아니라 **이 함수**이므로
-        여기를 잰다(캐시도 DB도 필요 없다).
+        옛 판은 `bookpipe_build._rv_lot_plan` 을 재면서 **「후보가 어떻게 생겨도
+        10장」**을 단정했다. 그 단정이 천장을 스스로 올리는 길을 허락해서,
+        2026-12-04 에 은행채 2.5Y **한 종목 10장**(평균 듀레이션 2.365년)이
+        됐다. [OWNER 2026-12-08] 「장수 계획이 한 종목 천장을 스스로 올릴 수
+        없다. 성립하는 북이 없으면 담을 수 있는 만큼 담고 모자람을 적는다.」
+
+        그래서 이 시험이 재는 것이 **셋**으로 바뀐다 — 느슨해진 것이 아니라
+        천장 쪽이 더 엄해졌다:
+          ① 후보가 넉넉하면 여전히 **10장을 다 채운다**,
+          ② 어떤 경우에도 한 종목이 **절반(5장)을 넘지 않는다**,
+          ③ 후보가 모자라면 **10장을 못 채운 채로 돌려준다**(조용히 안 채운다).
         """
-        from pf0 import bookpipe_build as bb
-        for durs in ([1.0, 4.5, 8.0], [0.9], [1.0, 1.1], [0.5, 2.0, 3.0, 9.5]):
+        from pf0 import rvbook
+
+        half = bp.RV_LOTS // 2
+        # ① 밴드 안에 드는 후보가 둘 이상이면 10장이 찬다.
+        for durs in ([1.0, 1.1], [0.9, 1.0, 1.1], [0.8, 1.0, 1.2, 1.1]):
             cands = [{"key": "K%d" % i, "dur": d, "edge": 1.0 + 0.01 * i}
                      for i, d in enumerate(durs)]
-            plan, _ok = bb._rv_lot_plan(cands)
+            plan, ok = rvbook.plan_lots(cands)
+            assert ok, (durs, "밴드 안 후보가 있는데 못 짰어요")
             assert sum(plan.values()) == bp.RV_LOTS, (durs, plan)
+            assert max(plan.values()) <= half, (durs, plan)
+
+        # ② 한 종목만 있으면 절반 천장에 걸려 **못 짠다** — 옛 판은 천장을 올려
+        #    10장을 담았고, 그것이 12-04 의 한 종목 10장이었다.
+        one, ok1 = rvbook.plan_lots([{"key": "K0", "dur": 1.0, "edge": 1.0}])
+        assert not ok1 and not one, one
+
+        # ③ 조합이 밴드에 못 들면 **못 지켰다**고 말한다(부르는 쪽이 순위를 더
+        #    내려가거나 모자람을 적는다 — 조용히 채우지 않는다).
+        bad, ok2 = rvbook.plan_lots(
+            [{"key": "K0", "dur": 4.5, "edge": 1.0},
+             {"key": "K1", "dur": 8.0, "edge": 0.9}])
+        assert not ok2 and not bad, bad
 
     def test_rv_dv01_hits_the_one_thousand_man_target(self, pay):
         """목표 1,000만원/bp ±15% (= 평균 듀레이션 ≈1Y, 1,000억 기준) [D-24].

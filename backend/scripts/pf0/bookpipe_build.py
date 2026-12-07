@@ -315,49 +315,14 @@ def rv_credit_trades(df, limit: int = 8) -> tuple[list, int]:
     return rows[-limit:], n_repl
 
 
-def _rv_lot_plan(cands: list[dict]) -> tuple[dict[str, int], bool]:
-    """후보 → **장수 배분**. 늘 10장이고, 목표는 평균 듀레이션 ≈1Y (D-24).
-
-    DV01 = 1,000억 × 평균듀레이션 × 1e-4 이므로 「DV01 1,000만」과 「평균 1Y」는
-    **같은 말**이다. 그래서 고르는 것은 둘뿐이다 — 어느 채권이고, 몇 장이냐.
-
-    점수(싸다 + 캐리)가 높은 쪽을 많이 담되, 목표 DV01 의 ±15% 안에 드는
-    조합만 본다. 조합은 10장을 후보에 나누는 **모든 경우**를 세어 본다
-    (후보 셋이면 66가지). shortcut: 후보가 8개를 넘으면 점수 상위 8개만 본다 —
-    조합 수가 폭발한다(그때는 정수계획으로 올린다).
-
-    한 이름에 **최대 절반(5장)**까지만 — 10장을 한 종목에 넣는 것은 집중위험이고
-    「우량 회사채 10장」의 뜻이 아니다.
-
-    돌려주는 것: `({열쇠: 장수}, 목표 ±15% 안에 들었나)`.
-    """
-    import itertools
-    cands = sorted(cands, key=lambda c: -c["edge"])[:8]
-    n = len(cands)
-    if not n:
-        return {}, False
-    lot_dv01 = [LOT_KRW * c["dur"] * 1e-4 for c in cands]
-    # 한 이름 최대 절반 — 다만 **현금을 다 쓰는 것이 더 세다**. 후보가 적어
-    # 절반 천장으로 10장을 못 채우면 천장을 그만큼 올린다(시험이 잡은 자리:
-    # 후보가 하나뿐이면 옛 판이 **한 장도 못 사고** 빈손으로 돌아왔다).
-    cap = max(bp.RV_LOTS // 2, -(-bp.RV_LOTS // n))
-    lo, hi = bp.RV_TARGET_DV01 * 0.85, bp.RV_TARGET_DV01 * 1.15
-    best = None
-    for combo in itertools.product(range(0, cap + 1), repeat=n):
-        if sum(combo) != bp.RV_LOTS:
-            continue
-        dv = sum(c * d for c, d in zip(combo, lot_dv01))
-        score = sum(c * x["edge"] for c, x in zip(combo, cands))
-        ok = lo <= dv <= hi
-        # 목표 안에 든 것이 먼저, 그 다음 점수. 아무것도 못 들면 목표에 가까운 것.
-        rank = (1 if ok else 0, score if ok else -abs(dv - bp.RV_TARGET_DV01))
-        if best is None or rank > best[0]:
-            best = (rank, combo, dv, ok)
-    if best is None:                              # 후보가 모두 5장 천장에 막혔다
-        return {}, False
-    _, combo, _dv, ok = best
-    return ({c["key"]: n_lots for c, n_lots in zip(cands, combo) if n_lots}, ok)
-
+# ★옛 `_rv_lot_plan` 은 여기서 **사라졌다** [OWNER 2026-12-08].
+#
+#  장수 배분은 `scripts/pf0/rvbook.py` 하나가 진다 — 화면과 백테스트가 같은
+#  북을 보게 하려면 짜는 자리가 하나여야 한다. 그리고 옛 판에는 「후보가 적으면
+#  한 종목 천장을 올린다」가 있었고, 그래서 2026-12-04 에 은행채 2.5Y 한 종목
+#  10장(평균 듀레이션 2.365년)이 됐다 — 새 규칙은 그 길을 아예 두지 않는다.
+#  화면은 보유표의 `lots` 를 **그대로 읽는다**.
+#  `guards/rv-book-single-source` 가 이 자리가 되살아나지 않는지 잰다.
 
 def load_rv_holdings():
     """RV 마지막 날 보유 — **상시 캐리 북**. 늘 100억 10장 [D-23 2026-12-04].
@@ -393,6 +358,8 @@ def load_rv_holdings():
     if not os.path.exists(RV_PARQUET):
         return [], [], "RV 보유 캐시(`pf0_rv.parquet`)가 없어요.", flags
     df = pd.read_parquet(RV_PARQUET)
+    global RV_HAS_SWAP
+    RV_HAS_SWAP = bool(df["instrument_key"].astype(str).str.startswith("IRS:").any())
     last = df["date"].max()
     # ★A2 — IRS 헤지 레그를 버린다. 현금은 **채권 명목만** 쓴다.
     sub = df[(df["date"] == last) & df["instrument_key"].str.startswith("CREDIT")]
@@ -436,8 +403,22 @@ def load_rv_holdings():
                                         for _, r in sub.iterrows()), 0)
     flags["nativeDv01"] = round(sum(abs(float(r["dv01_krw_per_bp"]))
                                     for _, r in sub.iterrows()), 0)
-    plan, on_target = _rv_lot_plan(cands)
+    # ★장수를 **다시 짜지 않는다** [OWNER 2026-12-08]. 보유표(`.cache/pf0_rv.parquet`)
+    #  가 정본이고 그것을 짠 것은 `rvbook` 하나다 — 백테스트가 값매긴 바로 그 북이다.
+    #  종전에는 이 자리에서 `_rv_lot_plan` 을 **다시** 돌렸고, 그래서 화면과
+    #  백테스트가 다른 포트폴리오를 한 이름으로 부를 수 있었다.
+    plan = {str(r["instrument_key"]): int(r["lots"])
+            for _, r in sub.iterrows() if int(r.get("lots") or 0) > 0}
+    _dv = sum(abs(float(r["dv01_krw_per_bp"])) for _, r in sub.iterrows())
+    _amt = sum(abs(float(r["notional_krw"])) for _, r in sub.iterrows())
+    _dur = (_dv / (_amt * 1e-4)) if _amt > 0 else None
+    on_target = bool(_dur is not None
+                     and bp.RV_DUR_BAND[0] <= _dur <= bp.RV_DUR_BAND[1])
     flags["onTarget"] = on_target
+    #: 그 달 북이 제약을 다 못 지켰으면 **그 말을 들고 간다**(숨기지 않는다).
+    _short = sub["shortfall"].dropna().unique().tolist() if "shortfall" in sub else []
+    flags["shortfall"] = (str(_short[0]) if _short else None)
+    flags["lotsTotal"] = int(sum(plan.values()))
     holds: list = []
     waiting: list = []
     for c in sorted(cands, key=lambda c: -c["edge"]):
@@ -446,8 +427,10 @@ def load_rv_holdings():
         if lots < 1:
             waiting.append({
                 "key": c["key"], "name": name,
-                "why": ("평균 듀레이션 1년(= DV01 1,000만원/bp)에 맞추는 10장 "
-                        "조합에서 빠졌어요 — 더 싸거나 캐리가 큰 후보가 먼저예요.")})
+                "why": ("이번 달 북에 안 들어갔어요 — 평균 듀레이션 "
+                        f"{bp.RV_DUR_BAND[0]}~{bp.RV_DUR_BAND[1]}년과 한 종목 "
+                        "절반 천장을 지키는 조합에서 더 싸거나 캐리가 큰 "
+                        "후보가 먼저입니다.")})
             continue
         amount = lots * LOT_KRW
         dv01 = lots * LOT_KRW * c["dur"] * 1e-4
@@ -479,8 +462,58 @@ def load_rv_holdings():
     # 캐리 수익률(원/원/일) — 늘 1,000억이 투자돼 있다는 전제의 「스프레드 캐리」 계열이 쓴다.
     flags["carryPerKrwDay"] = rv_carry_history(df)
     holds.sort(key=lambda h: -abs(h["dv01"]))
+    flags["provisional"] = _rv_provisional()
     return holds, waiting, None, flags
 
+
+def _rv_provisional() -> dict | None:
+    """**잠정** 북 — 아직 안 끝난 달의 선택 [OWNER 2026-12-08].
+
+    현재 보유는 「마지막으로 **끝난** 결정」의 것이다(보유표가 그렇게 짜여 있다).
+    아직 안 끝난 달의 선택은 자료가 하루 늘 때마다 움직이므로(2026-12 실측:
+    나흘에 네 번) 북에 넣지 않고 **이 칸으로 따로** 낸다 — 화면이 기준일과
+    「월말에 확정」을 함께 적는다.
+
+    자료를 못 읽으면 `None` 이다 — 지어내지 않는다.
+    """
+    global RV_DECISION_DATE
+    try:
+        from scripts.pf0 import adapter_rv as arv
+        from scripts.pf0 import rvbook
+
+        cr, ir = arv.marks()
+        done = rvbook.decision_dates(cr, include_provisional=False)
+        RV_DECISION_DATE = (done[-1] if done else None)
+        prov = rvbook.provisional_book(cr, ir)
+    except Exception as exc:                        # pragma: no cover - 배관
+        print(f"  [RV 잠정] 못 읽었어요: {type(exc).__name__}: {exc}")
+        return None
+    if not prov:
+        return None
+    by = {c["key"]: c for c in prov["cands"]}
+    rows = []
+    for key, lots in sorted(prov["lots"].items(), key=lambda kv: -kv[1]):
+        c = by[key]
+        name, kind, grade = _credit_name(c["sector"], c["tenor"])
+        rows.append({"key": key, "name": name, "kind": kind, "grade": grade,
+                     "tenor": c["tenor"], "lots": int(lots),
+                     "amount": lots * LOT_KRW,
+                     "dv01": round(lots * LOT_KRW * c["dur"] * 1e-4, 0)})
+    return {
+        "asof": prov["date"], "holdings": rows,
+        "avgDuration": prov["avgDur"], "dv01": prov["dv01"],
+        "notional": prov["notional"], "lotsTotal": prov["lotsTotal"],
+        "maxShare": prov["maxShare"], "shortfall": prov.get("shortfall"),
+        #: 화면이 그대로 세우는 꼬리표 — 「확정이 아니다」를 글자로 말한다.
+        "note": "월말에 확정돼요",
+    }
+
+
+#: 보유표에 IRS(스왑) 다리가 있나. 손익 모형 이름을 이 수가 정한다.
+RV_HAS_SWAP: bool = False
+
+#: 현재 보유가 **언제 정해졌나** — 마지막으로 끝난 결정일. 화면이 머리에 적는다.
+RV_DECISION_DATE: str | None = None
 
 #: 무헤지 RV 손익 캐시 — DB 없이도 다시 구울 수 있게 적어 둔다.
 RV_UNHEDGED_JSON = os.path.join(BACKEND, ".cache", "pf0_rv_unhedged.json")
@@ -792,8 +825,10 @@ def rv_scale(sc: dict) -> float:
      북의 위험이 함의하는 DV01(108만/bp)이라 분모가 너무 작아 배수가 31.8배로
      튄다. 분모는 **같은 단위의 크레딧 DV01**이어야 한다(실측: 11.5배).
     """
-    if RV_UNHEDGED:
-        return 1.0                 # 무헤지 계열은 **이미 북 크기**(1,000억)다
+    # ★2026-12-08: 판정은 **보유표**다. 백테스트가 값매긴 것이 이미 그 북이면
+    #  (실제 장수·명목) 배수는 1.0 이다 — 분자와 분모가 같은 수이므로 아래 식이
+    #  그대로 1.0 을 돌려준다. 종전의 `if RV_UNHEDGED: return 1.0` 은 자료 사정에
+    #  따라 분기해서, 재구성이 실패한 날 **레버리지가 되살아났다**.
     native = RV_FLAGS.get("nativeDv01") or 0.0
     return (rv_dv01() / native) if native > 0 else 0.0
 
@@ -1165,8 +1200,10 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
         "decisionLines": {
             "allocation": line_allocation(r, last),
             "limits": line_limits(bdv),
+            # ★줄은 적재물이 찍는 그 수를 쓴다 [고침 2026-12-08] — 날 값을
+            #  넘기면 줄이 「75분위」, `marketVol.statePct` 가 74.5 가 된다.
             "marketVol": line_market_vol(r["mult"][last],
-                                         vol["aligned"][last]["state"] or 0.0,
+                                         round(vol["aligned"][last]["state"] or 0.0, 1),
                                          vol["aligned"][last]["regime"]),
             "pnl": line_pnl(contrib, book_cost, m["annPnl"], rvp, n),
         },
@@ -1486,6 +1523,16 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
                 "carry3m": round(sum(h["carry3m"] for h in holds), 0),
             },
             "calibrationNote": _plain(_rv_note()),
+            # ★현재 보유가 **언제 정해졌나** + 아직 안 끝난 달의 **잠정** 선택
+            #  [OWNER 2026-12-08]. 둘을 한 표에 섞지 않는다 — 하나는 쥔 것이고
+            #  하나는 미리보기다(월말에 확정된다).
+            "asof": RV_DECISION_DATE,
+            "avgDuration": RV_FLAGS.get("avgDuration"),
+            "maxShare": (round(max(h["lots"] for h in holds)
+                               / sum(h["lots"] for h in holds), 4)
+                         if holds else None),
+            "shortfall": RV_FLAGS.get("shortfall"),
+            "provisional": RV_FLAGS.get("provisional"),
         }
     elif key == "mr":
         mr_dv01 = abs(dv01_of({k: r["w"][k][last] for k in KEYS}, "mr",
@@ -1668,12 +1715,25 @@ def rv_book_contract() -> dict:
             "dv01": round(rv_dv01(), 0),
             "durationY": RV_FLAGS.get("avgDuration"), "fixed": True,
             # ★릴리스 점검이 읽는 증거 — 이 북의 손익에 IRS 헤지가 없다.
-            "pnlMethod": ("unhedgedCash" if u else "hedgedEngine"),
-            "hedged": (False if u else True),
+            #
+            #  이름은 **보유표**가 정한다 [2026-12-08]. 종전에는 「무헤지 재구성이
+            #  섰나」로 정해서, 재구성이 자료 때문에 실패하면 **헤지판이라고
+            #  적었다** — 실제로는 IRS 다리가 한 줄도 없는 북인데.
+            "pnlMethod": ("unhedgedCash" if not RV_HAS_SWAP else "hedgedCash"),
+            "hedged": bool(RV_HAS_SWAP),
             "fundingSeries": (u.get("fundingSeries") if u else None),
             "corrNegDKtb3y": (u.get("corrNegDKtb3y") if u else None),
             "avgYieldPct": (u.get("avgYieldPct") if u else None),
-            "avgFundingPct": (u.get("avgFundingPct") if u else None)}
+            "avgFundingPct": (u.get("avgFundingPct") if u else None),
+            # ★현재 보유는 **마지막으로 끝난 결정**의 것이고, 아직 안 끝난 달의
+            #  선택은 `provisional` 로 따로 간다 [OWNER 2026-12-08]. 둘을 한 칸에
+            #  섞으면 화면이 「확정된 북」과 「움직이는 미리보기」를 같은 무게로
+            #  말한다 — 2026-12 에 나흘 동안 네 번 바뀐 그 선택이다.
+            "asof": RV_DECISION_DATE,
+            "shortfall": RV_FLAGS.get("shortfall"),
+            "maxShare": (round(max(h["lots"] for h in RV_HOLD) / lots, 4)
+                         if RV_HOLD and lots else None),
+            "provisional": RV_FLAGS.get("provisional")}
 
 
 def _pct(x: float) -> str:
@@ -1808,9 +1868,17 @@ def main() -> None:
     #  못 세면 헤지판 계열을 그대로 둔다(지어내지 않는다).
     global RV_UNHEDGED
     RV_UNHEDGED = rv_unhedged(dates, RV_HOLD)
-    if RV_UNHEDGED:
-        byd = dict(zip(RV_UNHEDGED["dates"], RV_UNHEDGED["daily"]))
-        daily["rv"] = [float(byd.get(d, 0.0)) for d in dates]
+    # ★2026-12-08: 이 계열로 `daily["rv"]` 를 **덮지 않는다.**
+    #
+    #  종전에는 백테스트의 RV 가 「단위 DV01 + IRS 헤지」 추상이어서, 북 층이
+    #  그것을 무헤지 현물로 **다시 세워** 덮었다(D-17/P1b). 지금은 백테스트가
+    #  값매긴 것이 **이미 그 현물 북**이다(실제 장수·명목, IRS 다리 없음) —
+    #  여기서 또 덮으면 **같은 북을 두 모형으로** 세우고, 어느 쪽이 쓰였는지는
+    #  「계열이 있느냐」라는 자료 사정이 정한다(2026-12-08 실측: 은행채 2.5Y 가
+    #  들어오자 조용히 엔진판으로 떨어졌다). 한 북에 한 모형이다.
+    #
+    #  이 계열은 **쪼갬과 보조 수치**(순캐리/금리/스프레드 · 평균수익률 ·
+    #  조달금리 · 국고3Y 상관)로만 쓴다 — 그 셋은 화면이 읽는다.
     runs = {c: run_pipeline(dates, daily, vol, c, sc, meta) for c in COSTS}
     payload = {
         "generated": dt.date.today().isoformat(),
