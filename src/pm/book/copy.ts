@@ -138,6 +138,19 @@ export function bridgeHeadline(sumContribEok: string, bookCostEok: string, combi
   return `대사 ${sumContribEok} = 북 ${combinedEok} + 비용 ${bookCostEok}`;
 }
 
+/** 대사의 **더하는 줄** — 신호 셋을 그대로 늘어놓는다 [OWNER 2026-12-07].
+ *
+ *  전에는 합(`sumContrib`)만 섰다. 그러면 화면이 「9.11억」을 말하는데 그 수가
+ *  어느 신호에서 왔는지는 위 표와 **눈으로 맞춰야** 했고, 두 수가 어긋나도
+ *  아무도 모른다. 그래서 더하는 항을 **글자로** 세운다.
+ *
+ *  ★받는 것은 **이미 포맷된 글자**다 — 화면에 선 글자가 더해지는지를 재려면
+ *   재는 쪽도 같은 글자를 봐야 한다(`guards/book-bridge-adds-up`).
+ */
+export function bridgeAddends(parts: readonly { label: string; eok: string }[]): string {
+  return parts.map((p) => `${p.label} ${p.eok}`).join('  +  ');
+}
+
 /** 「성과」 패널 ⓘ 본문 — 대사가 말하는 것과 「연손익」 칸이 다른 수인 까닭. */
 export const INFO_BRIDGE =
   '신호 셋의 기여 합에서 북 되맞춤 비용을 빼면 결합 북 손익이다. '

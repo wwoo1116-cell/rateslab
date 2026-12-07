@@ -22,6 +22,7 @@ import { TimeChart, type TimeLine } from '@/chart/TimeChart';
 import { eok, eokAbs, eokTick, plain, recoveryText, Num, Th } from '@/pm/trading/fmt';
 import { directionVar } from '@/theme/tint';
 
+import { bridgeAddends } from './copy';
 import { Info } from './Info';
 import { eokRound } from './num';
 import {
@@ -475,6 +476,60 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
 // ══════════════════════════════════════════════════════════════════════
 // 2-3. 성과
 // ══════════════════════════════════════════════════════════════════════
+/**
+ * **대사를 글자로 세운다** [OWNER 2026-12-07] — 신호 셋 → 북 되맞춤 비용 → 결합 북.
+ *
+ * 전에는 한 줄이었고 거기 선 수는 **합**뿐이었다(「9.11억 − 0.47억 = 8.64억」).
+ * 그 합이 어느 신호에서 왔는지는 위 표와 눈으로 맞춰야 했고, 둘이 어긋나도
+ * 화면은 아무 말을 안 한다. 지금은 **더하는 항을 그대로** 적는다:
+ *
+ *     RV 2.77 + MR 5.62 + Momentum 0.72  =  신호 합 9.11
+ *     북 되맞춤 비용                        −0.47
+ *     결합 북                               8.64
+ *
+ * ★두 가지를 못 박는다. ① 각 신호의 수는 **그 신호 탭의 「연손익」과 같은 수**다
+ *  (둘 다 `bridge.contributions` / `header.annualPnl` 에서 오고, 같은 수임을
+ *  검사 버튼이 잰다). ② **화면에 선 글자가 더해진다** — 포맷은 억 두 자리라
+ *  반올림이 더해지지 않을 수 있고, 그러면 한 화면이 자기를 반박한다.
+ *  `guards/book-bridge-adds-up` 이 그 항등식을 글자로 잰다.
+ */
+function BridgeRows({ data }: { data: CombinedPayload }) {
+  const b = data.bridge;
+  /* 이름은 **성과 표와 같은 이름**을 쓴다 — 한 화면에서 같은 것이 두 이름으로
+     불리지 않게(캐논 «새로 만들기 전에 찾는다»). */
+  const nameOf = (key: string) =>
+    data.perfRows.find((r) => r.key === key)?.label ?? key;
+  const parts = (['rv', 'mr', 'momentum'] as const)
+    .filter((k) => b.contributions[k] != null)
+    .map((k) => ({ label: nameOf(k), eok: eok(b.contributions[k]) }));
+
+  return (
+    <>
+      <Box alignItems="baseline" style={{ gap: 8, whiteSpace: 'nowrap', marginTop: 2 }}>
+        <Text as="span" font="legal" color="fgMuted">신호 합</Text>
+        <Box style={{ flexGrow: 1 }} />
+        <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
+          {`${bridgeAddends(parts)}  =  ${eok(b.sumContrib)}`}
+        </span>
+      </Box>
+      <Box alignItems="baseline" style={{ gap: 8, whiteSpace: 'nowrap' }}>
+        <Text as="span" font="legal" color="fgMuted">북 되맞춤 비용</Text>
+        <Box style={{ flexGrow: 1 }} />
+        <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
+          {`− ${eokAbs(b.bookCost)}`}
+        </span>
+      </Box>
+      <Box alignItems="baseline" style={{ gap: 8, whiteSpace: 'nowrap' }}>
+        <Text as="span" font="label2">결합 북</Text>
+        <Box style={{ flexGrow: 1 }} />
+        <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12, fontWeight: 600 }}>
+          {eok(b.combined)}
+        </span>
+      </Box>
+    </>
+  );
+}
+
 function PerformancePanel({ data }: { data: CombinedPayload }) {
   /* 목업: 행은 **전략**이다(결합 북 + 셋). 비용 시나리오는 알약이 지므로
      여기 넣지 않는다 — 앞판은 비용 행 셋이라 같은 수를 두 곳에서 말했다. */
@@ -525,15 +580,7 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
       </Box>
       {/* ★대사(N1) — **수만** 적는다 [OWNER 카피 패스: 화면은 상태, 규칙은 ⓘ].
           앞판은 백엔드 문장을 그대로 세워 석 줄짜리 설명이 패널 밖으로 넘쳤다. */}
-      {data.bridge ? (
-        <Box alignItems="baseline" style={{ gap: 8, whiteSpace: 'nowrap' }}>
-          <Text as="span" font="legal" color="fgMuted">전략 합 − 공통 비용</Text>
-          <Box style={{ flexGrow: 1 }} />
-          <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
-            {`${eok(data.bridge.sumContrib)} − ${eokAbs(data.bridge.bookCost)} = ${eok(data.bridge.combined)}`}
-          </span>
-        </Box>
-      ) : null}
+      {data.bridge ? <BridgeRows data={data} /> : null}
     </VStack>
   );
 }
