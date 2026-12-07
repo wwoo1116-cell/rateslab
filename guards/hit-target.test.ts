@@ -146,7 +146,13 @@ describe('눌리는 것의 판정은 24px 이상이다 — 앱 전체 (WCAG 2.2 
 
     const series = find('.sr-strip-series');
     expect(series, '.sr-strip-series 규칙이 사라졌어요').toBeTruthy();
-    expect(px(series!.body, 'height'), '차트 범례 줄').toBeGreaterThanOrEqual(FLOOR);
+    /* ★`height` → `min-height` 로 읽는다 [2026-12-07]. 그 줄이 **두 줄까지
+       접히게** 되면서(오너: 패널 안에서 가로로 구르지 않는다) 고정 높이를
+       `min-height: 24px` 로 바꿨다. 바닥은 그대로 24px 이고 — min-height 는
+       고정 height 보다 **약하지 않다**(내용이 늘면 상자도 늘어난다) — 다만
+       선언의 이름이 달라졌다. 바닥을 못 박는 것이 이 시험의 명제다. */
+    expect(minPx(series!.body) ?? px(series!.body, 'height'), '차트 범례 줄')
+      .toBeGreaterThanOrEqual(FLOOR);
 
     const slot = find('.sr-readout-strip .sr-strip-slot');
     expect(slot, '.sr-strip-slot 의 min-height 규칙이 사라졌어요').toBeTruthy();

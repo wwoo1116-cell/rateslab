@@ -103,12 +103,42 @@ def test_step_never_carries_past_a_meeting_at_any_asof(base):
 
 
 def test_mpc_dates_match_the_calendar():
-    """MPC_DATES is a copy of the frontend's owner-verified calendar. Copies
-    rot; this is what stops it. Skips on a backend-only checkout."""
+    """MPC_DATES 는 정본 달력(`src/data/calendar.json`)의 **사본**이다 — 사본은
+    썩으므로 이것이 그것을 막는다.
+
+    ★2026-12-07: **건너뛰지 않는다.** 전에는 파일이 없으면 `skip` 이었고, 그
+     「없어서 통과」가 이 리포에서 여러 번 거짓 초록을 냈다. 이 파일은 프런트가
+     리포 뿌리인 v2 에서 **항상 있다**(`src/data/calendar.json`) — 없으면 그건
+     건너뛸 일이 아니라 **빨강**이다.
+    """
     cal = mpc_dates_from_calendar()
-    if cal is None:
-        pytest.skip("frontend/src/data/calendar.json not present")
+    assert cal is not None, (
+        "정본 달력을 못 읽었어요 — `src/data/calendar.json` 이 있어야 하고, "
+        "거기 `events[kind=mpc]` 가 MPC_DATES 의 원본입니다")
+    assert cal, "달력에 `kind=mpc` 가 한 줄도 없어요"
     assert MPC_DATES == cal
+
+
+def test_the_calendar_still_has_a_meeting_ahead():
+    """★**앞으로의 회의가 하나는 있어야 한다** [2026-12-07].
+
+    달력이 마르면 조용히 고장난다: `app/rv.py` 의 「다음 회의」가 `None` 이 되고,
+    화면의 금통위 경로가 **빈 목록**으로 선다. 2026-12-07 에 그 일이 났고,
+    증상은 엉뚱한 자리에서 나타났다 — `test_rv` 둘이 「회의가 달력에 없어요」와
+    `assert 0 >= 1` 로 빨개졌다. 달력을 보는 시험은 **달력 쪽에** 있어야 한다.
+
+    이 시험이 빨개지면 고칠 것은 문턱이 아니라 **달력**이다: 한국은행이 공표한
+    다음 해 일정을 `src/data/calendar.json` 과 `MPC_DATES` 에 같이 더한다.
+    """
+    today = dt.date.today()
+    ahead = [d for d in MPC_DATES if d > today]
+    assert ahead, (
+        f"오늘({today}) 이후의 금통위가 달력에 없어요 — 한국은행 공표 일정을 "
+        f"`src/data/calendar.json` 과 `app/policy.MPC_DATES` 에 더하세요. "
+        f"마지막으로 적힌 회의는 {max(MPC_DATES)} 입니다.")
+    # 결정일은 목 또는 금이다(한국은행 관례) — 옮겨 적다 한 칸 밀린 것을 잡는다.
+    bad = [d for d in MPC_DATES if d.weekday() not in (3, 4)]
+    assert not bad, f"목·금이 아닌 결정일이 있어요: {bad}"
 
 
 def test_a_nonsense_rate_is_refused(tmp_path):

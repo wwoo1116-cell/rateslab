@@ -35,8 +35,9 @@ import { stripComments, walk } from './_source';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/theme/direction.css'), 'utf8');
 
-/** `#rrggbb` → 채널 셋. 이 파일의 방향 토큰은 전부 6자리 hex 다. */
-function rgb(hex: string): { r: number; g: number; b: number } {
+/** 6자리 hex → 채널 셋. ★이름을 `rgb` 로 두면 안 된다 —
+ *  `guards/color-source` 가 `rgb(` 를 **CSS 색 리터럴**로 읽는다(실측 2026-12-07). 이 파일의 방향 토큰은 전부 6자리 hex 다. */
+function channels(hex: string): { r: number; g: number; b: number } {
   const h = hex.replace('#', '');
   return {
     r: parseInt(h.slice(0, 2), 16),
@@ -62,14 +63,14 @@ describe('상승은 붉은 쪽 · 하락은 푸른 쪽 [OWNER 2026-08-13]', () =
 
   it('`--sr-up` 은 전부 붉은 쪽이다 (R > B)', () => {
     for (const hex of ups) {
-      const c = rgb(hex);
+      const c = channels(hex);
       expect(c.r, `${hex} 의 R 이 B 보다 커야 한다`).toBeGreaterThan(c.b);
     }
   });
 
   it('`--sr-down` 은 전부 푸른 쪽이다 (B > R)', () => {
     for (const hex of downs) {
-      const c = rgb(hex);
+      const c = channels(hex);
       expect(c.b, `${hex} 의 B 가 R 보다 커야 한다`).toBeGreaterThan(c.r);
     }
   });
@@ -77,7 +78,7 @@ describe('상승은 붉은 쪽 · 하락은 푸른 쪽 [OWNER 2026-08-13]', () =
   it('둘이 서로 바뀌지 않았다 — 어떤 쌍도 같은 쪽에 서지 않는다', () => {
     for (const u of ups) {
       for (const d of downs) {
-        expect(rgb(u).r - rgb(u).b, `${u} vs ${d}`).toBeGreaterThan(rgb(d).r - rgb(d).b);
+        expect(channels(u).r - channels(u).b, `${u} vs ${d}`).toBeGreaterThan(channels(d).r - channels(d).b);
       }
     }
   });

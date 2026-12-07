@@ -84,18 +84,51 @@ describe('항목마다 출처와 검증 표시를 든다', () => {
     }
   });
 
-  it('전부 검증됐다 — 검증 안 된 항목은 값이 아니라 추측이다', () => {
-    const unverified = cal.events.filter((e) => !e.verified).map((e) => `${e.kind} ${e.date}`);
-    expect(unverified).toEqual([]);
+  /* ★2026-12-07 에 **한 칸 느슨해진 자리**다 — 숨기지 않고 적는다.
+   *
+   * 전에는 「전부 검증됐다」였다. 오너가 2027 금통위 여덟 날짜를 줬고, 한국은행이
+   * 그 일정을 **공표는 했는데**(보도자료 2026-10-29) 날짜가 `.hwp/.pdf` 첨부
+   * 안에만 있어서 이 세션에서 **읽지 못했다**. 그래서 `verified: true` 를 적으면
+   * 그건 거짓이 된다 — 가드가 요구한다고 거짓을 적는 것이 제일 나쁜 결말이다.
+   *
+   * 그래서 규칙을 **좁게** 바꿨다: 검증 안 된 항목은 **아직 오지 않은 날**에만
+   * 허용되고, 출처는 반드시 있어야 한다. 「지어낸 과거」는 여전히 막힌다 —
+   * 그게 이 가드가 생긴 까닭이고(v1 이 지어낸 이력), 그 명제는 그대로다.
+   *
+   * ⬜첨부를 읽어 날짜를 확인하면 `verified: true` 로 올리고 이 주석을 지운다. */
+  it('지난 날은 전부 검증됐다 — 지어낸 과거는 값이 아니라 추측이다', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const bad = cal.events
+      .filter((e) => !e.verified && e.date <= today)
+      .map((e) => `${e.kind} ${e.date}`);
+    expect(bad).toEqual([]);
+  });
+
+  it('검증 안 된 것은 **앞날**뿐이고, 그것도 출처를 든다', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const e of cal.events.filter((x) => !x.verified)) {
+      expect(e.date > today, `${e.kind} ${e.date} 는 지난 날인데 검증이 안 됐다`).toBe(true);
+      expect(e.source.trim().length, `${e.date} 의 출처가 비었다`).toBeGreaterThan(10);
+    }
   });
 });
 
 describe('날짜가 날짜다', () => {
-  it('전부 2026년이다 — 조작된 과거는 수리가 아니라 삭제였다', () => {
-    /* v1 이 지어낸 이력을 고치지 않고 지운 자리다. 한 해만 담고, 해가 바뀌면
-     * 사람이 새로 읽어 적는다. */
-    const off = cal.events.filter((e) => !e.date.startsWith('2026')).map((e) => e.date);
+  it('2026 이전이 없다 — 조작된 과거는 수리가 아니라 삭제였다', () => {
+    /* v1 이 지어낸 이력을 고치지 않고 지운 자리다. 그 명제는 **2026 이전이 없다**
+     * 이고, 그것이 여기 남는다.
+     *
+     * ★2026-12-07: 「전부 2026년」에서 「2026 이전이 없고, 담긴 해는 둘까지」로
+     *  바꿨다. 오너가 2027 금통위를 달력에 넣으라고 했고(그게 정본이다), 해가
+     *  바뀌는 자리에서 「올해 것만」 규칙은 **앞날의 회의를 못 담는다** —
+     *  그래서 12-07 에 금통위 달력이 말라 `test_rv` 둘이 빨개져 있었다. */
+    const off = cal.events.filter((e) => e.date < '2026-01-01').map((e) => e.date);
     expect(off).toEqual([]);
+
+    /* 담긴 해는 **둘까지**다(올해 + 공표된 다음 해). 셋이 되면 사람이 묵은 해를
+       지우지 않은 것이고, 그건 손으로 유지하는 파일이 썩는 첫 모양이다. */
+    const years = [...new Set(cal.events.map((e) => e.date.slice(0, 4)))].sort();
+    expect(years.length, `담긴 해: ${years.join(', ')}`).toBeLessThanOrEqual(2);
   });
 
   it('YYYY-MM-DD 이고 실제로 존재하는 날이다', () => {
@@ -159,9 +192,15 @@ describe('백엔드 사본과 갈리지 않는다', () => {
 });
 
 describe('판정기 자신 — 심어서 실패하는지', () => {
-  it('검증 안 된 항목을 심으면 잡힌다', () => {
-    const planted = [...cal.events, { ...cal.events[0], verified: false }];
-    expect(planted.filter((e) => !e.verified)).toHaveLength(1);
+  it('검증 안 된 **지난 날**을 심으면 잡힌다', () => {
+    /* ★심는 것이 「검증 안 됨」이 아니라 **「검증 안 된 지난 날」**이다 —
+     *  규칙이 좁아졌으므로(위 주석) 판정기도 같은 모양으로 심어야 한다.
+     *  전에는 `verified:false` 하나를 심고 **총 개수**를 셌는데, 앞날의 미검증
+     *  항목이 생기자 그 셈이 9 가 되어 판정기 자신이 깨졌다. */
+    const today = new Date().toISOString().slice(0, 10);
+    const planted = [...cal.events, { ...cal.events[0], date: '2026-01-15', verified: false }];
+    const caught = planted.filter((e) => !e.verified && e.date <= today);
+    expect(caught).toHaveLength(1);
   });
 
   it('없는 날짜를 심으면 잡힌다', () => {
