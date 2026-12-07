@@ -28,7 +28,7 @@ import { MomHoldings } from './MomHoldings';
 import { MrHoldings } from './MrHoldings';
 import { RvHoldings } from './RvHoldings';
 import {
-  BookGrid, GAP, type Kpi, KpiStrip, LIMIT_INK, LimitBar, manBp, Panel, pct1, pctDelta,
+  AsOfTag, BookGrid, GAP, type Kpi, KpiStrip, LIMIT_INK, LimitBar, manBp, Panel, pct1, pctDelta,
 } from './shell';
 import { STRATEGY_LABEL, type CostMult, type StrategyPayload } from './types';
 
@@ -130,7 +130,7 @@ export function StrategyView({ data, height, cost, onCost }: {
   return (
     <BookGrid
       height={height}
-      kpi={<KpiStrip items={kpis} />}
+      kpi={<KpiStrip items={kpis} right={<AsOfTag date={data.asof} />} />}
       row1={(
         <>
           <Panel title="손익" grow={1}>

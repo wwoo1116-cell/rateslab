@@ -220,6 +220,27 @@ function Spark({ values, tone, big }: {
  * ★말줄임 금지(CLAUDE.md): 칸을 내용 폭으로 두고 `white-space: nowrap` 만 건다.
  *  좁아서 겹치면 칸을 줄이지 말고 **지표 수를 줄인다**.
  */
+/** **이 수가 언제 것인가** — 머리 수가 서는 자리마다 붙는 꼬리표
+ *  [OWNER 2026-12-07].
+ *
+ *  적재물을 되돌려 출하하는 날이 있다(오늘: 자료는 12-04 까지 있는데 북은
+ *  12-02 판으로 간다). 그때 날짜를 안 적으면 보는 사람이 머리 수를 **오늘
+ *  것으로 읽는다** — 탭 줄의 작은 기간 글자는 「구간」이지 「기준일」이 아니다.
+ *
+ *  KPI 띠의 `right` 슬롯에 선다(그 슬롯이 이미 그 자리를 위해 있다).
+ *  색은 안 쓴다 — 이 줄에서 색을 가지는 것은 수뿐이다. */
+export function AsOfTag({ date }: { date: string }) {
+  return (
+    <Box alignItems="baseline" style={{ gap: 5, whiteSpace: 'nowrap' }}>
+      <Text as="span" font="legal" color="fgMuted">기준일</Text>
+      <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 13, fontWeight: 600 }}>
+        {date}
+      </span>
+      <Text as="span" font="legal" color="fgMuted">종가</Text>
+    </Box>
+  );
+}
+
 export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: React.ReactNode }) {
   return (
     <Box

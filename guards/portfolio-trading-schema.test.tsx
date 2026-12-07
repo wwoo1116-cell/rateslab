@@ -121,6 +121,11 @@ const { BacktestView, mergeNetCarry } = await import('../src/pm/trading/Backtest
 const { SimulationView } = await import('../src/pm/trading/SimulationView');
 const { BT, SIM } = await import('../src/pm/trading/data');
 const { eok, niceTicks } = await import('../src/pm/trading/fmt');
+const { largestRemainder } = await import('../src/pm/trading/num');
+/* ★`largestRemainder` 는 **억 단위**로 돌려준다 — 화면이 그 값을 `eokOf`
+   (억을 받는 서식)로 적으므로 가드도 같은 서식을 쓴다. `eok`(원을 받는다)
+   로 적으면 '0.00억' 이 나온다(실측 2026-12-07). */
+const { eokOf } = await import('../src/pm/trading/fmt');
 const { AXIS_NOTE, SLEEVE_TOKEN } = await import('../src/pm/trading/Dv01Area');
 const { deepestOf } = await import('../src/pm/trading/SimulationView');
 
@@ -165,8 +170,15 @@ describe('폭포 — 합계가 **그린 막대들의 합**이다 [지시 #4]', (
     const vals = [...document.querySelectorAll('.sr-wf-val')]
       .map((n) => n.textContent ?? '');
     expect(vals.length).toBe(bars.length + 1);
+    /* ★칸마다의 글자는 **최대잉여로 둥근 값**이다 [지시 D9 · `num::largestRemainder`]
+       — 화면이 그렇게 둥글어야 「막대 라벨의 합 == 합계 라벨」이 정확히 서기
+       때문이다(아래 ②). 그래서 가드도 **같은 함수**를 부른다. 칸마다 따로
+       둥근 값(`eok(b.value)`)과 견주면 자료에 따라 한 칸이 0.01억 어긋나고,
+       그때 빨개지는 것은 화면이 아니라 **가드의 셈**이다(실측 2026-12-07:
+       되굽기 뒤 '+1.62억' vs '+1.61억'). */
+    const shownVals = largestRemainder(bars.map((b) => b.value));
     bars.forEach((b, i) => {
-      expect(vals[i]).toBe(eok(b.value));
+      expect(vals[i]).toBe(eokOf(shownVals[i]!));
       /* 이름표도 적재물의 것이다 — 화면이 제 낱말을 안 지어낸다. */
       expect(cols[i]!.textContent).toContain(b.label);
     });

@@ -26,7 +26,7 @@ import { bridgeAddends } from './copy';
 import { Info } from './Info';
 import { eokRound } from './num';
 import {
-  DecisionLine, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
+  AsOfTag, DecisionLine, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
   manBp, pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
 } from './shell';
 import {
@@ -401,7 +401,13 @@ function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
       </HStack>
       <div ref={ref} style={{ flexGrow: 1, minHeight: 0, minWidth: 0 }}>
         {size.w > 0 && size.h > 0 ? (
+          /* ★`display: block` [2026-12-07]. 기본값인 인라인 수준에서는 svg 가
+             **글줄의 베이스라인에 앉아** 그 아래 하강부 만큼(여기서 4px) 상자가
+             더 높아진다 — 패널 높이가 `height: 273px` 로 못 박힌 자리라 그 4px 가
+             그대로 **잘림**이 됐다(실측: 상자 251 · 내용 255 · 패널 273/277).
+             12-04 인계문의 빚 4번이 이것이고, 까닭은 월 라벨도 여백도 아니었다. */
           <svg width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}
+            style={{ display: 'block' }}
             role="img" aria-label="신호별 위험 비중 월별 100% 누적 기둥">
             {columns.map((col, i) => {
               const x = sidePad + i * (barW + barGap);
@@ -713,7 +719,9 @@ export function CombinedView({ data, height, cost, onCost }: {
 
   return (
     <Box flexDirection="column" style={{ height, gap: GAP, overflow: 'hidden' }}>
-      <Box style={{ height: kpiH, flexShrink: 0 }}><KpiStrip items={kpi} /></Box>
+      <Box style={{ height: kpiH, flexShrink: 0 }}>
+        <KpiStrip items={kpi} right={<AsOfTag date={data.asof} />} />
+      </Box>
       <Box style={{ height: stripH, flexShrink: 0 }}><BookSummaryStrip data={data} /></Box>
       <Box style={{ height: h1, gap: GAP, flexShrink: 0 }}>
         <Panel title="배분" grow={1}>
