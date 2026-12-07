@@ -72,7 +72,7 @@ const DIVIDER = {
 
 const COST_OPTS = [
   { value: '0.5', label: '0.5x', title: '등록 비용의 절반' },
-  { value: '1.0', label: '1.0x', title: '각 슬리브의 등록 비용 그대로 (데스크 규약)' },
+  { value: '1.0', label: '1.0x', title: '각 신호의 등록 비용 그대로 (데스크 규약)' },
   { value: '2.0', label: '2.0x', title: '등록 비용의 두 배' },
 ];
 
@@ -353,7 +353,7 @@ export function BacktestView() {
       {/* ── 메타 한 줄 + 오른쪽 손잡이 ──────────────────────────────────── */}
       <HStack gap={2} width="100%" minWidth={0} alignItems="center">
         <Meta label="기간" value={`${BT.window.start} ~ ${BT.window.end} · ${BT.window.days}영업일`} />
-        <Meta label="슬리브" value="RV · MR · Momentum" />
+        <Meta label="트레이딩 신호" value="RV · MR · Momentum" />
         <Meta label="배분" value="주간 · 사전 변동성 동일" />
         {/* 「표본 표본내」로 겹쳐 읽히던 자리 — 라벨은 **무엇을 말하는가**이고
             값이 그 답이다(실측 2026-12-03). */}
@@ -365,7 +365,7 @@ export function BacktestView() {
             <Segmented label="결합 방식" value={method} fill
               onChange={(v) => setMethod(v as 'A' | 'C')}
               options={[
-                { value: 'A', label: METHOD_LABEL.A, title: '슬리브를 주간 사전 변동성 동일로' },
+                { value: 'A', label: METHOD_LABEL.A, title: '신호를 주간 사전 변동성 동일로' },
                 { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
               ]} />
           </Box>
@@ -406,7 +406,7 @@ export function BacktestView() {
         <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
           <CardHead
             title="Calmar 순위"
-            detail={`결합 방식 둘이 위, 슬리브 단독이 구분선 아래예요 — 비용 ${cost}x 안에서만 견줘요.`}
+            detail={`결합 방식 둘이 위, 신호 단독이 구분선 아래예요 — 비용 ${cost}x 안에서만 견줘요.`}
             titleHelp={[BT.honesty.calmarDefn, ...BT.assumptions].join('\n')} />
 
           {/* `flexGrow` 를 **뗐고** `flexShrink={0}` 을 걸었다 — 표는 제 다섯 줄을
@@ -486,8 +486,8 @@ export function BacktestView() {
               몫이 구성상 1/3 씩이고, 재배분일마다 정확히 그 수라는 것이 실측됐다.
               움직이는 것은 몫이 아니라 **크기**(DV01)다. */}
           <CardHead
-            title="슬리브 DV01"
-            detail="같은 위험을 지려고 슬리브마다 얹는 크기예요 — 색은 범례의 그 색이에요."
+            title="트레이딩 신호 DV01"
+            detail="같은 위험을 지려고 신호마다 얹는 크기예요 — 색은 범례의 그 색이에요."
             titleHelp={BT.sameScale} />
           <Dv01Area
             keys={BT.keys}

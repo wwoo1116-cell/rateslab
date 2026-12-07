@@ -31,6 +31,16 @@ import {
 
 const VIEW = { w: 1920, h: 1080 };
 
+/** ★줄끝을 **LF 로 접어서** 읽는다 [2026-12-07].
+ *
+ *  이 파일의 몇몇 단정은 `\n\n`(빈 줄)을 글자로 찾는다. 체크아웃이 CRLF 면
+ *  그 글자는 `\r\n\r\n` 이라 **규칙이 지켜져 있어도 빨개진다** — 실측: 같은
+ *  커밋이 메인 트리에서 초록, git 워크트리에서 빨강이었다. 환경에 따라 색이
+ *  바뀌는 가드는 신호가 아니라 소음이므로, 읽는 자리에서 한 번 접는다. */
+function readLf(p: string): string {
+  return fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+}
+
 describe('클램프 — 손잡이는 화면을 못 벗어난다', () => {
   it('오른쪽으로 밀어도 창이 통째로 안쪽에 남는다', () => {
     const p = clampWindowPos({ left: 5000, top: 100 }, VIEW);
@@ -84,10 +94,7 @@ describe('자리 기억 — 창마다, 세션만', () => {
   });
 
   it('localStorage 를 쓰지 않는다 — 다른 모니터의 자리는 못 찾는 창이 된다', () => {
-    const src = fs.readFileSync(
-      path.resolve(import.meta.dirname, '../src/ui/window/geometry.ts'),
-      'utf8',
-    );
+    const src = readLf(path.resolve(import.meta.dirname, '../src/ui/window/geometry.ts'));
     const body = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
     expect(body).not.toMatch(/localStorage|sessionStorage/);
   });
@@ -136,7 +143,7 @@ describe('Esc 는 한 겹만', () => {
 
 describe('창의 구조 규칙', () => {
   const ROOT = path.resolve(import.meta.dirname, '..');
-  const src = fs.readFileSync(path.join(ROOT, 'src/ui/window/FloatingWindow.tsx'), 'utf8');
+  const src = readLf(path.join(ROOT, 'src/ui/window/FloatingWindow.tsx'));
 
   it('끌기 핸들러는 **헤더에만** 붙는다', () => {
     expect(src).toMatch(/className="sr-window-head"[\s\S]{0,120}\{\.\.\.dragHandlers\}/);
@@ -157,13 +164,13 @@ describe('창의 구조 규칙', () => {
     const strip = (t: string) =>
       t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
     expect(strip(src)).not.toMatch(/AnimatePresence|motion\./);
-    const drawer = fs.readFileSync(path.join(ROOT, 'src/ui/window/WindowDrawer.tsx'), 'utf8');
+    const drawer = readLf(path.join(ROOT, 'src/ui/window/WindowDrawer.tsx'));
     expect(strip(drawer)).not.toMatch(/AnimatePresence|motion\./);
   });
 
   it('창은 크롬 위, 모달 아래 — 층은 한 파일이 정한다', () => {
     expect(src).toMatch(/zIndex: Z_WINDOW/);
-    const layers = fs.readFileSync(path.join(ROOT, 'src/ui/window/layers.ts'), 'utf8');
+    const layers = readLf(path.join(ROOT, 'src/ui/window/layers.ts'));
     const num = (name: string) =>
       Number(new RegExp(`${name} = (\\d+)`).exec(layers)?.[1] ?? NaN);
     expect(num('Z_CHROME')).toBeLessThan(num('Z_WINDOW'));
@@ -173,10 +180,7 @@ describe('창의 구조 규칙', () => {
 });
 
 describe('서랍', () => {
-  const drawer = fs.readFileSync(
-    path.resolve(import.meta.dirname, '../src/ui/window/WindowDrawer.tsx'),
-    'utf8',
-  );
+  const drawer = readLf(path.resolve(import.meta.dirname, '../src/ui/window/WindowDrawer.tsx'));
 
   it('기본은 접힘 — 대사는 매번 하는 일이 아니다', () => {
     expect(drawer).toMatch(/useState\(false\)/);
@@ -189,7 +193,7 @@ describe('서랍', () => {
 });
 
 describe('창은 화면 아래를 넘지 않는다 — 스크롤러는 하나 `[검증됨]` 2026-08-14', () => {
-  const read = (p: string) => fs.readFileSync(path.resolve(import.meta.dirname, '..', p), 'utf8');
+  const read = (p: string) => readLf(path.resolve(import.meta.dirname, '..', p));
 
   it('창 높이 상한이 **자기 자리**에서 계산된다', () => {
     /* 조각마다 상한을 둬도 합은 안 지켜진다: 머리 44 + 몸통 70vh + 서랍(탭 32 +
@@ -221,7 +225,7 @@ describe('창은 화면 아래를 넘지 않는다 — 스크롤러는 하나 `[
 });
 
 describe('화면은 뷰포트에 묶인다 — 재는 값이 되먹임을 안 만든다 `[검증됨]` 2026-08-14', () => {
-  const read = (p: string) => fs.readFileSync(path.resolve(import.meta.dirname, '..', p), 'utf8');
+  const read = (p: string) => readLf(path.resolve(import.meta.dirname, '..', p));
 
   it('페이지는 `height: 100vh` 다 — `minHeight` 가 아니다', () => {
     /* `minHeight` 로는 flex 가 나눌 **정해진** 높이가 없다. 재서 내려준 높이가
@@ -253,7 +257,7 @@ describe('화면은 뷰포트에 묶인다 — 재는 값이 되먹임을 안 �
 
 describe('상단 내비 — 글자가 상자 가운데에 선다 `[검증됨]` 2026-08-14', () => {
   const css = () =>
-    fs.readFileSync(path.resolve(import.meta.dirname, '../src/theme/type.css'), 'utf8');
+    readLf(path.resolve(import.meta.dirname, '../src/theme/type.css'));
   const block = (sel: string) => {
     const s = css().replace(/\/\*[\s\S]*?\*\//g, '');
     const i = s.indexOf(sel);
@@ -274,10 +278,7 @@ describe('상단 내비 — 글자가 상자 가운데에 선다 `[검증됨]` 2
   it('화면 모드는 **아이콘 버튼**이지 라벨 알약이 아니다', () => {
     // 글리프 문자("☾")를 라벨과 같은 알약에 넣으면 시각 중심도 크기도 어긋난다.
     // 토스 실측: 32×32, radius 8, 옅은 틴트. CDS 에 `sun`/`moon` 아이콘이 있다.
-    const src = fs.readFileSync(
-      path.resolve(import.meta.dirname, '../src/ui/TopNav.tsx'),
-      'utf8',
-    );
+    const src = readLf(path.resolve(import.meta.dirname, '../src/ui/TopNav.tsx'));
     expect(src).toMatch(/className="sr-naviconbtn"/);
     expect(src).toMatch(/name=\{scheme === 'dark' \? 'sun' : 'moon'\}/);
     expect(src).not.toMatch(/'☀'|'☾'/);
@@ -290,10 +291,7 @@ describe('상단 내비 — 글자가 상자 가운데에 선다 `[검증됨]` 2
     expect(block('.sr-megascrim {')).toMatch(/position:\s*fixed/);
     expect(block('.sr-megascrim {')).toMatch(/background:\s*var\(--sr-scrim\)/);
     // 색 리터럴은 `direction.css` 에만 산다(`guards/color-source.test.ts`).
-    const dir = fs.readFileSync(
-      path.resolve(import.meta.dirname, '../src/theme/direction.css'),
-      'utf8',
-    );
+    const dir = readLf(path.resolve(import.meta.dirname, '../src/theme/direction.css'));
     expect(dir).toMatch(/\[data-sr-scheme='dark'\] \{[^}]*--sr-scrim/);
   });
 

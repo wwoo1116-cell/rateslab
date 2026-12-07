@@ -40,7 +40,7 @@ const { MomentumLegacyPage } = await import('../src/momentum/MomentumLegacyPage'
  *  둘 다 로딩이다. 로딩끼리 비교하면 아무것도 안 재는 초록이 난다. */
 async function draw(node: React.ReactElement) {
   const u = render(<Providers>{node}</Providers>);
-  await waitFor(() => expect(document.body.textContent).toContain('IRS 50/50 슬리브'));
+  await waitFor(() => expect(document.body.textContent).toContain('IRS 50/50 트레이딩 신호'));
   /* ★React 가 만드는 **id 는 그릴 때마다 다르다**(React 19 의 «r0» «rb» 꼴 —
      CDS 툴팁이 쓴다). 그 글자까지 같기를 요구하면 어떤 두 렌더도 안 같아서,
      이 시험은 「언제나 빨강」이 된다. 지우고 비교한다 — 재려는 것은 **구조와

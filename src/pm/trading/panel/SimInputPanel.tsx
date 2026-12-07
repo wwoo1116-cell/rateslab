@@ -347,7 +347,7 @@ export function SimInputPanel({
                 </Field>
               </HStack>
               <Text as="span" font="legal" color="fgMuted" noWrap>
-                세 슬리브를 이 경로에 재워요 · 날은 달력일이에요
+                세 신호를 이 경로에 재워요 · 날은 달력일이에요
               </Text>
             </Card>
 

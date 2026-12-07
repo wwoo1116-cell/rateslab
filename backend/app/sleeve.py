@@ -512,7 +512,7 @@ def build_sheet(*, lane: Callable[[], tuple] | None = None,
         se, sm = (lane or _lane)()
     except Exception as exc:                                # noqa: BLE001
         return {"available": False,
-                "why": f"슬리브 배관을 불러오지 못했어요 — {exc}"}
+                "why": f"트레이딩 신호 배관을 불러오지 못했어요 — {exc}"}
 
     try:
         rp = se.real_pv01()
@@ -530,7 +530,7 @@ def build_sheet(*, lane: Callable[[], tuple] | None = None,
         #   폴더가 없거나 집행표 CSV 가 없을 때). 웹 프로세스에서 그것을 안 잡으면
         #   요청이 통째로 죽는다.
         return {"available": False,
-                "why": f"슬리브 수를 세우지 못했어요 — {exc}"}
+                "why": f"트레이딩 신호 수를 세우지 못했어요 — {exc}"}
 
     # ── W4 는 **따로 잡는다** — 이 북은 MR 없이도 선다 ────────────────────────
     #
@@ -577,7 +577,7 @@ def build_sheet(*, lane: Callable[[], tuple] | None = None,
         # 화면만 옛 날짜를 말하게 되고, 그건 이 리포가 「조용히 낡는다」라고 부르는
         # 결함이다(`guards/critique-repairs` 가 KTB 면에 대해 이미 못 박은 명제다).
         "registry": {
-            "book": "IRS 50/50 슬리브",
+            "book": "IRS 50/50 트레이딩 신호",
             "instrument": "IRS " + " · ".join(se.LEG_T),
             "freeze": sm.FREEZE_DATE,
             "note": "2026-09-08 등록(선물·합성)과 **별개의 북**이에요 — 그 면은 "

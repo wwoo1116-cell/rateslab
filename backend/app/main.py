@@ -3599,8 +3599,8 @@ def momentum_sleeve() -> dict:
         why = _sleeve_error
     # 직전 시도가 죽었으면 그 사유를 낸다 — 「굽는 중」만 되풀이하지 않는다.
     return {"building": building, "available": False,
-            "why": (f"슬리브 표를 굽다가 멈췄어요 — {why}" if why
-                    else "슬리브 표를 굽고 있어요 — 44초쯤 걸려요.")}
+            "why": (f"트레이딩 신호 표를 굽다가 멈췄어요 — {why}" if why
+                    else "트레이딩 신호 표를 굽고 있어요 — 44초쯤 걸려요.")}
 
 
 @router.get("/api/volatility")
