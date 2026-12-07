@@ -21,6 +21,8 @@ import datetime as dt
 
 import pytest
 
+from _cadence import DAILY_BIZ, fresh_enough
+
 from app import cashbond as cb
 from app import creditmatrix as cm
 from app import funding as fd
@@ -795,6 +797,11 @@ class TestReconTiesOutOnLiveData:
     #: 50행은 여유다.
     ENTRY_ROWS_BACK = 200
 
+    #: ★**못 박은 진입일** [2026-12-07]. 2026-09-28(주장이 기록된 날)의
+    #: `m.dates[-200]` 이 가리켰던 그 날이다. 미끄러지는 창이 날짜 때문에
+    #: 빨강을 만들던 자리이고, 이 구간의 자료는 다시 바뀌지 않는다.
+    ENTRY_ANCHOR = dt.date(2025, 12, 2)
+
     @pytest.fixture(scope="class")
     def live(self):
         from app.dataset import load_dataset_merged
@@ -1109,9 +1116,26 @@ class TestReconTiesOutOnLiveData:
         빨개져서 다시 생각하게 만든다. 국고채 매수에서 풀투파는 **양수**다 —
         par 로 당겨지는 것이고, 할인채가 아니라 진입일 par 합성채이므로 경과가
         흐르면 쿠폰만큼 가격이 par 로 내려온다.
+
+        ## ★진입일을 **못 박았다** [2026-12-07]
+
+        이 시험은 `m.dates[-200]` 을 진입일로 썼다 — 자료가 하루 늘면 **진입일도
+        하루 미끄러진다**. 그래서 잠근 것은 「시장의 그 성질」이 아니라 「오늘에서
+        200행 전에 들어간 북의 성질」이었고, 창이 미끄러져 2026-12 에 자산스왑
+        10Y 의 부호 뒤집힘이 사라졌다(실측: 진입 2026-02-10 에서 롤다운
+        **+2,082,320**). 자료도 코드도 안 바뀌었는데 빨개진 것이다.
+
+        주장은 **2026-09-28 에 기록됐고** 그 날의 창은 진입 2025-12-02 이다.
+        그 날짜로 못 박으면 이 시험은 날짜와 무관해진다(그 구간의 자료는 다시
+        바뀌지 않는다). 실측으로 그 창에서는 주장이 **참**이다 —
+        풀투파 39,744,605 · 롤다운 **−21,802,741** · 옛칸 17,941,864.
+
+        ⚠ 「오늘의 창에서도 참인가」는 **다른 질문**이고, 그것은 시장 상태라
+          시험의 일이 아니다. 자료가 새 것인지는
+          `test_the_live_dataset_is_fresh_for_its_cadence` 가 따로 본다.
         """
         m, ds = live
-        entry = m.dates[-self.ENTRY_ROWS_BACK]
+        entry = self.ENTRY_ANCHOR
         rec = cb.run_backtest(
             m, ds, [cb.BondPosition("CB", "KTB", "3Y", 1, N, entry)], self.SPEC
         )["positions"][0]
@@ -1128,6 +1152,17 @@ class TestReconTiesOutOnLiveData:
         assert old_column > 0 > asw["rolldown"], (
             f"자산스왑 10Y 의 부호 뒤집힘이 사라졌다(옛 {old_column:,.0f} · "
             f"새 {asw['rolldown']:,.0f}) — 정본의 그 설명을 다시 볼 것")
+
+    def test_the_live_dataset_is_fresh_for_its_cadence(self, live):
+        """자료가 **아직 새 것인가** — 날짜만 묻는 시험 [OWNER 2026-12-07].
+
+        위 시험들이 날짜와 무관해졌으므로(진입일을 못 박았다), 「자료가 멈췄다」를
+        말할 자리가 따로 있어야 한다. 민평·IRS 종가는 **영업일마다** 들어오므로
+        문턱도 거기서 나온다(`_cadence.DAILY_BIZ` = 3 영업일).
+        """
+        m, _ds = live
+        ok, why = fresh_enough(m.dates[-1], dt.date.today(), DAILY_BIZ)
+        assert ok, f"민평 자료가 멈췄어요 — {why}"
 
     def test_the_spread_axis_says_whose_curve_it_is(self, live):
         """★섞인 북의 합계 줄 축은 **한 다리의 민평 커브**다 — 그 사실을 싣는다

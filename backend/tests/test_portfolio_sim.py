@@ -596,15 +596,73 @@ def test_contract_shape(sim):
 
 
 def test_6b_the_bake_is_reproducible(sim, mod):
-    """**두 번 구운 해시가 같다.** 적재된 판이 첫 번째 구움이고 이게 두 번째다.
+    """**두 번 구운 해시가 같다** — 그리고 그 둘은 *같은 시각에* 구운 둘이다.
 
     ⚠느리다(엔진 호출은 디스크 캐시라 SQL 은 안 탄다). 재현성이 깨지는 자리는
      보통 「시간·난수·사전 순서」인데 셋 다 조용히 깨지므로 수로 받는다.
+
+    ## ★2026-12-07 에 가른 시험이다
+
+    전에는 **적재된 판**(며칠 전에 구운 것)과 **지금 구운 판**을 견줬다. 그건
+    재현성 시험이 아니라 **신선도 시험**이었다 — 장이 하루 열리면 자료가 달라서
+    해시가 반드시 갈린다(실측: 적재물 `start` 2026-12-02 · 자료 2026-12-04 ⇒
+    `54ddb200…` vs `32aafb7e…`). 그러면서 그 빨강은 「굽기에 시간이 끼었다」는
+    뜻으로 적혀 있었고, 그건 사실이 아니었다.
+
+    재현성은 **같은 자료로 두 번 굽는 것**으로만 물을 수 있다. 그래서 여기서
+    두 번 굽는다. 적재물이 제 자료와 맞는지는 아래
+    `test_6c_the_shipped_bake_matches_its_own_asof` 가, 적재물이 새 것인지는
+    `test_6d_the_shipped_bake_is_fresh_for_its_cadence` 가 **따로** 진다.
     """
+    first = mod.build(verbose=False)
+    second = mod.build(verbose=False)
+    assert first["hash"] == second["hash"], (
+        "같은 자료로 두 번 구웠는데 해시가 갈린다 — generated/시간이 몸통에 "
+        "끼었는지 보라 ({} vs {})".format(first["hash"][:16], second["hash"][:16]))
+    # 적재물도 같은 모양이어야 한다(칸 이름이 바뀌면 화면이 조용히 빈다).
+    assert set(first) == set(sim), "구운 판과 적재물의 칸이 다르다"
+
+
+def test_6c_the_shipped_bake_matches_its_own_asof(sim, mod):
+    """**적재된 판이 제 as-of 의 자료와 맞는가** — 결정적 검사.
+
+    적재물은 제가 어느 날 자료로 구워졌는지를 `start` 에 적어 둔다. 자료가 그
+    날에 멈춰 있는 동안에는 다시 구워도 **해시가 같아야** 한다. 자료가 그 뒤로
+    전진했으면 이 시험이 할 말은 없다 — 그건 신선도의 일이고, 여기서 빨강을
+    내면 「하루가 지나서」 빨개지는 시험이 된다.
+    """
+    from scripts.pf0sim.curves import base_market
+
+    data_asof = base_market()["asof"]
+    if sim["start"] != data_asof:
+        pytest.skip(
+            f"적재물은 {sim['start']} 자료로 구워졌고 지금 자료는 {data_asof} 예요 — "
+            f"제 as-of 로는 다시 구울 수 없으니(굽기가 as-of 를 안 받는다) "
+            f"신선도 시험이 판정합니다.")
     body = mod.build(verbose=False)
     assert body["hash"] == sim["hash"], (
-        "같은 자료로 두 번 구웠는데 해시가 갈린다 — generated/시간이 몸통에 "
-        "끼었는지 보라 (적재 {} vs 재구움 {})".format(sim["hash"][:16], body["hash"][:16]))
+        "같은 as-of 인데 적재물과 재구움의 해시가 갈린다 — 굽는 코드가 바뀌었는지, "
+        "아니면 자료가 **고쳐 쓰였는지** 보라 (적재 {} vs 재구움 {})".format(
+            sim["hash"][:16], body["hash"][:16]))
+
+
+def test_6d_the_shipped_bake_is_fresh_for_its_cadence(sim):
+    """적재된 판이 **아직 새 것인가** — 문턱은 이 적재물의 주기에서 나온다.
+
+    시뮬 적재물은 **영업일마다** 다시 굽는다(`DAILY_BIZ` = 3 영업일).
+    빨개지면 고칠 것은 문턱이 아니라 적재물이다:
+      `python backend/scripts/portfolio_sim.py`
+    """
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from _cadence import DAILY_BIZ, fresh_enough
+
+    from scripts.pf0sim.curves import base_market
+
+    ok, why = fresh_enough(sim["start"], base_market()["asof"], DAILY_BIZ)
+    assert ok, why
 
 
 def test_banned_words_are_gone(sim):

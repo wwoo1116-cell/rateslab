@@ -78,9 +78,13 @@ def test_ou_fit_sane_and_json_locked():
         shipped = j["spread_satellite"]["ou"][tenor]
         assert abs(shipped["mu_bp"] - p["mu_bp"]) < 0.05, tenor
         assert abs(shipped["phi_daily"] - p["phi_daily"]) < 1e-3, tenor
-    # 신선도 — 워터마크가 90일 뒤처지면 산출물이 죽은 것이다(락 면역과 별개).
-    staleness = (dt.date.today() - dt.date.fromisoformat(wm)).days
-    assert staleness < 90, f"forecast 산출물이 {staleness}일 낡았다 — 재베이크 필요"
+    # ★신선도는 **딴 시험**으로 옮겼다 [2026-12-07].
+    #
+    # 여기 있던 「90일」 한 줄이 이 시험의 유일한 날짜 의존이었고, 위의 결정적
+    # 단정(적재된 OU 모수 == 지금 다시 적합한 값)과 **한 몸으로 묶여** 있었다.
+    # 그래서 산출물이 늙으면 「모수가 틀렸다」와 구별할 수 없는 빨강이 났다
+    # (실측 2026-12-07: 124일 · 모수는 멀쩡했다). 신선도는 아래
+    # `test_forecast_artifact_is_fresh_for_its_cadence` 가 **혼자** 진다.
 
 
 @needs_data
@@ -96,3 +100,50 @@ def test_forecast_json_contract():
             lo, hi = row["f12m_band"]
             assert lo <= row["f12m"] <= hi
     assert any("SPREAD_V1_OU" in c for c in j["caveats"])
+
+
+def test_forecast_artifact_caught_up_with_its_source():
+    """①산출물이 **제 원천**을 따라잡았나 — 되굽기로 고치는 것.
+
+    이것이 「재베이크가 필요한가」의 참된 물음이다. 산출물의 워터마크
+    (`quotes_as_of`)가 원천(`load_clean()`)의 마지막 날과 같아야 한다.
+    빨개지면 고칠 것은 문턱이 아니라 산출물이다:
+
+        python -m bigfoot.irs_curve.assembler
+
+    ★전에는 이 질문과 아래 ②가 **한 단정**(「90일 넘으면 빨강」)에 묶여 있었고,
+     그래서 2026-12-07 에 그 빨강을 보고 되굽기를 돌렸는데 워터마크가 한 칸도
+     안 움직였다 — 원천이 2026-08-05 에 멈춰 있었기 때문이다. 묶인 단정은
+     「무엇을 고쳐야 하는가」를 **틀리게** 말한다.
+    """
+    from bigfoot.irs_curve.data import load_clean
+
+    j = json.loads((OUT / "irs_curve_forecast.json").read_text("utf-8"))
+    src_last = str(load_clean().index[-1])[:10]
+    assert j["quotes_as_of"] == src_last, (
+        f"산출물 워터마크 {j['quotes_as_of']} 가 원천의 마지막 날 {src_last} 과 "
+        f"다르다 — `python -m bigfoot.irs_curve.assembler` 로 다시 구우세요")
+
+
+@needs_data
+def test_the_irs_quote_source_is_fresh_for_its_cadence():
+    """②**원천**이 새 것인가 — 사람이 고치는 것(자료 수신).
+
+    회사 IRS 내보내기는 영업일마다 갱신되는 계열이다(`DAILY_BIZ`). 지금
+    이 시험은 **빨강이고 그게 맞다**: 원천이 2026-08-05 에서 멈춰 있다
+    (파일 `data/krwswapdata/raw/krwswapdata.xlsx` · mtime 2026-08-21).
+    그 뒤로 적합·예측은 넉 달 전 시장에 대고 말하는 것이다.
+
+    ★문턱을 올려 초록을 만들지 말 것. 고칠 것은 **자료를 다시 받는 것**이고,
+     그 일은 이 리포 밖(회사 터미널 내보내기)에 있다.
+    """
+    import datetime as dt
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from _cadence import DAILY_BIZ, fresh_enough
+
+    from bigfoot.irs_curve.data import load_clean
+
+    src_last = str(load_clean().index[-1])[:10]
+    ok, why = fresh_enough(src_last, dt.date.today(), DAILY_BIZ)
+    assert ok, f"회사 IRS 내보내기가 멈췄어요 — {why}"
