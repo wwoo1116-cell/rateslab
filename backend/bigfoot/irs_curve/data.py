@@ -44,8 +44,24 @@ STRESS_WINDOWS = {
 
 
 def load_clean(rebuild: bool = False) -> pd.DataFrame:
-    """Parse the export once -> clean daily frame (date index ascending)."""
-    if CLEAN.exists() and not rebuild:
+    """Parse the export once -> clean daily frame (date index ascending).
+
+    ★캐시는 **내보내기보다 새로울 때만** 쓴다 [2026-12-07].
+
+    종전에는 `clean.parquet` 이 있으면 그걸로 끝이었다 — xlsx 를 쳐다보지도
+    않았다. 그래서 새 내보내기를 떨어뜨려도 **아무 일도 안 일어나고**, 화면과
+    산출물은 옛 날짜를 계속 말한다. 2026-12-07 감사에서 IRS 워터마크가
+    2026-08-05 에 멈춘 것을 다시 구워도 안 움직인 자리가 여기다(그 날의 원인은
+    사람이 다시 안 내보낸 것이었지만, 이 캐시는 **다음 번 동결을 숨길** 자리다).
+
+    mtime 비교로 끝낸다 — 내보내기가 캐시보다 새로우면 다시 읽는다.
+    """
+    fresh_cache = (
+        CLEAN.exists()
+        and (not RAW_XLSX.exists()
+             or CLEAN.stat().st_mtime >= RAW_XLSX.stat().st_mtime)
+    )
+    if fresh_cache and not rebuild:
         return pd.read_parquet(CLEAN)
     df = pd.read_excel(RAW_XLSX, header=None, skiprows=3)
     df = df.iloc[:, : 1 + len(IRS_COLS)]

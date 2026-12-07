@@ -40,6 +40,8 @@ every probe here is risk-normalised.
 """
 from __future__ import annotations
 
+import warnings
+
 from pathlib import Path
 
 import pandas as pd
@@ -216,8 +218,35 @@ def _build() -> pd.DataFrame:
 
 
 def load(rebuild: bool = False) -> pd.DataFrame:
-    if CACHE.exists() and not rebuild:
-        return pd.read_parquet(CACHE)
+    """캐시는 **자료보다 새로울 때만** 쓴다.
+
+    ★2026-12-07: 종전에는 `CACHE.exists()` 하나로 끝이었다. 그래서 장이 이틀
+     열린 뒤에도 RV 가 **12-02 에 멈춘 캐시**를 돌려줬고, 합치는 쪽이 세 신호의
+     교집합을 쓰므로 **북 전체의 as-of 가 거기 묶였다**(MR·Momentum 은 12-04 까지
+     있었다). 되굽기를 아무리 돌려도 수가 안 움직이는 모양이고, 「굽기가 돌았다」와
+     「새 자료로 돌았다」를 구별할 수 없었다.
+
+     판정은 **캐시의 마지막 날 vs 민평 자료의 마지막 날**이다 — 자료가 앞서면
+     다시 짓는다. 자료를 못 읽으면(오프라인) 캐시를 쓴다 — 그건 「모른다」이지
+     「새 것」이 아니므로, 쓰되 조용히 지나가지 않게 경고를 남긴다.
+    """
+    if rebuild or not CACHE.exists():
+        df = _build()
+        df.to_parquet(CACHE, index=False)
+        return df
+
+    cached = pd.read_parquet(CACHE)
+    try:
+        src_last = str(max(cm.load().dates))[:10]   # `cm` 은 모듈 머리에서 이미 받았다
+    except Exception as exc:  # noqa: BLE001 — 자료를 못 읽는 것은 판정 불가다
+        warnings.warn(
+            f"RV 캐시의 신선도를 판정할 수 없어요({type(exc).__name__}: {exc}) — "
+            f"캐시를 그대로 씁니다. 마지막 날 {str(cached['date'].max())[:10]}",
+            stacklevel=2)
+        return cached
+
+    if str(cached["date"].max())[:10] >= src_last:
+        return cached
     df = _build()
     df.to_parquet(CACHE, index=False)
     return df
