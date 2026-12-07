@@ -158,33 +158,58 @@ export const READOUT_STRIP_MAX_H = MAX_ROWS * ROW_H + (MAX_ROWS - 1) * ROW_GAP;
  */
 function useOverflowFold(deps: unknown) {
   const ref = useRef<HTMLDivElement | null>(null);
-  /** `null` = 아직 안 쟀다(= 전부 세워 보는 판). */
-  const [folded, setFolded] = useState<boolean | null>(null);
+  /** `null` = 아직 안 쟀다(전부 세워 보는 판) · 수 = **몇 칸까지** 세울 수 있나. */
+  const [cap, setCap] = useState<number | null>(null);
   const widthRef = useRef(0);
+  /** 마지막으로 잰 **칸 목록의 모양**. 바뀌면 판정을 버린다.
+   *
+   *  ★처음에는 `useEffect(() => setCap(null), [deps])` 를 따로 뒀다가 **교착**에
+   *   빠졌다: 마운트 때 두 효과가 같은 커밋에서 돌아 `setCap(1)` 다음에
+   *   `setCap(null)` 이 덮고, 값이 `null → null` 이라 의존성이 안 바뀌어 **측정
+   *   효과가 다시 안 돌았다**. 그래서 `cap` 은 영영 `null` 이고 접힘은 한 번도
+   *   일어나지 않았다(실측: `data-cap="null"` · 1100px 에서 156px 잘림).
+   *   초기화를 **같은 효과 안**에서 하면 그 경합이 없다. */
+  const keyRef = useRef(deps);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const judge = () => {
-      /* 전부 세운 상태에서만 판정한다 — 접힌 상태의 높이는 질문이 아니다. */
-      if (folded === null) setFolded(el.scrollHeight > el.clientHeight + 1);
-    };
-    judge();
+
+    if (keyRef.current !== deps) {
+      keyRef.current = deps;
+      setCap(null);
+      return;
+    }
+
+    if (cap === null) {
+      /* ★**자리를 센다** — 켜짐/꺼짐이 아니라 폭이다 [고침 2026-12-07].
+       *
+       * 첫 판은 「꺼진 계열만 숨긴다」였다. 그러면 **전부 켠 화면에서는 숨길 것이
+       * 없어** 넘침이 그대로 잘린다 — 1100px 실측에서 칸 여덟이 여덟 줄이 되어
+       * 156px 이 잘려 있었고 «+N» 은 서지 않았다. 구름을 없애고 잘림을 만든 셈이다.
+       *
+       * 그래서 재는 것은 **용량**이다: 전부 세운 판에서 칸마다의 `offsetTop` 을
+       * 읽어 **두 줄 안에 든 칸**을 센다. 한 번의 측정으로 끝나므로 되먹임이 없다.
+       * «+N» 자신도 자리를 차지하니 한 칸을 비워 둔다. */
+      const chips = Array.from(el.querySelectorAll<HTMLElement>('.sr-strip-slot'));
+      if (chips.length === 0) return;
+      const tops = [...new Set(chips.map((c) => Math.round(c.offsetTop)))].sort((a, b) => a - b);
+      const limit = tops.length <= MAX_ROWS ? Infinity : tops[MAX_ROWS];
+      const fits = chips.filter((c) => Math.round(c.offsetTop) < limit).length;
+      setCap(fits >= chips.length ? chips.length : Math.max(1, fits - 1));
+    }
+
     const ro = new ResizeObserver(() => {
       const w = el.clientWidth;
       if (Math.abs(w - widthRef.current) < 1) return;
       widthRef.current = w;
-      setFolded(null);            // 폭이 바뀌었다 → 다시 전부 세워 재겠다
+      setCap(null);               // 폭이 바뀌었다 → 다시 전부 세워 재겠다
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [folded, deps]);
+  }, [cap, deps]);
 
-  /* 칸 목록이 바뀌면(계열을 켜고 끄면) 판정을 버린다 — 옛 판정으로 접으면
-     방금 켠 계열이 «+N» 뒤로 숨는다. */
-  useEffect(() => { setFolded(null); }, [deps]);
-
-  return [ref, folded] as const;
+  return [ref, cap] as const;
 }
 
 export function ChartReadoutStrip({
@@ -201,15 +226,33 @@ export function ChartReadoutStrip({
 }) {
   /* 접힘 판정은 **칸 목록이 바뀔 때마다** 다시 한다 — 열쇠는 켜짐까지 포함한 모양. */
   const foldKey = slots.map((s) => `${s.key}:${s.toggle ? (s.toggle.on ? 1 : 0) : '-'}`).join('|');
-  const [seriesRef, folded] = useOverflowFold(foldKey);
+  const [seriesRef, cap] = useOverflowFold(foldKey);
   /** 사람이 «+N» 을 눌러 접힘을 덮었나. 칸 목록이 바뀌면 되돌아간다. */
   const [forceOpen, setForceOpen] = useState(false);
   useEffect(() => { setForceOpen(false); }, [foldKey]);
 
-  /* 접혔으면 **켜진 계열만** 세운다. 토글이 없는 칸(날짜·레벨 같은 사실 칸)은
-     손잡이가 아니라 내용이므로 언제나 남는다 [OWNER 2026-12-07]. */
-  const hidden = folded && !forceOpen ? slots.filter((s) => s.toggle && !s.toggle.on) : [];
-  const shown = folded ? slots.filter((s) => !hidden.includes(s)) : slots;
+  /* 자리가 모자라면 **꺼진 계열을 먼저** 숨긴다 — 꺼진 것은 그림에 없으므로
+     읽을 것이 없고, 켜진 것은 지금 그려지는 선이다. 그래도 모자라면 켜진 것도
+     뒤에서부터 숨긴다(잘리는 것보다 낫다 — 잘린 칸은 **있는지도 모른다**).
+     토글이 없는 칸(날짜·레벨 같은 사실)은 손잡이가 아니라 내용이라 안 숨긴다. */
+  const fold = cap !== null && cap < slots.length && !forceOpen;
+  const hidden: StripSlot[] = [];
+  if (fold) {
+    /* 숨기는 순서: **꺼진 계열 → 나머지**, 둘 다 뒤에서부터.
+       ★「토글이 있는 칸만」으로 적었다가 한 번 틀렸다 — 이 줄의 칸이 **토글이
+        아닌 표면도 있다**(Main 의 세 카드가 그렇다). 그때 숨길 후보가 비어
+        접힘이 아무 일도 안 하고 156px 이 잘린 채로 남았다(1100px 실측).
+        이 상자 안에 있는 것은 전부 계열 칸이다 — 날짜·당일 변화는 바깥에 산다. */
+    const order = [
+      ...slots.filter((s) => s.toggle && !s.toggle.on).reverse(),
+      ...slots.filter((s) => !(s.toggle && !s.toggle.on)).reverse(),
+    ];
+    for (const s of order) {
+      if (slots.length - hidden.length <= (cap as number)) break;
+      hidden.push(s);
+    }
+  }
+  const shown = hidden.length ? slots.filter((s) => !hidden.includes(s)) : slots;
 
   return (
     <HStack
@@ -247,7 +290,12 @@ export function ChartReadoutStrip({
           그래도 모자라면 **켜진 계열만** 세우고 나머지는 «+N» 한 칸에 담아
           툴팁으로 센다. 미는 것과 달리 손이 닿지 않는 칸이 생기므로, 그 칸을
           **누르면 다 펴진다**(아래 `+N` 의 `onClick`). */}
-      <Box className="sr-strip-series" ref={seriesRef}>
+      {/* ★여기만 **맨 `div`** 다 — CDS `Box` 는 DOM ref 를 넘겨주지 않아서
+          `ref` 가 영영 `null` 이었고, 그래서 **접힘 판정이 한 번도 안 돌았다**
+          (1100px 실측: 칸 여덟이 여덟 줄 · 156px 잘림 · «+N» 없음, 그런데도
+          조용했다). 이 상자는 모양을 전부 `type.css` 의 `.sr-strip-series` 에서
+          받으므로 `Box` 가 하는 일이 없다 — 재야 하는 상자라 맨 `div` 로 둔다. */}
+      <div className="sr-strip-series" ref={seriesRef}>
       {shown.map((s) =>
         s.toggle ? (
           <Pressable
@@ -286,7 +334,7 @@ export function ChartReadoutStrip({
         <Tooltip
           content={(
             <Text font="legal" as="span">
-              {`꺼진 계열 ${hidden.length}개 — ${hidden.map((h) => h.label).join(' · ')}`}
+              {`자리가 없어 접은 계열 ${hidden.length}개 — ${hidden.map((h) => h.label).join(' · ')}`}
             </Text>
           )}
           maxWidth={280}
@@ -294,7 +342,7 @@ export function ChartReadoutStrip({
         >
           <Pressable
             className="sr-strip-slot sr-strip-more"
-            accessibilityLabel={`꺼진 계열 ${hidden.length}개 모두 펴기 — ${hidden.map((h) => h.label).join(', ')}`}
+            accessibilityLabel={`접은 계열 ${hidden.length}개 모두 펴기 — ${hidden.map((h) => h.label).join(', ')}`}
             onClick={() => setForceOpen(true)}
             noScaleOnPress
           >
@@ -304,7 +352,7 @@ export function ChartReadoutStrip({
           </Pressable>
         </Tooltip>
       ) : null}
-      </Box>
+      </div>
       {change ? (
         /* 네 부품 한 벌 — `directionClass` + `directionGlyph` + `unsignedDelta`,
            그리고 단위. 표의 변화 셀과 **같은 문법**이라 한 화면에서 같은 양이
