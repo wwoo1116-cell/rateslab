@@ -32,7 +32,10 @@
  * `CartesianChart` 안에만 있고 이 앱의 차트는 `lightweight-charts` 다.
  */
 
+import { useEffect, useRef, useState } from 'react';
+
 import { Box, HStack } from '@coinbase/cds-web/layout';
+import { Tooltip } from '@coinbase/cds-web/overlays';
 import { Pressable } from '@coinbase/cds-web/system';
 import { Text } from '@coinbase/cds-web/typography';
 
@@ -126,6 +129,64 @@ function SlotBody({ s }: { s: StripSlot }) {
  * 이것은 **변화**다. 카드 시절에도 색을 가지는 줄은 이것 하나뿐이었고 그
  * 규칙은 그대로 산다(레벨은 방향이 없으므로 잉크다).
  */
+/** 계열 칸이 **몇 줄까지** 접힐 수 있나 [OWNER 2026-12-07].
+ *
+ *  한 줄로는 MA 다섯을 다 켠 화면이 안 들어간다(실측: 1920 에서 카드 하나당
+ *  +288~347px 넘쳤다). 두 줄까지 허용하고, 그래도 모자라면 아래 «+N» 으로 접는다.
+ *  세 줄을 안 주는 까닭은 그림이다 — 줄마다 24px 씩 그림에서 가져간다. */
+const MAX_ROWS = 2;
+const ROW_GAP = 2;
+const ROW_H = 24;
+/** 두 줄까지의 바깥 높이. 칸 24 + 줄 간격 2. */
+export const READOUT_STRIP_MAX_H = MAX_ROWS * ROW_H + (MAX_ROWS - 1) * ROW_GAP;
+
+/**
+ * 칸들이 주어진 높이에 **안 들어가면** 접는다 — 켜진 것만 세우고 나머지는 «+N».
+ *
+ * ## 왜 재야 하나
+ *
+ * 켤 수 있는 계열 수가 변수라(MA 다섯 + 기준선 둘 + 주선) 분기점으로는 못 맞춘다 —
+ * `type.css` 의 그 실측 주석이 2026-09-21 에 같은 결론을 냈고, 그때의 답은
+ * «옆으로 밀기» 였다. 오너가 2026-12-07 에 그 결정을 뒤집었다(패널 안에서
+ * 가로로 구르지 않는다) — 그래서 답이 «접기» 로 바뀌었고, 접으려면 **재야 한다**.
+ *
+ * ## 한 번 접으면 다시 안 재는 까닭
+ *
+ * 접으면 자리가 남는다 → 「들어간다」 → 펴면 또 넘친다. 그 진동을 막으려고
+ * **판정은 폭마다 한 번**이다: 폭이 바뀔 때만 다시 전부 세워 재고 판정한다.
+ * (`ResizeObserver` 만 믿지 않는다 — 즉시 한 번 잰다. `FloatingWindow` 의 그 규칙.)
+ */
+function useOverflowFold(deps: unknown) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  /** `null` = 아직 안 쟀다(= 전부 세워 보는 판). */
+  const [folded, setFolded] = useState<boolean | null>(null);
+  const widthRef = useRef(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const judge = () => {
+      /* 전부 세운 상태에서만 판정한다 — 접힌 상태의 높이는 질문이 아니다. */
+      if (folded === null) setFolded(el.scrollHeight > el.clientHeight + 1);
+    };
+    judge();
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth;
+      if (Math.abs(w - widthRef.current) < 1) return;
+      widthRef.current = w;
+      setFolded(null);            // 폭이 바뀌었다 → 다시 전부 세워 재겠다
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [folded, deps]);
+
+  /* 칸 목록이 바뀌면(계열을 켜고 끄면) 판정을 버린다 — 옛 판정으로 접으면
+     방금 켠 계열이 «+N» 뒤로 숨는다. */
+  useEffect(() => { setFolded(null); }, [deps]);
+
+  return [ref, folded] as const;
+}
+
 export function ChartReadoutStrip({
   date,
   slots,
@@ -138,13 +199,28 @@ export function ChartReadoutStrip({
   change?: { label: string; text: string; v: number | null };
   ariaLabel?: string;
 }) {
+  /* 접힘 판정은 **칸 목록이 바뀔 때마다** 다시 한다 — 열쇠는 켜짐까지 포함한 모양. */
+  const foldKey = slots.map((s) => `${s.key}:${s.toggle ? (s.toggle.on ? 1 : 0) : '-'}`).join('|');
+  const [seriesRef, folded] = useOverflowFold(foldKey);
+  /** 사람이 «+N» 을 눌러 접힘을 덮었나. 칸 목록이 바뀌면 되돌아간다. */
+  const [forceOpen, setForceOpen] = useState(false);
+  useEffect(() => { setForceOpen(false); }, [foldKey]);
+
+  /* 접혔으면 **켜진 계열만** 세운다. 토글이 없는 칸(날짜·레벨 같은 사실 칸)은
+     손잡이가 아니라 내용이므로 언제나 남는다 [OWNER 2026-12-07]. */
+  const hidden = folded && !forceOpen ? slots.filter((s) => s.toggle && !s.toggle.on) : [];
+  const shown = folded ? slots.filter((s) => !hidden.includes(s)) : slots;
+
   return (
     <HStack
       className="sr-readout-strip"
       alignItems="center"
       gap={1.5}
       paddingX={2}
-      height={READOUT_STRIP_H}
+      /* ★고정 높이 → **최소 높이** [OWNER 2026-12-07]. 계열 칸이 두 줄로 접힐 수
+         있게 됐으므로 줄 높이가 26 또는 50 이다. 그림은 남는 높이를 받으므로
+         두 줄일 때 24px 짧아진다 — 그 값이 「가로로 안 구른다」의 가격이다. */
+      minHeight={READOUT_STRIP_H}
       flexShrink={0}
       /* 낭독은 차트가 이미 `aria-live` 로 진다(`TimeChart.hoverLabel`). 이 줄은
          그 문장의 **눈으로 읽는 판**이라 두 번 읽히면 안 된다. */
@@ -163,9 +239,16 @@ export function ChartReadoutStrip({
           그래서 «항상 보인다» 를 분기점이 아니라 **구조**로 만든다: 날짜·레벨과
           당일 변화는 줄어들지 않는 자리에 두고, 계열 칸들만 `min-width: 0` 인
           가운데 영역에서 줄어든다. 분기점 사다리는 그 안에서 «값부터 지우는»
-          우아한 축소를 맡고, 못 지켜도 잘리는 것은 가운데뿐이다. */}
-      <Box className="sr-strip-series">
-      {slots.map((s) =>
+          우아한 축소를 맡는다.
+
+          ★**넘칠 때의 답이 바뀌었다** [OWNER 2026-12-07]: 2026-09-21 의 답은
+          «옆으로 밀기»(`overflow-x: auto`)였는데, 오너 규칙 「패널 안에서 가로로
+          구르지 않는다」가 그 결정을 덮었다. 지금은 **접는다** — 두 줄까지 접히고,
+          그래도 모자라면 **켜진 계열만** 세우고 나머지는 «+N» 한 칸에 담아
+          툴팁으로 센다. 미는 것과 달리 손이 닿지 않는 칸이 생기므로, 그 칸을
+          **누르면 다 펴진다**(아래 `+N` 의 `onClick`). */}
+      <Box className="sr-strip-series" ref={seriesRef}>
+      {shown.map((s) =>
         s.toggle ? (
           <Pressable
             key={s.key}
@@ -194,6 +277,33 @@ export function ChartReadoutStrip({
           </Box>
         ),
       )}
+      {hidden.length ? (
+        /* 접힌 칸들 — **수와 이름을 둘 다** 말한다. 「+3」만 서면 무엇이 숨었는지
+           알 길이 없고, 그러면 그 계열은 좁은 창에서 없는 기능이 된다.
+           툴팁은 마우스와 **키보드 초점** 둘 다에 열린다(`Info`·`ThHelp` 와 같은
+           CDS `Tooltip` — 루트 `PortalProvider` 가 담는다). 그리고 **누르면 다
+           펴진다**: 접힘은 자리가 없다는 사실이고, 사람이 그 사실을 덮을 수 있다. */
+        <Tooltip
+          content={(
+            <Text font="legal" as="span">
+              {`꺼진 계열 ${hidden.length}개 — ${hidden.map((h) => h.label).join(' · ')}`}
+            </Text>
+          )}
+          maxWidth={280}
+          placement="bottom"
+        >
+          <Pressable
+            className="sr-strip-slot sr-strip-more"
+            accessibilityLabel={`꺼진 계열 ${hidden.length}개 모두 펴기 — ${hidden.map((h) => h.label).join(', ')}`}
+            onClick={() => setForceOpen(true)}
+            noScaleOnPress
+          >
+            <Text as="span" font="label2" color="fgMuted" noWrap>
+              {`+${hidden.length}`}
+            </Text>
+          </Pressable>
+        </Tooltip>
+      ) : null}
       </Box>
       {change ? (
         /* 네 부품 한 벌 — `directionClass` + `directionGlyph` + `unsignedDelta`,
