@@ -63,6 +63,39 @@ const el = document.querySelector('[data-sr-scheme]');
 return el ? el.getAttribute('data-sr-scheme') : 'NONE';
 `;
 
+/**
+ * ★★★ **빈 화면은 모든 잣대를 통과한다** [2026-12-08 · 이 자가 나를 속인 실측].
+ *
+ * 잘림·구름·가림·낱말중간 줄바꿈은 전부 「내용이 상자를 넘나」를 묻는다. 그래서
+ * **내용이 없으면 다 0 이고 전부 PASS** 다. `measure.mjs` 는 그 구멍을 알고
+ * `judge()` 에서 빈 표면을 실패로 세는데, 이 자에는 그 조항이 없었다.
+ *
+ * 실측: 이 패스에서 작업트리 dev 를 :3210 에 띄워 표 잘림 수리를 재고 「여덟 탭
+ * 전부 고쳐졌다」를 받았다. 그런데 그 화면들은 **「시장 데이터를 불러오지
+ * 못했어요」** 였다 — 백엔드(:8200)의 CORS 허용 오리진이 `http://localhost:3200`
+ * 하나로 박혀 있어서(실측: `:3210` 오리진에는 `access-control-allow-origin`
+ * 머리가 아예 안 온다) 작업트리 서버의 화면은 **원리상 자료를 못 받는다.**
+ * 표가 아예 없으니 잘릴 것도 없어서, 자가 초록을 냈다. 가장 비싼 거짓말의
+ * 또 다른 얼굴이다.
+ *
+ * ⇒ 재기 전에 **잴 것이 있는지** 묻는다. 둘을 본다:
+ *   ① 본문 노드가 최소 수 이상인가
+ *   ② 되돌림 단추가 달린 실패 면(`ui/DataState::ErrorState`)이 서 있지 않은가
+ *
+ * ★이 조항이 캐논 §이 PC 의 함정에 한 줄 더할 일이다 — 거기 적힌 함정은
+ *  「작업트리에 백엔드 캐시가 없다」이고, 이것은 **다른** 함정이다.
+ */
+const HAS_CONTENT = String.raw`
+const nodes = document.querySelectorAll('main *, body > div *').length;
+const err = [...document.querySelectorAll('p, span, div')]
+  .some((e) => /불러오지 못했어요|응답하지 않았어요|백엔드가 필요한 화면/.test(e.textContent || ''));
+return { nodes, err };
+`;
+
+/** 「잴 것이 있다」의 바닥. 가장 가벼운 제품 화면(`/chart` 벤치)이 24 노드라
+ *  그보다 낮게 두면 아무 의미가 없고, 높게 두면 그 벤치를 못 잰다. */
+const MIN_NODES = 20;
+
 /** 화면 목록은 `measure/surfaces.mjs` **한 곳**이다 [2026-12-08].
  *
  * 여기에는 여덟 줄이 손으로 적혀 있었고, `measure.mjs` 에는 서른다섯 줄이 따로
@@ -373,6 +406,15 @@ for (const sc of want) {
     const got2 = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow });
     if (!got2.ok) {
       console.log(`  FAIL ${pad(nm, 24)} 도달 못 했어요 — ${got2.missed.join(' · ')}`);
+      bad += 1;
+      continue;
+    }
+
+    /* ★재기 **전에** 잴 것이 있는지 본다(위 `HAS_CONTENT` 의 까닭).
+       빈 화면·실패 면은 모든 잣대를 0 으로 통과시킨다. */
+    const content = await s.evaluate(HAS_CONTENT);
+    if (content.err || content.nodes < MIN_NODES) {
+      console.log(`  FAIL ${pad(nm, 24)} 잴 것이 없어요` + ` — ${content.err ? '실패 면이 서 있어요' : `본문 노드 ${content.nodes}개`}` + ' (빈 화면은 모든 잣대를 통과하므로 재지 않습니다)');
       bad += 1;
       continue;
     }

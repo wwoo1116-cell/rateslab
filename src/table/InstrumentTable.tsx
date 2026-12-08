@@ -29,7 +29,7 @@ import {
 } from './columns';
 import type { Row } from './rows';
 import { hasTheta, THETA_LABEL, THETA_TITLE, thetaTitle } from './theta';
-import { HEADER_H, OVERSCAN, ROW_H } from './rowHeight';
+import { FOOT_H, HEADER_H, OVERSCAN, ROW_H } from './rowHeight';
 import { byAbsChange, byTenor, unmappedRows } from './sortKey';
 import { directionClass, directionGlyph, tintStyle, unsignedDelta } from './tint';
 import { ROW_ATTR, ROW_SELECTOR, useFlipReorder } from './useFlipReorder';
@@ -617,6 +617,32 @@ export function InstrumentTable({
    * cannot disagree. */
   const colCount = 2 + cols.bases.length + 1;
 
+  /**
+   * ★★★ **이 컴포넌트는 `height` 보다 높았다** — 바닥 알림 줄 때문에 [2026-12-08].
+   *
+   * `<Table height={height}>` 는 **스크롤 통**의 높이이고, 그 아래 알림 줄
+   * (「N개 열이 폭에 맞춰 숨었어요」·「정렬 키가 없는 종목 N개」)이 **더** 선다.
+   * 그래서 컴포넌트의 실제 높이는 `height + 알림줄` 이었는데, 부르는 쪽 셋
+   * (`app/page.tsx` · `app/scale/page.tsx` · `ui/OverviewColumns.tsx`)은 전부
+   * `height` 가 컴포넌트의 높이라고 믿고 카드 높이를 거기서 뺀다. 카드는
+   * `overflow: hidden` 이라 **넘친 만큼이 조용히 잘렸다.**
+   *
+   * 실측(1920×911, `measure/viewport911.mjs`): 백테스트 종목군 **여덟 탭**
+   * (스프레드·플라이·포워드·변동성·현금채권·ASW·국채선물·퓨처스왑)이 라이트·
+   * 다크 양쪽에서 「세로 잘림 +8px(상자 714px)」. 아웃라이트만 통과했는데,
+   * 그 탭은 배너 몫(`BANNER_H`)을 빼므로 우연히 8px 이 남았기 때문이다 —
+   * 즉 **통과한 쪽이 요행**이었다.
+   *
+   * 잘린 것이 장식이 아니라 **알림**이라 등급이 높다: 열이 숨었다는 사실을
+   * 화면이 말하려는 그 줄이 보이지 않는다(캐논 §말줄임 3 — 잘림·겹침은 같은 등급).
+   *
+   * 고치는 법은 **높이 규약을 지키는 것**이다. 알림이 설 때만 그 몫을 스크롤
+   * 통에서 빼고, 안 설 때는 줄을 아예 안 그린다 — 빈 줄을 세워 두고 상수를
+   * 빼면 알림이 없는 화면이 24px 을 공짜로 잃는다.
+   */
+  const ladderNote = !quietLadderNote && cols.hidden > 0;
+  const footNote = ladderNote || unmapped.length > 0;
+
   /* 표의 host — raw `<div style>` 이 아니라 `Box` 다. 폭은 style prop 이 진다
    * (cds-code: style prop > inline style).
    *
@@ -653,7 +679,7 @@ export function InstrumentTable({
            scroll container unconstrained. The virtualiser then has no viewport
            and windows against the whole document.
            It must be a NUMBER of pixels. Measured, not inferred. */
-        height={height}
+        height={height - (footNote ? FOOT_H : 0)}
         compact={compact}
         accessibilityLabel="종목"
       >
@@ -861,16 +887,20 @@ export function InstrumentTable({
         </TableBody>
       </Table>
 
-      <HStack justifyContent="space-between" paddingY={0.5}>
-        <TextCaption as="span" color="fgMuted">
-          {!quietLadderNote && cols.hidden > 0 ? `${cols.hidden}개 열이 폭에 맞춰 숨었어요` : ''}
-        </TextCaption>
-        {unmapped.length > 0 ? (
-          <TextCaption as="span" className="sr-up">
-            정렬 키가 없는 종목 {unmapped.length}개
+      {/* 알림이 있을 때만 선다 — 위 `footNote` 주석의 까닭. 높이는 선언값이고
+          (내용이 자라서 규약을 깨지 않게) 그 수만큼 위 스크롤 통에서 뺐다. */}
+      {footNote ? (
+        <HStack justifyContent="space-between" paddingY={0.5} style={{ height: FOOT_H }}>
+          <TextCaption as="span" color="fgMuted">
+            {ladderNote ? `${cols.hidden}개 열이 폭에 맞춰 숨었어요` : ''}
           </TextCaption>
-        ) : null}
-      </HStack>
+          {unmapped.length > 0 ? (
+            <TextCaption as="span" className="sr-up">
+              정렬 키가 없는 종목 {unmapped.length}개
+            </TextCaption>
+          ) : null}
+        </HStack>
+      ) : null}
     </Box>
   );
 }

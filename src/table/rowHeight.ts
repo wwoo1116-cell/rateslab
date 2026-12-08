@@ -64,6 +64,22 @@ export const ROW_H = 60;
 /** The header is its own height — sticky, and not part of the virtual window. */
 export const HEADER_H = 40;
 
+/**
+ * 표 **아래** 알림 줄의 높이 [2026-12-08].
+ *
+ * 「N개 열이 폭에 맞춰 숨었어요」·「정렬 키가 없는 종목 N개」가 서는 줄이다.
+ * 이 수가 **선언돼야 하는** 까닭은 `ROW_H` 와 같다: 부르는 쪽은 `height` 가
+ * 컴포넌트의 높이라고 믿고 카드 높이를 거기서 빼는데, 알림 줄이 그 밑에 더
+ * 서면 컴포넌트가 `height` 보다 높아지고 카드는 `overflow: hidden` 이라
+ * **넘친 만큼을 조용히 자른다**. 실측 2026-12-08(1920×911): 백테스트 종목군
+ * 여덟 탭이 라이트·다크 양쪽에서 8px 잘려 있었고, 잘린 것이 바로 이 알림이었다.
+ *
+ * 24 = CDS caption 줄상자 16 + `paddingY={0.5}` 양쪽 4+4. 내용이 자라서 규약을
+ * 깨지 않게 **줄에 직접 박고** 같은 수를 스크롤 통에서 뺀다. 알림이 없으면
+ * 줄을 아예 안 그리므로 그 화면은 한 픽셀도 잃지 않는다.
+ */
+export const FOOT_H = 24;
+
 /** How many rows to render beyond the visible window. Small enough that the node
  * count stays viewport-bound, large enough that a fast scroll does not show gaps. */
 export const OVERSCAN = 8;
