@@ -257,6 +257,15 @@ const el = [...document.querySelectorAll('button, [role="button"], a, [tabindex]
   .find((e) => (e.textContent || '').trim() === want && vis(e));
 if (!el) return 'NOT_FOUND';
 el.focus();
+/* ★ el.focus() 만으로는 **탭이 활성이 아닐 때** focus 이벤트가 안 난다.
+   measure.mjs 는 탭 하나를 재활용하며 Page.navigate 로 옮겨 다니고,
+   viewport911.mjs 는 표면마다 새 탭을 열어서 **같은 조리법이 한쪽에서만 통했다**
+   (실측 2026-12-08: 911 자는 패널을 열고 measure 자는 못 열었다).
+   패널은 hover 로도 열리므로(ui/TopNav.tsx) 둘 다 손으로 썴 준다.
+   ⚠이 블록은 템플릿 문자열이라 주석에 백틱을 쓰면 거기서 끝난다. */
+for (const type of ['focusin', 'pointerenter', 'mouseenter', 'mouseover']) {
+  el.dispatchEvent(new Event(type, { bubbles: type === 'focusin' || type === 'mouseover' }));
+}
 return 'OK';
 `;
 /** 보이는 글자 또는 선택자로 하나를 누른다.

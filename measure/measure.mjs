@@ -334,8 +334,20 @@ async function main() {
          바로 다음엔 **48** 로 나왔다(2026-10-28). 자료를 기다리는 동안 DOM 이
          1.8초 넘게 안 움직이면 「앉았다」가 되고, 껍데기를 재고 초록이 된다.
          그래서 「몇 초 기다렸나」가 아니라 **「전에 본 만큼 찼나」**를 묻는다. */
+      /* ★★★ 기대치는 **그 표면의 이름**으로 잡고, 예열도 **본 측정과 같은 자리까지**
+         간다 [2026-12-08].
+
+         종전엔 주소로 키를 잡고 클릭을 안 했다. 그런데 Portfolio 북 탭 다섯이
+         **주소 하나를 같이 쓴다**(`?g=portfolio` + `tab:`). 그래서 다섯이 한 칸을
+         두고 `Math.max` 로 겨뤘고, 제일 큰 Backtest(808)가 MR(315)·Momentum(414)
+         의 기대치가 되어 **멀쩡한 화면 둘이 「껍데기를 쟀다」로 빨개졌다.**
+         내가 목록에 서브탭을 더하면서 드러난, 내 쪽 결함이다.
+
+         이름은 `guards/screen-inventory.test.ts` 가 **겹치지 않음을 보장**한다. */
+      await reach(s, surface.clicks, (ms) => new Promise((r) => setTimeout(r, ms)));
+      await settle(s, { floor: 900, cap: 20000, stable: 2 });
       const n = await s.evaluate('return document.querySelectorAll("main *, body > div *").length');
-      expect.set(surface.url, Math.max(expect.get(surface.url) ?? 0, Number(n) || 0));
+      expect.set(surface.name, Math.max(expect.get(surface.name) ?? 0, Number(n) || 0));
       process.stdout.write('.');
     }
     console.log('\n');
@@ -371,8 +383,8 @@ async function main() {
         );
 
       for (const surface of PATHS) {
-        const out = await measureOne(s, surface.url, surface.clicks ?? [], expect.get(surface.url) ?? 0, surface.expectWindow, surface.expectPanel);
-        out.expected = expect.get(surface.url) ?? 0;
+        const out = await measureOne(s, surface.url, surface.clicks ?? [], expect.get(surface.name) ?? 0, surface.expectWindow, surface.expectPanel);
+        out.expected = expect.get(surface.name) ?? 0;
         out.sameWidthAsWarmup = W === WIDTHS[0];
         const fail = judge(out);
         for (const t of out.smallButSpaced ?? []) spaced.add(t);

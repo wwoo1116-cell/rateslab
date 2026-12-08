@@ -302,8 +302,21 @@ const PM_LONGEST: Record<string, string> = {
   '진입 규칙': '밴드 복귀',
 };
 
+/* ★★★ **죽은 화면을 겨누고 있다 — 고쳐질 때까지 `fixme`** [2026-12-08].
+ *
+ * 이 시험들이 기다리는 「룩백 (일)」은 `src/pm/PortfolioPage.tsx` 에만 있고, 그
+ * 파일은 2026-12-07 에 깃발 분기가 지워진 뒤로 **아무 라우트도 안 그린다**.
+ * 그래서 화면 결함이 하나도 없는데도 120초를 기다리다 죽는다 — 관문을 영원히
+ * 빨갛게 두면 관문이 쓸모없어지고, 그냥 지우면 **되살릴 때 돌아올 자리**가
+ * 없어진다. 그래서 지우지 않고 `fixme` 로 둔다: 목록에 남고, 세면 세어지고,
+ * 그 화면이 살아나거나 같은 불변식이 Portfolio Trading 으로 옮겨지는 날
+ * 한 줄만 지우면 된다.
+ *
+ * 잃은 것은 **그 화면의 열두 칸 폭·틈**과 **청산 칸이 글자를 담는지** 둘이다.
+ * 같은 부류의 살아 있는 보장은 위 「백테스트 북」 블록이 계속 진다.
+ * 자세한 것은 `docs/AUDIT_2026-12-08_decisions.md` D-B. */
 for (const vp of VIEWPORTS) {
-  test(`포트폴리오 담는 줄 · ${vp.name} — 열두 칸의 폭과 틈`, async ({ page }) => {
+  test.fixme(`포트폴리오 담는 줄 · ${vp.name} — 열두 칸의 폭과 틈`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto('/?g=portfolio');
     await page.getByText('룩백 (일)', { exact: true }).waitFor();
@@ -420,7 +433,8 @@ test.describe('다른 화면들 · 1440', () => {
     expect(w!, '폭이 손 상수 200 그대로예요 — 유도가 안 걸렸어요').not.toBe(200);
   });
 
-  test('포트폴리오 표 — 청산 칸이 글자를 담는다', async ({ page }) => {
+  /* 위 D-B 와 같은 까닭으로 `fixme` — 겨누는 화면이 죽어 있다. */
+  test.fixme('포트폴리오 표 — 청산 칸이 글자를 담는다', async ({ page }) => {
     /* 오늘 넣은 칸이고 손 상수 104 였다 — 날짜 열 글자(73.2)에 크롬(34)과 편집
        여유를 더하면 104 로는 **모자랐다**(죽은 폭 −18.7). 좁은 쪽 실패는 넓은
        쪽보다 나쁘다: 글자가 잘린다. */
