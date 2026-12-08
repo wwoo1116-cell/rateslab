@@ -70,15 +70,15 @@ def yields() -> pd.DataFrame:
     ir["irs_date"] = pd.to_datetime(ir["irs_date"]).dt.strftime("%Y-%m-%d")
     ir = ir.set_index("irs_date").rename(columns={v: f"IRS:{k}" for k, v in IRS_COL.items()})
 
-    from app import creditmatrix as cm
-    cols = ", ".join(c for c, _l, _y in cm.TENOR_COLS)
+    from app.creditmatrix import TENOR_COLS
+    cols = ", ".join(c for c, _lab, _yrs in TENOR_COLS)
     cr = pd.read_sql(f"SELECT bas_dt, bond_type, {cols} FROM sim_portfolio.credit_matrix "
                      "ORDER BY bas_dt", e)
     cr["bas_dt"] = pd.to_datetime(cr["bas_dt"]).dt.strftime("%Y-%m-%d")
     frames = [ir]
     for bt, g in cr.groupby("bond_type"):
         g = g.set_index("bas_dt").drop(columns=["bond_type"])
-        g.columns = [lab for _c, lab, _y in cm.TENOR_COLS]
+        g.columns = [lab for _col, lab, _yrs in TENOR_COLS]
         pre = "KTB" if bt == "KTB" else f"CREDIT:{bt}"
         frames.append(g.rename(columns={t: f"{pre}:{t}" for t in g.columns}))
     return pd.concat(frames, axis=1).sort_index().astype(float)
@@ -99,7 +99,8 @@ def pnl(pos: pd.DataFrame, y: pd.DataFrame, cost_mult: float = 1.0) -> pd.DataFr
     # cumulative PnL (the diff spans the gap) and only moves its attribution to the
     # next common day. Same rule as `mixedbook.py` ("한 달력 = 민평 ∩ IRS").
     need = y[list(dv.columns)].dropna(how="any")
-    dates = [d for d in need.index if d >= dv.index.min()]
+    first = str(dv.index.min())             # 색인은 "YYYY-MM-DD" **글자**다
+    dates = [d for d in need.index if str(d) >= first]
     dv = dv.reindex(dates).fillna(0.0)      # no ffill: a missing date means flat
     ybp = need.loc[dates] * 100.0
     dy = ybp.diff().shift(-1)                      # move from t close to t+1 close
@@ -115,7 +116,8 @@ def pnl(pos: pd.DataFrame, y: pd.DataFrame, cost_mult: float = 1.0) -> pd.DataFr
     turn = dv.diff()
     turn.iloc[0] = dv.iloc[0]
     # the trade decided at t is executed into t+1, so its cost books with that mtm
-    cost = (sum(turn[c].abs() * rt[c] / 2.0 for c in dv.columns) * cost_mult).shift(1)
+    cost = (sum((turn[c].abs() * rt[c] / 2.0 for c in dv.columns),
+                start=pd.Series(0.0, index=dv.index)) * cost_mult).shift(1)
 
     out = pd.DataFrame({"mtm": mtm, "carry": carry, "cost": cost}).fillna(0.0)
     out["total"] = out["mtm"] + out["carry"] - out["cost"]

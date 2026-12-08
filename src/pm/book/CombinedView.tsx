@@ -576,6 +576,19 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
           {eok(data.costTotals.traded)}
         </span>
       </Box>
+      {/* ★「비용 비중」이 **무엇을 무엇으로 나눈 것인지** 글자로 적는다
+          [OWNER 2026-12-08]. KPI 칸은 61.2% 라는 수만 세웠고, 그 수가 「총비용 ÷
+          (연손익 + 총비용)」이라는 사실은 어디에도 없었다 — 보는 사람이 「손익의
+          61%가 비용」이라고 읽는다(그건 분모가 연손익일 때의 말이다). */}
+      <Box alignItems="baseline" style={{ gap: 8 }}>
+        <Text as="span" font="legal" color="fgMuted">
+          {'비용 비중 = 총비용 ÷ 총이익'}
+        </Text>
+        <Box style={{ flexGrow: 1 }} />
+        <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
+          {`${eokAbs(data.costBreakdown.ownCost + data.costBreakdown.bookCost)} ÷ ${eokAbs(data.costBreakdown.gross)}`}
+        </span>
+      </Box>
       <Box alignItems="baseline" style={{ gap: 8 }}>
         <Text as="span" font="legal" color="fgMuted">상계 절감</Text>
         <Box style={{ flexGrow: 1 }} />
@@ -699,7 +712,8 @@ export function CombinedView({ data, height, cost, onCost }: {
     },
     { key: 'recovery', label: '회복', value: recoveryText(data.kpi.recoveryDays),
       spark: sp.recoveryDays },
-    { key: 'cost', label: '비용 비중', value: pct1(data.kpi.costShare),
+    // ★칸 이름이 분모를 말한다 — 표 아래 줄이 그 수를 둘 다 세운다.
+    { key: 'cost', label: '비용 비중 (총비용÷총이익)', value: pct1(data.kpi.costShare),
       spark: sp.costShare },
     { key: 'risk', label: '위험 배수', value: `${plain(data.kpi.riskMult, 2)}×`,
       spark: sp.riskMult },
