@@ -77,10 +77,36 @@ export function useBookHeight(ref: React.RefObject<HTMLElement | null>): number 
     // 내비가 접히거나 글꼴이 늦게 와서 위치가 바뀌는 자리를 잡는다
     const ro = new ResizeObserver(measure);
     ro.observe(document.body);
-    const strip = document.querySelector('.sr-strip');
-    if (strip) ro.observe(strip);          // 띠가 접히면 다시 잰다
+    /* ★띠는 **늦게 선다** [실측 2026-12-08]. `BottomStrip` 은 기준점 행이 오기
+       전에는 `null` 을 돌려준다(그 파일 79행 — 빈 띠는 「고장」으로 읽힌다).
+       그래서 처음 잴 때 `.sr-strip` 이 **아예 없고**, 없는 노드는
+       `ResizeObserver` 가 못 본다. 띠가 뒤늦게 서도 아무도 다시 안 재서 위
+       주석이 막으려던 그 결함이 **그대로 있었다** — 네 탭 전부에서 패널 카드
+       바닥 893 · 띠 꼭대기 877, 즉 **16px 이 띠 밑**이었고 Backtest 의 대사
+       마지막 줄(「결합 북」)과 RV 보유의 「합계」 행이 거기서 잘렸다.
+       `document.body` 는 창 높이에 묶여 있어 띠가 서도 안 움직인다 — 그래서
+       **띠를 찾을 때까지만** 다시 잰다(찾으면 바로 멈추고 RO 가 이어받는다). */
+    let waiting: ReturnType<typeof setInterval> | null = null;
+    const attach = () => {
+      const strip = document.querySelector('.sr-strip');
+      if (!strip) return false;
+      ro.observe(strip);                   // 띠가 접히면(34↔12) 다시 잰다
+      measure();
+      return true;
+    };
+    if (!attach()) {
+      const t0 = Date.now();
+      waiting = setInterval(() => {
+        // 30초 안에 안 서면 띠가 없는 화면이다 — 영원히 돌지 않는다.
+        if (attach() || Date.now() - t0 > 30_000) {
+          if (waiting) clearInterval(waiting);
+          waiting = null;
+        }
+      }, 250);
+    }
     return () => {
       window.removeEventListener('resize', measure);
+      if (waiting) clearInterval(waiting);
       ro.disconnect();
     };
   }, [ref]);

@@ -725,8 +725,17 @@ export function CombinedView({ data, height, cost, onCost }: {
   // 그만큼(stripH + GAP 한 칸) 줄어든다.
   const kpiH = 60;
   const stripH = 48;
-  const rows: readonly [number, number] = [1, 1.06];
-  const body = height - kpiH - stripH - GAP * 3;
+  /* 1.06 → **1.14** [실측 2026-12-08]. 띠 겹침을 고쳐(격자가 34px 올라왔다)
+     아랫 행이 34px 짧아지자 「한도 사용」의 마지막 줄(현금)이 **10px 잘렸다** —
+     그 패널은 아홉 줄이라 행에서 가장 키가 크다. 비율로 11px 을 되돌린다
+     (실측 h2 305 → 316, 잘림 0). 윗 행은 차트라 11px 을 그냥 받는다. */
+  const rows: readonly [number, number] = [1, 1.14];
+  /* ★칸 사이 틈은 **셋**이다(kpi–띠 · 띠–row1 · row1–row2) — 그런데 아래
+     `h2` 가 한 번 더 뺀다. `GAP * 3` 이면 8px 이 두 번 빠져 격자가 제 높이보다
+     8px 작게 선다(실측 2026-12-08: 쓰인 높이 732 / 받은 높이 740). 아낀 것이
+     아니라 **잃은 것**이고, 그 8px 이 없어서 위아래 행이 서로 2px 을 다퉜다.
+     `BOTTOM_PAD`(10px)가 이미 바닥 숨구멍을 지므로 여기서 또 남길 까닭이 없다. */
+  const body = height - kpiH - stripH - GAP * 2;
   const tot = rows[0] + rows[1];
   const h1 = Math.floor((body * rows[0]) / tot);
   const h2 = body - h1 - GAP;
