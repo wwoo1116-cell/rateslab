@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { Session, newTab, sleep, until } from './cdp.mjs';
-import { SURFACES, reach } from './surfaces.mjs';
+import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 const OUT = process.argv[2] || path.resolve(import.meta.dirname, '..', 'shots-full');
@@ -64,7 +64,28 @@ for (const sc of want) {
         { width: W, height: H, deviceScaleFactor: 1, mobile: false });
       await until(s, 'document.readyState === "complete"', { timeout: 90000 });
       /* 배색은 심고 **되돌아가야** 걸린다(`viewport911.mjs::applyMode` 의 까닭). */
-      await sleep(500);
+      /* ★★★ **빈 문서에 심으면 아무 데도 안 심긴다** [2026-12-08 실측].
+       *
+       * `newTab(url)` 은 대상을 만들자마자 돌아오고, 그 순간의 문서는 아직
+       * `about:blank` 일 수 있다. 그런데 `document.readyState` 는 그 빈 문서에서도
+       * 곧바로 `complete` 라서, 첫 기다림이 **항해 전에** 풀린다. 그 자리에서
+       * `localStorage` 에 배색을 적으면 **다른 출처의 저장소**에 적는 것이고,
+       * 이어지는 새로고침은 그 값을 못 본다.
+       *
+       * 그래서 Next 가 라우트를 **처음 컴파일하는 느린 화면에서만** 터졌다 —
+       * 실측으로 `/chart`·`/scale`·`/terminal`·`아웃라이트 · 행 고름`·`Setting` 이
+       * 「배색을 light 로 못 맞췄어요(지금 dark)」로 떨어졌고, 같은 코드를 손으로
+       * 한 단계씩 돌리면 500ms 만에 멀쩡히 걸렸다. 「가끔 실패하는 자」의 정체다.
+       *
+       * ⇒ 심기 전에 **진짜 그 문서에 와 있는지**를 묻는다(출처가 맞고 본문이 있다).
+       */
+      await until(
+        s,
+        `location.origin === ${JSON.stringify(new URL(BASE).origin)}`
+          + ` && document.readyState === 'complete' && !!document.body`
+          + ` && document.body.children.length > 0`,
+        { timeout: 120000 },
+      );
       await s.evaluate(
         'return (() => { try { localStorage.setItem("sr-scheme", '
         + JSON.stringify(MODE) + '); return true; } catch { return false; } })()');
@@ -78,6 +99,7 @@ for (const sc of want) {
       await sleep(4000);
 
       const got = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow, expectPanel: sc.expectPanel });
+      await s.evaluate(HIDE_DEV_BADGE);
       await s.evaluate(STRIP_OPEN);
       await sleep(700);
 

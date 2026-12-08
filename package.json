@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "e2e": "playwright test",
     "measure": "node measure/measure.mjs",
-    "release:check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release_check.ps1"
+    "release:check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release_check.ps1",
+    "gate": "node scripts/gate.mjs"
   },
   "dependencies": {
     "@coinbase/cds-common": "9.29.0",

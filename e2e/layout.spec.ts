@@ -471,10 +471,25 @@ test.describe('다른 화면들 · 1440', () => {
  * 다르면 여기서 터진다. 어긋나면 모든 폭이 조용히 틀려지고, 화면은 멀쩡해
  * 보인다 — 오늘 세 번 밟은 그 얼굴이라 사람 눈에 기대면 안 된다.
  */
+/* ★ 이 시험은 **죽은 화면을 기다리고 있었다** [2026-12-08].
+ *
+ * `/?g=portfolio` 로 가서 「룩백 (일)」을 기다렸는데, 그 글자는 `pm/PortfolioPage.tsx`
+ * 에만 있고 그 파일은 2026-12-07 이후 **아무 라우트도 안 그린다**(깃발 분기가
+ * 지워졌다). 그래서 120초를 기다리다 죽었다 — 화면 결함이 아니라 **시험의 전제**가
+ * 낡은 것이었고, 네 시험이 전부 같은 한 줄 때문이었다.
+ *
+ * 이 시험만은 **살려야 한다**: 재는 것이 「`.sr-fitprobe` 의 활자 = 살아 있는
+ * 컨트롤의 활자」이고, 둘이 갈리면 그 활자로 계산한 **앱의 모든 열 폭이 조용히
+ * 틀려진다**(아래 실패 문구가 그렇게 적혀 있다). 특정 화면의 성질이 아니라
+ * 앱 전체의 불변식이라, 살아 있는 입력이 있는 화면이면 어디서든 똑같이 는다.
+ *
+ * ⇒ 같은 파일의 백테스트 북 시험들이 이미 쓰고 있는, **살아 있는** 주소로 옮긴다. */
 test('탐침 활자 = 컨트롤 값 활자 · 1440', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/?g=portfolio');
-  await page.getByText('룩백 (일)', { exact: true }).waitFor();
+  await page.goto(
+    '/?g=outright&bt=' + encodeURIComponent('CB:KTB:3M,1,10000000000,2026-08-24'),
+  );
+  await page.getByText('청산일', { exact: true }).first().waitFor();
   await settle(page);
   const pair = await page.evaluate(() => {
     const probe = document.querySelector<HTMLElement>('.sr-fitprobe');

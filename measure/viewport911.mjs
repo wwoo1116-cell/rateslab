@@ -22,7 +22,7 @@
  *   SAURON_W / SAURON_H           자를 바꿔서 (기본 1920×911)
  */
 import { Session, newTab, sleep, until } from './cdp.mjs';
-import { SURFACES, reach } from './surfaces.mjs';
+import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 const W = Number(process.env.SAURON_W || 1920);
@@ -384,7 +384,28 @@ for (const sc of want) {
      *  **앞 문서(라이트)를 재고 「다크」라 적는다**. 실측 2026-12-08: 그 꼴로
      *  다크 패스가 "지금 light" 로 떨어졌다. 그래서 ① 한 숨 두고 ② `Page.reload`
      *  로 돌리고 ③ **글자가 정말 바뀔 때까지 기다린다**. 못 바뀌면 재지 않는다. */
-    await sleep(500);
+    /* ★★★ **빈 문서에 심으면 아무 데도 안 심긴다** [2026-12-08 실측].
+     *
+     * `newTab(url)` 은 대상을 만들자마자 돌아오고, 그 순간의 문서는 아직
+     * `about:blank` 일 수 있다. 그런데 `document.readyState` 는 그 빈 문서에서도
+     * 곧바로 `complete` 라서, 첫 기다림이 **항해 전에** 풀린다. 그 자리에서
+     * `localStorage` 에 배색을 적으면 **다른 출처의 저장소**에 적는 것이고,
+     * 이어지는 새로고침은 그 값을 못 본다.
+     *
+     * 그래서 Next 가 라우트를 **처음 컴파일하는 느린 화면에서만** 터졌다 —
+     * 실측으로 `/chart`·`/scale`·`/terminal`·`아웃라이트 · 행 고름`·`Setting` 이
+     * 「배색을 light 로 못 맞췄어요(지금 dark)」로 떨어졌고, 같은 코드를 손으로
+     * 한 단계씩 돌리면 500ms 만에 멀쩡히 걸렸다. 「가끔 실패하는 자」의 정체다.
+     *
+     * ⇒ 심기 전에 **진짜 그 문서에 와 있는지**를 묻는다(출처가 맞고 본문이 있다).
+     */
+    await until(
+      s,
+      `location.origin === ${JSON.stringify(new URL(BASE).origin)}`
+        + ` && document.readyState === 'complete' && !!document.body`
+        + ` && document.body.children.length > 0`,
+      { timeout: 120000 },
+    );
     await applyMode(s, MODE);
     await s.send('Page.reload', { ignoreCache: false });
     await until(s, 'document.readyState === "complete"', { timeout: 90000 });
@@ -409,6 +430,9 @@ for (const sc of want) {
       bad += 1;
       continue;
     }
+
+    /* 개발 배지를 먼저 걷는다 — 제품에 없는 상자가 가림 잣대의 입력이 되면 안 된다. */
+    await s.evaluate(HIDE_DEV_BADGE);
 
     /* ★재기 **전에** 잴 것이 있는지 본다(위 `HAS_CONTENT` 의 까닭).
        빈 화면·실패 면은 모든 잣대를 0 으로 통과시킨다. */
@@ -479,6 +503,19 @@ for (const sc of want) {
  }
 }
 console.log(bad
-  ? `\n빨강 ${bad} 줄 — **고치는 것은 이 패스의 일이 아니다**(재는 것이 일).`
+  ? `\n빨강 ${bad} 줄.`
   : `\n${want.length} 화면 전부 통과.`);
-process.exit(0);
+
+/**
+ * ★★★ **빨강이면 1 로 죽는다** [OWNER 2026-12-08].
+ *
+ * 이 자는 2026-12-08 까지 빨강을 **세어서 찍고 그냥 0 으로 끝냈다.** 머리글의
+ * 「고치지 않는다 — 재고 적는다」가 출구 코드까지 번진 것인데, 둘은 다른 일이다:
+ * 고치는 것이 이 자의 일이 아닌 것은 맞고, **실패를 성공이라고 보고하는 것**은
+ * 그것과 아무 상관이 없다. 그래서 어떤 관문도 이 자를 막을 수 없었다 —
+ * 「빨강 62 줄」을 찍고 exit 0 이면 그 위에 세운 모든 초록이 거짓이다.
+ *
+ * 같은 층의 `measure.mjs` 는 처음부터 `process.exitCode = 1` 로 정직했다.
+ * 이제 둘 다 정직하고, `npm run gate` 가 다섯을 **출구 코드로만** 읽는다.
+ */
+process.exit(bad ? 1 : 0);

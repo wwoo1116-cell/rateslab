@@ -128,7 +128,22 @@ export function SettingView() {
     spec.basis === FUNDING_DEFAULT.basis && spec.spreadBp === FUNDING_DEFAULT.spreadBp;
 
   return (
-    <VStack gap={2} paddingY={1} maxWidth={640}>
+    /* ★★★ **두 열이다** [OWNER 2026-12-08 · 결정 6].
+     *
+     * 종전은 `maxWidth={640}` 한 열이었다. 1920×911 에서 그것은 두 가지를 한꺼번에
+     * 틀리는 모양이었다 — 오른쪽 **1,280px 이 비어 있는데** 내용은 아래로 넘쳐
+     * **223px 이 잘리고**(실측 `세로 잘림 +223px`), 겹쳐 그리기 카드의 「MA20」이
+     * 바닥 띠 밑으로 들어갔다(펼침 27px · 접힘 5px, 라이트·다크 넷 다).
+     * 「폭이 남는데 높이가 모자라다」는 한 열의 값이 화면과 무관하게 박혀 있을 때
+     * 나는 전형적인 꼴이다.
+     *
+     * 두 열로 나누면 쓰는 폭이 늘고 **쓰는 높이가 줄어서** 잘림과 가림이 같이
+     * 사라진다. 폭은 `flexBasis` 로 주고 `flexWrap` 으로 좁은 창에서 한 열로
+     * 되돌린다 — CDS 스타일 prop 이라 인라인 style 이 아니다(캐논 §UI 4).
+     * `maxWidth` 를 남겨 두는 까닭: 아주 넓은 창에서 한 줄이 끝없이 길어지면
+     * 읽는 거리가 늘어난다. */
+    <HStack gap={2} paddingY={1} width="100%" alignItems="flex-start" flexWrap="wrap">
+      <VStack gap={2} flexGrow={1} minWidth={0} flexBasis={560} maxWidth={760}>
       <VStack className="sr-card" gap={1.5} padding={3}>
         <TextTitle3 as="h2">조달금리</TextTitle3>
         <TextBody as="p" color="fgMuted">
@@ -213,15 +228,20 @@ export function SettingView() {
         </VStack>
       </VStack>
 
-      <OverlayCard />
-
       <TextCaption as="p" color="fgMuted">
         조달비용은 <b>초기 투자금액</b>에 실경과일수 ÷ 365 로 붙어요. 이표를
         받아도 줄지 않아요 — 매수금액을 텀 레포로 통째로 조달한다고 봐요. 매도
         포지션에는 붙지 않아요: 공매도는 돈이 아니라 채권을 빌리는 것이고, 그
         비용은 이 화면이 아는 값이 아니에요.
       </TextCaption>
-    </VStack>
+      </VStack>
+
+      {/* 둘째 열 — 겹쳐 그리기. 조달금리와 **서로 안 읽는** 설정이라 나란히
+          세워도 읽는 순서가 깨지지 않는다(한쪽이 다른 쪽의 입력이면 못 나눈다). */}
+      <VStack gap={2} flexGrow={1} minWidth={0} flexBasis={560} maxWidth={760}>
+        <OverlayCard />
+      </VStack>
+    </HStack>
   );
 }
 

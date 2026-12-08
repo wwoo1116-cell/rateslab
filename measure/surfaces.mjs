@@ -201,6 +201,25 @@ export const WINDOWS = {
   papertrace: null,
 };
 
+/**
+ * ★★★ **개발 서버의 배지를 숨긴다** [2026-12-08].
+ *
+ * `next dev` 는 화면 왼쪽 아래에 동그란 오버레이 단추(`nextjs-portal`)를 띄운다.
+ * 제품에는 **없는 것**인데 우리 자와 그림에는 들어온다:
+ *   · 독립 리뷰어 **둘이** 그걸 보고 「아바타가 티커 첫 칸을 덮는다」를
+ *     **모든 화면에 대해** 결함으로 올렸다. `src` 에는 아바타도 티커도 없다.
+ *   · 바닥 왼쪽에 고정된 상자라 가림·겹침 잣대의 입력이기도 하다.
+ *
+ * 그래서 재기 전·찍기 전에 끈다. 끄는 것이지 **고치는 것이 아니다** — 제품의
+ * 결함이 아니라 자의 오염이었다.
+ */
+export const HIDE_DEV_BADGE = `
+for (const sel of ['nextjs-portal', '[data-nextjs-toast]', '#__next-build-watcher']) {
+  for (const el of document.querySelectorAll(sel)) el.remove();
+}
+return true;
+`;
+
 /* ── 도달 절차를 브라우저 안에서 수행하는 글자들 ───────────────────────────── */
 
 /** `[role="tab"]` 중 그 라벨. 상단 내비의 같은 낱말을 집지 않는다. */
