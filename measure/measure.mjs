@@ -250,7 +250,7 @@ async function applyMode(s, mode) {
   );
 }
 
-async function measureOne(s, pathname, clicks = [], want = 0, expectWindow = false) {
+async function measureOne(s, pathname, clicks = [], want = 0, expectWindow = false, expectPanel = false) {
   await s.send('Page.navigate', { url: BASE + pathname });
   const ready = await until(s, 'document.readyState === "complete" && document.body.children.length > 0');
   if (!ready) throw new Error(`화면이 안 떴다 — dev 서버가 도는지 본다: ${BASE}${pathname}`);
@@ -269,7 +269,7 @@ async function measureOne(s, pathname, clicks = [], want = 0, expectWindow = fal
      한 어휘로 들어온다. 북 서브탭 넷을 이 자가 못 보던 까닭이 그 어휘가 없던
      것이었다. 못 닿으면 `missed` 로 올라가 `judge()` 가 빨강을 낸다. */
   const reached = await reach(s, clicks, (ms) => new Promise((r) => setTimeout(r, ms)),
-    { expectWindow });
+    { expectWindow, expectPanel });
   const missed = reached.missed;
   rest = await settle(s, { floor: 900 });
   const probe = readFileSync(path.resolve(import.meta.dirname, 'probe.js'), 'utf8');
@@ -370,7 +370,7 @@ async function main() {
         );
 
       for (const surface of PATHS) {
-        const out = await measureOne(s, surface.url, surface.clicks ?? [], expect.get(surface.url) ?? 0, surface.expectWindow);
+        const out = await measureOne(s, surface.url, surface.clicks ?? [], expect.get(surface.url) ?? 0, surface.expectWindow, surface.expectPanel);
         out.expected = expect.get(surface.url) ?? 0;
         out.sameWidthAsWarmup = W === WIDTHS[0];
         const fail = judge(out);

@@ -403,7 +403,7 @@ for (const sc of want) {
     await sleep(4000);   // 적재물·차트가 설 틈. 빈 화면을 재면 거짓 초록이다.
     /* 도달 절차는 공용이다(`surfaces.mjs::reach`) — 탭·계열 토글·선택자·글자가
        한 어휘로 들어온다. 못 도달하면 **재지 않고 빨강**이다. */
-    const got2 = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow });
+    const got2 = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow, expectPanel: sc.expectPanel });
     if (!got2.ok) {
       console.log(`  FAIL ${pad(nm, 24)} 도달 못 했어요 — ${got2.missed.join(' · ')}`);
       bad += 1;

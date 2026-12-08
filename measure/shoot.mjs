@@ -77,7 +77,7 @@ for (const sc of want) {
         { timeout: 30000 });
       await sleep(4000);
 
-      const got = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow });
+      const got = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow, expectPanel: sc.expectPanel });
       await s.evaluate(STRIP_OPEN);
       await sleep(700);
 

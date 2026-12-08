@@ -104,13 +104,15 @@ export const SURFACES = [
   { name: 'Strategy · credit-rv 전구간', url: '/?g=strategy&s=credit-rv&rw=all' },
 
   /* ── 메가 패널 — `PANELED` 셋 [ui/nav.ts] ────────────────────────────────
-     ★ 패널은 **hover/focus** 로 열린다. CDP 의 `el.click()` 은 mousedown 이
-       `Pressable` 에 초점을 주기 때문에 통하고, 초점 없는 합성 `click` 이벤트로는
-       **안 열린다** — 다음 사람이 `dispatchEvent` 로 바꾸면 조용히 안 열린 패널을
-       재게 된다. */
-  { name: '메가 · Backtest', url: '/?g=all', clicks: ['Backtest'] },
-  { name: '메가 · Strategy', url: '/?g=all', clicks: ['Strategy'] },
-  { name: '메가 · Lab', url: '/?g=all', clicks: ['Lab'] },
+     ★★★ 패널은 **hover/focus** 로 열린다 — `el.click()` 로는 **안 열린다.**
+     첫 판에서 `clicks: ['Backtest']` 로 적었더니 클릭은 성공하고 패널 대신
+     **그 섹션으로 항해해 버렸고**, 자는 「도달했다」를 적었다. 독립 리뷰어가
+     그림 셋을 보고 「패널이 아예 없다」고 짚어서 드러났다 — 내가 이 패스에서
+     남의 조리법 셋을 두고 지적한 것과 **똑같은 거짓 초록**을 내가 새로 만든
+     것이다. 그래서 `focus:` 를 따로 두고, 열렸는지는 `expectPanel` 로 본다. */
+  { name: '메가 · Backtest', url: '/?g=all', clicks: ['focus:Backtest'], expectPanel: true },
+  { name: '메가 · Strategy', url: '/?g=all', clicks: ['focus:Strategy'], expectPanel: true },
+  { name: '메가 · Lab', url: '/?g=all', clicks: ['focus:Lab'], expectPanel: true },
 
   /* ── /terminal 의 네 면 + 겹치는 둘 ──────────────────────────────────────
      `?ta=` 가 면을 든다(`terminal/urlState.ts`). 바깥 하나만 재고 「터미널
@@ -227,6 +229,17 @@ off.forEach((b) => b.click());
 return off.length + on.length;
 `;
 
+/** 상단 내비 항목에 **초점을 준다** — 메가 패널은 `onFocus` 로 열린다.
+ *  누르면 패널이 아니라 그 섹션으로 **항해해 버린다**(실측 2026-12-08). */
+export const focusOne = (label) => `
+const want = ${JSON.stringify(label)};
+const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+const el = [...document.querySelectorAll('button, [role="button"], a, [tabindex]:not([tabindex="-1"])')]
+  .find((e) => (e.textContent || '').trim() === want && vis(e));
+if (!el) return 'NOT_FOUND';
+el.focus();
+return 'OK';
+`;
 /** 보이는 글자 또는 선택자로 하나를 누른다.
  *  글자를 기본으로 두는 까닭: CDS 의 원자 클래스는 빌드마다 바뀌지만 버튼
  *  글자는 캐논이 지키는 것이다. */
@@ -260,7 +273,7 @@ return 'OK';
  *
  * 돌려주는 것: `{ ok, missed, turnedOn }`.
  */
-export async function reach(s, clicks, sleep, { waitMs = 15000, settle = 2600, expectWindow = false } = {}) {
+export async function reach(s, clicks, sleep, { waitMs = 15000, settle = 2600, expectWindow = false, expectPanel = false } = {}) {
   const missed = [];
   let turnedOn = 0;
   for (const step of clicks ?? []) {
@@ -272,6 +285,8 @@ export async function reach(s, clicks, sleep, { waitMs = 15000, settle = 2600, e
       } else if (step.startsWith('series:')) {
         const n = Number(await s.evaluate(turnOnSeries(step.slice(7))));
         if (n > 0) { turnedOn += n; done = true; }
+      } else if (step.startsWith('focus:')) {
+        done = (await s.evaluate(focusOne(step.slice(6)))) === 'OK';
       } else {
         done = (await s.evaluate(clickOne(step))) === 'OK';
       }
@@ -307,6 +322,18 @@ export async function reach(s, clicks, sleep, { waitMs = 15000, settle = 2600, e
       if (!open) await sleep(600);
     }
     if (!open) missed.push('창이 안 열렸다(.sr-window 없음)');
+  }
+
+  /* 패널이 **정말 열렸나** — `.sr-mega`. 초점만 주고 넘어가면 패널 없는
+     화면을 재고 통과를 적는다(창의 `.sr-window` 와 같은 규율). */
+  if (expectPanel) {
+    let open = false;
+    const t0 = Date.now();
+    while (!open && Date.now() - t0 < 8000) {
+      open = (await s.evaluate('return !!document.querySelector(".sr-mega")')) === true;
+      if (!open) await sleep(500);
+    }
+    if (!open) missed.push('메가 패널이 안 열렸다(.sr-mega 없음)');
   }
 
   return { ok: missed.length === 0, missed, turnedOn };
