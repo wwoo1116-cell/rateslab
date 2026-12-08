@@ -62,9 +62,10 @@ RV_PARQUET = os.path.join(BACKEND, ".cache", "pf0_rv.parquet")
 LEDGER_JSON = os.path.join(BACKEND, "output", "sleeve_daily_ledger.json")
 OUT_JSON = os.path.join(BACKEND, "output", "pfbook.json")
 
-#: 전략별 DV01 배분의 기준 크기. 순 DV01 한도의 기본 위험(75%)을 셋이 나눠 쓴다.
+#: 오버레이 DV01 배분의 기준 크기. 오버레이 한도의 기본 위험(75%)을 **둘**이
+#: 나눠 쓴다 — RV 는 이 방을 안 먹는다(`bookpipe.OVERLAY_DV01_LIMIT` 의 그 뜻).
 #: 비중(0~1)을 DV01(원/bp)로 옮기는 **단 하나의 환산자**다.
-DV01_SCALE = bp.NET_DV01_LIMIT * bp.BASE_RISK
+DV01_SCALE = bp.OVERLAY_DV01_LIMIT * bp.BASE_RISK
 
 # ── ★척도를 맞추는 상수 하나 ────────────────────────────────────────────────
 #
@@ -85,7 +86,8 @@ DV01_SCALE = bp.NET_DV01_LIMIT * bp.BASE_RISK
 #
 # 유도: 일간 σ 가 X원인 포지션은 시장 일간 σ 가 Y bp 일 때 DV01 이 X/Y 다.
 #   dv01_고유[k] = σ[k] / MARKET_SIGMA_BP
-#   gross_고유    = 셋을 동일비중으로 섞은 것의 Σ|dv01_고유|
+#   gross_고유    = **오버레이 둘**을 동일비중으로 섞은 것의 Σ|dv01_고유|
+#                   (RV 를 섞으면 RV 가 바뀔 때 오버레이가 바뀐다 — 2026-12-08)
 #   BOOK_SCALE    = DV01_SCALE / gross_고유
 #
 # ★**순** DV01 이 아니라 **총(gross)** DV01 로 맞추는 까닭: MR 은 순0 이라 순 DV01 에
@@ -845,7 +847,15 @@ def book_scale(daily: dict[str, list[float]], sigma_bp: float) -> dict:
     """
     sigma_bp = sigma_bp or MARKET_SIGMA_BP
     dv01_unit = {k: bp.pstdev(daily[k]) / sigma_bp for k in KEYS}
-    gross_unit = sum(dv01_unit.values()) / len(KEYS)      # 동일비중 기준 총 DV01
+    # ★분모는 **오버레이뿐**이다 [OWNER 2026-12-08]. 이 배수가 키우는 것이
+    #  오버레이 하나이고(`dv01_of` 의 `k == "rv"` 가지가 RV 를 빼 놓는다), 재는
+    #  한도도 오버레이의 것(`OVERLAY_DV01_LIMIT`)이다. RV 를 분모에 섞으면
+    #  **RV 가 바뀔 때 오버레이 크기가 바뀐다** — 2026-12-08 실측: RV 가 헤지된
+    #  추상에서 실제 현물 북이 되자 σ 함의 DV01 이 108만→888만이 되어 배수가
+    #  20.09→6.10 으로 떨어졌고, 아무도 안 건드린 MR 기여가 5.62억→1.32억이
+    #  됐다. 오너 설계: 「RV 가 바뀌어도 오버레이 크기는 안 바뀐다.」
+    ovl = [k for k in KEYS if k in bp.OVERLAY_KEYS]
+    gross_unit = sum(dv01_unit[k] for k in ovl) / len(ovl)   # 동일비중 총 DV01
     scale = (DV01_SCALE / gross_unit) if gross_unit > 0 else 1.0
     return {"dv01Unit": dv01_unit, "scale": scale, "sigmaBp": sigma_bp,
             "grossUnit": gross_unit}

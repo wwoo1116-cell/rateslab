@@ -642,6 +642,31 @@ class TestCreditLotSizing:
         assert rb["lots"] == bp.RV_LOTS and rb["fixed"] is True
         assert rb["notional"] == pytest.approx(bp.CASH_LIMIT, abs=1.0)
 
+    def test_overlay_sizing_does_not_move_when_rv_moves(self):
+        """★오버레이 크기는 **RV 와 무관**하다 [OWNER 2026-12-08].
+
+        `book_scale` 의 분모가 셋 평균이던 동안 RV 가 바뀌면 오버레이가 바뀌었다 —
+        RV 가 헤지된 추상에서 실제 현물 북이 되자 σ 함의 DV01 이 108만→888만이
+        되고 배수가 20.09→6.10 으로 떨어져, 아무도 안 건드린 MR 의 기여가
+        5.62억→1.32억이 됐다. 오너 설계는 「RV 가 바뀌어도 오버레이 크기는 안
+        바뀐다」이고, 한도도 오버레이의 것(`OVERLAY_DV01_LIMIT`)이다.
+
+        순수 함수라 DB·캐시가 필요 없다 — RV 계열만 흔들어 배수를 두 번 잰다.
+        """
+        from pf0 import bookpipe_build as bb
+
+        base = {"rv": [1.0, -2.0, 3.0, -1.5] * 8,
+                "mr": [5.0, -4.0, 2.0, 1.0] * 8,
+                "momentum": [0.5, -0.3, 0.2, -0.1] * 8}
+        s0 = bb.book_scale(base, 4.0)["scale"]
+        for mult in (0.5, 2.0, 10.0):
+            shaken = dict(base, rv=[x * mult for x in base["rv"]])
+            s1 = bb.book_scale(shaken, 4.0)["scale"]
+            assert s1 == pytest.approx(s0, rel=1e-12), (mult, s0, s1)
+        # 그리고 오버레이가 바뀌면 **바뀐다** — 시험이 상수를 재는 것이 아니다.
+        louder = dict(base, mr=[x * 2.0 for x in base["mr"]])
+        assert bb.book_scale(louder, 4.0)["scale"] < s0 * 0.9
+
     def test_the_lot_plan_fills_ten_lots_without_breaking_the_half_cap(self):
         """★장수 배분의 순수 함수 판 — 이제 `rvbook.plan_lots` 가 그것이다.
 
