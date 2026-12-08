@@ -22,25 +22,53 @@
  *   SAURON_W / SAURON_H           자를 바꿔서 (기본 1920×911)
  */
 import { Session, newTab, sleep, until } from './cdp.mjs';
+import { SURFACES, reach } from './surfaces.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 const W = Number(process.env.SAURON_W || 1920);
 const H = Number(process.env.SAURON_H || 911);
 
-/** 오너가 이름으로 부른 일곱 화면. 북 탭은 주소에 없어 **글자를 눌러** 연다. */
-const SCREENS = [
-  { name: 'Portfolio · Backtest', url: '/?g=portfolio', tab: 'Backtest' },
-  { name: 'Portfolio · RV', url: '/?g=portfolio', tab: 'RV' },
-  { name: 'Portfolio · MR', url: '/?g=portfolio', tab: 'MR' },
-  { name: 'Portfolio · Momentum', url: '/?g=portfolio', tab: 'Momentum' },
-  { name: 'Portfolio · 시뮬레이션', url: '/?g=portfolio', tab: '시뮬레이션' },
-  /* ★Main 은 **MA 다섯을 다 켠 상태**로 잰다 [OWNER 2026-12-07]. 기본값(다 꺼짐)
-     으로 재면 칸이 적어 넘치지 않고, 그 초록은 넘치는 화면을 증명하지 않는다 —
-     2026-12-07 에 가로 구름이 바로 이 상태에서 나왔다. */
-  { name: 'Main (MA 다섯 켬)', url: '/?g=all', turnOn: 'MA' },
-  { name: 'Main (기본)', url: '/?g=all' },
-  { name: 'Lab', url: '/?g=lab' },
-];
+/**
+ * ★★★ 재는 **배색**. 기본은 라이트와 다크 둘 다 [2026-12-08].
+ *
+ * 이 자는 배색을 **아예 안 정하고 있었다.** 캐논 §하네스가 지시하는 크롬은
+ * `--user-data-dir=%TEMP%\sauron-cdp` 로 **프로필이 남는** 크롬이고, 이 파일의
+ * `turnOnSeries` 주석이 이미 "크롬 프로필이 토글 상태를 기억한다" 고 적어 두었다.
+ * 배색도 같은 프로필의 `localStorage['sr-scheme']` 에 산다 — 그래서 「여덟 화면
+ * 전부 통과」는 **앞 세션이 남겨 둔 쪽**을 잰 수였고, 어느 쪽인지 적혀 있지도
+ * 않았다. `measure.mjs` 는 같은 구멍을 2026-10-28 에 메우고 그 까닭을 적어
+ * 두었다: "값이 둘인데 한쪽만 재면, 다른 쪽이 깨져도 초록이 난다."
+ *
+ * 방향색은 라이트·다크가 **다른 값**이다(`theme/direction.css` 가 다크 쪽
+ * 실측까지 따로 적어 둔다) — 두 배색은 같은 화면의 두 상태다.
+ */
+const MODES = (process.env.SAURON_MODE || 'light,dark')
+  .split(',')
+  .map((x) => x.trim())
+  .filter((x) => x === 'light' || x === 'dark');
+
+/** 배색을 심고 **다시 들어간다.** `providers.tsx` 는 페인트 전 스크립트가 없어
+ *  첫 렌더가 라이트로 섰다가 effect 에서 바뀐다 — 심기만 하고 안 돌아가면
+ *  라이트를 재고 「다크 통과」라 적는다(`measure.mjs::applyMode` 와 같은 이유). */
+async function applyMode(s, mode) {
+  await s.evaluate(
+    'return (() => { try { localStorage.setItem("sr-scheme", ' +
+      JSON.stringify(mode) + '); return true; } catch { return false; } })()',
+  );
+}
+
+/** 심은 배색이 **정말 걸렸나**. 안 걸린 채로 재면 그 줄은 거짓말이다. */
+const SCHEME_NOW = String.raw`
+const el = document.querySelector('[data-sr-scheme]');
+return el ? el.getAttribute('data-sr-scheme') : 'NONE';
+`;
+
+/** 화면 목록은 `measure/surfaces.mjs` **한 곳**이다 [2026-12-08].
+ *
+ * 여기에는 여덟 줄이 손으로 적혀 있었고, `measure.mjs` 에는 서른다섯 줄이 따로
+ * 적혀 있었다. 둘이 서로를 몰라서 양쪽에 **반대 방향의 구멍**이 났다(그 파일
+ * 머리에 실측이 적혀 있다). 목록이 하나면 구멍도 하나다. */
+const SCREENS = SURFACES;
 
 /* 브라우저 안에서 도는 잣대. `evaluate` 가 `(()=>{ … })()` 로 감싸므로 `return` 이다. */
 const PROBE = String.raw`
@@ -252,32 +280,7 @@ btn.click();
 return 'CLICKED';
 `;
 
-const clickByText = (text) => `
-const t = ${JSON.stringify(text)};
-/* ★북 탭만 누른다 — 앱 상단 내비에도 「Backtest」가 있어서, 아무 button 이나
-   집으면 **딴 화면을 재고 PASS 를 적는다**(2026-12-07 에 한 번 밟았다). */
-const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-if (tabs.length === 0) return 'NO_TABLIST';
-const hit = tabs.find((e) => (e.textContent || '').trim() === t)
-         || tabs.find((e) => (e.textContent || '').trim().includes(t));
-if (!hit) return 'NOT_FOUND';
-hit.click();
-return 'OK';
-`;
 
-/** 이름이 `want` 로 시작하는 **꺼진** 계열 칸을 전부 켠다. 켠 수를 돌려준다.
- *  칸의 `aria-label` 이 「MA5 켜기」/「MA5 끄기」라 그 꼬리가 상태를 말한다. */
-const turnOnSeries = (want) => `
-const want = ${JSON.stringify(want)};
-/* ★이미 켜져 있을 수 있다 — 크롬 프로필이 토글 상태를 기억한다. 그때
-   「재지 못했다」로 적으면 멀쩡한 화면을 빨강으로 보고한다(2026-12-07 실측). */
-const off = Array.from(document.querySelectorAll('button[aria-label$="켜기"]'))
-  .filter((b) => (b.getAttribute('aria-label') || '').startsWith(want));
-const on = Array.from(document.querySelectorAll('button[aria-label$="끄기"]'))
-  .filter((b) => (b.getAttribute('aria-label') || '').startsWith(want));
-off.forEach((b) => b.click());
-return off.length + on.length;
-`;
 
 const pad = (s, n) => s + ' '.repeat(Math.max(0, n - [...s].length));
 
@@ -328,6 +331,10 @@ const want = only.length ? SCREENS.filter((s) => only.some((o) => s.name.include
 let bad = 0;
 console.log(`== ${W}×${H} 실측 : ${BASE} ==`);
 for (const sc of want) {
+ for (const MODE of MODES) {
+  /* 줄머리에 배색을 적는다 — 어느 쪽을 잰 수인지 적혀 있지 않으면, 통과든
+     실패든 다음 사람이 재현할 수 없다. */
+  const nm = MODES.length > 1 ? `${sc.name}·${MODE === 'dark' ? '다크' : '라이트'}` : sc.name;
   const tab = await newTab(`${BASE}${sc.url}`);
   const s = await Session.open(tab.webSocketDebuggerUrl, tab.id);
   try {
@@ -337,29 +344,42 @@ for (const sc of want) {
       width: W, height: H, deviceScaleFactor: 1, mobile: false,
     });
     await until(s, 'document.readyState === "complete"', { timeout: 90000 });
+    /* 배색을 심고 **다시 들어간다**(위 `applyMode` 의 까닭).
+     *
+     * ★`Page.navigate` 를 **같은 주소로 곧바로** 쏘면 Chrome 이 앞 항해가 끝나기
+     *  전이라 그것을 흘린다 — 그러면 `readyState` 는 이미 complete 이므로 자는
+     *  **앞 문서(라이트)를 재고 「다크」라 적는다**. 실측 2026-12-08: 그 꼴로
+     *  다크 패스가 "지금 light" 로 떨어졌다. 그래서 ① 한 숨 두고 ② `Page.reload`
+     *  로 돌리고 ③ **글자가 정말 바뀔 때까지 기다린다**. 못 바뀌면 재지 않는다. */
+    await sleep(500);
+    await applyMode(s, MODE);
+    await s.send('Page.reload', { ignoreCache: false });
+    await until(s, 'document.readyState === "complete"', { timeout: 90000 });
+    const schemeOk = await until(
+      s,
+      `(() => { const e = document.querySelector('[data-sr-scheme]');`
+        + ` return !!e && e.getAttribute('data-sr-scheme') === ${JSON.stringify(MODE)}; })()`,
+      { timeout: 30000 },
+    );
+    if (!schemeOk) {
+      const got = await s.evaluate(SCHEME_NOW);
+      console.log(`  FAIL ${pad(nm, 24)} 배색을 ${MODE} 로 못 맞췄어요(지금 ${got}) — 재지 못했습니다`);
+      bad += 1;
+      continue;
+    }
     await sleep(4000);   // 적재물·차트가 설 틈. 빈 화면을 재면 거짓 초록이다.
-    if (sc.tab) {
-      const r = await s.evaluate(clickByText(sc.tab));
-      if (r !== 'OK') {
-        const why = r === 'NO_TABLIST'
-          ? '북 탭 띠(role="tablist")가 없어요 — 데모 깃발이 꺼진 화면입니다'
-          : `탭 「${sc.tab}」 을 못 찾았어요`;
-        console.log(`  FAIL ${pad(sc.name, 24)} ${why} — 재지 못했습니다`);
-        bad += 1;
-        continue;
-      }
-      await sleep(4000);
+    /* 도달 절차는 공용이다(`surfaces.mjs::reach`) — 탭·계열 토글·선택자·글자가
+       한 어휘로 들어온다. 못 도달하면 **재지 않고 빨강**이다. */
+    const got2 = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow });
+    if (!got2.ok) {
+      console.log(`  FAIL ${pad(nm, 24)} 도달 못 했어요 — ${got2.missed.join(' · ')}`);
+      bad += 1;
+      continue;
     }
-    if (sc.turnOn) {
-      const n = await s.evaluate(turnOnSeries(sc.turnOn));
-      if (!n) {
-        console.log(`  FAIL ${pad(sc.name, 24)} 「${sc.turnOn}」 로 시작하는 꺼진 계열 칸이 없어요 — 재지 못했습니다`);
-        bad += 1;
-        continue;
-      }
-      await sleep(2500);
-      console.log(`       ${pad(sc.name, 24)} ${pad('켠 계열', 16)} ${n}개`);
+    if (got2.turnedOn) {
+      console.log(`       ${pad(nm, 24)} ${pad('켠 계열', 16)} ${got2.turnedOn}개`);
     }
+
     /* ★재기 **전에** 띠를 펼침으로 맞춘다. 접힘은 `localStorage` 에 남으므로
        브라우저가 접힌 채로 띄울 수 있고, 그러면 기존 넘침 잣대가 접힌 띠 자신의
        23px(안쪽 줄이 absolute — 설계)을 「세로 잘림」으로 적는다(실측). */
@@ -370,18 +390,18 @@ for (const sc of want) {
     }
 
     const p = await s.evaluate(PROBE);
-    const r = report(sc.name, p);
+    const r = report(nm, p);
     bad += r.bad;
     console.log(r.text);
 
     /* ★가림은 **띠의 두 상태 다** 잰다 — 접히면 22px 이 풀려서, 펼침에서만 재면
        「접었을 때만 깔리는」 결함을 통째로 놓친다(그 반대도 같다). */
     if (!hasStrip) {
-      console.log(`  PASS ${pad(sc.name, 24)} ${pad('가림', 16)} 바닥 띠가 없는 화면이에요`);
+      console.log(`  PASS ${pad(nm, 24)} ${pad('가림', 16)} 바닥 띠가 없는 화면이에요`);
     } else {
       for (const wantCollapsed of [false, true]) {
         if (!await ensureStrip(s, wantCollapsed)) {
-          console.log(`  FAIL ${pad(sc.name, 24)} ${pad('가림', 16)} 띠를 ${wantCollapsed ? '접' : '펼치'}지 못했어요`);
+          console.log(`  FAIL ${pad(nm, 24)} ${pad('가림', 16)} 띠를 ${wantCollapsed ? '접' : '펼치'}지 못했어요`);
           bad += 1;
           break;
         }
@@ -390,10 +410,10 @@ for (const sc of want) {
         const n = (occ.covered || []).length;
         if (n) {
           const w = occ.covered[0];
-          console.log(`  FAIL ${pad(sc.name, 24)} ${pad(label, 16)} ${n}곳 — 최악 「${w.txt}」 가 띠 위로 ${w.over}px`);
+          console.log(`  FAIL ${pad(nm, 24)} ${pad(label, 16)} ${n}곳 — 최악 「${w.txt}」 가 띠 위로 ${w.over}px`);
           bad += 1;
         } else {
-          console.log(`  PASS ${pad(sc.name, 24)} ${pad(label, 16)} 0곳 (띠 높이 ${occ.stripH}px)`);
+          console.log(`  PASS ${pad(nm, 24)} ${pad(label, 16)} 0곳 (띠 높이 ${occ.stripH}px)`);
         }
       }
       await ensureStrip(s, false);
@@ -403,17 +423,18 @@ for (const sc of want) {
          다음 한 줄에서 깨진다. 그 거리를 수로 찍고 문턱을 건다. */
       const bm = await s.evaluate(BOTTOM_MARGIN);
       if (bm.margin === null || bm.margin === undefined) {
-        console.log(`       ${pad(sc.name, 24)} ${pad('바닥 여유', 16)} 잴 패널이 없어요`);
+        console.log(`       ${pad(nm, 24)} ${pad('바닥 여유', 16)} 잴 패널이 없어요`);
       } else if (bm.margin < MIN_BOTTOM_MARGIN) {
-        console.log(`  FAIL ${pad(sc.name, 24)} ${pad('바닥 여유', 16)} ${bm.margin}px — 최소 ${MIN_BOTTOM_MARGIN}px 보다 얇아요`);
+        console.log(`  FAIL ${pad(nm, 24)} ${pad('바닥 여유', 16)} ${bm.margin}px — 최소 ${MIN_BOTTOM_MARGIN}px 보다 얇아요`);
         bad += 1;
       } else {
-        console.log(`  PASS ${pad(sc.name, 24)} ${pad('바닥 여유', 16)} ${bm.margin}px (최소 ${MIN_BOTTOM_MARGIN}px)`);
+        console.log(`  PASS ${pad(nm, 24)} ${pad('바닥 여유', 16)} ${bm.margin}px (최소 ${MIN_BOTTOM_MARGIN}px)`);
       }
     }
   } finally {
     s.close();
   }
+ }
 }
 console.log(bad
   ? `\n빨강 ${bad} 줄 — **고치는 것은 이 패스의 일이 아니다**(재는 것이 일).`

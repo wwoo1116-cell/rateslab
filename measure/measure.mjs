@@ -38,73 +38,11 @@ import { Session, newTab, closeTab, until } from './cdp.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 const PORT = process.env.CDP_PORT || 9222;
-/**
- * ## 표면 목록 — 라우트가 아니라 «화면»을 센다
- *
- * 이 앱의 라우트는 넷뿐인데(`/`·`/chart`·`/scale`·`/terminal`) 실제로 사람이 보는
- * 화면은 그보다 훨씬 많다. 섹션이 **주소 하나에 산다** — `page.tsx` 가 적어 둔
- * 그대로 「ONE value in the URL, and the section is derived from it」(`?g=`),
- * 세입자는 `?lab=`·`?s=`. 그래서 클릭 없이 주소만으로 몰 수 있다.
- *
- * 넷만 재면 **열아홉을 안 보고 통과**한다. 그것이 이 코퍼스의 「가드가 그 자리를
- * 안 본다」의 하네스 판이라, 여기서 범위를 먼저 넓혀 둔다.
- *
- * ⚠ 떠 있는 창은 주소에 없다 — `labOpen`·`stratOpen` 같은 **지역 상태**로 열린다
- *   (`?w=` 는 windowKey 가 아니라 **행 id**, 확대 차트였다). 그래서 `clicks` 로
- *   연다. 지금 재는 것은 둘(`flow-lab`·`mrstrategy`)이고, **일곱이 남았다** —
- *   `mrbook`(북 모드라야 선다) · `rvpick` · `paperadd` · `papertrace` ·
- *   `simulation` · `flow-cell`(칸을 먼저 골라야 한다) · `flow-rank`.
- *   전부 **먼저 무언가를 고른 뒤에만** 열리는 것들이라 클릭 한 번으로는 안 되고,
- *   「행 고르기 → 창 열기」 두 단계가 필요하다. 숨기지 않으려고 적는다.
- */
-const SURFACES = [
-  { name: 'Main', url: '/?g=all' },
-  { name: '아웃라이트', url: '/?g=outright' },
-  { name: '스프레드', url: '/?g=spread' },
-  { name: '플라이', url: '/?g=fly' },
-  { name: '포워드', url: '/?g=forward' },
-  { name: '변동성', url: '/?g=vol' },
-  { name: '현금채권', url: '/?g=cashbond' },
-  { name: 'ASW', url: '/?g=asw' },
-  { name: '국채선물', url: '/?g=futures' },
-  { name: '퓨처스왑', url: '/?g=futuresswap' },
-  { name: 'Simulation', url: '/?g=sim' },
-  /* ★ 세입자 넷이 **서로 다른 페이지**다(`nav.ts::StrategyId`) — credit-rv→RvPage ·
-     mean-reversion→MrPage · flow→FlowPage · momentum→MomentumPage.
-     첫 판에서 `credit-rv` 하나만 재고 「Strategy 통과」라 적었다. 기본값이
-     credit-rv 라 `?s=` 없는 것과 같은 화면이었고, **페이지 셋을 통째로 안 보고
-     초록을 냈다.** 「없어서 통과」가 표면 목록에서 나는 모양이 이것이다. */
-  { name: 'Strategy', url: '/?g=strategy' },
-  { name: 'Strategy · credit-rv', url: '/?g=strategy&s=credit-rv' },
-  { name: 'Strategy · 평균회귀', url: '/?g=strategy&s=mean-reversion' },
-  { name: 'Strategy · 모멘텀', url: '/?g=strategy&s=momentum' },
-  { name: 'Strategy · 수급', url: '/?g=strategy&s=flow' },
-  { name: 'Portfolio', url: '/?g=portfolio' },
-  { name: 'Setting', url: '/?g=setting' },
-  { name: 'Lab', url: '/?g=lab' },
-  { name: 'Lab · 커브표면', url: '/?g=lab&lab=surface' },
-  { name: 'Lab · 발행', url: '/?g=lab&lab=issuance' },
-  { name: 'Lab · 모델', url: '/?g=lab&lab=model' },
-  { name: 'Lab · IRS', url: '/?g=lab&lab=irs' },
-  { name: 'Lab · creditdts', url: '/?g=lab&lab=creditdts' },
-  { name: '/chart', url: '/chart' },
-  { name: '/scale', url: '/scale' },
-  { name: '/terminal', url: '/terminal' },
-
-  /* ── 떠 있는 창 — 눌러서 연다 ────────────────────────────────────────
-     주소에 없으므로(위 ⚠) 여는 단추의 **글자**로 연다. 못 열면 실패로 센다 —
-     창이 안 열린 화면을 재고 「통과」라 적는 것이 제일 비싼 거짓말이다. */
-  { name: '창 · 수급 재보기', url: '/?g=strategy&s=flow', clicks: ['이 칸 재보기'] },
-  { name: '창 · 수급 순위', url: '/?g=strategy&s=flow', clicks: ['주체별 순위'] },
-  /* 칸을 먼저 골라야 「이 칸 자세히」가 선다 — 고르면 자료를 받아 오고,
-     그 자료가 와야 단추가 생긴다. 두 단계인 까닭이 그것이다. */
-  { name: '창 · 수급 칸', url: '/?g=strategy&s=flow', clicks: ['css:table td button', '이 칸 자세히'] },
-  { name: '창 · 전략 실험', url: '/?g=strategy&s=mean-reversion', clicks: ['전략 실험 창 열기'] },
-  { name: '창 · RV 후보', url: '/?g=strategy&s=credit-rv', clicks: ['이 종목을 후보로 담기'] },
-  { name: '창 · 포트 다리추가', url: '/?g=portfolio', clicks: ['다리 추가'] },
-  { name: '창 · 포트 추적', url: '/?g=portfolio', clicks: ['추적'] },
-  { name: '창 · 시뮬 결과', url: '/?g=sim', clicks: ['css:.sr-simcard-head'] },
-];
+import { SURFACES, reach } from './surfaces.mjs';
+/* 표면 목록은 `measure/surfaces.mjs` **한 곳**이다 [2026-12-08].
+   여기 서른다섯 줄이 손으로 적혀 있었고 `viewport911.mjs` 에 여덟 줄이 따로
+   적혀 있었다 — 둘이 서로를 몰라 **반대 방향의 구멍**이 났다(그 파일 머리의
+   실측). 목록이 하나면 구멍도 하나다. */
 
 /**
  * ★ Windows 의 Git Bash 가 **선행 `/` 를 윈도 경로로 바꾼다**(MSYS 경로 변환).
@@ -312,7 +250,7 @@ async function applyMode(s, mode) {
   );
 }
 
-async function measureOne(s, pathname, clicks = [], want = 0) {
+async function measureOne(s, pathname, clicks = [], want = 0, expectWindow = false) {
   await s.send('Page.navigate', { url: BASE + pathname });
   const ready = await until(s, 'document.readyState === "complete" && document.body.children.length > 0');
   if (!ready) throw new Error(`화면이 안 떴다 — dev 서버가 도는지 본다: ${BASE}${pathname}`);
@@ -327,17 +265,13 @@ async function measureOne(s, pathname, clicks = [], want = 0) {
    *   **아직 안 생긴 것**이었다(2026-10-28). 그래서 눌러 보고 없으면 기다렸다
    *   다시 본다. 끝내 없으면 그때 실패다.
    */
-  const missed = [];
-  for (const text of clicks) {
-    let ok = false;
-    const t0 = Date.now();
-    while (!ok && Date.now() - t0 < 15000) {
-      ok = await clickByText(s, text);
-      if (!ok) await new Promise((r) => setTimeout(r, 700));
-    }
-    if (!ok) missed.push(text);
-    rest = await settle(s, { floor: 900 });
-  }
+  /* 도달 절차는 공용이다(`surfaces.mjs::reach`) — `tab:`·`series:`·`css:`·글자가
+     한 어휘로 들어온다. 북 서브탭 넷을 이 자가 못 보던 까닭이 그 어휘가 없던
+     것이었다. 못 닿으면 `missed` 로 올라가 `judge()` 가 빨강을 낸다. */
+  const reached = await reach(s, clicks, (ms) => new Promise((r) => setTimeout(r, ms)),
+    { expectWindow });
+  const missed = reached.missed;
+  rest = await settle(s, { floor: 900 });
   const probe = readFileSync(path.resolve(import.meta.dirname, 'probe.js'), 'utf8');
   await s.evaluate(probe + '\nreturn 1;');
   const out = await s.evaluate('return globalThis.__sauronProbe();');
@@ -436,7 +370,7 @@ async function main() {
         );
 
       for (const surface of PATHS) {
-        const out = await measureOne(s, surface.url, surface.clicks ?? [], expect.get(surface.url) ?? 0);
+        const out = await measureOne(s, surface.url, surface.clicks ?? [], expect.get(surface.url) ?? 0, surface.expectWindow);
         out.expected = expect.get(surface.url) ?? 0;
         out.sameWidthAsWarmup = W === WIDTHS[0];
         const fail = judge(out);

@@ -27,8 +27,13 @@ import { stripComments, walk } from './_source';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(ROOT, 'src');
 
-/** CDS 반경 계단. 이 값들은 `radius-scale` 의 일이다(토큰으로 적어야 한다). */
-const SCALE = new Set([4, 8, 12, 16, 24]);
+/** CDS 반경 계단. 이 값들은 `radius-scale` 의 일이다(토큰으로 적어야 한다).
+ *
+ *  ★`0` 이 여기 있다 [2026-12-08]. `px` 없는 꼴을 세기 시작하니 `border-radius: 0`
+ *   넷이 올라왔는데(`shell.tsx` · `terminal.css` 셋), **0 은 계단 밖 값이 아니라
+ *   「둥글리지 않는다」**이고 CDS 토큰 집합에도 `0` 이 있다(`borderRadius={0}`).
+ *   래칫의 예외로 넣으면 "사유 있는 이탈" 로 적게 되므로, 계단 쪽에 둔다. */
+const SCALE = new Set([0, 4, 8, 12, 16, 24]);
 
 /** 오늘의 계단 밖 집합. **오직 줄어들 수만 있다.**
  *
@@ -51,7 +56,16 @@ function scan(): Hit[] {
   for (const f of walk(SRC, ['.css', '.ts', '.tsx'])) {
     const text = stripComments(fs.readFileSync(f, 'utf8'));
     text.split('\n').forEach((line, i) => {
-      const re = /border-?[Rr]adius:\s*'?([0-9.]+)px'?/g;
+      /* ★`px` 를 **안 적은 꼴도 센다** [2026-12-08]. 종전 정규식은 `px` 를 요구해서
+         JSX 인라인 style 의 `borderRadius: 2`(숫자 — React 가 px 를 붙인다)를
+         한 건도 못 봤다. 이 파일 머리가 "type.css 에만 있고 **넷**이다" 라고
+         적어 둔 것이 그 눈먼 자리의 증거다 — 실측하니 `src/pm/book/**` 에
+         여섯(1·2·999)이 더 있었고, 전부 이미 허용 집합 안이라 **고칠 값은
+         없었지만 자가 안 보고 있었다**. 보는 것과 통과하는 것은 다른 일이다.
+
+         CDS 토큰 prop(`borderRadius={200}`)은 콜론이 아니라 `=` 라 안 걸린다 —
+         그쪽은 `radius-scale` 의 일이다. */
+      const re = /border-?[Rr]adius:\s*'?([0-9.]+)(?:px)?'?/g;
       for (const m of line.matchAll(re)) {
         out.push({ file: path.relative(ROOT, f).replace(/\\/g, '/'), line: i + 1, value: Number(m[1]) });
       }
@@ -78,5 +92,42 @@ describe('계단 밖 반경은 늘지 않는다', () => {
     const used = new Set(hits.map((h) => h.value));
     const stale = [...ALLOWED].filter((v) => !used.has(v));
     expect(stale, '이 값들은 이제 안 쓰여요 — 허용 집합에서 지우세요').toEqual([]);
+  });
+
+  /* ── 자기 검증 — 심은 위반을 잡는다 (파일은 안 건드린다) ──────────────────
+   *
+   * 이 가드에는 이 블록이 **없었다**. 그래서 2026-12-08 까지 「`px` 없는 꼴을
+   * 못 본다」는 사실이 초록 뒤에 숨어 있었다 — 자가 무엇을 못 보는지는, 못 보는
+   * 것을 심어 봐야만 드러난다. `control-parity` 의 그 문법을 그대로 쓴다:
+   * 글자를 함수에 **먹여** 보고, 소스는 건드리지 않는다. */
+  describe('자기 검증 — 심은 위반을 잡는다', () => {
+    const found = (src: string) => {
+      const out: number[] = [];
+      const re = /border-?[Rr]adius:\s*'?([0-9.]+)(?:px)?'?/g;
+      for (const m of stripComments(src).matchAll(re)) out.push(Number(m[1]));
+      return out;
+    };
+
+    it('CSS 의 계단 밖 px 를 잡는다', () => {
+      expect(found('.x { border-radius: 5px; }')).toEqual([5]);
+    });
+
+    it('★JSX 인라인 style 의 **숫자** 반경을 잡는다 — 종전에 못 보던 꼴', () => {
+      expect(found('<div style={{ borderRadius: 5 }} />')).toEqual([5]);
+      expect(found('<div style={{ width: 7, borderRadius: 2 }} />')).toEqual([2]);
+    });
+
+    it('CDS 토큰 prop 은 이 자의 일이 아니다', () => {
+      expect(found('<Box borderRadius={200} />')).toEqual([]);
+    });
+
+    it('토큰 참조와 백분율은 안 센다', () => {
+      expect(found('.x { border-radius: var(--borderRadius-200); }')).toEqual([]);
+      expect(found('.x { border-radius: 50%; }')).toEqual([50]);
+    });
+
+    it('주석 속 예시는 세지 않는다', () => {
+      expect(found('/* border-radius: 5px 은 금지 */')).toEqual([]);
+    });
   });
 });
