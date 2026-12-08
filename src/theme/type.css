@@ -1974,7 +1974,7 @@ thead th {
   height: 24px;
   margin-left: 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--borderRadius-200);
   background: var(--sr-control);
   color: var(--color-fgMuted);
   font-size: 13px;
@@ -2912,7 +2912,7 @@ thead th {
   min-height: 0;
   padding: 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--borderRadius-200);
   text-align: left;
   cursor: pointer;
 }
@@ -3143,7 +3143,7 @@ thead th {
 .sr-wire-scroll {
   overflow-x: auto;
   overflow-y: hidden;
-  border-radius: 10px;
+  border-radius: var(--borderRadius-200);
   background: var(--sr-control);
   position: relative;
 }
@@ -3418,7 +3418,7 @@ thead th {
    블록은 노드를 눌렀을 때 상세와 스크린리더 라벨이 말한다. */
 
 .sr-wire-detail {
-  border-radius: 10px;
+  border-radius: var(--borderRadius-200);
   background: var(--sr-control);
 }
 
@@ -3481,7 +3481,7 @@ thead th {
 }
 
 .sr-freeparams {
-  border-radius: 10px;
+  border-radius: var(--borderRadius-200);
   background: var(--sr-control);
 }
 

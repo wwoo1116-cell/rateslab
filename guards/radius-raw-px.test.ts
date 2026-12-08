@@ -7,7 +7,7 @@
  *
  * ## 왜 전면 금지가 아니라 래칫인가
  *
- * 지금 `type.css` 에 계단 밖 값이 **여섯** 있다(1·2·3·6·10·999px). 전부 토큰으로
+ * 지금 `type.css` 에 계단 밖 값이 **넷** 있다(1·2·3·999px). 전부 토큰으로
  * 옮기는 것은 이 패스의 크기가 아니고, 그중 둘은 그림의 실측값이다(1px 헤어라인·
  * 999px 알약). 그래서 `typography-ratchet` 의 선례를 그대로 쓴다: **오늘의 집합을
  * 천장으로 박고, 새 값이 하나라도 들어오면 실패한다.** 줄이면 내려 적는다 —
@@ -32,15 +32,17 @@ const SCALE = new Set([4, 8, 12, 16, 24]);
 
 /** 오늘의 계단 밖 집합. **오직 줄어들 수만 있다.**
  *
- *  2026-12-07 실측: `src/theme/type.css` 에만 있고 여섯이다.
+ *  2026-12-08 실측: `src/theme/type.css` 에만 있고 **넷**이다.
  *    1px   헤어라인 표시(`.sr-track-mark` 류)
  *    2px   작은 막대 끝
  *    3px   스파크 막대 끝
- *    6px   카드 안 작은 칩
- *    10px  둥근 칩
  *    999px 알약 — 무한 반경의 관용 표기
+ *
+ *  ★2026-12-08: 6px·10px 다섯 자리를 계단의 8px(`var(--borderRadius-200)`)로
+ *   모아 래칫을 둘 줄였다 [OWNER 결정]. `.sr-strip-collapse`·`.sr-cal-cell`(6) ·
+ *   `.sr-wire-scroll`·`.sr-wire-detail`·`.sr-freeparams`(10).
  */
-const ALLOWED = new Set([1, 2, 3, 6, 10, 999]);
+const ALLOWED = new Set([1, 2, 3, 999]);
 
 type Hit = { file: string; line: number; value: number };
 
