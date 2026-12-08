@@ -711,13 +711,28 @@ function BookSummaryStrip({ data, right }: {
     <Box
       alignItems="stretch"
       borderRadius={200}
+      /* ★★★ **좁아지면 접힌다 — 사라지지 않는다** [OWNER 2026-12-08 · 결정 2].
+       *
+       * 실측(1280): 필요 **1,478px** / 상자 **1,230px**. `overflow: hidden` 과
+       * 칸마다 `flex: 0 0 auto` 라 넘친 248px 이 **아무 말 없이 잘렸다** —
+       * 잘린 것이 기간 알약(3M·1Y·전체)이라 1280 창에서는 그 손잡이가 **없는
+       * 것과 같았다**(창도 안 구르고 가로 스크롤도 없어 알 길이 없다).
+       *
+       * 「칸마다 한 줄」이라는 오너 규칙은 **칸 안의 글자**에 대한 것이고, 줄이
+       * 접히는 것과는 다른 축이다 — 칸은 여전히 한 줄이고 잘림도 없다.
+       * 1920 에서는 한 줄에 들어가므로 아무것도 안 바뀐다(실측 확인).
+       *
+       * ⚠이 띠는 `shell.tsx::KpiStrip` 을 **손으로 베낀 둘째 구현**이다(위 머리
+       *  주석이 그렇게 적어 뒀다). 그래서 같은 고침을 **두 곳에** 해야 했다 —
+       *  결정 5(「한 역할 한 해법」)가 왜 필요한지의 실물 증거다. */
       style={{
-        height: '100%',
+        minHeight: '100%',
+        flexWrap: 'wrap',
+        rowGap: 4,
         background: 'var(--sr-card)',
         border: '1px solid var(--sr-hairline, var(--color-bgLine))',
         paddingLeft: 14,
         paddingRight: 6,
-        overflow: 'hidden',
         justifyContent: 'space-between',
       }}
     >

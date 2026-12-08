@@ -274,11 +274,28 @@ export function AsOfTag({ date }: { date: string }) {
 
 export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: React.ReactNode }) {
   return (
+    /* ★★★ **좁아지면 접힌다 — 사라지지 않는다** [OWNER 2026-12-08 · 결정 2].
+     *
+     * 이 줄은 일곱 칸이 전부 `flex-shrink: 0 · nowrap` 이었고, 바깥은
+     * `overflow-x: hidden` 이다. 1280 에서 실측하면 **필요 1,458px / 상자
+     * 1,230px** — 넘친 228px 이 **아무 말 없이 잘렸다.** 잘린 것은 기간 알약
+     * (3M·1Y·전체)과 비용 줄이라, 1280 창에서는 그 손잡이가 **존재하지 않는
+     * 것과 같았다**(창도 안 구르고 가로 스크롤도 없으니 알 길이 없다).
+     *
+     * 고르는 길은 셋뿐이었다: ①접는다 ②칸을 줄인다 ③가로로 구른다.
+     * ②는 숫자를 말줄임으로 몰고(캐논 §말줄임 금지), ③은 패널 안 가로 스크롤
+     * 금지(CLAUDE.md 4)다. 그래서 **접는다**.
+     *
+     * `height: 100%` → `minHeight: 100%` 로 바꾸는 것이 한 몸이다. 100% 로
+     * 못박아 두면 둘째 줄이 설 자리가 없어 접기가 아무 일도 안 한다. 1920 에서는
+     * 일곱 칸이 한 줄에 들어가므로 **아무것도 안 바뀐다**(실측으로 확인). */
     <Box
       alignItems="stretch"
       borderRadius={200}
       style={{
-        height: '100%',
+        minHeight: '100%',
+        flexWrap: 'wrap',
+        rowGap: 4,
         background: 'var(--sr-card)',
         border: '1px solid var(--sr-hairline, var(--color-bgLine))',
         paddingLeft: 14,

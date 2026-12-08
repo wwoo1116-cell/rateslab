@@ -446,7 +446,7 @@
 
 .sr-term-tick {
   fill: var(--sr-term-fg-dim);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -671,7 +671,7 @@
   min-width: 34px;
   padding: 0 4px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 14px;
   letter-spacing: 0.04em;
@@ -861,7 +861,7 @@
 
 .sr-term-edgelabel {
   fill: var(--sr-term-fg-dim);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   pointer-events: none;
 }
@@ -884,19 +884,19 @@
 }
 
 .sr-term-node-glyph {
-  font-size: 8px;
+  font-size: 11px;
   fill: currentColor;
   pointer-events: none;
 }
 
 .sr-term-node[data-ring='0'] .sr-term-node-glyph {
   fill: var(--sr-term-bg);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .sr-term-node-label {
   fill: var(--sr-term-fg-muted);
-  font-size: 10px;
+  font-size: 11px;
   pointer-events: none;
 }
 
@@ -930,7 +930,7 @@
 /* ── 타임라인 ───────────────────────────────────────────────────────────────*/
 .sr-term-lanelabel {
   fill: var(--sr-term-fg-dim);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -953,7 +953,7 @@
 
 .sr-term-tlglyph {
   fill: currentColor;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .sr-term-tlmark[data-on='true'] .sr-term-tlglyph {
@@ -1027,7 +1027,7 @@
 
 .sr-term-cluster-n {
   fill: var(--sr-term-fg);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
