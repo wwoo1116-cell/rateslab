@@ -1159,6 +1159,52 @@ def cost_slope(runs: dict) -> float:
     return (lo - hi) / 1.5
 
 
+def credit_oneway_bp() -> tuple[float, float] | None:
+    """`costs.yaml::credit_by_sector` 의 **왕복**을 편도로 돌려 최소~최대를 준다.
+
+    `_rv_note` 와 적재물의 `costs.basis` 가 **같은 수**를 적어야 하므로 셈은
+    여기 한 곳에 둔다(둘이 따로 세면 한쪽이 조용히 낡는다).
+    """
+    v = sorted(float(x) / 2.0 for x in CREDIT_BY_SECTOR.values())
+    return (v[0], v[-1]) if v else None
+
+
+def _desk_oneway_bp() -> list[float]:
+    """IRS·국고의 **편도** bp — 데스크 규약(`round_trip_bp` 의 절반)."""
+    rt = _COSTS.get("round_trip_bp") or {}
+    return sorted({round(float(rt[k]) / 2.0, 3)
+                   for k in ("irs", "ktb_cash", "ktb_futures") if k in rt})
+
+
+def costs_block() -> dict:
+    """적재물의 `costs` — 화면이 요약 띠에 그대로 세운다 [D-32 ②③].
+
+    종전 화면은 「0.5bp · 크레딧 2bp」를 **하드코딩**했고 그 2bp 는 D-28 이
+    폐기한 왕복 자리값이었다(실측의 절반). 수는 전부 `costs.yaml` 에서 온다.
+    """
+    desk, cr = _desk_oneway_bp(), credit_oneway_bp()
+    bits = []
+    if desk:
+        bits.append("IRS·국고 편도 "
+                    + ("~".join(f"{x:.2f}bp" for x in (desk[0], desk[-1]))
+                       if desk[0] != desk[-1] else f"{desk[0]:.2f}bp"))
+    if cr:
+        src = f" — {CREDIT_SOURCE}" if CREDIT_SOURCE else ""
+        bits.append(f"크레딧 편도 {cr[0]:.2f}~{cr[1]:.2f}bp{src}")
+    unval = None
+    if CREDIT_UNVALIDATED:
+        from app.creditmatrix import BOND_TYPES     # 이름 사상은 **거기**가 정본
+        names = "·".join(BOND_TYPES.get(s, s) for s in CREDIT_UNVALIDATED)
+        n = len(CREDIT_UNVALIDATED)
+        who = "이 둘의" if n == 2 else f"이 {n}개의"
+        unval = _plain(f"{names} 는 실측 표본에 없어 전 유니버스 중위를 대신 "
+                       f"썼어요 — {who} 비용은 미검증이에요")
+    #: 열쇠가 바뀌어 `costs.yaml` 을 못 읽으면 화면의 비용 줄이 **조용히 빈다** —
+    #  그게 D-32 가 잡은 결함(읽을 데가 없어 하드코딩이 남았다)이라 여기서 멈춘다.
+    assert bits or not (CREDIT_BY_SECTOR or _COSTS.get("round_trip_bp")),         "costs.yaml 을 읽었는데 비용 근거 한 줄이 비었어요 — 열쇠 이름을 보세요"
+    return {"basis": _plain(" · ".join(bits)) or None, "unvalidated": unval}
+
+
 def _rv_note() -> str:
     """RV 탭의 한 줄 — 미보정 표기 + 장수 재단에서 생긴 사실들."""
     bits = ["Cheap 점수는 미보정이에요 — 칸마다 거래가 30건에 못 미쳐요",
@@ -1174,9 +1220,9 @@ def _rv_note() -> str:
         bits.append(f"평균 듀레이션은 {f['avgDuration']:.2f}년이에요")
     #: ★크레딧 비용의 **출처**와 **미검증 섹터**를 화면이 글자로 적는다
     #  [OWNER 2026-12-08]. 종전에는 「편도 1.0bp 자리값」이 조용히 들어가 있었다.
-    if CREDIT_SOURCE:
-        rng = sorted(float(v) / 2.0 for v in CREDIT_BY_SECTOR.values())
-        bits.append(f"거래비용은 섹터마다 편도 {rng[0]:.2f}~{rng[-1]:.2f}bp 예요 — "
+    rng = credit_oneway_bp()
+    if CREDIT_SOURCE and rng:
+        bits.append(f"거래비용은 섹터마다 편도 {rng[0]:.2f}~{rng[1]:.2f}bp 예요 — "
                     f"{CREDIT_SOURCE}")
     if CREDIT_UNVALIDATED:
         from app.creditmatrix import BOND_TYPES     # 이름 사상은 **거기**가 정본
@@ -1268,6 +1314,8 @@ def build(cost: float, dates, daily, vol, meta, runs, sc) -> dict:
                     "mrNet": bdv["mrNet"], "room": bdv["room"]},
         "bookDv01": {"rv": bdv["rv"], "overlay": bdv["overlay"],
                      "total": bdv["total"], "limit": bdv["limit"]},
+        # ★비용 근거 한 줄 + 미검증 섹터 — 전부 `costs.yaml` 에서 온다 [D-32 ②③].
+        "costs": costs_block(),
         "decisionLines": {
             "allocation": line_allocation(r, last),
             "limits": line_limits(bdv),
@@ -1577,6 +1625,8 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
              "breach": cash > bp.CASH_LIMIT, "unit": "krw"},
         ]
         out["rvParts"] = rv_parts(dates, sd)
+        # ★비용 근거 — 화면이 하드코딩했던 「크레딧 2bp」를 적재물이 대신한다 [D-32].
+        out["costs"] = costs_block()
         # ★장수·체결수익률·비용은 캐시에 **없다**(장수는 마지막 날만 재단된다) → None
         rv3 = [{**t, "lots": None, "fillYield": None}
                for t in (RV_FLAGS.get("tradesAll") or [])]
@@ -1670,6 +1720,19 @@ def build_strategy(key: str, cost: float, dates, daily, vol, meta, runs, sc) -> 
         if why:
             out["momentum"]["note"] = why
     out["trades_3m_count"] = len(out["trades_3m"])
+    # ★패널 셋의 「왜 이것인가」 — `out` 이 이미 담은 수만 읽는다(다시 세지 않는다).
+    #  낙폭 키는 화면마다 다르다: RV 는 `rvDrawdown`, 오버레이 둘은 `overlayDrawdown`.
+    dd_when = next((e["date"] for e in reversed(r["events"])
+                    if e.get("strategy") == key and e["kind"] == "ddCut"), None)
+    out["decisionLines"]["limits"] = _plain(line_strategy_limits(out["limits"]))
+    out["decisionLines"]["rvDrawdown" if key == "rv" else "overlayDrawdown"] = _plain(
+        line_strategy_drawdown(dd_t[-1] if dd_t else 0.0, ds, cut_now, dd_when))
+    out["decisionLines"]["pnl"] = _plain(
+        line_strategy_pnl(key, cum[-1] if cum else 0.0, m["annPnl"],
+                          m["calmar"], dates[0]))
+    tr = line_strategy_trades(key, out["trades"])
+    if tr:
+        out["decisionLines"]["trades"] = _plain(tr)
     return out
 
 
@@ -1932,6 +1995,86 @@ def line_mom_holdings(legs: list[dict], asof: str) -> str:
     days = [l["entryDate"] for l in legs if l.get("entryDate")]
     held = (f"{max(days)}부터 유지" if days else "진입일은 원장 밖")
     return f"지금 포지션 {pos} 유지 · {order} · 목표와 차이 없음 · {held}"
+
+
+# ── 전략 화면의 남은 패널 셋 — 한도 · 낙폭 · 손익 [D-32 결정 ①] ───────────────
+#
+# 계약(`types.ts::DecisionLines`)에 키는 처음부터 있었는데 끝점이 보유 한 줄만
+# 채웠다. 셋 다 **전략마다 글을 따로 쓰지 않는다** — 같은 적재물 조각(`limits`
+# 줄 · `drawdown` 패널 · 기여 계열)을 읽으므로 한 함수가 세 화면을 댄다.
+
+
+def line_strategy_limits(rows: list[dict]) -> str:
+    """한도 패널 — 적재물의 `limits` 행을 그대로 읽는다(수를 다시 세지 않는다)."""
+    if not rows:
+        return "한도 자료가 없어요"
+    bits = []
+    for r in rows:
+        if r["unit"] == "krwPerBp":
+            v = f"{_man(r['value'])}/bp"
+        elif r["unit"] == "krw":
+            v = f"{r['value'] / 1e8:,.0f}억"
+        else:
+            v = f"{r['value']:.2f}배"
+        use = abs(r["value"]) / r["limit"] * 100 if r["limit"] else 0.0
+        bits.append(f"{r['label']} {v}({use:.0f}% 사용)")
+    bad = [r["label"] for r in rows if r["breach"]]
+    #: ★100% 를 넘었는데 `breach` 가 거짓인 행은 **한도가 아니라 목표**다
+    #  (D-23: RV 는 상시 캐리 북이라 깎이지 않아서 `breach` 를 안 켠다). 그 행에
+    #  「104% 사용」과 「넘긴 칸 없음」이 같이 서면 화면이 틀린 것처럼 읽힌다
+    #  — 까닭을 적는다. 행이 스스로 말해 주므로 새 설정이 필요 없다.
+    goal = [r["label"] for r in rows
+            if r["limit"] and abs(r["value"]) > r["limit"] and not r["breach"]]
+    if bad:
+        tail = f"{' · '.join(bad)} 가 한도를 넘었어요"
+    elif goal:
+        tail = f"{' · '.join(goal)} 행은 한도가 아니라 목표라 넘어도 깎이지 않아요"
+    else:
+        tail = "한도를 넘긴 칸이 없어요"
+    return " · ".join(bits) + " — " + tail
+
+
+def line_strategy_drawdown(dd_last: float, ds: float, cut: bool,
+                           when: str | None) -> str:
+    """낙폭 패널 — 지금 낙폭 · 문턱까지의 거리 · 감축이 **언제부터**인가."""
+    head = (f"지금 낙폭 {dd_last / 1e8:.2f}억 · 점선 문턱 "
+            f"{ds / 1e8:.2f}억")
+    if cut:
+        since = f"{when}부터 " if when else ""
+        return f"{head} — {since}이 신호의 예산이 절반이에요"
+    return f"{head} — 예산 감축은 걸려 있지 않아요"
+
+
+def line_strategy_pnl(key: str, cum_last: float, ann: float,
+                      calmar: float | None, first: str) -> str:
+    """손익 패널 — ★누적이 먼저, 연 환산은 괄호 안(`line_pnl` 과 같은 규칙)."""
+    cal = f" · Calmar {calmar:.2f}" if calmar is not None else ""
+    return (f"{LABEL[key]} 누적 {_eok(cum_last)} (연 {_eok(ann)}){cal} — "
+            f"{first}부터 북 척도로 센 기여고, 이 신호 자신의 거래비용은 "
+            f"이미 빠진 수예요")
+
+
+def line_strategy_trades(key: str, rows: list[dict]) -> str | None:
+    """「최근 거래」(예산만이면 「예산 변경 이력」) 패널 — 몇 줄인가 · 가장 최근은
+    무엇이었나 · 그 줄이 **무슨 기록인가**.
+
+    ★`rows` 는 **날짜순이 아니다** — 전략 체결 뒤에 북 층 사건을 이어 붙인다.
+     `rows[-1]` 을 「가장 최근」이라 읽으면 틀린다(실측 2026-12-08: RV 의 마지막
+     줄이 2026-03-23 인데 그 위에 2026-09-30 이 있다). 그래서 날짜로 집는다.
+    """
+    if not rows:
+        return None                     # 줄이 없으면 화면이 패널을 아예 안 띄운다
+    last = max(rows, key=lambda r: r["date"])
+    fills = [r for r in rows if r.get("kind")]
+    head = (f"{len(rows)}건 중 체결 {len(fills)}건 · 예산 변경 "
+            f"{len(rows) - len(fills)}건" if fills
+            else f"예산 변경 {len(rows)}건")
+    what = (f"{last['instrument']} {last['kind']}" if last.get("kind")
+            else last["reason"])
+    tail = (f"교체는 월 결정일에만 생기고, 최소 보유 {RV_HOLD_MONTHS}개월 안이면 "
+            f"그대로 들고 가요" if key == "rv"
+            else "북 층이 이 신호의 예산을 바꾼 기록이라 체결 수량이 없어요")
+    return f"{head} · 가장 최근은 {last['date']} {what} — {tail}"
 
 
 def main() -> None:

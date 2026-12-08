@@ -125,6 +125,133 @@ out.midword = out.midword.slice(0, 20);
 return out;
 `;
 
+/* ── 가림 잣대 ─────────────────────────────────────────────────────────────
+   「이 글자가 **정말** 바닥 띠에 덮였나」를 브라우저에게 묻는다. 상자 비교가
+   아니라 `elementFromPoint` 다 — 겹침은 상자의 성질이 아니라 **그 점에서 무엇이
+   보이나**의 문제다.
+
+   거짓 빨강을 막는 걸러내기 넷:
+     ① 잎 노드의 글자만 센다(자식이 있는 상자는 제 글자가 아니다).
+     ② 화면 밖(`top > innerHeight` 또는 `bottom < 0`)은 뺀다 — 스크롤 통 안에서
+        접힌 것은 「덮임」이 아니라 「아래로 내려간 것」이고, 그건 기존 세로 잘림
+        잣대의 일이다.
+     ③ 가장 가까운 **자르는 조상**(overflow hidden/auto/scroll) 밖이면 뺀다 —
+        이미 안 보이는 글자를 띠가 덮었다고 셈하면 두 번 센다.
+     ④ 스크린리더 전용 상자와 남의 차트 캔버스는 기존 잣대와 같은 이유로 뺀다.
+
+   샘플 점은 글자 상자 **아래 변**의 왼·가운데·오른 셋이다(한 점만 보면 좁은
+   글자가 띠의 투명한 틈으로 빠져나간다). */
+/** 아래 줄 패널이 바닥 띠까지 남겨야 하는 **최소 여유**(px).
+ *
+ *  실측(2026-12-08 · 1920×911): 북 네 화면 모두 **10px**, 시뮬레이션 35px.
+ *  그래서 8px 을 바닥으로 삼는다 — 지금 코드가 2px 여유로 통과하고, 캐논 간격
+ *  계단의 한 칸이다. 이 수를 **낮추는 것은 가드가 막는다**
+ *  (`guards/book-height-strip.test.ts`) — 「한 줄만 더하면 잘리는데 아무도
+ *  모르는」 상태로 돌아가지 않으려고 둔 수다.
+ *
+ *  ★여유를 `clientHeight - scrollHeight` 로 재지 않는 까닭: 패널 본문은 flex
+ *   자식이라 늘 제 통을 꽉 채워서 그 값이 **항상 0**이다(실측). 뜻이 있는 수는
+ *   「패널 바닥에서 띠 꼭대기까지」다. */
+const MIN_BOTTOM_MARGIN = 8;
+
+/** 아래 줄 패널의 바닥 여유를 잰다. 패널만 고르려고 높이를 80~500px 로 묶는다 —
+ *  그 위는 페이지 통(740·911px)이고 패널이 아니다. */
+const BOTTOM_MARGIN = String.raw`
+const strip = document.querySelector('.sr-strip');
+if (!strip) return { noStrip: true };
+const top = strip.getBoundingClientRect().top;
+let worst = null;
+for (const e of document.querySelectorAll('div')) {
+  const cs = getComputedStyle(e);
+  if (cs.overflowY !== 'hidden') continue;
+  const r = e.getBoundingClientRect();
+  if (r.width < 200 || r.height < 80 || r.height > 500) continue;
+  const m = Math.round(top - r.bottom);
+  if (worst === null || m < worst) worst = m;
+}
+return { margin: worst, stripTop: Math.round(top) };
+`;
+
+const OCCLUSION = String.raw`
+const strip = document.querySelector('.sr-strip');
+if (!strip) return { noStrip: true, covered: [] };
+const sr = strip.getBoundingClientRect();
+
+/* 자르는 조상을 **전부** 모은다. RV 의 「최근 거래」는 스크롤 통이 겹쳐 있어서
+   (안쪽 444px 통이 바깥 236px 통 안) 가까운 하나만 보면 바깥이 이미 자른 글자를
+   덮였다고 센다 — 실측으로 거짓 빨강 3곳이 났다. */
+const clippers = (e) => {
+  const out = [];
+  for (let p = e.parentElement; p; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (/(hidden|auto|scroll)/.test(cs.overflowY + cs.overflowX)) out.push(p);
+  }
+  return out;
+};
+
+/* **보이는 사각형** = 글자 상자 ∩ 모든 자르는 조상 ∩ 창. 「조상이 자르면 건너뛴다」
+   로 두면 아래 3px 만 잘린 글자를 통째로 면제해 버린다(반대 방향의 거짓 초록).
+   눈에 남는 부분만 남겨서 그게 띠 밑인지 묻는 것이 맞다. */
+const covered = [];
+for (const e of document.querySelectorAll('*')) {
+  if (e.closest('.sr-strip') || e.closest('.sr-a11y-only')) continue;
+  if (e.closest('.tv-lightweight-charts')) continue;
+  if (e.children.length) continue;
+  const txt = (e.textContent || '').trim();
+  if (!txt) continue;
+  const cs = getComputedStyle(e);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+  const r = e.getBoundingClientRect();
+  if (r.height === 0 || r.width === 0) continue;
+  let top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight);
+  let left = Math.max(r.left, 0), right = Math.min(r.right, innerWidth);
+  for (const cl of clippers(e)) {
+    const cr = cl.getBoundingClientRect();
+    top = Math.max(top, cr.top); bottom = Math.min(bottom, cr.bottom);
+    left = Math.max(left, cr.left); right = Math.min(right, cr.right);
+  }
+  if (bottom - top < 1 || right - left < 1) continue;   // 이미 안 보이는 글자
+  if (bottom <= sr.top) continue;                       // 띠 위에 있다
+  const y = Math.min(bottom - 1, innerHeight - 1);
+  const xs = [left + 1, (left + right) / 2, right - 1];
+  let hid = false;
+  for (const x of xs) {
+    const hit = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, x)), y);
+    if (hit && hit.closest('.sr-strip')) { hid = true; break; }
+  }
+  if (hid) covered.push({ txt: txt.slice(0, 24), over: Math.round(bottom - sr.top) });
+}
+return { stripTop: Math.round(sr.top), stripH: Math.round(sr.height),
+         covered: covered.sort((a, b) => b.over - a.over) };
+`;
+
+/** 띠가 지금 접혔나 — 높이로 판정한다(STRIP_H = {open:34, collapsed:12}). */
+const STRIP_STATE = String.raw`
+const strip = document.querySelector('.sr-strip');
+if (!strip) return 'NONE';
+return Math.round(strip.getBoundingClientRect().height) <= 20 ? 'collapsed' : 'open';
+`;
+
+/** 사람이 누르는 그 단추로 접고 펼친다 — localStorage 를 비틀지 않는다.
+ *
+ *  단추가 **둘**이고 상태마다 다른 쪽만 산다(`BottomStrip.tsx`):
+ *    펼침 → `.sr-strip-collapse`(「▾」)
+ *    접힘 → `.sr-strip-handle`(접힌 띠 **전체**가 펼치기 단추다)
+ *  반대쪽을 누르면 `inert`·`tabIndex -1` 이라 아무 일도 안 난다 — 2026-12-08 에
+ *  그걸로 「상태가 안 바뀌었어요」를 봤다. */
+const setStrip = (wantCollapsed) => `
+const strip = document.querySelector('.sr-strip');
+if (!strip) return 'NO_STRIP';
+const want = ${wantCollapsed ? 'true' : 'false'};
+const isCollapsed = Math.round(strip.getBoundingClientRect().height) <= 20;
+if (isCollapsed === want) return 'ALREADY';
+const btn = want ? strip.querySelector('.sr-strip-collapse')
+                 : strip.querySelector('.sr-strip-handle');
+if (!btn) return 'NO_CONTROL';
+btn.click();
+return 'CLICKED';
+`;
+
 const clickByText = (text) => `
 const t = ${JSON.stringify(text)};
 /* ★북 탭만 누른다 — 앱 상단 내비에도 「Backtest」가 있어서, 아무 button 이나
@@ -183,6 +310,18 @@ function report(name, p) {
   return { text: lines.join('\n'), bad: rows.filter(([ok]) => !ok).length };
 }
 
+/** 띠를 원하는 상태로 **확실히** 맞춘다 — 한 번 눌러 안 바뀌면 다시 누른다.
+ *  무거운 화면(Main·시뮬레이션)은 900ms 한 번으로는 리렌더가 안 끝난다(실측). */
+async function ensureStrip(s, wantCollapsed) {
+  for (let i = 0; i < 5; i += 1) {
+    const how = await s.evaluate(setStrip(wantCollapsed));
+    if (how === 'NO_STRIP' || how === 'NO_CONTROL') return false;
+    if (how === 'ALREADY') return true;
+    await sleep(800);
+  }
+  return ((await s.evaluate(STRIP_STATE)) === 'collapsed') === wantCollapsed;
+}
+
 const only = (process.env.SAURON_ONLY || '').split(',').map((s) => s.trim()).filter(Boolean);
 const want = only.length ? SCREENS.filter((s) => only.some((o) => s.name.includes(o))) : SCREENS;
 
@@ -221,10 +360,57 @@ for (const sc of want) {
       await sleep(2500);
       console.log(`       ${pad(sc.name, 24)} ${pad('켠 계열', 16)} ${n}개`);
     }
+    /* ★재기 **전에** 띠를 펼침으로 맞춘다. 접힘은 `localStorage` 에 남으므로
+       브라우저가 접힌 채로 띄울 수 있고, 그러면 기존 넘침 잣대가 접힌 띠 자신의
+       23px(안쪽 줄이 absolute — 설계)을 「세로 잘림」으로 적는다(실측). */
+    const hasStrip = (await s.evaluate(STRIP_STATE)) !== 'NONE';
+    if (hasStrip) {
+      await ensureStrip(s, false);
+      await sleep(400);
+    }
+
     const p = await s.evaluate(PROBE);
     const r = report(sc.name, p);
     bad += r.bad;
     console.log(r.text);
+
+    /* ★가림은 **띠의 두 상태 다** 잰다 — 접히면 22px 이 풀려서, 펼침에서만 재면
+       「접었을 때만 깔리는」 결함을 통째로 놓친다(그 반대도 같다). */
+    if (!hasStrip) {
+      console.log(`  PASS ${pad(sc.name, 24)} ${pad('가림', 16)} 바닥 띠가 없는 화면이에요`);
+    } else {
+      for (const wantCollapsed of [false, true]) {
+        if (!await ensureStrip(s, wantCollapsed)) {
+          console.log(`  FAIL ${pad(sc.name, 24)} ${pad('가림', 16)} 띠를 ${wantCollapsed ? '접' : '펼치'}지 못했어요`);
+          bad += 1;
+          break;
+        }
+        const occ = await s.evaluate(OCCLUSION);
+        const label = wantCollapsed ? '가림(접힘)' : '가림(펼침)';
+        const n = (occ.covered || []).length;
+        if (n) {
+          const w = occ.covered[0];
+          console.log(`  FAIL ${pad(sc.name, 24)} ${pad(label, 16)} ${n}곳 — 최악 「${w.txt}」 가 띠 위로 ${w.over}px`);
+          bad += 1;
+        } else {
+          console.log(`  PASS ${pad(sc.name, 24)} ${pad(label, 16)} 0곳 (띠 높이 ${occ.stripH}px)`);
+        }
+      }
+      await ensureStrip(s, false);
+
+      /* ★바닥 여유 — 「한 줄만 더하면 잘리는데 아무도 모르는」 상태를 막는 자
+         [OWNER 2026-12-08 · 기준 3]. 가림이 **0인데도** 여유가 1px 이면 그 화면은
+         다음 한 줄에서 깨진다. 그 거리를 수로 찍고 문턱을 건다. */
+      const bm = await s.evaluate(BOTTOM_MARGIN);
+      if (bm.margin === null || bm.margin === undefined) {
+        console.log(`       ${pad(sc.name, 24)} ${pad('바닥 여유', 16)} 잴 패널이 없어요`);
+      } else if (bm.margin < MIN_BOTTOM_MARGIN) {
+        console.log(`  FAIL ${pad(sc.name, 24)} ${pad('바닥 여유', 16)} ${bm.margin}px — 최소 ${MIN_BOTTOM_MARGIN}px 보다 얇아요`);
+        bad += 1;
+      } else {
+        console.log(`  PASS ${pad(sc.name, 24)} ${pad('바닥 여유', 16)} ${bm.margin}px (최소 ${MIN_BOTTOM_MARGIN}px)`);
+      }
+    }
   } finally {
     s.close();
   }

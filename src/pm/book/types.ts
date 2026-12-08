@@ -98,9 +98,14 @@ export type RvPnlParts = {
  * 백엔드가 **자료에서 날마다 계산**한다(코드에 틀만, 수를 박지 않는다).
  * 70자 안팎, 절은 ` · ` 로 가른다. 규칙 설명은 ⓘ 와 REPORT 에만.
  */
+/** 비용 근거 한 줄 + 미검증 섹터 문장(없으면 `null`). 둘 다 굽는 쪽이 짠다. */
+export type CostBasis = { basis: string; unvalidated: string | null };
+
 export type DecisionLines = Partial<Record<
   | 'allocation' | 'limits' | 'marketVol' | 'pnl' | 'monthly'
-  | 'rvHoldings' | 'rvDrawdown' | 'mrHoldings' | 'momHoldings' | 'overlayDrawdown',
+  | 'rvHoldings' | 'rvDrawdown' | 'mrHoldings' | 'momHoldings' | 'overlayDrawdown'
+  /** 「최근 거래」·「예산 변경 이력」 패널의 한 줄 [OWNER 2026-12-08 · D-32 ①]. */
+  | 'trades',
   string>>;
 
 /** 전략 셋. 사용자에게 보이는 글자는 「트레이딩 신호」다(슬리브라고 적지 않는다). */
@@ -272,6 +277,13 @@ export type CombinedPayload = {
     text: string;
   };
   /** 비용 비중의 **분해**(N2) — 신호 자신 + 북 층, 총이익 대비. */
+  /** 비용의 **근거** — 굽는 쪽이 `pf0/costs.yaml` 에서 만든다 [OWNER 2026-12-08].
+   *
+   *  화면이 숫자를 손으로 적지 않는다. 종전에는 요약 띠가 「0.5bp · 크레딧 2bp」를
+   *  글자로 박고 있었고 그 「2bp」는 D-28 이 폐기한 **왕복 자리값**이었다(실측의
+   *  절반). `unvalidated` 는 실측 표본에 없는 섹터를 말하는 문장이고, 없으면
+   *  `null` 이다 — 없는데 문장을 세우면 거짓이 된다. */
+  costs?: CostBasis;
   costBreakdown: {
     ownCost: number;
     bookCost: number;
@@ -431,6 +443,8 @@ export type StrategyPayload = {
    *  탭 KPI · 손익 차트 · 누적 손익의 선 · 성과 표가 같은 수를 본다. */
   pnl: { dates: readonly string[]; cum: readonly number[] };
   decisionLines: DecisionLines;
+  /** RV 화면이 비용 근거·미검증 문장을 세우는 자리 — 결합과 같은 꼴. */
+  costs?: CostBasis;
   /** RV 만 — 손익 네 조각(이자·롤·금리·스프레드). */
   rvParts?: RvPnlParts;
   limits: readonly LimitRow[];

@@ -33,6 +33,31 @@ import {
   STRATEGY_KEYS, STRATEGY_LABEL, type CombinedPayload, type CostMult, type StrategyKey, type VolRegime,
 } from './types';
 
+/** 그림을 자르는 범위 — 화면 하나가 들고 시간축 패널 전부가 같은 값을 받는다. */
+export type ChartRange = '3M' | '1Y' | '전체';
+
+/** 범위에서 **남길 봉 수**. 월별 기둥은 달 수라 따로 센다(63영업일 ≈ 3달). */
+const keepBars = (range: ChartRange, n: number) =>
+  (range === '3M' ? Math.min(n, 63) : range === '1Y' ? Math.min(n, 252) : n);
+const keepMonths = (range: ChartRange, n: number) =>
+  (range === '3M' ? Math.min(n, 3) : range === '1Y' ? Math.min(n, 12) : n);
+
+/** 범위 알약 — 화면에 **하나**다. 패널마다 두면 두 그림이 다른 기간을 보여 준다. */
+function RangePills({ value, onChange }: {
+  value: ChartRange; onChange: (v: ChartRange) => void;
+}) {
+  return (
+    <Box style={{ gap: 4 }} alignItems="center">
+      {(['3M', '1Y', '전체'] as const).map((r) => (
+        <button key={r} type="button" className="sr-pillbtn" aria-pressed={r === value}
+          data-on={r === value ? '' : undefined} onClick={() => onChange(r)}>
+          {r}
+        </button>
+      ))}
+    </Box>
+  );
+}
+
 const REGIME_LABEL: Record<VolRegime, string> = { high: '고변동', mid: '보통', low: '저변동' };
 
 /** 컨테이너의 산 픽셀 크기 — 도넛·기둥 SVG 가 실제 폭에 맞춰 선을 긋는다
@@ -157,12 +182,15 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
 // ══════════════════════════════════════════════════════════════════════
 // 1-2. 누적 손익 + 낙폭
 // ══════════════════════════════════════════════════════════════════════
-function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
-  /* 목업: 결합 북 + 신호 셋 **네 선**, 범례, 3M/1Y/전체 토글, 아래 얇은 낙폭 띠.
-     앞판은 결합 북 한 선뿐이라 「무엇이 북을 끌었나」가 안 보였다. */
-  const [range, setRange] = React.useState<'3M' | '1Y' | '전체'>('전체');
+function PnlPanel({ data, bodyH, range }: {
+  data: CombinedPayload; bodyH: number; range: ChartRange;
+}) {
+  /* 목업: 결합 북 + 신호 셋 **네 선**, 범례, 아래 얇은 낙폭 띠.
+     앞판은 결합 북 한 선뿐이라 「무엇이 북을 끌었나」가 안 보였다.
+     ★범위 토글은 **화면이** 들고 있다 [OWNER 2026-12-08] — 이 패널만 자르면
+      옆의 시장 변동성·월별이 다른 기간을 그린다. */
   const n = data.pnl.dates.length;
-  const keep = range === '3M' ? 63 : range === '1Y' ? 252 : n;
+  const keep = keepBars(range, n);
   const lo = Math.max(0, n - keep);
   const dates = data.pnl.dates.slice(lo);
   const cut = (xs: readonly number[]) => xs.slice(lo);
@@ -253,13 +281,7 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
           </Box>
         ))}
         <Box style={{ flexGrow: 1 }} />
-        {(['3M', '1Y', '전체'] as const).map((r) => (
-          <button key={r} type="button" className="sr-pillbtn" aria-pressed={r === range}
-            data-on={r === range ? '' : undefined} onClick={() => setRange(r)}
-            style={{ height: 20, padding: '0 7px', fontSize: 11 }}>
-            {r}
-          </button>
-        ))}
+        {/* 범위 알약은 **화면 머리에 하나**다 — 여기서 걷었다. */}
       </HStack>
       {/* ★낙폭 띠 제거 — 아래 두 번째 `TimeChart` 가 먹던 높이를 전부 위 칸으로
           돌렸다(P2). 끝 라벨은 이제 그림 **밖** 전용 칸(`GUTTER_W`≥110px)에
@@ -289,8 +311,16 @@ function PnlPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
 // ══════════════════════════════════════════════════════════════════════
 // 1-3. 시장 변동성
 // ══════════════════════════════════════════════════════════════════════
-function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number }) {
+function MarketVolPanel({ data, bodyH, range }: {
+  data: CombinedPayload; bodyH: number; range: ChartRange;
+}) {
   const { mult, regime, gauges, history, statePct } = data.marketVol;
+  /* ★누적 손익과 **같은 범위**로 자른다 — 한 화면의 두 그림이 다른 기간을
+     보여 주면 눈이 둘을 겹쳐 읽는다(그게 이 패스가 고친 것이다). */
+  const vn = history.dates.length;
+  const vkeep = keepBars(range, vn);
+  const vlo = Math.max(0, vn - vkeep);
+  const vcut = (xs: readonly (number | null)[]) => xs.slice(vlo);
   const decisionText = data.decisionLines.marketVol;
   const DECISION_ROW = decisionText ? 32 : 0;
   const MULT_ROW = 24;
@@ -303,9 +333,9 @@ function MarketVolPanel({ data, bodyH }: { data: CombinedPayload; bodyH: number 
   const adverseTenor = gauges.find((g) => g.adverse)?.tenor;
 
   const lines: readonly TimeLine[] = [
-    { id: 'pct3', values: history.pct3, color: (p) => p.refCd, width: 1 },
-    { id: 'pct10', values: history.pct10, color: (p) => p.refPolicy, width: 1 },
-    { id: 'state', values: history.state, color: (p) => p.fg, width: 2 },
+    { id: 'pct3', values: vcut(history.pct3), color: (p) => p.refCd, width: 1 },
+    { id: 'pct10', values: vcut(history.pct10), color: (p) => p.refPolicy, width: 1 },
+    { id: 'state', values: vcut(history.state), color: (p) => p.fg, width: 2 },
   ];
   const marks: readonly ScalePriceLine[] = [
     { value: 80, color: (p) => p.resolve(LIMIT_INK), dash: true },
@@ -361,9 +391,29 @@ function LimitsPanel({ data }: { data: CombinedPayload }) {
 // ══════════════════════════════════════════════════════════════════════
 // 2-2. 월별 위험 비중 — 100% 누적 기둥 (인라인 SVG)
 // ══════════════════════════════════════════════════════════════════════
-function MonthlyStackPanel({ data }: { data: CombinedPayload }) {
+function MonthlyStackPanel({ data, range }: { data: CombinedPayload; range: ChartRange }) {
   const [ref, size] = useElSize<HTMLDivElement>();
-  const { columns, rows, markers } = data.monthly;
+  /* ★누적 손익과 **같은 범위**를 쓴다 [OWNER 2026-12-08] — 다만 이 그림의 칸은
+     달이라 봉이 아니라 **달 수**로 센다(3M=석 달 · 1Y=열두 달).
+     ★첫 칸(`배정`)은 **달이 아니라 기준**이라 늘 남긴다 — 그걸 자르면 기둥이
+      무엇과 비교되는지가 사라져 패널의 뜻이 바뀐다.
+     ★`markers.column` 은 **색인**이므로 자른 만큼 **같이 밀어야** 한다. 안 밀면
+      사건 글자가 엉뚱한 기둥 위에 앉는다. */
+  const all = data.monthly;
+  const PIN = all.columns.length > 0 ? 1 : 0;        // `배정` 한 칸
+  const months = all.columns.length - PIN;
+  const mlo = PIN + Math.max(0, months - keepMonths(range, months));
+  const take = <T,>(xs: readonly T[]) => [...xs.slice(0, PIN), ...xs.slice(mlo)];
+  const columns = take(all.columns);
+  const rows: Record<StrategyKey, readonly number[]> = {
+    rv: take(all.rows.rv ?? []),
+    mr: take(all.rows.mr ?? []),
+    momentum: take(all.rows.momentum ?? []),
+  };
+  const shift = mlo - PIN;
+  const markers = all.markers
+    .filter((m) => m.column < PIN || m.column >= mlo)
+    .map((m) => ({ ...m, column: m.column < PIN ? m.column : m.column - shift }));
   const n = columns.length;
   const barGap = 3;
   const sidePad = 10;   // 목업: 양 끝 기둥이 패널 모서리에 안 붙는다
@@ -589,6 +639,16 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
           {`${eokAbs(data.costBreakdown.ownCost + data.costBreakdown.bookCost)} ÷ ${eokAbs(data.costBreakdown.gross)}`}
         </span>
       </Box>
+      {/* ★비용의 **근거**와, 실측이 없는 섹터의 「미검증」을 글자로 세운다
+          [OWNER 2026-12-08 · D-28]. 수는 전부 `pf0/costs.yaml` 에서 온다. */}
+      {data.costs ? (
+        <Box flexDirection="column" style={{ gap: 2 }}>
+          <Text as="span" font="legal" color="fgMuted">{data.costs.basis}</Text>
+          {data.costs.unvalidated ? (
+            <Text as="span" font="legal" color="fgMuted">{data.costs.unvalidated}</Text>
+          ) : null}
+        </Box>
+      ) : null}
       <Box alignItems="baseline" style={{ gap: 8 }}>
         <Text as="span" font="legal" color="fgMuted">상계 절감</Text>
         <Box style={{ flexGrow: 1 }} />
@@ -612,7 +672,13 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
 // 없어서(shell.tsx 는 안 건드린다), 아래 메인에서 그 격자 계산을 그대로
 // 베껴 이 띠를 kpi 와 row1 사이에 끼운다.
 // ══════════════════════════════════════════════════════════════════════
-function BookSummaryStrip({ data }: { data: CombinedPayload }) {
+function BookSummaryStrip({ data, right }: {
+  data: CombinedPayload;
+  /** 띠 오른끝 — 화면 하나의 기간 손잡이가 여기 선다 [OWNER 2026-12-08].
+   *  KPI 띠의 `right` 는 **기준일 전용**이다(`guards/book-asof-shown` 이 그 자리를
+   *  지킨다 — 머리 수와 같은 줄에 as-of 가 있어야 둘이 안 갈린다). */
+  right?: React.ReactNode;
+}) {
   // 오너: 칸마다 **한 줄**이다 — 둘째 줄도, 잘림도 없다. 한도와 변동성 목표화의
   // 정의는 화면에서 빼서 오른쪽 ⓘ 하나로 옮겼다(카피 규칙 — 화면은 상태, 규칙은 ⓘ).
   const rb = data.rvBook;
@@ -632,7 +698,14 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
       value: `${Math.round(data.marketVol.statePct)}분위 → ${plain(data.marketVol.mult, 2)}배`,
     },
     { key: 'alloc', label: '배분', grow: 1.6, value: '위험 균등 + Calmar 기울임' },
-    { key: 'cost', label: '비용', grow: 1, value: '0.5bp · 크레딧 2bp' },
+    /* ★비용 근거는 **적재물이 짠다** [OWNER 2026-12-08]. 종전 「0.5bp · 크레딧
+       2bp」는 글자로 박힌 수였고 그 「2bp」는 D-28 이 폐기한 **왕복 자리값**
+       (실측 편도 1.40~2.34bp 의 절반)이었다. 띠가 좁아 근거 한 줄은 요약하고,
+       전체 문장과 「미검증」은 아래 비용 줄이 세운다. */
+    {
+      key: 'cost', label: '비용', grow: 1.6,
+      value: data.costs ? data.costs.basis.split(' — ')[0] : '적재물에 비용 근거가 없어요',
+    },
   ];
   return (
     <Box
@@ -648,6 +721,11 @@ function BookSummaryStrip({ data }: { data: CombinedPayload }) {
         justifyContent: 'space-between',
       }}
     >
+      {right ? (
+        <Box alignItems="center" style={{ order: 1, flex: '0 0 auto', paddingLeft: 12 }}>
+          {right}
+        </Box>
+      ) : null}
       {groups.map((g, i) => (
         <Box
           key={g.key}
@@ -723,6 +801,9 @@ export function CombinedView({ data, height, cost, onCost }: {
   // 건드림) 는 kpi/row1/row2 세 슬롯뿐이라 그 격자 계산(kpiH=60·GAP 분배)을
   // 여기서 그대로 베껴 네 번째 고정 행(stripH)을 더한다 — row1·row2 몫이
   // 그만큼(stripH + GAP 한 칸) 줄어든다.
+  /* ★범위는 **화면이** 들고 시간축 패널 전부에 같은 값을 준다
+     [OWNER 2026-12-08 · D-32 ④]. */
+  const [range, setRange] = React.useState<ChartRange>('전체');
   const kpiH = 60;
   const stripH = 48;
   /* 1.06 → **1.14** [실측 2026-12-08]. 띠 겹침을 고쳐(격자가 34px 올라왔다)
@@ -745,16 +826,21 @@ export function CombinedView({ data, height, cost, onCost }: {
       <Box style={{ height: kpiH, flexShrink: 0 }}>
         <KpiStrip items={kpi} right={<AsOfTag date={data.asof} />} />
       </Box>
-      <Box style={{ height: stripH, flexShrink: 0 }}><BookSummaryStrip data={data} /></Box>
+      <Box style={{ height: stripH, flexShrink: 0 }}>
+        <BookSummaryStrip
+          data={data}
+          right={<RangePills value={range} onChange={setRange} />}
+        />
+      </Box>
       <Box style={{ height: h1, gap: GAP, flexShrink: 0 }}>
         <Panel title="배분" grow={1}>
           <AllocationPanel data={data} />
         </Panel>
         <Panel title="누적 손익" grow={1}>
-          {(bodyH) => <PnlPanel data={data} bodyH={bodyH} />}
+          {(bodyH) => <PnlPanel data={data} bodyH={bodyH} range={range} />}
         </Panel>
         <Panel title="시장 변동성" grow={1}>
-          {(bodyH) => <MarketVolPanel data={data} bodyH={bodyH} />}
+          {(bodyH) => <MarketVolPanel data={data} bodyH={bodyH} range={range} />}
         </Panel>
       </Box>
       <Box style={{ height: h2, gap: GAP, flexShrink: 0 }}>
@@ -762,7 +848,7 @@ export function CombinedView({ data, height, cost, onCost }: {
           <LimitsPanel data={data} />
         </Panel>
         <Panel title="IRS 위험 비중 · 월별" grow={1}>
-          <MonthlyStackPanel data={data} />
+          <MonthlyStackPanel data={data} range={range} />
         </Panel>
         <Panel title="성과" grow={1}>
           <PerformancePanel data={data} />

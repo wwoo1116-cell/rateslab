@@ -56,3 +56,30 @@ describe('북 격자 높이 — 늦게 서는 바닥 띠', () => {
     expect(src).toMatch(/30_000|30000/);
   });
 });
+
+/* ── 바닥 여유의 **톱니** ─────────────────────────────────────────────────────
+ *
+ * [OWNER 2026-12-08 · 기준 3] 「아래 줄 패널마다 적어 둔 여유가 있고, 그 여유가
+ * 최소 아래로 떨어지면 가드가 빨개진다.」 여유 자체는 브라우저가 있어야 재므로
+ * 하네스(`measure/viewport911.mjs`)가 재고, 여기서는 **그 문턱이 조용히 낮아지지
+ * 않는지**를 지킨다 — 가림이 0 이어도 여유가 1px 이면 다음 한 줄에서 깨진다.
+ *
+ * ★가드가 재는 것은 「8 이라고 적혀 있나」가 아니라 「8 **이상**인가」다. 올리는
+ *  것은 더 엄해지는 쪽이라 통과하고, 내리는 쪽만 막는다. */
+describe('바닥 여유 문턱은 낮아지지 않는다', () => {
+  const FLOOR = 8;
+  const src = fs.readFileSync(
+    path.join(path.resolve(import.meta.dirname, '..'), 'measure/viewport911.mjs'),
+    'utf8');
+
+  it(`하네스가 \`MIN_BOTTOM_MARGIN\` 을 ${FLOOR}px 이상으로 들고 있다`, () => {
+    const m = src.match(/const MIN_BOTTOM_MARGIN = (\d+)/);
+    expect(m, 'MIN_BOTTOM_MARGIN 선언이 사라졌어요').not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThanOrEqual(FLOOR);
+  });
+
+  it('하네스가 그 수로 **빨강을 낸다** — 찍어만 두지 않는다', () => {
+    expect(src).toMatch(/margin < MIN_BOTTOM_MARGIN/);
+    expect(src).toMatch(/bad \+= 1/);
+  });
+});

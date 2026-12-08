@@ -43,6 +43,8 @@ import { Text } from '@coinbase/cds-web/typography';
 import { DENSE_ROW_H } from '@/table/rowHeight';
 import { Segmented } from '@/ui/ControlCard';
 
+import { AsOfTag } from '@/pm/book/shell';
+
 import { AreaNote, CumPnlArea, KEY_LABEL } from './Dv01Area';
 import { SIM } from './data';
 import { SimInputPanel } from './panel/SimInputPanel';
@@ -154,6 +156,10 @@ export function SimulationView() {
         <Box flexGrow={1} />
         {/* ★손잡이가 **없다**. 결합 방식도 걷었다 — 위 주석의 그 까닭이다.
             왜 없는지는 아래 회색 한 줄이 화면에서 말한다. */}
+        {/* ★기준일 꼬리표 [OWNER 2026-12-08] — 다른 네 화면은 KPI 띠 오른끝에
+            이것을 세우는데 이 화면만 없어서 「언제 구운 수인가」를 물을 데가
+            없었다. 날짜는 **적재물의 `generated`** 다(손으로 안 적는다). */}
+        <AsOfTag date={SIM.generated} />
       </HStack>
 
       {/* ── 머리 한 줄 — **첫 시나리오의 손익**이 큰 글자다 [지시 #2].

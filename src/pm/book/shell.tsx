@@ -147,10 +147,14 @@ export function BookGrid({ height, kpi, row1, row2, rows = [1, 1] }: {
  *
  * `grow` 는 행 안에서의 폭 비율이다. `scroll` 을 켠 패널만 안쪽이 구른다.
  */
-export function Panel({ title, note, right, grow = 1, scroll = false, children }: {
+export function Panel({ title, note, right, line, grow = 1, scroll = false, children }: {
   title: string;
   note?: string;
   right?: React.ReactNode;
+  /** 「왜 이것인가」 한 줄 [OWNER 2026-12-08 · D-32 ①]. **적재물이 짠 문장**만
+   *  받는다 — 화면은 문장을 짜지 않는다(`types.ts` 의 그 규칙). 없으면 줄을
+   *  세우지 않는다: 빈 줄은 자리를 먹고 「없음」은 거짓이다. */
+  line?: string;
   grow?: number;
   scroll?: boolean;
   children: React.ReactNode | ((bodyH: number) => React.ReactNode);
@@ -188,6 +192,7 @@ export function Panel({ title, note, right, grow = 1, scroll = false, children }
         <Box style={{ flexGrow: 1 }} />
         {right}
       </Box>
+      {line ? <DecisionLine text={line} /> : null}
       <div
         ref={ref}
         style={{
@@ -300,7 +305,7 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
             <span
               className="sr-num"
               style={{
-                fontSize: i === 0 ? 28 : 17,
+                fontSize: i === 0 ? 28 : 16,
                 fontWeight: i === 0 ? 700 : 600,
                 lineHeight: 1,
                 fontVariantNumeric: 'tabular-nums',
