@@ -13,8 +13,14 @@ Marks all come from MySQL:
     KTB:<tenor>              sim_portfolio.credit_matrix, bond_type='KTB'
     CREDIT:<sector>:<tenor>  sim_portfolio.credit_matrix, bond_type=<sector>
 
-Costs are round-trip bp from costs.yaml and are UNCONFIRMED placeholders; a trade
-of |dDV01| pays |dDV01| * round_trip_bp / 2 (one way).
+Costs are round-trip bp from costs.yaml; a trade of |dDV01| pays
+|dDV01| * round_trip_bp / 2 (one way), looked up per column by `rt_bp`.
+
+★2026-12-08: credit is no longer a placeholder. `credit_by_sector` carries the
+owner's 2026-07 KRW-LCS measurement (median one-way `eff_half` per sector x
+rating, remaining maturity <=3Y). Two sectors were never measured (MSB, CB1) and
+stand on the universe median as a declared proxy -- see `costs.yaml::unvalidated`.
+IRS / KTB / futures remain the desk convention (0.5bp one way).
 """
 from __future__ import annotations
 
@@ -32,6 +38,28 @@ HERE = Path(__file__).resolve().parent
 ANN = 252
 COSTS = yaml.safe_load((HERE / "costs.yaml").read_text(encoding="utf-8"))
 COST_GROUP = {"IRS": "irs", "KTB": "ktb_cash", "CREDIT": "credit", "FUT": "ktb_futures"}
+
+
+def rt_bp(col: str) -> float:
+    """그 열의 **왕복 bp**. 크레딧은 섹터마다 다르다 [OWNER 2026-12-08].
+
+    `CREDIT:<섹터>:<테너>` 는 `credit_by_sector` 를 **먼저** 본다 — 오너의
+    2026-07 KRW-LCS 실측이 섹터×등급마다 다른 수를 줬다(금융채 AAA 편도
+    1.400bp ↔ 금융채 AA− 2.325bp, 1.66배). 한 수로 뭉개면 은행채만 쥔 달은
+    비싸게, 캐피탈채를 쥔 달은 싸게 센다. 섹터를 못 알면 `credit` 로 떨어진다.
+
+    ★`unvalidated` 에 든 섹터(통안채·회사채)는 실측이 없어 전체 유니버스 중위를
+     **대용**으로 쓴다. 그 사실은 `costs.yaml` 과 화면이 글자로 적는다 — 수를
+     지어낸 것이 아니라 **대용임을 밝힌** 것이다.
+    """
+    head, _, rest = col.partition(":")
+    group = COST_GROUP[head]
+    if group == "credit" and rest:
+        sector = rest.split(":")[0]
+        by = COSTS.get("credit_by_sector") or {}
+        if sector in by:
+            return float(by[sector])
+    return float(COSTS["round_trip_bp"][group])
 
 
 def yields() -> pd.DataFrame:
@@ -83,7 +111,7 @@ def pnl(pos: pd.DataFrame, y: pd.DataFrame, cost_mult: float = 1.0) -> pd.DataFr
             s = pos.groupby("date")[col].sum().reindex(dates).fillna(0.0)
             carry = carry.add(s.shift(1).fillna(0.0), fill_value=0.0)
 
-    rt = {c: COSTS["round_trip_bp"][COST_GROUP[c.split(":")[0]]] for c in dv.columns}
+    rt = {c: rt_bp(c) for c in dv.columns}
     turn = dv.diff()
     turn.iloc[0] = dv.iloc[0]
     # the trade decided at t is executed into t+1, so its cost books with that mtm

@@ -220,6 +220,9 @@ def _build() -> pd.DataFrame:
                          "carry_credit_krw": face * (float(y_cr) - rp) / 100.0 / DAYS,
                          "carry_swap_krw": 0.0, "notional_krw": face,
                          "rank_pct": c["rank"], "lots": int(lots),
+                         # ★언제부터 들고 있나 — 최소 보유 규칙의 증거이고,
+                         #  화면이 「오늘 교체 없음」의 **까닭**을 이것으로 적는다.
+                         "held_since": held.get("heldSince") or d,
                          "shortfall": held.get("shortfall")})
     #: 이 굽기에서 제약을 다 못 지킨 달 — 화면과 굽기 로그가 읽는다.
     global LAST_SHORTFALLS
@@ -243,7 +246,7 @@ def _build() -> pd.DataFrame:
     #  의미가 없다) 모자람은 그 날의 말이다. 화면이 둘 다 읽는다.
     agg = {"dv01_krw_per_bp": "sum", "carry_credit_krw": "sum",
            "carry_swap_krw": "sum", "notional_krw": "sum", "rank_pct": "mean",
-           "lots": "max", "shortfall": "first"}
+           "lots": "max", "shortfall": "first", "held_since": "first"}
     return df.groupby(["date", "sleeve", "instrument_key"], as_index=False).agg(agg)
 
 

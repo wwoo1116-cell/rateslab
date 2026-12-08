@@ -515,7 +515,13 @@ def build() -> dict:
     #   보이는 수가 바뀌는 칸은 **연손익·최대낙폭·변동성** 셋뿐이다.
     def _scaled(d: list[float]) -> tuple[float, list[float]]:
         sd = al.pstdev(d)
-        k = round((al.TARGET_SIGMA / sd) if sd > 0 else 1.0, 6)
+        # ★배율은 **9자리**로 둥근다 [고침 2026-12-08]. 6자리였을 때는 둥글기
+        #  오차가 배율 크기에 반비례해서, 배율이 0.034 쯤으로 커지자 맞춰진
+        #  변동성이 1.5e-5 만큼 흩어졌다(실측 189원 / 15.87억) — `test_12` 의
+        #  1e-5 문턱을 넘겼다. 문턱은 그대로 두고 **수를 더 정확히** 적는다.
+        #  ★이 배율은 `bookpipe_build.own_cost_shift` 가 정규화 비용을 네이티브로
+        #   되돌리는 환산자이기도 하다. 거기서도 더 정확해진다.
+        k = round((al.TARGET_SIGMA / sd) if sd > 0 else 1.0, 9)
         return k, [round(x * k, 6) for x in d]
 
     sleeves = []

@@ -54,7 +54,7 @@ def rv_buckets(pos, y, cost_mult: float = 1.0) -> dict:
     """RV 포지션 표 → 칸별 **일별** 계열. 합은 엔진의 `total` 과 같아야 한다."""
     import pandas as pd
 
-    from .engine import COSTS, COST_GROUP
+    from .engine import rt_bp
 
     dv = pos.pivot_table(index="date", columns="instrument_key",
                          values="dv01_krw_per_bp", aggfunc="sum").fillna(0.0)
@@ -104,7 +104,7 @@ def rv_buckets(pos, y, cost_mult: float = 1.0) -> dict:
             carry = carry.add(
                 pos.groupby("date")[col].sum().reindex(dates).fillna(0.0), fill_value=0.0)
 
-    rt = {c: COSTS["round_trip_bp"][COST_GROUP[c.split(":")[0]]] for c in dv.columns}
+    rt = {c: rt_bp(c) for c in dv.columns}
     turn = dv.diff()
     turn.iloc[0] = dv.iloc[0]
     cost = sum(turn[c].abs() * rt[c] / 2.0 for c in dv.columns) * cost_mult

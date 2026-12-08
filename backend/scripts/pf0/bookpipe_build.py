@@ -60,6 +60,24 @@ BACKTEST_JSON = os.path.join(REPO, "src", "data", "portfolio-backtest.json")
 VOL_CSV = os.path.join(BACKEND, "data", "ktb_futures_implied_daily.csv")
 RV_PARQUET = os.path.join(BACKEND, ".cache", "pf0_rv.parquet")
 LEDGER_JSON = os.path.join(BACKEND, "output", "sleeve_daily_ledger.json")
+
+#: RV 최소 보유 달 수와 크레딧 비용의 **출처** — 북 층이 정하는 수가 아니라
+#: `rvbook`·`costs.yaml` 이 정하는 수다. 화면이 그 둘을 그대로 적는다.
+try:
+    from scripts.pf0.rvbook import HOLD_MONTHS as RV_HOLD_MONTHS
+except Exception:                                    # pragma: no cover
+    RV_HOLD_MONTHS = 1
+try:
+    import yaml as _yaml
+    _COSTS = _yaml.safe_load(
+        open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "costs.yaml"), encoding="utf-8").read())
+except Exception:                                    # pragma: no cover
+    _COSTS = {}
+#: 실측이 없는 섹터(화면이 「미검증」을 적는 자리) 와 실측의 출처 한 줄.
+CREDIT_UNVALIDATED = list(_COSTS.get("unvalidated") or [])
+CREDIT_SOURCE = _COSTS.get("credit_source") or ""
+CREDIT_BY_SECTOR = dict(_COSTS.get("credit_by_sector") or {})
 OUT_JSON = os.path.join(BACKEND, "output", "pfbook.json")
 
 #: 오버레이 DV01 배분의 기준 크기. 오버레이 한도의 기본 위험(75%)을 **둘**이
@@ -152,7 +170,11 @@ def load_daily() -> tuple[list[str], dict[str, list[float]], dict]:
         if k in KEYS:
             daily[k] = [float(x) for x in s["daily"]]
             meta[k] = {"sub": s.get("sub"), "basisNote": s.get("basisNote"),
-                       "metricsByCost": s.get("metricsByCost") or {}}
+                       "metricsByCost": s.get("metricsByCost") or {},
+                       # ★`daily` 는 **네이티브**, `metricsByCost` 는 **정규화**
+                       #  (일간 σ 100만원)다. 둘을 섞지 않으려면 환산자가
+                       #  필요하고, 적재물이 이미 들고 있다 — `own_cost_shift`.
+                       "displayScale": s.get("displayScale")}
     missing = [k for k in KEYS if k not in daily]
     if missing:
         raise SystemExit(f"적재물에 슬리브가 없습니다: {missing}")
@@ -179,21 +201,39 @@ def own_cost_shift(meta: dict, cost: float) -> dict[str, float]:
     같은 적재물에 `metricsByCost` 가 전략마다 세 배수의 연손익을 들고 있다.
     그 차이를 영업일로 나눠 **일별 평탄 보정**으로 더한다:
 
-        shift[k] = (annPnl[k][cost] - annPnl[k]["1.0"]) / BARS
+        shift[k] = (annPnl[k][cost] - annPnl[k]["1.0"]) / BARS / displayScale[k]
 
     ★비례로 **곱하지** 않고 **더하는** 까닭: 곱하면 변동성까지 같이 줄어 Calmar 가
      공짜로 좋아진다. 비용은 손익을 깎지 변동성을 깎지 않는다.
     ★연 단위로는 등록값과 **정확히** 맞고, 하루하루의 모양은 1.0× 것을 그대로
      쓴다(그날 실제로 얼마를 쳤는지는 적재물에 없다 — 지어내지 않는다).
     """
+    ## ★`displayScale` 로 나누는 까닭 [고침 2026-12-08]
+    #
+    # `metricsByCost` 는 **정규화** 척도(일간 σ 100만원 — 적재물의 `sameScale`)
+    # 이고, 우리가 더하는 `daily` 는 **네이티브**다. 척도비가 슬리브마다 달라서
+    # (실측 RV 33.58× · MR 7.62× · Momentum 0.63×) 그냥 더하면 비용 손잡이가
+    # 슬리브마다 **다른 배수**로 움직인다 — RV 의 실제 교체비용 2.03억이 0.06억
+    # 으로 들어갔고, 거기서 읽는 `ownCost`·`costShare`·0.5×/2.0× 알약이 전부
+    # 그 위에 섰다. 적재물의 `displayScale` 이 「네이티브 × 이것 = 정규화」라서
+    # 나누면 네이티브로 돌아온다.
     out: dict[str, float] = {}
     key = f"{cost:.1f}"
     for k in KEYS:
         mb = (meta.get(k) or {}).get("metricsByCost") or {}
         base = (mb.get("1.0") or {}).get("annPnl")
         now = (mb.get(key) or {}).get("annPnl")
-        out[k] = ((float(now) - float(base)) / BARS_Y
-                  if base is not None and now is not None else 0.0)
+        ds = (meta.get(k) or {}).get("displayScale")
+        if base is None or now is None:
+            out[k] = 0.0
+            continue
+        if not ds:
+            # 환산자가 없으면 **조용히 틀린 척도로 더하지 않는다** — 그게 이
+            # 함수가 하던 일이다.
+            raise SystemExit(
+                f"{k}: 적재물에 `displayScale` 이 없어요 — 비용 보정을 네이티브로 "
+                f"환산할 수 없습니다. 백테스트를 다시 구우세요.")
+        out[k] = (float(now) - float(base)) / BARS_Y / float(ds)
     return out
 
 
@@ -352,7 +392,9 @@ def load_rv_holdings():
     flags = {"onTarget": False, "avgDuration": None, "replacements": 0,
              "trades": [], "creditNotional": 0.0, "carryPerKrwDay": None,
              # 캐시 마지막 날의 크레딧 DV01 합 — 손익 척도의 **분모**다.
-             "nativeDv01": 0.0}
+             "nativeDv01": 0.0,
+             #: 이 북을 언제부터 들고 있나 — 최소 보유 규칙(`rvbook.HOLD_MONTHS`).
+             "heldSince": None}
     try:
         import pandas as pd
     except Exception:
@@ -367,6 +409,9 @@ def load_rv_holdings():
     sub = df[(df["date"] == last) & df["instrument_key"].str.startswith("CREDIT")]
     if sub.empty:
         return [], [], "마지막 날에 크레딧 보유가 없어요.", flags
+    if "held_since" in sub.columns:
+        hs = [str(x)[:10] for x in sub["held_since"].dropna().unique()]
+        flags["heldSince"] = min(hs) if hs else None
 
     cands, excluded = [], []
     for _, r in sub.iterrows():
@@ -1127,8 +1172,24 @@ def _rv_note() -> str:
                     f"{f['unusedBudget'] / 1e4:.0f}만원/bp 은 못 썼어요")
     if f.get("avgDuration") is not None:
         bits.append(f"평균 듀레이션은 {f['avgDuration']:.2f}년이에요")
-    bits.append("IRS 헤지 다리는 이 북에서 빠졌어요 — 현금은 채권 명목만 써요. "
-                "다만 일별 손익 계열은 아직 헤지가 들어간 엔진 결과예요")
+    #: ★크레딧 비용의 **출처**와 **미검증 섹터**를 화면이 글자로 적는다
+    #  [OWNER 2026-12-08]. 종전에는 「편도 1.0bp 자리값」이 조용히 들어가 있었다.
+    if CREDIT_SOURCE:
+        rng = sorted(float(v) / 2.0 for v in CREDIT_BY_SECTOR.values())
+        bits.append(f"거래비용은 섹터마다 편도 {rng[0]:.2f}~{rng[-1]:.2f}bp 예요 — "
+                    f"{CREDIT_SOURCE}")
+    if CREDIT_UNVALIDATED:
+        from app.creditmatrix import BOND_TYPES     # 이름 사상은 **거기**가 정본
+        names = ", ".join(BOND_TYPES.get(s, s) for s in CREDIT_UNVALIDATED)
+        bits.append(f"다만 {names} 는 그 실측 표본에 없어서 전 유니버스 중위를 "
+                    f"대신 썼어요 — 이 둘의 비용은 **미검증**이에요")
+    bits.append(f"최소 보유는 {RV_HOLD_MONTHS}개월이고, 제약이 깨지면 기다리지 "
+                f"않고 바꿔요")
+    #: ★뒷문장을 걷었다 [고침 2026-12-08] — D-25 에서 보유표가 실제 티켓이
+    #  되고 백테스트가 그 표를 값매기므로, 일별 계열에 IRS 다리가 **없다**.
+    #  관문의 「RV 에 IRS 레그 없음」 줄이 그걸 매번 잰다.
+    bits.append("IRS 헤지 다리는 이 북에 없어요 — 현금은 채권 명목만 쓰고, "
+                "일별 손익도 그 현물 북을 값매긴 거예요")
     return ". ".join(bits) + "."
 
 
@@ -1828,8 +1889,16 @@ def line_rv_holdings(asof: str) -> str:
     if today:
         return (f"우량 회사채 {lots}장 보유 · 오늘 {today[0]['kind']} {len(today)}건 — "
                 f"월 재선정이 더 싼 칸으로 옮김")
-    return (f"우량 회사채 {lots}장 보유 · 오늘 교체 없음 — 더 싼 후보와의 차이가 "
-            f"왕복 비용 2bp를 못 넘음")
+    #: ★교체가 없는 **참된 까닭**을 적는다 [고침 2026-12-08]. 종전에는 「더 싼
+    #  후보와의 차이가 왕복 2bp 를 못 넘음」이라 적었는데, 이 규칙은 후보와의
+    #  차이를 그렇게 재지 않는다 — **최소 보유 기간**(`rvbook.HOLD_MONTHS`)
+    #  안이면 들고 가고, 기간이 차거나 제약이 깨질 때만 다시 고른다. 화면이
+    #  없는 규칙을 설명하고 있었다.
+    since = RV_FLAGS.get("heldSince")
+    when = f"{since}부터 들고 있어요 · " if since else ""
+    return (f"우량 회사채 {lots}장 보유 · 오늘 교체 없음 — {when}"
+            f"최소 보유 {RV_HOLD_MONTHS}개월 안이라 들고 가요"
+            f"(제약이 깨지면 기다리지 않아요)")
 
 
 def line_mr_holdings() -> str:

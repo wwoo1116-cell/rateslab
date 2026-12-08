@@ -642,6 +642,62 @@ class TestCreditLotSizing:
         assert rb["lots"] == bp.RV_LOTS and rb["fixed"] is True
         assert rb["notional"] == pytest.approx(bp.CASH_LIMIT, abs=1.0)
 
+    def test_the_hold_rule_only_breaks_early_for_constraints(self):
+        """★최소 보유 중에 북이 바뀌는 것은 **오너 제약이 시킬 때만**이다.
+
+        [OWNER 2026-12-08] 규칙 A(최소 보유 3개월)를 쥐면서 「제약이 깨지면
+        기다리지 않는다」를 같이 쥐었다. 그 둘이 서로를 먹지 않는지 재는 자리다 —
+        순수 함수 `rvbook.holds_up` 이 **까닭을 돌려줄 때만** 일찍 바뀐다.
+
+        재는 것 넷:
+          ① 제약이 멀쩡하면 `None` — 들고 간다(일찍 안 바꾼다).
+          ② 쥔 칸이 후보에서 빠지면 **까닭을 적는다**(민평이 안 주거나 3년 초과).
+          ③ 평균 듀레이션이 밴드를 벗어나면 **까닭을 적는다**.
+          ④ 한 종목이 절반 천장을 넘으면 **까닭을 적는다**.
+        그리고 까닭은 늘 **사람이 읽을 글자**다 — 빈 문자열로 통과하지 않는다.
+        """
+        from pf0 import rvbook
+
+        def cands(dur_by_key):
+            return [{"key": k, "dur": d, "edge": 1.0, "sector": k, "tenor": "1Y",
+                     "rank": 50.0} for k, d in dur_by_key.items()]
+
+        half = bp.RV_LOTS // 2
+        lo, hi = bp.RV_DUR_BAND
+        mid = (lo + hi) / 2.0
+
+        #: `holds_up` 이 보는 것은 `lots` 뿐이므로, 후보 조회를 그 자리에 끼운다.
+        def check(book, dur_by_key):
+            rows = list(dur_by_key)
+            orig_ranked, orig_eligible = rvbook.ranked, rvbook.eligible
+            rvbook.ranked = lambda *a, **k: rows
+            rvbook.eligible = lambda *a, **k: cands(dur_by_key)
+            try:
+                return rvbook.holds_up(book, {}, None, "2026-06-30", {}, 3.0)
+            finally:
+                rvbook.ranked, rvbook.eligible = orig_ranked, orig_eligible
+
+        held = {"lots": {"A": half, "B": half}}
+
+        # ① 밴드 안이고 천장 안이면 — 들고 간다.
+        assert check(held, {"A": mid, "B": mid}) is None
+
+        # ② 쥔 칸이 후보에서 빠졌다 — 까닭이 그 이름을 말해야 한다.
+        why = check(held, {"A": mid})
+        assert why and "B" in why, why
+
+        # ③ 밴드를 벗어났다 — 아래로도 위로도.
+        for bad in (lo / 2.0, hi * 2.0):
+            why = check(held, {"A": bad, "B": bad})
+            assert why and ("듀레이션" in why), (bad, why)
+
+        # ④ 한 종목이 절반을 넘었다.
+        why = check({"lots": {"A": half + 1, "B": half - 1}}, {"A": mid, "B": mid})
+        assert why and "천장" in why, why
+
+        # ★보유 기간 상수가 **1 보다 크다** — 아니면 규칙이 꺼진 것이다.
+        assert rvbook.HOLD_MONTHS > 1, rvbook.HOLD_MONTHS
+
     def test_overlay_sizing_does_not_move_when_rv_moves(self):
         """★오버레이 크기는 **RV 와 무관**하다 [OWNER 2026-12-08].
 

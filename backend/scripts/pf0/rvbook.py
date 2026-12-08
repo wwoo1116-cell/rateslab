@@ -58,6 +58,11 @@ MAX_LOTS_PER_NAME = bp.RV_LOTS // 2
 DUR_BAND = bp.RV_DUR_BAND
 #: 순위를 내려가는 깊이 사다리 — 얕은 쪽이 먼저다(싼 것을 먼저 쥔다).
 DEPTHS = (3, 4, 5, 6, 8, 10, 12, 16, 20)
+
+#: 최소 보유 **달** 수 [OWNER 2026-12-08]. 1 이면 옛 규칙(달마다 다시 고름).
+#: 까닭과 실측은 `monthly_books` 머리에, 결정은 `DECISIONS.md` D-28 에 있다.
+#: ★제약이 깨지면 이 수를 **기다리지 않는다**(`holds_up`).
+HOLD_MONTHS = 3
 #: 3개월 캐리를 적을 때 쓰는 영업일 수(화면의 `carry3m`).
 BARS_Q = 63.0
 DAYS_Y = 252
@@ -259,22 +264,114 @@ def decision_dates(cr, *, include_provisional: bool = False) -> list[str]:
     return out
 
 
+def holds_up(book: dict, spreads: dict, cr, date: str, at: dict[str, int],
+             call_rate: float) -> str | None:
+    """쥔 북을 **이 결정일의 자료로** 다시 재서, 제약을 깬 **첫 까닭**을 돌려준다.
+
+    깨지지 않았으면 `None` — 그러면 들고 간다. 재는 것은 오너의 제약 그대로다:
+    잔존 ≤3Y · AA− 이상 · 값매길 수 있나 · 평균 듀레이션 밴드 · 한 종목 절반.
+
+    ★이 유니버스는 **테너 버킷**(「BD:1.5Y」)이라 같은 칸이 날마다 짧아지지
+     않는다(D-25 의 그 사실 — 롤다운은 순캐리에 섞여 있다). 그래서 깨지는 길은
+     「쥐고 있다 보니 짧아져서」가 아니라 **칸 자체가 담을 수 없게 되는 것**이다:
+     민평이 그 칸을 더는 안 주거나(값매길 수 없다), 등급·만기 조건에서 빠지거나,
+     버킷의 실측 듀레이션이 움직여 평균이 밴드를 벗어나는 경우다. 드물게
+     일어나야 맞고, 일어나면 **기다리지 않는다**.
+    """
+    lots = book.get("lots") or {}
+    if not lots:
+        return "쥔 북이 비어 있어요"
+    #: ★**유니버스 전체**를 본다 — `rows[:20]` 을 넣으면 「아직 싼 20칸 안에
+    #  있나」를 묻게 되고 그것은 제약이 아니라 **순위**다. 처음에 그렇게 짰다가
+    #  실측에서 24번의 교체 중 23번이 「일찍」으로 찍혔다(쥔 칸이 20위 밖으로
+    #  밀렸을 뿐인데). 제약은 ≤3Y · AA− 이상 · 값매김 · 밴드 · 절반 천장이다.
+    rows = ranked(spreads, cr, date, at)
+    cands = eligible(cr, date, rows, call_rate)
+    by = {c["key"]: c for c in cands}
+    gone = [k for k in lots if k not in by]
+    if gone:
+        #: 후보에서 빠진 것 = 3년을 넘겼거나 등급이 떨어졌거나 값이 안 매겨진다.
+        return f"{', '.join(sorted(gone))} 가 더는 담을 수 있는 칸이 아니에요"
+    n = sum(lots.values())
+    dur = sum(by[k]["dur"] * v for k, v in lots.items()) / n
+    if not (DUR_BAND[0] <= dur <= DUR_BAND[1]):
+        return (f"쥔 채로 평균 듀레이션이 {dur:.3f}년이 되어 밴드 "
+                f"{DUR_BAND[0]}~{DUR_BAND[1]}Y 를 벗어났어요")
+    if max(lots.values()) > MAX_LOTS_PER_NAME:
+        return f"한 종목이 {max(lots.values())}장으로 절반 천장을 넘어요"
+    return None
+
+
 def monthly_books(cr, rates, *, include_provisional: bool = False) -> dict[str, dict]:
-    """결정일 → 북. 백테스트와 화면이 **같은 이 표**를 쓴다."""
+    """결정일 → 북. 백테스트와 화면이 **같은 이 표**를 쓴다.
+
+    ## 최소 보유 `HOLD_MONTHS` 달 [OWNER 2026-12-08]
+
+    달마다 다시 고르면 북 DV01 의 약 72%가 달마다 갈린다 — 한 종목 절반 천장과
+    100억 티켓 때문에 북이 2~3 종목 × 5장이라, **법적으로 가능한 가장 작은
+    변화가 반쪽 교체**다. 오너의 2026-07 KRW-LCS 실측 비용(편도 1.4~2.34bp)에서
+    그 회전은 연 3.75억을 먹고, 달마다 고르는 규칙은 연 0.86억 · Calmar 0.07 로
+    남는다.
+
+    최소 보유를 거는 것은 **싼 순위를 건드리지 않는다** — 같은 순위를 같은
+    방법으로 읽고, **다시 고르는 날만** 줄인다. 실측(네 구간 × 세 비용 수준에서
+    전부 같은 방향):
+
+        보유      전구간      앞 절반     뒤 절반     긴 구간(20~)
+        1개월    0.86억     5.86억    −4.11억    −5.44억
+        3개월    2.12억     7.68억    −3.61억     0.19억
+        6개월    4.54억    11.46억    −2.72억     1.06억
+
+    3개월이 **특별해서** 고른 것이 아니다 — 2·4·6·12 달 전부 1개월보다 낫고,
+    길수록 단조롭게 낫다. 6·12 달이 이 자료에서 더 좋지만 그 둘을 고르면
+    **표본내 최적점을 고르는 것**이라, 오너가 지명한 3개월을 쓰고 더 긴 쪽은
+    사전등록 후보로 남긴다(`DECISIONS.md` D-28).
+
+    ★**제약이 깨지면 기다리지 않는다** — `holds_up` 이 그 까닭을 돌려주면 그
+     결정일에 바로 다시 고르고, 북에 `earlyReason` 을 적는다. 그래서 「일찍
+     바뀌는 것」은 언제나 **오너 제약이 시킨 것**이고, 그걸
+     `tests/test_bookpipe.py::test_the_hold_rule_only_breaks_early_for_constraints`
+     가 잰다.
+    """
     from scripts.pf0 import adapter_rv as arv          # 지연 임포트(순환 방지)
 
     spreads = arv._spreads(cr)
     at = {d: i for i, d in enumerate(cr.index)}
-    out = {}
+    out: dict[str, dict] = {}
+    held: dict | None = None
+    since = 0
     for d in decision_dates(cr, include_provisional=include_provisional):
         if d not in rates.index:
             continue
-        out[d] = book_at(spreads, cr, d, at, float(rates.at[d, "call_rate"]))
+        rate = float(rates.at[d, "call_rate"])
+        early = None
+        if held is not None and held.get("lots"):
+            if since + 1 >= HOLD_MONTHS:
+                pass                                   # 기간이 찼다 — 다시 고른다
+            else:
+                early = holds_up(held, spreads, cr, d, at, rate)
+                if early is None:
+                    since += 1
+                    out[d] = dict(held, date=d, heldSince=held["decidedAt"],
+                                  monthsHeld=since, earlyReason=None)
+                    continue
+        book = book_at(spreads, cr, d, at, rate)
+        book.update({"decidedAt": d, "heldSince": d, "monthsHeld": 0,
+                     "earlyReason": early})
+        held, since = book, 0
+        out[d] = book
     return out
 
 
 def provisional_book(cr, rates) -> dict | None:
-    """미완성 달의 **잠정** 북 — 화면이 「월말에 확정」이라 적고 세운다."""
+    """미완성 달의 **잠정** 북 — 화면이 「월말에 확정」이라 적고 세운다.
+
+    ★`monthly_books` 를 **그대로** 돌려서 마지막 칸을 쓴다 [고침 2026-12-08].
+     종전에는 `book_at` 을 직접 불러서 **최소 보유 규칙을 안 탔다** — 그러면
+     화면의 「잠정 다음 선택」이 규칙이 실제로는 쥐지 않을 새 셋을 세운다
+     (쥐고 있어야 하는 달에도 「바꿀 것처럼」 보인다). 화면과 백테스트가 같은
+     북을 본다는 계약이 이 한 줄에 걸려 있다.
+    """
     final = set(decision_dates(cr, include_provisional=False))
     alld = decision_dates(cr, include_provisional=True)
     if not alld or alld[-1] in final:
@@ -282,10 +379,10 @@ def provisional_book(cr, rates) -> dict | None:
     d = alld[-1]
     if d not in rates.index:
         return None
-    from scripts.pf0 import adapter_rv as arv
-
-    spreads = arv._spreads(cr)
-    at = {i_d: i for i, i_d in enumerate(cr.index)}
-    book = book_at(spreads, cr, d, at, float(rates.at[d, "call_rate"]))
+    books = monthly_books(cr, rates, include_provisional=True)
+    book = books.get(d)
+    if book is None:
+        return None
+    book = dict(book)
     book["provisional"] = True
     return book
