@@ -22,6 +22,7 @@
  *   SAURON_W / SAURON_H           자를 바꿔서 (기본 1920×911)
  */
 import { Session, newTab, sleep, until } from './cdp.mjs';
+import { glanceProbe } from './probes/glance.mjs';
 import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
@@ -473,6 +474,39 @@ for (const sc of want) {
     const r = report(nm, p);
     bad += r.bad;
     console.log(r.text);
+
+    /* ★★★ **한눈에 읽히나 — 결함 셋을 더한다** [OWNER 2026-12-09].
+     *
+     * 오너가 1920×911 에서 결함으로 선언한 셋: 카드 안의 스크롤 통 · 겹친
+     * 스크롤바 · 내용이 창을 가로로 넘어감. 기존 잣대 다섯은 셋 다 못 본다 —
+     * 「구름」은 **패널의 가로**만 보고, 「잘림」은 `overflow: hidden` 만 보고,
+     * 창 스크롤은 바깥이 `hidden` 이면 0 을 적는다.
+     *
+     * 프로브는 **함수**다(`probes/glance.mjs`) — 이 파일의 다른 프로브들처럼
+     * 템플릿 문자열로 두면 시험할 수 없고, 이 리포의 자는 시험이 없어서 두
+     * 방향으로 틀린 적이 있다(이 파일 머리의 그 두 사건).
+     * `guards/ruler-glance.test.ts` 가 **심은 결함 다섯 · 깨끗한 꼴 여섯**으로
+     * 양방향을 못박는다.
+     *
+     * 기존 잣대·문턱·출구 코드는 **한 글자도 안 고쳤다**. 더하기만 한다. */
+    const g = await s.evaluate(`return (${glanceProbe.toString()})();`);
+    const glanceRows = [
+      ['카드 안 스크롤', g.cardScroll,
+        (x) => `${x.el} ${x.where === 'inside' ? '(카드 안)' : '(카드를 담음)'}`
+          + ` +${x.overY || x.overX}px(칸 ${x.clientH}px)`],
+      ['겹친 스크롤바', g.nestedScroll, (x) => `${x.inner} ⊂ ${x.outer}`],
+      ['창 밖 가로', g.viewportX,
+        (x) => `${x.el}${x.txt ? ` 「${x.txt}」` : ''} ${x.over}px 밖(오른끝 ${x.right} / 창 ${x.innerW})`],
+    ];
+    for (const [what, rows, fmt] of glanceRows) {
+      if (rows.length) {
+        console.log(`  FAIL ${pad(nm, 24)} ${pad(what, 16)} ${rows.length}곳 — `
+          + rows.slice(0, 3).map(fmt).join(' · '));
+        bad += 1;
+      } else {
+        console.log(`  PASS ${pad(nm, 24)} ${pad(what, 16)} 0곳`);
+      }
+    }
 
     /* ★가림은 **띠의 두 상태 다** 잰다 — 접히면 22px 이 풀려서, 펼침에서만 재면
        「접었을 때만 깔리는」 결함을 통째로 놓친다(그 반대도 같다). */
