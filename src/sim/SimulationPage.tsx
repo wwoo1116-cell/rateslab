@@ -492,10 +492,30 @@ export function SimulationPage({
           폭이 화면을 따라간다 [OWNER 2026-08-14]. 2560 에서 360px 은 화면의 14%
           이고, 그 폭에서는 방향 세그먼트와 다리 줄이 아래로 접힌다. 위 상한 480 은
           입력 칸이 더 넓어져도 안 읽히기 때문이다 — 넓어져야 하는 건 커브 쪽이다. */}
-      <VStack
-        gap={1.5}
+      {/* ★**안에서 안 구른다** — 넓으면 두 칸으로 가른다 [OWNER 2026-12-09 결함 ①].
+
+          실측(1920×911, `measure/probes/scrollers.mjs`): 이 열이 카드를 담은
+          컨테이너인데 `overflowY:auto` 라 **client 720 / scroll 970 = +250px**
+          이 안에서 굴렀다. 그래서 아래쪽 카드가 접히고, 굴린 뒤에는 위쪽
+          라벨이 머리 밑으로 들어갔다.
+
+          한 칸으로는 970px 을 720px 에 넣을 수 없다. 그런데 이 화면은 **가로가
+          남아 있었다**(열 460px + 미리보기 1440px). 그래서 `auto-fit` 격자로
+          **두 칸**을 만든다 — 높이가 반이 되어 굴림이 사라지고, 오너가 같이
+          짚은 「큰 빈 자리」도 줄어든다. 좁아지면(<720px 가용) 격자가 스스로
+          한 칸으로 돌아간다 — 폭 셋에서 사라지는 것이 없다.
+
+          `overflowY` 를 뺐다. 넘치면 굴리는 대신 **안 넘치게** 한다. */}
+      <Box
         flexShrink={0}
-        style={{ width: 'clamp(360px, 24vw, 480px)', overflowY: 'auto', minHeight: 0 }}
+        style={{
+          width: 'clamp(360px, 48vw, 920px)',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          alignContent: 'start',
+          gap: 12,
+          minHeight: 0,
+        }}
       >
         <Card title="기간" helpId="sim.period"
           aside={<TextLegal as="span" color="fgMuted">D+{scenario.days}</TextLegal>}>
@@ -1067,7 +1087,7 @@ export function SimulationPage({
             </Button>
           </Box>
         ) : null}
-      </VStack>
+      </Box>
 
       {/* ── 미리보기 pane ──────────────────────────────────────────────────── */}
       <VStack
