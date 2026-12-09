@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Strategy · 모멘텀",
+    "mode": "light",
+    "url": "/?g=strategy&s=momentum",
+    "file": "Strategy · 모멘텀-light.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · 모멘텀",
+    "mode": "dark",
+    "url": "/?g=strategy&s=momentum",
+    "file": "Strategy · 모멘텀-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Backtest",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Backtest-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Backtest",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Backtest-dark.png",
+    "note": ""
+  }
+]
