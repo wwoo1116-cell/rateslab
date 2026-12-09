@@ -46,6 +46,7 @@ import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Pressable } from '@coinbase/cds-web/system';
 import { Text } from '@coinbase/cds-web/typography';
 
+import { CardHelp } from '@/ui/CardHelp';
 import { runErrorMessage } from '@/lib/api';
 import {
   ANCHOR_TENORS,
@@ -78,10 +79,15 @@ const MAX_EVENTS = 6;
 /** 경유점 여섯. 이보다 많으면 그건 경로 설계가 아니라 커브다. */
 const MAX_VIAS = 6;
 
-/** 설정 카드 한 장 — `SimulationPage` 의 그것(복제, 위 머리의 그 까닭). */
-function Card({ title, aside, children }: {
+/** 설정 카드 한 장 — `SimulationPage` 의 그것(복제, 위 머리의 그 까닭).
+ *
+ *  ★`helpId` 를 받으면 머리 **오른끝**에 도움 단추가 선다 — 다른 모든 카드와
+ *   같은 부품·같은 자리다(`ui/CardHelp`). 이 파일이 `sim/SimulationPage` 의
+ *   복제라, 제목이 같은 카드는 **같은 설명을 다시 쓰지 않고 그대로 쓴다**. */
+function Card({ title, aside, helpId, children }: {
   title: string;
   aside?: React.ReactNode;
+  helpId?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -89,6 +95,11 @@ function Card({ title, aside, children }: {
       <HStack alignItems="baseline" gap={1} width="100%">
         <Text as="span" font="label1" noWrap>{title}</Text>
         {aside ? <Box style={{ marginInlineStart: 'auto' }}>{aside}</Box> : null}
+        {helpId ? (
+          <Box style={aside ? undefined : { marginInlineStart: 'auto' }}>
+            <CardHelp id={helpId} title={title} />
+          </Box>
+        ) : null}
       </HStack>
       {children}
     </VStack>
@@ -97,14 +108,19 @@ function Card({ title, aside, children }: {
 
 /** 접히는 카드. **요약은 접힌 채로도 무엇이 설정돼 있는지 말한다** [v1] —
  *  펼쳐야만 알 수 있으면 설정된 값이 조용히 잊힌다. (복제) */
-function Collapsible({ title, summary, children }: {
+function Collapsible({ title, summary, helpId, children }: {
   title: string;
   summary: string;
+  helpId?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <VStack className="sr-simcard" gap={open ? 1 : 0} width="100%">
+      {/* ★도움 단추는 `Pressable` **바깥**이다 — 안에 두면 button 안의 button
+          이고(불법 중첩), 도움을 누를 때 카드가 같이 접힌다.
+          `sim/SimulationPage.tsx` 가 같은 까닭으로 같은 모양을 쓴다. */}
+      <HStack alignItems="baseline" gap={1} width="100%">
       <Pressable
         as="button"
         className="sr-simcard-head"
@@ -112,6 +128,7 @@ function Collapsible({ title, summary, children }: {
         accessibilityLabel={`${title} — ${summary}`}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
+        style={{ flexGrow: 1, minWidth: 0 }}
       >
         <HStack alignItems="baseline" gap={1} width="100%">
           <Text as="span" font="label1" noWrap>{title}</Text>
@@ -123,6 +140,8 @@ function Collapsible({ title, summary, children }: {
           </HStack>
         </HStack>
       </Pressable>
+        {helpId ? <CardHelp id={helpId} title={title} /> : null}
+      </HStack>
       <CdsCollapsible collapsed={!open}>
         <VStack gap={1} width="100%" paddingTop={open ? 1 : 0}>{children}</VStack>
       </CdsCollapsible>
@@ -324,7 +343,7 @@ export function SimInputPanel({
           overflow="auto" alignItems="flex-start">
           {/* ── 왼쪽 열 ─────────────────────────────────────────────────── */}
           <VStack gap={1} flexGrow={1} flexBasis={0} minWidth={0}>
-            <Card title="기간"
+            <Card title="기간" helpId="sim.period"
               aside={<Text as="span" font="legal" color="fgMuted">D+{scenario.days}</Text>}>
               <HStack gap={1.5} alignItems="flex-end" flexWrap="wrap">
                 {/* 시작일은 **고르는 것이 아니다** — 자료가 있는 마지막 날이다.
@@ -361,7 +380,7 @@ export function SimInputPanel({
                 그림 옆 하나뿐이고(「경로 위 누적 손익」의 스위치), 패널은 그 값을
                 `caseId` 로 받아 돌린다. 같은 것을 정하는 칸이 둘이면 둘이
                 어긋나는 날이 온다 — 실측에서 화면에 `tablist` 가 둘이었다. */}
-            <Card title="목표 금리"
+            <Card title="목표 금리" helpId="sim.target"
               aside={<Text as="span" font="legal" color="fgMuted">국고</Text>}>
               <Field label="앵커 테너">
                 <Box style={SEG_LIGHT}>
@@ -390,7 +409,7 @@ export function SimInputPanel({
               )}
             </Card>
 
-            <Collapsible title="경로 설계"
+            <Collapsible title="경로 설계" helpId="sim.path"
               summary={scenario.shape === 'step' ? '첫날 한 번에'
                 : vias.length ? '경유점이 정해요'
                 : touched > 0 ? `${touched}개 조정함` : '직선'}>
@@ -456,7 +475,7 @@ export function SimInputPanel({
             </Collapsible>
 
             {/* ── 새 섹션 — 이름은 지시가 못 박았다 ───────────────────────── */}
-            <Collapsible title="경유점 (구간별 램프)"
+            <Collapsible title="경유점 (구간별 램프)" helpId="ptsim.via"
               summary={vias.length ? `${vias.length}점` : '없음'}>
               <Text as="span" font="legal" color="fgMuted">
                 날을 직접 적어요(30일 배수가 아니어도 돼요) · 점 사이는 엔진이 달력일 선형으로
@@ -497,7 +516,7 @@ export function SimInputPanel({
               </Box>
             </Collapsible>
 
-            <Collapsible title="커브 스프레드"
+            <Collapsible title="커브 스프레드" helpId="sim.spread"
               summary={cur.spread1y === 0 && cur.spread10y === 0 ? '평행'
                 : `1Y ${cur.spread1y} · 10Y ${cur.spread10y}`}>
               <Text as="span" font="legal" color="fgMuted">
@@ -515,7 +534,7 @@ export function SimInputPanel({
               </HStack>
             </Collapsible>
 
-            <Collapsible title="기준금리 이벤트"
+            <Collapsible title="기준금리 이벤트" helpId="sim.mpc"
               summary={cur.events.length ? `${cur.events.length}건` : '없음'}>
               <Text as="span" font="legal" color="fgMuted">
                 기준금리가 얼마나 움직이는지, CD는 기준금리 대비 얼마나 움직이는지 알려주세요.
