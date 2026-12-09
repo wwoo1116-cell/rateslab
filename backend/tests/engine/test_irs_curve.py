@@ -16,9 +16,29 @@ from bigfoot.irs_curve import satellite  # noqa: E402
 OUT = Path(__file__).resolve().parents[2] / "output"
 RAW = Path(__file__).resolve().parents[2] / "data" / "krwswapdata" / "raw"
 
+#: 대사 고정물(xlsx). **원천이 아니다** — 원천은 MySQL 이다 [2026-12-09].
+PARITY_XLSX = RAW / "krwswapdata.xlsx"
+
+
+def _db_reachable() -> bool:
+    """MySQL 에 닿나. **닿으면 건너뛰지 않는다.**
+
+    ★종전 `needs_data` 는 **xlsx 의 존재**로 건너뛰었다. 원천이 MySQL 로 옮긴
+     뒤에도 그대로 두면, xlsx 없는 기계(CI·새 작업트리)에서 OU 잠금과 신선도
+     시험이 **영원히 조용히 건너뛴다** — 자료는 멀쩡히 있는데. 이 리포가 다섯
+     번 적은 「없어서 통과」가 될 자리라 조건을 **원천**으로 옮긴다.
+    """
+    try:
+        from bigfoot.irs_curve.data import load_clean
+
+        return len(load_clean()) > 0
+    except Exception:
+        return False
+
+
 needs_data = pytest.mark.skipif(
-    not (RAW / "krwswapdata.xlsx").exists(),
-    reason="company IRS export not present (data/krwswapdata/raw)")
+    not _db_reachable(),
+    reason="MySQL(sim_portfolio.mkt_irs_close) 에 못 닿음 — BW_MYSQL_* 가 필요합니다")
 
 
 def test_flat_policy_spread_at_mu_flat_forecast():
@@ -147,3 +167,111 @@ def test_the_irs_quote_source_is_fresh_for_its_cadence():
     src_last = str(load_clean().index[-1])[:10]
     ok, why = fresh_enough(src_last, dt.date.today(), DAILY_BIZ)
     assert ok, f"회사 IRS 내보내기가 멈췄어요 — {why}"
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 원천 대사 — MySQL ↔ 손 내보내기(xlsx) [OWNER 2026-12-09]
+# ══════════════════════════════════════════════════════════════════════════
+
+#: xlsx 의 **마지막 행 하루**만 면제한다. 허용오차가 아니라 **이름이 붙은 날짜**다.
+#:
+#: 까닭(증명함, 추측 아님): 그날 xlsx 의 13개 테너가 장중 틱
+#: `infomax_API.irs_infomax` 의 **15:19:26** 값과 **0.00bp** 로 일치하고, 그날
+#: 장은 **17:07:42** 까지 돌았으며 그 마지막 틱이 `mkt_irs_close` 의 종가와
+#: 같다. 즉 사람이 **장중에 내보냈고** 그 행은 종가가 아니다 — MySQL 이 맞고
+#: xlsx 가 틀린 쪽이다.
+#:
+#: ⚠이 상수를 **늘리지 말 것.** 날짜가 하나 더 필요해지면 그것은 두 원천이
+#:  정말로 갈린 것이고, 면제가 아니라 조사가 답이다.
+PARITY_INTRADAY_LAST_ROW = "2026-08-05"
+
+
+@needs_data
+def test_mysql_matches_the_hand_export_on_every_overlapping_date():
+    """두 원천이 겹치는 날짜에서 **정확히** 같다(허용오차 0).
+
+    xlsx 는 이제 원천이 아니라 **대사 고정물**이다. 이 시험이 그 하나의 일을
+    한다 — 둘이 어긋나면 빨개진다.
+
+    xlsx 가 없으면(회사 자료라 gitignore) 건너뛰되 **건너뛴 사실을 적는다** —
+    조용히 통과하면 「없어서 통과」가 된다.
+    """
+    import pandas as pd
+
+    from bigfoot.irs_curve.data import IRS_COLS, load_clean
+
+    if not PARITY_XLSX.exists():
+        pytest.skip(
+            f"대사 고정물이 없어요({PARITY_XLSX}) — MySQL 쪽만 섰고 "
+            "두 원천 대사는 **안 돌았습니다**")
+
+    x = pd.read_excel(PARITY_XLSX, header=None, skiprows=3).iloc[:, : 1 + len(IRS_COLS)]
+    x.columns = ["date"] + IRS_COLS
+    x["date"] = pd.to_datetime(x["date"], errors="coerce")
+    x = x.dropna(subset=["date"]).set_index("date").sort_index()
+    for c in IRS_COLS:
+        x[c] = pd.to_numeric(x[c], errors="coerce")
+    x = x.dropna(how="all")
+
+    s = load_clean()
+    both = x.index.intersection(s.index)
+    assert len(both) > 2000, f"겹치는 날짜가 너무 적어요({len(both)}) — 스코프가 비면 공짜 통과"
+
+    # xlsx 에만 있는 날짜는 **0 이어야 한다** — MySQL 이 상위집합이다.
+    only_x = [str(d.date()) for d in x.index.difference(s.index)]
+    assert only_x == [], f"xlsx 에만 있는 날짜가 있어요 — MySQL 이 빠뜨렸습니다: {only_x[:10]}"
+
+    bad = []
+    for c in IRS_COLS:
+        p = pd.concat([x.loc[both, c], s.loc[both, c]], axis=1, keys=["x", "s"]).dropna()
+        d = (p["x"] - p["s"]).abs()
+        for ts in d[d > 1e-9].index:
+            day = str(ts.date())
+            if day == PARITY_INTRADAY_LAST_ROW:
+                continue                     # 위 상수의 그 하루
+            bad.append(f"{day} {c}: xlsx={p.loc[ts, 'x']} mysql={p.loc[ts, 's']}")
+
+    assert bad == [], (
+        "두 원천이 갈렸어요 — 허용오차로 덮지 말고 **어디서 왜**를 보세요:\n  "
+        + "\n  ".join(bad[:20]))
+
+
+@needs_data
+def test_the_exempted_day_is_exempt_for_the_measured_reason():
+    """면제한 하루가 **그 까닭대로** 어긋나는지 확인한다.
+
+    면제를 상수로 두면 다음 사람이 「왜 이 날짜지?」를 못 묻는다. 그래서
+    면제의 **모양**을 여기서 잰다: 그날 xlsx 는 MySQL 보다 **낮고**(장중
+    스냅샷이 종가보다 이르다) 차이가 **10bp 안**이다. 둘 중 하나라도 깨지면
+    면제의 전제가 바뀐 것이고 다시 조사해야 한다.
+    """
+    import pandas as pd
+
+    from bigfoot.irs_curve.data import IRS_COLS, load_clean
+
+    if not PARITY_XLSX.exists():
+        pytest.skip("대사 고정물이 없어요 — 면제의 모양을 **안 쟀습니다**")
+
+    x = pd.read_excel(PARITY_XLSX, header=None, skiprows=3).iloc[:, : 1 + len(IRS_COLS)]
+    x.columns = ["date"] + IRS_COLS
+    x["date"] = pd.to_datetime(x["date"], errors="coerce")
+    x = x.dropna(subset=["date"]).set_index("date").sort_index()
+    for c in IRS_COLS:
+        x[c] = pd.to_numeric(x[c], errors="coerce")
+
+    day = pd.Timestamp(PARITY_INTRADAY_LAST_ROW)
+    assert day == x.index[-1], (
+        f"면제한 날짜가 xlsx 의 **마지막 행이 아니다** — 내보내기가 바뀌었으면 "
+        f"면제의 까닭(장중 캡처)도 다시 봐야 합니다. 마지막={x.index[-1].date()}")
+
+    s = load_clean()
+    diffs = []
+    for c in IRS_COLS:
+        a, b = x.loc[day, c], s.loc[day, c]
+        if pd.isna(a) or pd.isna(b) or abs(a - b) <= 1e-9:
+            continue
+        diffs.append((c, float(a - b)))
+
+    assert diffs, "그날이 이제 안 어긋나요 — 면제 상수를 지우세요"
+    worst = max(abs(d) for _, d in diffs)
+    assert worst < 0.10, f"차이가 10bp 를 넘어요({worst:.4f}%) — 장중 캡처로 설명 안 됩니다"
