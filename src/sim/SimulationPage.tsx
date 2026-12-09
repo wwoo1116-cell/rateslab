@@ -934,9 +934,12 @@ export function SimulationPage({
           helpId="sim.spread"
           summary={cur.spread1y === 0 && cur.spread10y === 0 ? '평행' : `1Y ${cur.spread1y} · 10Y ${cur.spread10y}`}
         >
-          <TextLegal as="span" color="fgMuted">
-            3Y 대비 얼마나 더(덜) 움직이는지예요. 둘 다 0이면 3Y 위쪽이 나란히 움직여요.
-          </TextLegal>
+          {/* ★설명 문장이 **도움 단추 뒤**로 갔다 [OWNER 2026-12-09].
+              옛 문장: 「3Y 대비 얼마나 더(덜) 움직이는지예요. 둘 다 0이면 3Y
+              위쪽이 나란히 움직여요.」 두 사실이 `cards.ts::sim.spread` 의
+              `무엇을 보여주나`·`읽는 법` 에 나뉘어 들어갔다.
+              가드를 그 문장의 **절마다** grep 했다 — 잠근 것이 없다
+              (`sim-cashbond`·`simulation`·`bpanel-panel` 셋 다). */}
           <HStack gap={1.5} alignItems="flex-end">
             <Field label="1Y (bp)">
               <NumField
@@ -962,10 +965,12 @@ export function SimulationPage({
           helpId="sim.mpc"
           summary={cur.events.length ? `${cur.events.length}건` : '없음'}
         >
-          <TextLegal as="span" color="fgMuted">
-            기준금리가 얼마나 움직이는지, CD는 기준금리 대비 얼마나 움직이는지 알려주세요.
-            없으면 지평 내내 그대로예요 — 그때는 짧은 끝도 안 움직여요.
-          </TextLegal>
+          {/* ★설명 문장이 **도움 단추 뒤**로 갔다 [OWNER 2026-12-09].
+              옛 문장: 「기준금리가 얼마나 움직이는지, CD는 기준금리 대비 얼마나
+              움직이는지 알려주세요. 없으면 지평 내내 그대로예요 — 그때는 짧은
+              끝도 안 움직여요.」 세 사실(무엇을 적나 · 비면 어떻게 되나 · 짧은
+              끝까지 안 움직인다)이 `cards.ts::sim.mpc` 에 들어갔다.
+              가드가 이 문장의 어느 절도 잠그지 않았다(절마다 grep). */}
           {cur.events.length === 0 ? (
             <TextLegal as="span" color="fgMuted">
               등록된 이벤트가 없어요.
