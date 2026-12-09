@@ -1,0 +1,16 @@
+[
+  {
+    "name": "설명 · 한계",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 한계-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 한계",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 한계-dark.png",
+    "note": ""
+  }
+]

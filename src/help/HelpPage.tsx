@@ -39,32 +39,63 @@ import { Text } from '@coinbase/cds-web/typography';
 
 import { HELP, LAB_NOTE, type Block, type Screen } from './content';
 
-/** `**…**` 만 굵게. 쌍이 안 맞으면 글자 그대로 세운다(조용히 지우지 않는다). */
+/**
+ * 강조 표기 **둘**을 읽는다 — `**굵게**` 와 백틱.
+ *
+ * ★★왜 둘인가 [독립 리뷰 2026-12-09]: 첫 판은 `**` 만 읽었다. 그런데 본문에
+ * 백틱이 **86개** 있었고(화면 이름·단추 글자를 감싸던 개발자 습관), 그것이
+ * **글자 그대로 화면에 찍혔다**. 리뷰어의 첫째 지적이 그것이다 —
+ * 「깨끗하게 읽히는 것이 존재 이유인 산출물에 렌더 버그가 있다」.
+ * 설명서가 **제 마크업을 보여 주면** 그건 설명서가 아니다.
+ *
+ * 둘 다 **같은 활자**(`label2`)로 보낸다. 백틱은 「이건 화면에 적힌 그 낱말」을
+ * 뜻하고 `**` 는 「여기를 봐라」를 뜻하는데, 읽는 사람에게 그 둘은 같은 일
+ * (주위보다 눈에 띈다)이고, 활자를 셋으로 늘리면 `typography-ratchet` 의
+ * 여유(둘)를 넘긴다. 그래서 하나로 모은다.
+ *
+ * 쌍이 안 맞으면 **글자 그대로** 세운다 — 조용히 지우면 문장이 바뀐다.
+ */
+/** 제목·머리줄은 활자가 하나라 **표기만 걷는다** — 거기서 활자를 섞으면 제목이
+ *  제목으로 안 읽힌다. `Rich` 를 못 쓰는 자리가 이것이고, 그래서 둘이 필요하다. */
+const plain = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
+
+const MARK = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+
 function Rich({ text }: { text: string }) {
-  const parts = text.split('**');
   return (
     <>
-      {parts.map((p, i) =>
-        i % 2 === 1 ? (
+      {text.split(MARK).map((p, i) => {
+        const strong =
+          (p.startsWith('**') && p.endsWith('**') && p.length > 4)
+          || (p.startsWith('`') && p.endsWith('`') && p.length > 2);
+        if (!strong) {
+          return (
+            <Text key={i} as="span" font="body">
+              {p}
+            </Text>
+          );
+        }
+        /* ★안쪽 표기까지 걷는다 — `**`Portfolio` 탭…**` 처럼 **겹쳐 쓴** 자리가
+           있다. 교대(alternation)가 바깥 `**` 를 먼저 물어 한 조각이 되므로,
+           바깥만 벗기면 **안쪽 백틱이 화면에 남는다**(실측: 「한계」 장에 그렇게
+           한 줄이 남아 있었다 — 리뷰어가 집은 그 버그의 꼬리다). */
+        return (
           <Text key={i} as="span" font="label2">
-            {p}
+            {plain(p.startsWith('`') ? p.slice(1, -1) : p.slice(2, -2))}
           </Text>
-        ) : (
-          <Text key={i} as="span" font="body">
-            {p}
-          </Text>
-        ),
-      )}
+        );
+      })}
     </>
   );
 }
+
 
 function BlockView({ b }: { b: Block }) {
   return (
     <VStack gap={1} width="100%" minWidth={0}>
       {b.head ? (
         <Text as="h3" font="label1">
-          {b.head}
+          {plain(b.head)}
         </Text>
       ) : null}
       {b.body.map((p, i) => (
@@ -81,7 +112,7 @@ function BlockView({ b }: { b: Block }) {
             <HStack key={k} gap={2} width="100%" minWidth={0} alignItems="flex-start">
               <Box width={168} minWidth={168}>
                 <Text as="span" font="label2">
-                  {k}
+                  {plain(k)}
                 </Text>
               </Box>
               <Box flexGrow={1} minWidth={0}>
@@ -103,7 +134,7 @@ function ScreenView({ s }: { s: Screen }) {
       <VStack gap={0.5} width="100%" minWidth={0}>
         <HStack gap={1.5} alignItems="baseline" flexWrap="wrap" width="100%">
           <Text as="h2" font="title3">
-            {s.title}
+            {plain(s.title)}
           </Text>
           {s.url ? (
             <Text as="span" font="legal" color="fgMuted" tabularNumbers noWrap>
@@ -112,7 +143,7 @@ function ScreenView({ s }: { s: Screen }) {
           ) : null}
         </HStack>
         <Text as="p" font="label2" color="fgMuted">
-          {s.lead}
+          {plain(s.lead)}
         </Text>
       </VStack>
       {s.blocks.map((b, i) => (
@@ -170,11 +201,11 @@ export function HelpPage() {
       >
         <VStack gap={0.5} width="100%" minWidth={0}>
           <Text as="h1" font="title2">
-            {shown.title}
+            {plain(shown.title)}
           </Text>
           {shown.intro ? (
             <Text as="p" font="body" color="fgMuted">
-              {shown.intro}
+              <Rich text={shown.intro} />
             </Text>
           ) : null}
         </VStack>
