@@ -36,6 +36,7 @@ import { directionLabel } from '@/backtest/book';
 import { runErrorMessage, type WallSummary } from '@/lib/api';
 import { fmtLevel } from '@/lib/format';
 import { fmtKrw } from '@/lib/krw';
+import { CardHelp } from '@/ui/CardHelp';
 import { Field, NumField, Segmented } from '@/ui/ControlCard';
 import { fitWidth, useControlFont } from '@/ui/fit';
 import { CONTROL_H } from '@/ui/controlHeight';
@@ -135,14 +136,23 @@ function addDays(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** 설정 카드 한 장. v1 의 카드 열과 같은 문법이다. */
+/** 설정 카드 한 장. v1 의 카드 열과 같은 문법이다.
+ *
+ *  ★`helpId` 가 있으면 머리 **오른끝**에 도움 단추가 선다
+ *  [OWNER 2026-12-09 — 「모든 카드가 같은 자리에 단추 하나」]. `aside` 다음이라
+ *  카드마다 무엇이 오든 단추의 자리는 안 움직인다.
+ *  ⚠머리 줄이 `alignItems="baseline"` 이라 24px 단추가 들어오면 줄 높이가
+ *   20 → 24 로 **4px 자란다**. 설정 열은 이미 구르는 통이라 잘리는 것은 없고
+ *   구르는 길이가 그만큼 는다 — 그 수는 오너가 무거운 실행을 다시 열 때 잰다. */
 function Card({
   title,
   aside,
+  helpId,
   children,
 }: {
   title: string;
   aside?: React.ReactNode;
+  helpId?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -152,6 +162,11 @@ function Card({
           {title}
         </TextLabel1>
         {aside ? <Box style={{ marginInlineStart: 'auto' }}>{aside}</Box> : null}
+        {helpId ? (
+          <Box style={aside ? undefined : { marginInlineStart: 'auto' }}>
+            <CardHelp id={helpId} title={title} />
+          </Box>
+        ) : null}
       </HStack>
       {children}
     </VStack>
@@ -166,15 +181,23 @@ function Card({
 function Collapsible({
   title,
   summary,
+  helpId,
   children,
 }: {
   title: string;
   summary: string;
+  helpId?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <VStack className="sr-simcard" gap={open ? 1 : 0} width="100%">
+      {/* ★도움 단추는 접는 머리 **밖**에 선다 — 머리가 `<button>`(CDS
+          `Pressable`)이라 그 안에 단추를 넣으면 ①HTML 이 금지하는 중첩이 되고
+          ②도움을 누를 때 카드가 같이 접힌다. 그래서 둘을 한 줄에 나란히 둔다.
+          접는 쪽이 `flexGrow` 로 남는 폭을 다 먹어서 눌리는 자리가 안 줄어든다
+          (`.sr-simcard-head` 의 §2.5.8 치수 보정은 그 상자 안의 일이라 그대로다). */}
+      <HStack alignItems="center" gap={1} width="100%">
       {/* 머리는 **보통 카드 머리와 같은 높이**여야 한다 — 한 열에 서는 같은
           위계의 카드들이라(CLAUDE.md 「얼라인」 5). 실측 2026-08-27: 접히는
           카드만 22px 이고 보통 카드는 20px 이었다. 뿌리는 `Pressable` 의
@@ -184,6 +207,7 @@ function Collapsible({
       <Pressable
         as="button"
         className="sr-simcard-head"
+        style={{ flexGrow: 1, minWidth: 0 }}
         noScaleOnPress
         accessibilityLabel={`${title} — ${summary}`}
         aria-expanded={open}
@@ -203,6 +227,8 @@ function Collapsible({
           </HStack>
         </HStack>
       </Pressable>
+        {helpId ? <CardHelp id={helpId} title={title} /> : null}
+      </HStack>
       <CdsCollapsible collapsed={!open}>
         <VStack gap={1} width="100%" paddingTop={open ? 1 : 0}>
           {children}
@@ -471,7 +497,8 @@ export function SimulationPage({
         flexShrink={0}
         style={{ width: 'clamp(360px, 24vw, 480px)', overflowY: 'auto', minHeight: 0 }}
       >
-        <Card title="기간" aside={<TextLegal as="span" color="fgMuted">D+{scenario.days}</TextLegal>}>
+        <Card title="기간" helpId="sim.period"
+          aside={<TextLegal as="span" color="fgMuted">D+{scenario.days}</TextLegal>}>
           <HStack gap={1.5} alignItems="flex-end" flexWrap="wrap">
             {/* 시작일은 **고르는 것이 아니다** — 데이터가 있는 마지막 날이다.
                 오늘을 기본값으로 쓰면 워크북이 며칠 뒤처지는 순간 커브가 비고
@@ -508,6 +535,7 @@ export function SimulationPage({
 
         <Card
           title="포지션"
+          helpId="sim.position"
           aside={
             <TextLegal as="span" color="fgMuted" tabularNumbers noWrap>
               CD 3M {cd === null ? '—' : `${fmtLevel(cd, '%')}%`}
@@ -765,7 +793,7 @@ export function SimulationPage({
           </Box>
         </Card>
 
-        <Card title="시나리오">
+        <Card title="시나리오" helpId="sim.scenario">
           <Segmented
             label="케이스"
             value={scenario.activeCase}
@@ -778,7 +806,8 @@ export function SimulationPage({
           </TextLegal>
         </Card>
 
-        <Card title="목표 금리" aside={<TextLegal as="span" color="fgMuted">국고</TextLegal>}>
+        <Card title="목표 금리" helpId="sim.target"
+          aside={<TextLegal as="span" color="fgMuted">국고</TextLegal>}>
           <Field label="앵커 테너">
             <Segmented
               label="앵커 테너"
@@ -814,7 +843,7 @@ export function SimulationPage({
 
         {/* 경로 설계 — **D+0 과 마감일은 고정 핀**이고, 30일 간격의 중간점만 손댈 수
             있다. 시작은 0 이고 끝은 위 목표 금리 칸이 정한다. */}
-        <Collapsible title="경로 설계" summary={pathSummary}>
+        <Collapsible title="경로 설계" summary={pathSummary} helpId="sim.path">
           <Segmented
             label="경로 모양"
             value={scenario.shape}
@@ -902,6 +931,7 @@ export function SimulationPage({
 
         <Collapsible
           title="커브 스프레드"
+          helpId="sim.spread"
           summary={cur.spread1y === 0 && cur.spread10y === 0 ? '평행' : `1Y ${cur.spread1y} · 10Y ${cur.spread10y}`}
         >
           <TextLegal as="span" color="fgMuted">
@@ -929,6 +959,7 @@ export function SimulationPage({
 
         <Collapsible
           title="기준금리 이벤트"
+          helpId="sim.mpc"
           summary={cur.events.length ? `${cur.events.length}건` : '없음'}
         >
           <TextLegal as="span" color="fgMuted">

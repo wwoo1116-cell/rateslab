@@ -120,13 +120,22 @@ describe('개발자 내용은 설명에 **안** 들어간다', () => {
 });
 
 describe('화면이 부르는 열쇠가 **다 있다**', () => {
-  /** `helpId="…"` 로 적힌 열쇠 전부. 이 꼴이 유일한 호출 문법이다. */
+  /** 화면이 부르는 열쇠 전부. 꼴이 **둘**이다:
+   *   `helpId="…"`            카드 부품(`Panel`·`Card`·`Collapsible`)에 넘길 때
+   *   `<CardHelp id="…" …/>`  카드 머리를 손으로 적은 자리에서 직접 세울 때
+   *  한 꼴만 세면 수가 거짓이 된다 — 실측으로 둘째 꼴이 네 자리(MR 셋·시뮬
+   *  미리보기 하나)였고 첫 판은 그 넷을 못 봤다. */
   function usedIds(): { id: string; file: string }[] {
     const out: { id: string; file: string }[] = [];
     for (const f of walk(SRC, ['.ts', '.tsx'])) {
       const text = stripComments(fs.readFileSync(f, 'utf8'));
       for (const m of text.matchAll(/helpId=(?:"([^"]+)"|\{'([^']+)'\})/g)) {
         out.push({ id: m[1] ?? m[2], file: path.relative(ROOT, f) });
+      }
+      /* 여는 꼬리표 안에서만 찾는다 — `<CardHelp` 부터 `>` 까지. 프롭이 여러
+         줄에 걸칠 수 있어 `[^>]` 로 묶는다(그 안에 `>` 가 없는 것이 참이다). */
+      for (const m of text.matchAll(/<CardHelp[^>]*?\sid="([^"]+)"/g)) {
+        out.push({ id: m[1], file: path.relative(ROOT, f) });
       }
     }
     return out;
@@ -139,8 +148,12 @@ describe('화면이 부르는 열쇠가 **다 있다**', () => {
     expect(missing, '`src/help/cards.ts` 에 없는 열쇠를 부르고 있어요').toEqual([]);
   });
 
-  /** 2026-12-09 실측. **줄 수 없다.** 늘었으면 올려 적어 주세요. */
-  const HELP_FLOOR = 11;
+  /** 2026-12-09 실측. **줄 수 없다.** 늘었으면 올려 적어 주세요.
+   *
+   *  22 = Portfolio 열하나(결합 북 여섯 + 북 다섯) + 평균회귀 셋 + 시뮬 여덟.
+   *  남은 비Lab 화면은 아직 안 붙었다 — 그 목록은 보고에 있다. 붙일 때마다
+   *  이 수를 올려 적는다. */
+  const HELP_FLOOR = 22;
 
   it(`도움 단추가 달린 카드가 ${HELP_FLOOR} 장 아래로 줄지 않는다`, () => {
     /* 래칫의 **방향이 반대**다 — 다른 래칫들은 「늘 수 없다」인데 이것은 「줄 수

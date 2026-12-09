@@ -27,6 +27,7 @@ import { CurveChart, type CurveLine } from '@/chart/CurveChart';
 import { NumericChart, type NumericLine } from '@/chart/NumericChart';
 import type { SeriesSummary } from '@/lib/api';
 import { fmtLevel } from '@/lib/format';
+import { CardHelp } from '@/ui/CardHelp';
 import { ChartReadoutStrip, slotChars, type StripSlot } from '@/ui/ChartReadoutStrip';
 import { CHIP_ACTIVE, Segmented } from '@/ui/ControlCard';
 
@@ -329,6 +330,12 @@ export function CurvePreview({
         <TextLegal as="span" color="fgMuted" noWrap style={{ marginInlineStart: 'auto' }}>
           {asOf} · D+{scenario.days}
         </TextLegal>
+        {/* ★도움 단추는 **이미 있는 컨트롤 줄**의 오른끝에 선다
+            [OWNER 2026-12-09]. 이 카드에는 제목 줄이 없어서(그림이 제목이다)
+            머리 줄을 새로 만들면 그림 높이를 그만큼 빼앗는다 — 그 줄은
+            `useFillHeight` 가 잰 값에서 나오므로 조용히 안 줄고 **그림이**
+            줄어든다. 이 줄에는 이미 오른끝이 비어 있다. */}
+        <CardHelp id="sim.preview" title="미리보기" />
       </HStack>
 
       {/* 커서가 짚은 자리의 값 — **그림 위 한 줄**이다 [2026-09-21 이관].
