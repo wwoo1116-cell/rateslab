@@ -45,6 +45,41 @@ const GATES = [
   { id: 'e2e', what: 'playwright', cmd: 'npx', args: ['playwright', 'test'], needs: 'dev 서버' },
 ];
 
+/**
+ * ## 무엇을 쟀는지 머리에 적는다 [OWNER 2026-12-09]
+ *
+ * 전에는 `spawnSync` 가 env 를 **물려받기만** 했다. 셸에서 `SAURON_URL`·`CDP_PORT`
+ * 를 export 하지 않으면 자들이 기본값(`localhost:3200` · `9222`)으로 조용히
+ * 떨어지고, 관문은 **남의 서버를 남의 크롬으로 재서 내 결과라고 적는다**.
+ * 가장 비싼 거짓말의 꼴이라 — 한 번 고르고, 머리에 적고, env 로 **명시해서**
+ * 넘긴다. 판정은 그대로 출구 코드다(이 블록은 아무 판정도 안 바꾼다).
+ */
+const SAURON_URL = process.env.SAURON_URL || 'http://localhost:3200';
+const CDP_PORT = String(process.env.CDP_PORT || 9222);
+const GATE_ENV = { ...process.env, SAURON_URL, CDP_PORT };
+
+async function browserBuild() {
+  try {
+    const r = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) return `HTTP ${r.status}`;
+    const j = await r.json();
+    return `${j.Browser} (${j['WebKit-Version'] ? 'webkit ' + j['WebKit-Version'] : 'protocol ' + j['Protocol-Version']})`;
+  } catch (e) {
+    return `못 붙었어요 — ${e.name}`;
+  }
+}
+
+async function serverCommit() {
+  try {
+    const r = await fetch(`${SAURON_URL}/api/health`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return `HTTP ${r.status}`;
+    const j = await r.json();
+    return j.commit || j.sha || j.asof || 'health 에 커밋/asof 가 없어요';
+  } catch (e) {
+    return `못 붙었어요 — ${e.name}`;
+  }
+}
+
 const only = (process.argv.slice(2).join(',') || '')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const want = only.length ? GATES.filter((g) => only.some((o) => g.id.includes(o))) : GATES;
@@ -52,10 +87,17 @@ const want = only.length ? GATES.filter((g) => only.some((o) => g.id.includes(o)
 const pad = (s, n) => s + ' '.repeat(Math.max(0, n - [...s].length));
 const rows = [];
 
+console.log(`${'='.repeat(72)}\n== 무엇을 재나\n${'='.repeat(72)}`);
+console.log(`  서버     ${SAURON_URL}        ${await serverCommit()}`);
+console.log(`  브라우저 :${CDP_PORT}  ${await browserBuild()}`);
+console.log(`  관문     ${want.map((g) => g.id).join(', ')}`);
+
 for (const g of want) {
   const t0 = Date.now();
   process.stdout.write(`\n${'='.repeat(72)}\n== ${g.id} — ${g.what}\n${'='.repeat(72)}\n`);
-  const r = spawnSync(g.cmd, g.args, { stdio: 'inherit', shell: process.platform === 'win32' });
+  const r = spawnSync(g.cmd, g.args, {
+    stdio: 'inherit', shell: process.platform === 'win32', env: GATE_ENV,
+  });
   const secs = ((Date.now() - t0) / 1000).toFixed(0);
   const code = r.status ?? -1;
   const blocked = g.blockedCode != null && code === g.blockedCode;
