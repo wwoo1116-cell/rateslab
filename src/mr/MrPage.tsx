@@ -54,6 +54,7 @@ import { fmtKrw } from '@/lib/krw';
 import { BASIS_LABEL } from '@/table/InstrumentTable';
 import { ROW_H } from '@/table/rowHeight';
 import { directionClass, directionGlyph, tintStyle, unsignedDelta } from '@/table/tint';
+import { CardHelp } from '@/ui/CardHelp';
 import { Cond } from '@/ui/Cond';
 import { ChartBlank, ErrorState, LoadingState } from '@/ui/DataState';
 import { ThHelp } from '@/ui/ThHelp';
@@ -156,9 +157,19 @@ function ExitPanel({ rows, on, onPick }: {
             {rows.length}
           </Text>
         </HStack>
+        {/* ★★이 문장은 **걷으려 했고 되돌렸다** [2026-12-09].
+            `guards/mr-canon.test.ts:875` 가 ExitPanel 소스에
+            `/오늘 밴드라 매일 바뀝니다/` 를 **요구한다** — 「레벨만 적으면 얼마나
+            가까운지를 읽는 사람이 매번 뺄셈해야 하고, 두 선이 어제 수가 아니라는
+            것도 말해야 한다」가 그 까닭이다. 걷으면 그 검사가 빨개지고,
+            하드라인이 「어떤 검사도 약하게 만들지 않는다」이므로 **문장이 이긴다**.
+            오너가 면제한 것은 `mr-canon` 이 잠근 **다른 넷**이었고 이것은 다섯째다.
+            같은 내용이 도움에도 있다 — 한 사실이 두 곳에 있는 것이 한 곳에서
+            사라지는 것보다 낫다. 걷으려면 그 검사를 오너가 먼저 풀어야 한다. */}
         <Text font="legal" as="span" color="fgMuted">
           규칙대로 했다면 지금 들고 있을 다리예요 — 두 선은 오늘 밴드라 매일 바뀝니다.
         </Text>
+        <CardHelp id="mr.exit" title="청산 · 손절" />
       </HStack>
       {rows.length === 0 ? (
         <Box paddingX={2} paddingBottom={2}>
@@ -880,6 +891,7 @@ export function MrPage() {
             <Text font="label1" as="h2" noWrap>
               괴리도 순위
             </Text>
+            <CardHelp id="mr.rank" title="괴리도 순위" />
           </HStack>
           {/* 표는 Main/Backtest 의 그 방언이다: CDS Table · 60px 행 · 이름은
               label1 + legal 2줄 스택 · 숫자는 label2 tabular 우측 · **전일은
@@ -1173,6 +1185,13 @@ export function MrPage() {
                   {isBook ? '통합 장부' : '전략 실험'}
                 </button>
               ) : null}
+              {/* 제목이 **고른 계열의 이름**이라 그것을 단추의 접근성 이름에도
+                  준다 — 「BSS 2Y 설명」이 읽히는 쪽이 「상세 설명」보다 어느 카드
+                  인지를 말해 준다. */}
+              <CardHelp
+                id="mr.detail"
+                title={isBook && watch ? watch.label : sel?.label ?? '상세'}
+              />
             </HStack>
           </HStack>
           {/* 카드 안에서 **세로로 굴린다** [실측 2026-09-21: 내용 801 대 카드 501 —
