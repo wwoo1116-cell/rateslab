@@ -43,9 +43,11 @@
  */
 export function glanceProbe() {
   /* 카드로 세는 것 — 이 리포에서 「카드」라 불리는 껍데기 전부.
-     `.sr-card`(앱 공용 93곳) · `.sr-simcard`(설정 카드) · `.sr-term-panel`
-     (/terminal) · `[data-sr-card]`(인라인 배경으로 카드를 그리는 자리의 표식). */
-  const CARD_SEL = '.sr-card, .sr-simcard, .sr-term-panel, [data-sr-card]';
+     `.sr-card`(앱 공용 93곳) · `.sr-simcard`(설정 카드) · `.sr-term-col`
+     (/terminal 의 패널 — `--sr-term-panel` 은 **색 변수**이고 클래스가 아니다.
+     독립 리뷰가 그 혼동을 짚었다) · `[data-sr-card]`(인라인 배경으로 카드를
+     그리는 자리의 표식). */
+  const CARD_SEL = '.sr-card, .sr-simcard, .sr-term-col, [data-sr-card]';
 
   const label = (e) => {
     const cls = typeof e.className === 'string' && e.className ? e.className : '';

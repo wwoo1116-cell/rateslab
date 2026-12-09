@@ -23,7 +23,7 @@
  */
 import { Session, newTab, sleep, until } from './cdp.mjs';
 import { glanceProbe } from './probes/glance.mjs';
-import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
+import { CLOSE_HELP, HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 const W = Number(process.env.SAURON_W || 1920);
@@ -448,6 +448,8 @@ for (const sc of want) {
 
     /* 개발 배지를 먼저 걷는다 — 제품에 없는 상자가 가림 잣대의 입력이 되면 안 된다. */
     await s.evaluate(HIDE_DEV_BADGE);
+    /* 열린 도움 패널은 **자가 만든 상태**다 — 재기 전에 닫는다(그 상수의 머리 주석). */
+    await s.evaluate(CLOSE_HELP);
 
     /* ★재기 **전에** 잴 것이 있는지 본다(위 `HAS_CONTENT` 의 까닭).
        빈 화면·실패 면은 모든 잣대를 0 으로 통과시킨다. */

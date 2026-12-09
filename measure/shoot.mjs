@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { Session, newTab, sleep, until } from './cdp.mjs';
-import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
+import { CLOSE_HELP, HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 const OUT = process.argv[2] || path.resolve(import.meta.dirname, '..', 'shots-full');
@@ -100,6 +100,8 @@ for (const sc of want) {
 
       const got = await reach(s, sc.clicks, sleep, { expectWindow: sc.expectWindow, expectPanel: sc.expectPanel });
       await s.evaluate(HIDE_DEV_BADGE);
+      /* 열린 도움 패널은 **자가 만든 상태**다 — 재기 전에 닫는다(그 상수의 머리 주석). */
+      await s.evaluate(CLOSE_HELP);
       await s.evaluate(STRIP_OPEN);
       await sleep(700);
 
