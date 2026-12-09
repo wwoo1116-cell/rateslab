@@ -657,12 +657,19 @@ const BANNER_H = 34;
              환경(개발 서버·깃발 없는 빌드)에서 **옛 화면이 뜨는 것**이 오늘의
              문제였고, 「기본값이 아닌 것」은 트레이더에게 없는 기능이다.
 
-             ★`pm/PortfolioPage.tsx` 는 **파일로 남는다** — UI 에서만 내려온다.
-              가드 다섯이 그 소스를 읽어 캐논을 재기 때문이다(`portfolio-canon` ·
-              `portfolio-risk` · `portfolio-split-row` · `paper-suggest` ·
-              `control-fill`). `/api/paper/*` 도 `backend/data/paper_book.json` 도
-              그대로이고, 그 백엔드를 쓰는 다른 자리(`lab/irs` 의
-              `/api/paper/live`)도 영향이 없다. */
+             ★`pm/PortfolioPage.tsx` 는 **지워졌다** [OWNER 2026-12-09 D5].
+              2026-12-07 부터 아무 라우트도 그 화면을 안 그렸고, 파일이 남아 있던
+              까닭은 「가드 다섯이 그 소스를 읽는다」 하나였다. 그 단언들을 산
+              부품으로 옮기거나 까닭과 함께 내리고 지웠다 — 어느 가드가 무엇을
+              어떻게 됐는지는 그 다섯 파일의 ⬜ 주석에 하나씩 적혀 있다.
+
+              **백엔드는 그대로다**: `/api/paper/*` 도 `backend/data/paper_book.json`
+              도 안 건드렸고, 그 백엔드를 쓰는 다른 자리(`lab/irs` 의
+              `/api/paper/live`)도 영향이 없다.
+
+              ⚠그 파일만 임포트하던 **다섯이 고아가 됐다**(지우지 않았다 — 허락된
+               삭제는 하나였다): `pm/api.ts` · `pm/RiskHeatmap.tsx` ·
+               `pm/TraceWindow.tsx` · `pm/suggestLine.ts` · `pm/words.ts`. */
           <ErrorBoundary region="Portfolio Trading"
             fallback="Portfolio Trading 을 그리지 못했어요.">
             <PortfolioTrading />

@@ -154,9 +154,11 @@ export const SURFACES = [
  *
  * 2026-12-08 실측. 목록에서 조용히 빼면 다음 사람이 「전수」라고 읽는다.
  *
- * · `paperadd`·`papertrace` — `pm/PortfolioPage.tsx` 안에 산다. 그 파일을 고르던
- *   깃발 분기가 2026-12-07 에 지워져(`app/page.tsx`) **아무 라우트도 안 그린다**.
- *   파일은 일부러 남아 있고(가드 다섯이 그 소스를 읽는다) 화면만 없다.
+ * · `papertrace` — `pm/TraceWindow.tsx` 가 등록하지만 **그 파일을 그리는 화면이
+ *   없다**. 유일한 임포트자였던 `pm/PortfolioPage.tsx` 가 2026-12-09(D5)에
+ *   지워져서 이제 **고아**다.
+ *   `paperadd` 는 그 삭제와 함께 **이 지도에서도 내려갔다** — 등록하는 자리가
+ *   없는 열쇠를 남기면 `guards/screen-inventory` 의 `stale` 단언이 빨개진다.
  *   ⇒ 종전 목록의 `창 · 포트 다리추가`·`창 · 포트 추적` 둘은 **죽은 조리법**이라
  *      걷었다. 하네스는 그 둘을 「열지 못한 창」으로 **정직하게 빨강**을 내고
  *      있었다 — 즉 이 리포의 `npm run measure` 는 출하 커밋에서 빨강이었다.
@@ -197,7 +199,9 @@ export const WINDOWS = {
   simulation: '창 · 시뮬 결과',
   /* 아래 셋은 위 「못 닿는 화면」 절에 까닭이 적혀 있다. */
   rvpick: null,
-  paperadd: null,
+  /* ⬜`paperadd` 가 내려갔다 [D5 2026-12-09] — 등록하던 `pm/PortfolioPage.tsx` 가
+     지워졌다. `papertrace` 는 `pm/TraceWindow.tsx` 가 아직 등록하므로 남는다
+     (그 파일은 이제 **고아**다 — 아무 화면도 안 그린다. 보고에 올렸다). */
   papertrace: null,
 };
 

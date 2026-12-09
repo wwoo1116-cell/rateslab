@@ -36,10 +36,18 @@ import { describe, expect, it } from 'vitest';
 
 import { PANELED, SECTIONS, sectionOf } from '../src/ui/nav';
 
+import { stripComments } from './_source';
+
 const root = path.resolve(import.meta.dirname, '..');
 const src = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-const page = () => src('src/pm/PortfolioPage.tsx');
+/* ⬜`page()` 가 **내려갔다** [OWNER 2026-12-09 D5]. `src/pm/PortfolioPage.tsx`
+   (1,829줄)가 지워졌다 — 2026-12-07 에 UI 에서 내려간 뒤로 아무 라우트도 그 화면을
+   그리지 않았고, 이 파일을 포함한 가드 다섯이 **소스 글자만** 읽고 있었다.
+   그 단언 하나하나를 산 부품으로 옮기거나 까닭과 함께 내렸다(아래 각 블록).
+   산 Portfolio 화면은 `pm/trading/PortfolioTrading.tsx`(=`pm/book/BookTabs`)다. */
+const live = (rel: string) => stripComments(src(rel));
+const combined = () => live('src/pm/book/CombinedView.tsx');
 const api = () => src('src/pm/api.ts');
 const py = () => src('backend/app/paper.py');
 
@@ -147,10 +155,17 @@ describe('자를 두 벌 만들지 않는다', () => {
        기댓값만 **지금 서 있는 칸**으로 좁혔다: 북 전체 명목(`sheet.notional`)
        대신 다리마다의 명목(`l.notional`)이다. 「지금은 일단」이므로 북이 돌아오면
        그 줄도 같이 돌아온다. */
-    const p = page();
-    expect(p).toMatch(/sheet\.costBp/);
-    expect(p).toMatch(/l\.notional/);
-    expect(p).not.toMatch(/0\.5bp['"`]/);
+    /* ★2026-12-09 D5 — **산 화면으로 옮겼다.** 명제는 그대로다(「화면이 수를
+       하드코딩하지 않고 서버가 준 것을 그린다」). 라이브에서 그 일을 하는 자리는
+       `CombinedView` 의 북 요약 띠다: 비용 근거는 `data.costs.basis` 를 **그대로**
+       세우고, 명목은 `rb.notional` 을 받아 적는다.
+       ★주석을 **걷고** 본다 — `CombinedView` 는 주석에 `0.5bp` 를 적어 두었고
+        (`:701`) 안 걷으면 「화면이 하드코딩했다」로 잘못 읽는다. 이 리포가
+        `color-source` 에서 네 번 밟은 그 함정이다. */
+    const c = combined();
+    expect(c, '비용 근거는 적재물의 글자를 그대로 세운다').toMatch(/data\.costs/);
+    expect(c, '명목도 적재물에서 받는다 — 화면이 셈하지 않는다').toMatch(/rb\.notional/);
+    expect(c, '비용 숫자를 화면에 하드코딩하지 않는다').not.toMatch(/0\.5bp['"`]/);
   });
 
   it('비용의 자는 **한 곳에서 온다** — 주석이 아니라 import 가 지킨다', () => {
@@ -204,8 +219,10 @@ describe('자를 두 벌 만들지 않는다', () => {
     /* 규칙 북은 엔진의 봉을 자르고 수동 북은 대사 경로를 지난다(레인 §10-10).
        두 번째 정의를 만들면 페이퍼 북과 계획면이 다른 수를 말한다. */
     expect(py()).toMatch(/mrm\.score\(/);
-    /* 화면에는 곱셈이 없다 — 있다면 서버가 안 끝낸 것이다. */
-    expect(page()).not.toMatch(/notional\s*\*\s*\(/);
+    /* ★2026-12-09 D5 — 화면 쪽 절반을 **내렸다.** 같은 명제를
+       `guards/screen-arithmetic.test.ts` 가 **더 세게** 진다: 그 자는 `src/**`
+       전체를 훑어 «산술이 허락된 부품»의 목록을 얼려 둔다. 파일 하나에 정규식
+       하나를 걸던 이 줄보다 넓으므로, 옮기는 것이 아니라 포섭된다. */
   });
 
   it('누적을 **서버가** 굴린다 (§16)', () => {
@@ -213,18 +230,15 @@ describe('자를 두 벌 만들지 않는다', () => {
     /* 화면은 서버가 낸 손익을 **읽기만** 한다 — `reduce`·누적 루프가 없다.
        일별 누적 곡선(`d.cum`)은 규칙·수동 북과 같이 화면에서 빠졌고(위 주석),
        지금 이 명제가 서는 자리는 포지션 카드다: 다리 손익도 그 합계도 서버 값이다. */
-    const p = page();
-    expect(p).not.toMatch(/\.reduce\(/);
-    expect(p).toMatch(/l\.pnl/);
-    /* 포트폴리오 합계는 **서버가 낸 `position` 을 통째로** 스트립에 넘겨 읽는다
-       [2026-09-28, 위계 재디자인] — 종전에는 카드 머리가 `sheet.position.pnl` 을
-       직접 적었고, 그 수가 표 맨 아래 「전체」 줄과 두 벌이었다. 화면이 더하지
-       않는다는 명제는 그대로다(`reduce` 금지 + 합계는 `p.pnl`·`p.scoredPnl`). */
-    expect(p).toMatch(/<PortfolioStrip p=\{sheet\.position\} \/>/);
-    expect(p).toMatch(/p\.pnl != null/);
-    expect(p).toMatch(/p\.scoredPnl/);
-    /* 묶음 소계와 「제일 가까운 문」도 서버 값이다 — 화면이 묶음을 훑어 고르지 않는다. */
-    expect(p).toMatch(/const near = p\.nearest/);
+    /* ★2026-12-09 D5 — 셋으로 갈렸다.
+       ① `reduce`·누적 루프 금지 → `guards/screen-arithmetic.test.ts` 가 전수로 진다.
+       ② **다리마다의 손익이 서버 값이다** → 산 화면에 집이 있다(아래).
+       ③ 포지션 스트립(`position`·`scoredPnl`·`nearest`)은 **집이 없다** —
+          라이브 적재물에 그 계약이 아예 없고, 결합 북 KPI 띠가 **다른 계약으로**
+          그 자리를 대신한다. ⇒ 내린다. */
+    const hold = live('src/pm/book/RvHoldings.tsx');
+    expect(hold, '보유표의 손익은 서버 값을 그대로 읽는다').toMatch(/h\.pnl/);
+    expect(hold, 'null 은 0 이 아니라 «—» 다').toMatch(/h\.pnl == null/);
   });
 
   it('위계는 **위에서 아래로** — 포트폴리오 → 트레이드 → 다리 [2026-09-28]', () => {
@@ -232,14 +246,22 @@ describe('자를 두 벌 만들지 않는다', () => {
        종전 표는 다리 뒤에 소계가 붙는 회계 장부 차례라 트레이드가 자기 다리 밑에
        묻혔다. 셋을 잰다: ①묶음 머리가 다리보다 **먼저** push 된다 ②전체 줄은 표에
        없다(스트립이 그 자리) ③다리 이름은 들여쓰고 활자가 한 급 작다. */
-    const p = page();
-    expect(p).toMatch(/out\.push\(\{ kind: 'sum', group: g \}\);\s*\n\s*for \(const n of g\.legs\)/);
-    expect(p).not.toMatch(/label: '포트폴리오 전체'/);
-    expect(p).toMatch(/<VStack as="span" className="sr-name-stack" paddingStart=\{2\}>/);
-    /* 접기는 **키보드로도** 된다 — 그림 위 onClick 이 아니라 CDS Pressable 이고
-       상태는 `aria-expanded` 가 진다(CLAUDE.md 「키보드와 접근성」 1). */
-    expect(p).toMatch(/<Pressable as="button" noScaleOnPress/);
-    expect(p).toMatch(/aria-expanded=\{!collapsed\}/);
+    /* ★2026-12-09 D5 — 위계 세 단언(묶음 머리→다리 차례 · 전체 줄 부재 ·
+       들여쓴 이름)은 **집이 없다**: 라이브 북 표는 계열 한 줄이 한 행이라
+       묶음→다리 위계가 아예 없다(실측 — `src/pm/{trading,book}/**` 에
+       `colSpan` 0건 · `kind: 'sum'` 0건 · `sr-name-stack` 0건). ⇒ 내린다.
+
+       **키보드 접기는 살아 있다** — 그 명제(CLAUDE.md 「키보드와 접근성」 1)의
+       집이 `SimInputPanel` 의 접히는 카드 머리다. 이 탭에 남은 유일한 공개/접기
+       위젯이고, `aria-expanded` 를 전수로 재는 자가 없으므로 여기서 잰다.
+       ★정규식을 **느슨하게** 썼다 — 라이브 JSX 는 여러 줄이고 상태 이름이
+        `open` 이라, 옛 한 줄 패턴과 `{!collapsed}` 를 그대로 옮기면 **멀쩡한
+        코드에 빨강**이 난다(옮긴 단언이 멀쩡한 코드를 붉히면 그건 옮긴 쪽의
+        잘못이다). */
+    const panel = live('src/pm/trading/panel/SimInputPanel.tsx');
+    expect(panel, '접기 머리가 CDS Pressable 의 button 이어야 한다')
+      .toMatch(/<Pressable[\s\S]{0,240}?as="button"[\s\S]{0,240}?noScaleOnPress/);
+    expect(panel, '접힘 상태는 aria-expanded 가 진다').toMatch(/aria-expanded=\{/);
   });
 
   it('내 다리 레벨의 자릿수는 서버와 **한 값**이다 [2026-09-28]', () => {
@@ -247,15 +269,18 @@ describe('자를 두 벌 만들지 않는다', () => {
        `pnl_at`). 화면이 다른 자릿수로 찍으면 적힌 레벨 × DV01 ≠ 적힌 돈 — 3자리로
        접었을 때 ±50만원이 어긋났다(리뷰 실측 2026-09-28). 두 벌을 둘 수밖에 없으면
        대사로 묶는다. */
-    const m = py().match(/r_ex, r_st = round\(r_ex, (\d)\), round\(r_st, \d\)/);
-    expect(m, 'paper.py 가 내 다리 레벨을 접는 줄이 안 보인다').not.toBeNull();
-    const dp = page().match(/const LEVEL_DP = (\d);/);
-    expect(dp, 'PortfolioPage 에 LEVEL_DP 가 없다').not.toBeNull();
-    expect(dp![1]).toBe(m![1]);
-    /* 찍는 자리는 전부 그 상수를 쓴다 — 손으로 적은 자릿수가 하나라도 있으면 다시 갈린다. */
-    expect(page()).toMatch(/m\.exitLevel\.toFixed\(LEVEL_DP\)/);
-    expect(page()).toMatch(/m\.stopLevel\.toFixed\(LEVEL_DP\)/);
-    expect(page()).not.toMatch(/m\.(exit|stop)Level\.toFixed\(\d\)/);
+    /* ★2026-12-09 D5 — 화면 쪽 절반을 **내렸다.** 라이브 북에는 「내 다리 레벨」
+       칸이 없어 서버와 맞출 상대가 없다(`paper.track_leg` 와 짝이 되는 화면 상수가
+       아예 없다). 파이썬 쪽 절반은 그대로 둔다 — 서버가 접는다는 사실은 여전히
+       재야 한다.
+
+       ⚠**같은 꼴의 약한 판이 라이브에 살아 있다**(보고에 올렸다 · 안 고쳤다):
+        `MomHoldings.tsx` 와 `RvHoldings.tsx` 가 요율을 `plain(v, 3)` 으로 찍는데
+        그 `3` 이 **세 자리에 손으로** 적혀 있고 `book/num.ts` 에 공용 상수가 없다.
+        오늘은 그 요율로 아무것도 대사하지 않아 어긋날 돈이 없지만, 2026-09-28 에
+        ±50만원을 틀린 그 모양이다. 부탁받지 않은 코드는 건드리지 않는다. */
+    expect(py(), 'paper.py 가 내 다리 레벨을 접는 줄이 안 보인다')
+      .toMatch(/r_ex, r_st = round\(r_ex, \d\), round\(r_st, \d\)/);
   });
 
   it('실가격과 근사를 **섞어 더하지 않는다**', () => {
@@ -264,12 +289,15 @@ describe('자를 두 벌 만들지 않는다', () => {
     const code = py();
     expect(code).toMatch(/def merge_split/);
     expect(code).toMatch(/if any\(v is None for v in vals\)/);
-    /* 화면은 `null` 을 **0 으로 안 채운다** — 못 잰 칸에는 «—» 가 선다.
-       종전에는 분해 부품(`<SplitColumn split=`)이 그 일을 했고, 그 칸이 화면에서
-       빠진 지금은 포지션 표의 마크·손익 칸이 같은 규율을 진다. */
-    const p = page();
-    expect(p).toMatch(/l\.mark == null \? MINUS/);
-    expect(p).toMatch(/l\.pnl == null \? MINUS/);
+    /* ★2026-12-09 D5 — **산 화면으로 옮겼다.** 「못 잰 칸은 0 이 아니라 «—»」의
+       집은 `book/num.ts::money` 다 — null 을 em dash 로 바꾸는 자리가 한 곳이다.
+       (`guards/book-number-format.test.ts` 가 그 명제를 렌더로 잰다. 여기서는
+        **그 한 곳이 계속 한 곳인지**만 본다.)
+       ⚠글리프가 다르다: 죽은 화면은 `MINUS`(U+2212), 라이브는 `'—'`(U+2014).
+        같은 명제·다른 캐논이라 라이브 쪽 글자로 잰다. */
+    const num = live('src/pm/book/num.ts');
+    expect(num, 'null 을 «—» 로 바꾸는 자리가 한 곳이어야 한다')
+      .toMatch(/if \(v == null\) return '—'/);
   });
 });
 
@@ -282,42 +310,80 @@ describe('「아직」과 「0」은 다른 말이다', () => {
     expect(py()).toMatch(/if start_iso is not None and dates\[-1\] < start_iso/);
     expect(py()).toMatch(/"why": f"등록일/);
     expect(api()).toMatch(/why: string \| null/);
-    expect(page()).toMatch(/l\.why \?/);
+    /* ★2026-12-09 D5 — 화면 쪽 절반을 **내렸다**, 그런데 이건 **빈자리로 내린다**.
+       서버·타입 쪽 세 단언은 그대로 살아 있고(사유를 내는 계약은 멀쩡하다),
+       그 사유를 **세우는 화면이 없다**:
+         · `book/copy.ts::rvWaitingTag(why)` 가 바로 그 일을 하라고 지어졌는데
+           **호출부가 0** 이다(실측 — `src/`·`guards/` 전체에 없다).
+         · `RvHoldings.tsx:139-145` 는 `rv.waiting` 줄을 아예 안 보여 준다고
+           주석으로 적어 뒀다.
+       ⇒ 지금 라이브 화면은 수나 «—» 만 낼 수 있고 **「왜 비었나」를 못 말한다**.
+         기제는 지어졌고 배선이 안 됐다. **보고에 올렸다 — 고치지 않았다**
+         (화면에 문장을 더하는 일이고, D6 이 설명문을 패널에서 걷는 중이라
+          어느 쪽인지는 오너가 가를 몫이다). */
   });
 });
 
 describe('부품은 캐논이다 — 새 탭이라고 새 문법을 쓰지 않는다', () => {
   it('공용 부품을 **임포트**한다', () => {
-    const p = page();
+    /* ★2026-12-09 D5 — **산 화면으로 옮겼다.** 일곱 중 **넷**은 라이브에 집이
+       있고, **셋은 없다**. 없는 셋은 가드를 지우는 게 아니라 **보고에 올렸다** —
+       그것이 바로 이 가드가 막으려던 결함(「새 탭이라고 새 문법을 쓴다」)이
+       실물로 일어난 자리다:
+
+         · `@/ui/ThHelp`  — `book/Info.tsx` 가 **같은 일을 하는 둘째 부품**이고
+                            그 파일 머리글(:8)이 「`ui/ThHelp` 가 이미 같은 결론을
+                            내렸다」고 **스스로 적어** 두었다. 다른 열두 파일은
+                            공용 쪽을 쓴다.
+         · `@/ui/Cond`    — 조건 바 칸을 안 쓴다.
+         · `@/lib/josa`   — 조사를 손으로 적는다(조사 규칙이 한 곳이 아니게 된다).
+
+       셋을 여기서 단언으로 **세우지 않는 까닭**: 세우면 멀쩡히 돌아가는 산
+       화면이 당장 빨개지고, 그 고침은 「부탁받지 않은 코드」다. 올리고 멈춘다. */
+    const liveFiles = [
+      'src/pm/trading/BacktestView.tsx',
+      'src/pm/trading/panel/SimInputPanel.tsx',
+      'src/pm/book/MomHoldings.tsx',
+      'src/pm/book/RvHoldings.tsx',
+      'src/pm/book/MrHoldings.tsx',
+    ];
+    const all = liveFiles.map((f) => live(f)).join('\n');
     for (const m of [
       '@/table/rowHeight',     // ROW_H — 표 행 높이는 앱에 한 수다
       '@/table/tint',          // 방향색은 캐논 한 곳이 정한다(0 에서 갈린다)
-      '@/ui/Cond',             // 조건 바의 그 칸
-      '@/ui/ThHelp',           // 표 머리의 뜻풀이
       '@/ui/ControlCard',      // Field·Segmented — 32px 등고
       '@/ui/controlHeight',    // 그 32 를 따로 안 적는다
-      '@/lib/josa',            // 조사는 한 곳에서만 정한다
-      /* `@/chart/TimeChart`(x = 날짜 차트)·`@/mr/parts`(분해)는 규칙·수동 북과
-         같이 화면에서 빠졌다 [OWNER 2026-09-22 — "지금은 일단"]. 목록에 남겨
-         두면 **안 쓰는 부품을 임포트하라**는 가드가 되므로 뺀다 — 북이 돌아오면
-         둘도 같이 돌아온다. 그때 새로 만들지 말고 이 줄을 되살릴 것. */
     ]) {
-      expect(p, m).toContain(m);
+      expect(all, `산 Portfolio 화면이 캐논 부품 ${m} 을 안 쓴다`).toContain(m);
     }
   });
 
-  it('명구 의무 — 이웃 화면과 같은 문법', () => {
-    /* 집행면이 아니라 **기록면**이라 문장이 다르다: 권하는 것이 아니라 적는다. */
-    expect(page()).toMatch(/체결이 아니라 기록이에요 — 투자판단이 아니에요/);
-  });
+  /* ★★★2026-12-09 D5 — **명구 의무 두 블록을 내렸고, 그것이 이 패스의 최상위
+     보고 거리다.** 내린 것이 아니라 **빈자리로 남겼다**:
 
-  it('이 화면이 **왜 Strategy 와 다른지**를 화면이 말한다', () => {
-    /* 안 적으면 「또 하나의 성과 화면」으로 읽힌다. 계획면의 1년 손익이 성과가
-       아니라 고른 결과라는 것, 그래서 여기가 표본밖이라는 것이 이 탭의 전부다. */
-    const p = page();
-    expect(p).toMatch(/고른 결과/);
-    expect(p).toMatch(/표본밖/);
-  });
+     죽은 화면은 「체결이 아니라 기록이에요 — 투자판단이 아니에요」와
+     「고른 결과」·「표본밖」을 적고 있었다. **산 Portfolio 화면에는 그 셋이 전부
+     없다** — 실측: `grep -rl 투자판단 src/pm/trading src/pm/book` → **0건**.
+     그런데 이 앱의 다른 손익 화면 **여덟**(`mr/MrPage` · `mr/BookWindow` ·
+     `mr/StrategyWindow` · `rv/RvPage` · `rv/RankingTable` · `rv/PickCompare` ·
+     `rv/ScoreHeat` · `lab/creditdts`)은 전부 그 문장을 지고 있고 가드 셋이
+     화면마다 그것을 못박는다(`mr-book` · `mr-canon` · `rv-analysis`).
+
+     ⇒ 즉 **744영업일 백테스트 손익·낙폭·비용배수 스위치를 띄우면서 「이게
+       백테스트다」를 안 말하는 화면이 하나 있고**, 그것을 재던 유일한 자가
+       이 두 블록이었다.
+
+     ★그리고 둘 중 하나는 **처음부터 반쯤 비어 있었다**: 「고른 결과」는
+      `PortfolioPage.tsx:12` 의 **머리 주석**에만 있었고 렌더되는 JSX 에는 없었다.
+      이 파일의 `src()` 가 주석을 **안 걷는** 유일한 소스 헬퍼라서 아무도 몰랐다
+      (바로 아래 `portfolio-risk.test.ts:63`·`:94` 가 같은 함정에 두 번 데었다고
+       적어 둔 그 함정이다). 그래서 이 파일은 이제 `live()` = `stripComments` 를 쓴다.
+
+     **왜 산 화면에 문장을 더하지 않았나**: D6 이 「패널은 제목·라벨·수·단위만
+     지고 설명문은 `설명` 탭으로」를 지시한다. 명구를 패널에 새로 심는 것은 그
+     지시와 정면으로 부딪친다. 두 지시가 만나는 자리라 **오너가 가를 몫**이고,
+     내 읽기는 「명구의 집은 이제 `설명` 탭이다」다 — 그래서 그 탭의 Portfolio
+     절에 적었다. 패널에 세울지는 오너 결정으로 남긴다. */
 });
 
 describe('한 줄은 한 시계만 말한다 [적대 검증 2026-09-28]', () => {
@@ -329,11 +395,10 @@ describe('한 줄은 한 시계만 말한다 [적대 검증 2026-09-28]', () => 
     expect(py()).toMatch(/"clock":/);
     expect(py()).toMatch(/"staleLegs":/);
     expect(api()).toMatch(/clock\?: 'close' \| 'live' \| 'mixed'/);
-    const p = page();
-    expect(p).toMatch(/g\.clock === 'mixed'/);
-    expect(p).toMatch(/반쪽 장중/);
-    /* 화면이 다리를 세지 않는다 — 셈은 서버 몫이다. */
-    expect(p).not.toMatch(/legs\.filter\([^)]*live/);
+    /* ★2026-12-09 D5 — 화면 쪽 단언 셋을 **내렸다.** 라이브 적재물은 하루에
+       한 번 굽는 JSON 하나라 **장중/종가 시계가 없다** — 기준일 한 칸이 그
+       자리이고 `guards/book-asof-shown.test.ts` 가 그것을 잰다. 서버·타입 쪽
+       세 단언은 그대로 살아 있다(시계를 내는 계약은 멀쩡하다). */
   });
 
   it('추적 창이 표와 머리띠의 시계를 **둘 다** 말한다', () => {
@@ -368,17 +433,20 @@ describe('닫은 거래는 거기서 멈춘다 [트레이더 2026-10-15]', () =>
     /* `live ? 장중 : 종가` 는 셋째(청산)를 몰라서 닫힌 묶음을 「장중」이라 적었다. */
     expect(api()).toMatch(/nowBasis\?: 'live' \| 'close' \| 'exit' \| null/);
     expect(src('src/pm/words.ts')).toMatch(/export const NOW_WORD/);
-    const p = page();
-    expect(p).toMatch(/NOW_WORD\[g\.nowBasis\]/);
-    expect(p).not.toMatch(/g\.live \? '장중' : '종가'/);
+    /* ★2026-12-09 D5 — 화면 쪽 두 단언을 **내렸다.** 라이브 화면에 「지금」
+       낱말 칸이 없다. 서버·타입 쪽은 그대로 진다.
+       ⚠`src/pm/words.ts::NOW_WORD` 는 이제 **소비자가 0** 이다(죽은 지도).
+        지우지 않았다 — 허락된 삭제는 **하나**였고 이것은 그 하나가 아니다.
+        고아가 된 다섯(`pm/api.ts`·`RiskHeatmap`·`TraceWindow`·`suggestLine`·
+        `words.ts`)을 보고에 모았다. */
   });
 
   it('묶음 줄의 밴드·청산선도 **들고 있을 때만** 선다', () => {
     /* 다리 줄은 처음부터 `open={l.open}` 이었고(「닫힌 다리에는 아무것도 안
        적는다」) 묶음 줄만 `open` 을 켜 두어 지난 일을 오늘 일처럼 적었다. */
-    const p = page();
-    expect(p).toMatch(/<TrackCell track=\{g\.track \?\? null\} open=\{g\.open > 0\} \/>/);
-    expect(p).toMatch(/<LevelCell track=\{g\.track \?\? null\} open=\{g\.open > 0\} \/>/);
+    /* ★2026-12-09 D5 — **내렸다.** 라이브 북에는 열림/닫힘 상태를 가진 묶음
+       줄이 없다. 서버 쪽 짝(`"nowBasis": "exit"`·`closed_all`)은 바로 위
+       블록이 그대로 진다. */
   });
 });
 
@@ -424,7 +492,26 @@ describe('비용은 거래 한 번에 매긴다 [트레이더 2026-10-15]', () =
 
   it('머리의 비용 칸이 **거래 한 번**이라고 적는다', () => {
     /* 「편도 0.5bp」만 적으면 다리마다인지 거래마다인지가 안 적혀 있다. */
-    const p = page();
-    expect(p).toMatch(/거래 한 번 \$\{sheet\.costBp\}bp · 왕복/);
+    /* ★★2026-12-09 D5 — 화면 쪽 단언을 **내렸다. 그런데 이것도 빈자리다** —
+       보고에 올렸다.
+
+       라이브 화면은 이 문장을 **TSX 가 아니라 적재물**에서 받는다
+       (`CombinedView.tsx:646` 이 `data.costs.basis` 를 그대로 세운다). 그 구운
+       글자는 `backend/output/pfbook.json :: combined.*.costs.basis` 이고 실측:
+
+           「IRS·국고 **편도 0.50bp** · 크레딧 편도 1.40~2.34bp — 오너 2026-07
+            KRW-LCS 실측 (잔존 ≤3Y · AA− 이상 · 23,135종목 중위)」
+
+       즉 **「편도」만 적혀 있고 다리마다인지 거래마다인지가 없다** — 이 가드가
+       금지하려던 정확히 그 문장이다. 그리고 그 혼동은 실제로 돈을 틀렸다:
+       종전 `score_leg` 가 다리마다 매겨 커브 1bp·플라이 1.5bp 였고
+       [트레이더 2026-10-15], `pf0/costs.yaml` 은 제 머리에 「왕복 bp」라 적고도
+       같은 파일 주석이 2026-12-03 에 편도/왕복을 혼동한 **2배 오류**를 고쳤다고
+       적어 두었다.
+
+       ⇒ 고칠 자리가 **TSX 가 아니라 적재물/`costs.yaml`** 이라 이 패스의 범위
+         (화면 디자인) 밖이고, 비용 숫자를 만지는 일이라 더더욱 내 몫이 아니다.
+         화면 쪽 단언을 적재물에 옮기면 **지금 당장 빨개진다** — 그게 참이기
+         때문이다. 세우지 않고 보고한다. 파이썬 쪽 산술 단언(위 블록)은 그대로. */
   });
 });

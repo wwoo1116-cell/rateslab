@@ -10,9 +10,8 @@
  *      아니라 기본값이 된다(오너 선택의 반대편).
  */
 
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
+/* `node:fs`·`node:path` 임포트가 **내려갔다** — 이 파일에서 소스 글자를 읽던
+   유일한 describe 가 D5 로 사라졌고(아래 ⬜ 블록), 남은 것은 전부 단위 시험이다. */
 import { describe, expect, it } from 'vitest';
 
 import { findCell, knobsComplete, type PaperSuggest, type PaperSuggestCell } from '@/pm/api';
@@ -98,14 +97,20 @@ describe('suggestLine — 1등 옆에는 늘 경고가 선다', () => {
   });
 });
 
-describe('PortfolioPage — 제안이지 기본값이 아니다', () => {
-  const src = readFileSync(path.resolve(__dirname, '../src/pm/PortfolioPage.tsx'), 'utf8');
-  it('문장은 suggestLine 하나가 만든다', () => {
-    expect(src).toMatch(/suggestLine\(/);
-  });
-  it('제안을 칸에 꽂는 손잡이가 없다 — 「채택」 금지', () => {
-    /* 1등의 값을 읽어 노브 칸의 setter 로 보내는 줄이 있으면 이 줄은 제안이 아니다. */
-    expect(src).not.toMatch(/suggest\??\.top\??\.(lookback|entryZ|exitZ|stopZ|entryMode)/);
-    expect(src).not.toMatch(/setKnob\w*\([^)]*suggest/);
-  });
-});
+/* ⬜**이 describe 가 내려갔다** [OWNER 2026-12-09 D5].
+ *
+ * 두 단언 다 `src/pm/PortfolioPage.tsx` 의 소스를 읽었고 그 파일이 지워졌다.
+ * 물은 것은 「산 화면에 집이 있나」이고 답은 **둘 다 없다**:
+ *
+ *  · 「문장은 `suggestLine` 하나가 만든다」 — `suggestLine` 의 **유일한 호출부가
+ *    그 화면**이었다. 라이브 북 화면에는 「그날 1등」 제안 줄이 없다.
+ *  · 「제안을 칸에 꽂는 손잡이가 없다(「채택」 금지)」 — 이건 **원리상 무의미해졌다**:
+ *    `book/api.ts` 는 `fetchCombined`·`fetchStrategy`·`fetchMeta` **GET 셋뿐**이라
+ *    라이브 화면은 서버에 아무것도 못 보낸다. 꽂을 노브도, 금지할 손잡이도 없다.
+ *
+ * ⚠`src/pm/suggestLine.ts` 는 **남는다**(허락된 삭제는 하나였다). 위의 단위
+ *  시험 다섯은 그 함수를 계속 올바르게 재지만, 이제 **호출부가 0인 코드**를
+ *  잰다. 고아 다섯 목록을 보고에 모았다.
+ *
+ * 제안 줄이 라이브로 돌아오는 날 이 블록을 **새로 만들지 말고 되살릴 것** —
+ * 「제안이지 기본값이 아니다」는 오너 결정이고 코드보다 오래 산다. */

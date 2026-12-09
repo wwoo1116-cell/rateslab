@@ -13,8 +13,13 @@
  *     깃발 ON   <PortfolioTrading />     ← 이 파일
  *     깃발 OFF  <PortfolioPage />        ← 페이퍼 북, 오늘과 한 글자도 안 다름
  *
- * `src/pm/PortfolioPage.tsx`(1,829줄)도 `src/pm/api.ts` 도 `/api/paper/*` 도
- * `backend/data/paper_book.json` 도 **그대로 있다.**
+ * ★위 분기는 **2026-12-07 에 걷혔다** — 깃발과 무관하게 이 파일이 주인이다
+ *  [OWNER 2026-12-07]. 그리고 `src/pm/PortfolioPage.tsx`(1,829줄)는
+ *  **2026-12-09(D5)에 지워졌다**. 「오늘과 한 글자도 안 다름」을 보장할 옛 화면이
+ *  이제 없으므로, 이 파일이 그 비교 대상이 아니라 **유일한 Portfolio 화면**이다.
+ *
+ * `src/pm/api.ts` 도 `/api/paper/*` 도 `backend/data/paper_book.json` 도
+ * **그대로 있다**(api.ts 는 고아가 됐지만 지우지 않았다).
  *
  * ⚠Portfolio 탭 **밖**에 페이퍼 백엔드를 쓰는 자리가 하나 있다 —
  *  `src/lab/irs/api.ts` 가 `/api/paper/live` 로 실시간 IRS 마크를 읽는다.

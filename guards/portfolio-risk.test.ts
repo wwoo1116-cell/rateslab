@@ -24,9 +24,14 @@ const SRC = fs.readFileSync(
   path.join(__dirname, '..', 'src', 'pm', 'RiskHeatmap.tsx'), 'utf8',
 );
 const API = fs.readFileSync(path.join(__dirname, '..', 'src', 'pm', 'api.ts'), 'utf8');
-const PAGE = fs.readFileSync(
-  path.join(__dirname, '..', 'src', 'pm', 'PortfolioPage.tsx'), 'utf8',
-);
+/* ⬜`PAGE`(= `src/pm/PortfolioPage.tsx`)가 **내려갔다** [OWNER 2026-12-09 D5].
+   이 파일의 단언 **열다섯 중 열둘은 `SRC`(= `RiskHeatmap.tsx`)·`API` 를 읽으므로
+   그대로 산다**. `PAGE` 를 읽던 셋만 아래에서 다뤘다.
+
+   ⚠그런데 그 열둘은 이제 **고아 파일을 재고 있다**: `RiskHeatmap` 의 유일한
+    호출부가 지워진 그 화면이었다. 단언이 거짓이 된 것은 아니지만(코드는 그대로
+    멀쩡하다) **아무도 못 보는 화면의 성질**을 재는 자가 됐다. 지우지 않았다 —
+    허락된 삭제는 하나였다. 보고에 올렸다. */
 
 describe('§16 — 상관은 서버가 센다', () => {
   it('화면에 통계 산술이 없다', () => {
@@ -99,27 +104,26 @@ describe('창과 자리', () => {
     expect(SRC, '자리를 미는 카드다').toMatch(/className="sr-card"/);
   });
 
-  it('★안 켜면 DOM 에 아예 없다 — 자리도 안 먹는다', () => {
-    expect(PAGE).toMatch(/\{riskOpen \? <RiskHeatmap \/> : null\}/);
-  });
+  /* ⬜**두 블록이 내려갔다** [OWNER 2026-12-09 D5] — 「안 켜면 DOM 에 없다」와
+     「다리 추가 옆 버튼이 연다」. 둘 다 그 **손잡이가 있는 화면**을 재던 것이고
+     라이브 북 화면에는 쓰기 손잡이가 **0개**다(`book/api.ts` 는 GET 셋뿐이라
+     화면이 서버에 아무것도 못 보낸다). 즉 열고 닫을 패널도, 그 옆에 설 단추도
+     없다 — 재는 대상이 사라졌지 규칙이 느슨해진 것이 아니다. */
 
-  it('★「다리 추가」 바로 옆 버튼이 연다', () => {
-    const add = PAGE.indexOf('다리 추가');
-    const risk = PAGE.indexOf('리스크 관리');
-    expect(add, '다리 추가 버튼이 있어야 한다').toBeGreaterThan(-1);
-    expect(risk, '리스크 관리 버튼이 있어야 한다').toBeGreaterThan(add);
-    // 둘 사이에 다른 카드가 끼면 「옆」이 아니다 — 같은 HStack 안이어야 한다.
-    expect(PAGE.slice(add, risk), '둘은 한 줄에 선다').not.toMatch(/sr-card/);
-  });
-
-  it('담기와 **다른 상태**다 — 담아 놓고 상관을 볼 수 있다', () => {
-    expect(PAGE).toMatch(/const \[riskOpen, setRiskOpen\] = useState\(false\)/);
-    expect(PAGE).toMatch(/const \[addOpen, setAddOpen\] = useState\(false\)/);
-    /* 안 쓰는 창 열쇠를 남기면 등록부가 거짓말을 한다 — 「이 창이 있다」고 적힌
-       채로 그 창이 없으면, 다음 사람이 자리 기억을 고치러 가서 헛돈다. */
+  it('등록부가 거짓말을 하지 않는다 — 창이 아닌 패널에는 창 열쇠가 없다', () => {
+    /* ★이 블록은 `PAGE` 를 읽던 셋 중 **살아남은 하나**다. 상태 두 개를 보던
+       절반은 위 까닭으로 내려갔고, **`geometry.ts` 를 보는 절반은 그대로 둔다** —
+       그쪽이 재는 것은 죽은 화면이 아니라 **창 등록부**이고, 등록부는 산 물건이다.
+       「이 창이 있다」고 적힌 채로 그 창이 없으면 다음 사람이 자리 기억을 고치러
+       가서 헛돈다.
+       ★D5 가 그 실패를 **실물로** 하나 만들었다: `paperadd` 는 지워진 화면이
+        등록하던 열쇠라, 그대로 두면 `screen-inventory` 의 `stale` 단언이
+        빨개진다. 그래서 같은 패스에서 `geometry.ts` 와 `surfaces.mjs::WINDOWS`
+        에서 걷었다. 이 단언이 지키려던 바로 그 성질이다. */
     const geom = fs.readFileSync(
       path.join(__dirname, '..', 'src', 'ui', 'window', 'geometry.ts'), 'utf8');
-    expect(geom, '창이 아니므로 열쇠도 없어야 한다').not.toMatch(/paperrisk/);
+    expect(geom, '리스크 패널은 창이 아니므로 열쇠도 없어야 한다').not.toMatch(/paperrisk/);
+    expect(geom, 'paperadd 는 등록하던 화면과 함께 내려갔다').not.toMatch(/"paperadd"/);
   });
 
   it('거래가 둘 미만이면 행렬 대신 사유가 선다', () => {

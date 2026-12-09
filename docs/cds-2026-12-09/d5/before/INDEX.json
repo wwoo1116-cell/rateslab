@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Portfolio · Backtest",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Backtest-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Backtest",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Backtest-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · RV",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · RV-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · RV",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · RV-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · MR",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · MR-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · MR",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · MR-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Momentum",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Momentum-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Momentum",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Momentum-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · 시뮬레이션",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · 시뮬레이션-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · 시뮬레이션",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · 시뮬레이션-dark.png",
+    "note": ""
+  }
+]

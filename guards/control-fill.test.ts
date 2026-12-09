@@ -133,11 +133,16 @@ describe('컨트롤은 제 상자를 채운다', () => {
       '`.sr-numctl` 이 `.sr-num` 보다 **앞에** 있어요 — 명시도가 같아 뒤가 이깁니다.',
     ).toBeGreaterThan(num);
     expect(css.slice(ctl)).toMatch(/^\.sr-numctl \[class\*='column-'\]\s*\{[^}]*align-items:\s*stretch/);
-    const pm = stripComments(fs.readFileSync(path.join(SRC, 'pm', 'PortfolioPage.tsx'), 'utf8'));
-    expect(
-      pm,
-      '청산 칸에 컨트롤이 둘인데 `.sr-numctl` 이 없으면 둘이 겹칩니다.',
-    ).toMatch(/className="sr-numctl"/);
+    /* ⬜**소비자 쪽 단언이 내려갔다** [OWNER 2026-12-09 D5]. `.sr-numctl` 의
+       유일한 사용처가 `src/pm/PortfolioPage.tsx` 였고 그 파일이 지워졌다.
+       라이브 북 화면은 **읽기 표**라 숫자 칸에 컨트롤이 서지 않는다 — 겹칠
+       둘이 없다.
+       ★위의 **CSS 규칙과 차례 단언 다섯은 그대로 둔다**: 명시도가 같아
+        «뒤가 이기는» 그 성질은 선택자가 다시 쓰이는 날 필요하고, 규칙이 조용히
+        사라지거나 순서가 뒤집히면 그때 알아야 한다.
+       ⚠`theme/type.css` 의 `.sr-numctl` 블록은 이제 **쓰이지 않는 규칙**이다.
+        죽은 CSS 를 재는 자는 이 리포에 없어서 아무것도 빨개지지 않는다 —
+        보고에 올렸다(지우는 것은 부탁받지 않은 변경이다). */
   });
 
   /**
