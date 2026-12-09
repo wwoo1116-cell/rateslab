@@ -209,3 +209,170 @@ describe('간격은 한 계단 위에 선다', () => {
     });
   });
 });
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * 넷째 갈래 — **인라인 `style={{}}`** [OWNER 2026-12-09 D9]
+ * ════════════════════════════════════════════════════════════════════════════
+ *
+ * 이 파일의 머리글이 2026-08-19 에 네 갈래를 세면서 「인라인 style(68)」을 적어
+ * 두었는데, **그 갈래만 아무 자도 안 보고 있었다.** 실측으로 확인:
+ *
+ *   · `SPACING_PROP` 은 `prop={n}` 꼴만 문다 — `padding: 8` 은 `:` 라서 안 걸린다.
+ *   · `SPACING_DECL` 은 `cssFiles` 에만 돈다(위 `offScale()`) — `.tsx` 는 안 지난다.
+ *
+ * 즉 `style={{ gap: 7 }}` 은 **어느 검사도 통과할 필요가 없었다.** 래칫을 여기
+ * 둔다.
+ *
+ * ## 셈 — 2026-12-09 실측
+ *
+ *     `src/pm/book/**`   54
+ *     그 밖              6     (`InstrumentTable` 2 · `TableApp` 2 ·
+ *                               `BacktestView` 1 · `ForwardMatrix` 1)
+ *     ───────────────────────
+ *     합                 60
+ *
+ * 그 밖 여섯의 값은 `0`×5 와 `gap: 4` 하나로 **전부 이미 계단 위**다. 그래서
+ * 아래 첫 검사는 오늘 그냥 통과하고, **새로 들어오는 계단 밖 값만** 잡는다.
+ *
+ * ## 왜 `src/pm/book` 은 값이 아니라 **수**로 묶나
+ *
+ * 오너 지시가 「이 패스에서 `src/pm/book` 은 고치지 않는다」다. 54개를 계단으로
+ * 옮기는 것은 산 Portfolio 화면(`BookTabs`)의 치수를 전부 다시 만지는 일이라
+ * 이 패스의 크기가 아니다. 그래서 그 자리는 **늘지 못하게만** 막는다.
+ *
+ * ★래칫을 **한쪽으로만** 만든 까닭: `typography-ratchet` 꼴(천장 + 「20 이상
+ *  줄면 상수를 내려 적어라」)은 **양쪽**이라, 딴 레인이 인라인 스타일을 걷어내면
+ *  그 청소 때문에 관문이 빨개진다. 줄이는 것을 벌하는 자는 줄이기를 막는다.
+ *  그래서 천장만 둔다 — 줄었으면 이 숫자를 내려 적는 것은 **권장**이고 강제가
+ *  아니다. (`radius-raw-px` 가 값 허용집합으로 같은 성질을 얻는 그 자리다.)
+ */
+
+/** `style={{ … }}` 블록을 **중괄호 균형**으로 떤다. 정규식 하나로는 못 한다 —
+ *  안에 `{}` 가 또 들어오는 자리(삼항·객체 전개)가 흔하다. */
+function styleBlocks(src: string): { text: string; at: number }[] {
+  const out: { text: string; at: number }[] = [];
+  let i = 0;
+  while ((i = src.indexOf('style={{', i)) !== -1) {
+    let depth = 0;
+    let j = i + 7;
+    for (; j < src.length; j++) {
+      if (src[j] === '{') depth += 1;
+      else if (src[j] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    out.push({ text: src.slice(i + 7, j + 1), at: i });
+    i = j + 1;
+  }
+  return out;
+}
+
+/** 인라인 style 의 **간격** 속성에 박힌 날 숫자. 카멜케이스라 CSS 쪽 정규식과
+ *  다른 목록이 필요하다(`marginInlineStart` 등은 CSS 에서 `margin-inline-start`). */
+const SPACING_STYLE =
+  /\b(padding|paddingTop|paddingBottom|paddingLeft|paddingRight|paddingInline|paddingBlock|paddingInlineStart|paddingInlineEnd|margin|marginTop|marginBottom|marginLeft|marginRight|marginInline|marginBlock|marginInlineStart|marginInlineEnd|gap|rowGap|columnGap)\s*:\s*(-?\d+(?:\.\d+)?)\s*(?=[,}])/g;
+
+type InlineHit = { file: string; prop: string; value: number; book: boolean };
+
+function inlineSpacing(files: string[] = tsxFiles): InlineHit[] {
+  const hits: InlineHit[] = [];
+  for (const f of files) {
+    const body = stripComments(fs.readFileSync(f, 'utf8'));
+    const rel = path.relative(ROOT, f).split(path.sep).join('/');
+    for (const b of styleBlocks(body)) {
+      for (const m of b.text.matchAll(SPACING_STYLE)) {
+        hits.push({
+          file: rel,
+          prop: m[1],
+          value: Number(m[2]),
+          book: rel.includes('src/pm/book/'),
+        });
+      }
+    }
+  }
+  return hits;
+}
+
+/** 2026-12-09 실측. **늘 수 없다.** 줄었으면 내려 적어 주세요(강제는 아닙니다). */
+const BOOK_INLINE_CEILING = 54;
+
+describe('인라인 style 의 간격도 계단 위에 선다 — 래칫', () => {
+  it('검사할 소스를 실제로 찾았다 — 스코프가 비면 아래가 공짜로 통과한다', () => {
+    expect(inlineSpacing().length).toBeGreaterThan(20);
+  });
+
+  it('`src/pm/book` **밖**의 인라인 간격은 전부 계단 값이다', () => {
+    const bad = inlineSpacing()
+      .filter((h) => !h.book && !SCALE.has(Math.abs(h.value)))
+      .map((h) => `${h.file}  ${h.prop}: ${h.value}`);
+    expect(
+      bad,
+      '인라인 style 에 계단 밖 간격이 들어갔어요.\n'
+        + `쓸 수 있는 px: ${[...SCALE].join(', ')}\n`
+        + '되도록 인라인 대신 CDS 스타일 prop 을 쓰세요(캐논 §UI 규칙 4).',
+    ).toEqual([]);
+  });
+
+  it(`\`src/pm/book\` 의 인라인 간격이 ${BOOK_INLINE_CEILING} 개를 넘지 않는다`, () => {
+    const book = inlineSpacing().filter((h) => h.book);
+    const byFile = new Map<string, number>();
+    for (const h of book) byFile.set(h.file, (byFile.get(h.file) ?? 0) + 1);
+    const worst = [...byFile.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    expect(
+      book.length,
+      `북 화면의 인라인 간격이 늘었어요(${book.length} > ${BOOK_INLINE_CEILING}).\n`
+        + `새 코드는 CDS 스타일 prop 을 쓰세요. 가장 많은 파일: `
+        + worst.map(([f, n]) => `${f}(${n})`).join(', '),
+    ).toBeLessThanOrEqual(BOOK_INLINE_CEILING);
+  });
+
+  /* ── 자기 검증 — 심은 위반을 **정말** 잡는지 ──────────────────────────── */
+  describe('자기 검증 — 심은 위반을 잡는다', () => {
+    const scan = (src: string) => {
+      const out: { prop: string; value: number }[] = [];
+      for (const b of styleBlocks(stripComments(src)))
+        for (const m of b.text.matchAll(SPACING_STYLE))
+          out.push({ prop: m[1], value: Number(m[2]) });
+      return out;
+    };
+
+    it('계단 밖 인라인 간격을 잡는다', () => {
+      expect(scan('<div style={{ gap: 7 }} />')).toEqual([{ prop: 'gap', value: 7 }]);
+      expect(scan('<div style={{ paddingLeft: 14 }} />')).toHaveLength(1);
+    });
+
+    it('계단 위 값은 통과시킨다', () => {
+      const bad = scan('<div style={{ gap: 4, padding: 8, marginTop: 0 }} />')
+        .filter((h) => !SCALE.has(Math.abs(h.value)));
+      expect(bad).toEqual([]);
+    });
+
+    it('중첩 중괄호가 있어도 블록 끝을 바로 찾는다 — 그 뒤 속성도 센다', () => {
+      expect(scan('<div style={{ top: f({ a: 1 }), gap: 7 }} />'))
+        .toEqual([{ prop: 'gap', value: 7 }]);
+    });
+
+    /* shortcut: 값이 **식**이면(삼항·변수·함수) 안 센다. 콜론 바로 뒤의 날
+     * 숫자만 문다. 즉 `style={{ gap: on ? 7 : 2 }}` 는 이 래칫을 **빠져나간다**.
+     * 고칠 때는 TS AST 로 올라가야 하고(정규식으로는 못 한다), 그때 이 검사를
+     * 「식이면 잡는다」로 뒤집는다. 지금 실측 60건 중 식인 것은 0 이라 오늘의
+     * 수에는 영향이 없다 — 숨기지 않고 적어 둔다. */
+    it('값이 식이면 안 센다 — 알려진 구멍이고 위 주석이 그 한계다', () => {
+      expect(scan('<div style={{ gap: on ? 7 : 2 }} />')).toEqual([]);
+      expect(scan('<div style={{ gap: PAD }} />')).toEqual([]);
+    });
+
+    it('주석 속 예시는 세지 않는다', () => {
+      expect(scan('/* <div style={{ gap: 7 }} /> 처럼 쓰지 말 것 */')).toEqual([]);
+    });
+
+    it('간격이 아닌 속성의 숫자는 안 본다 — 높이·폭·반경은 딴 자의 일이다', () => {
+      expect(scan('<div style={{ height: 33, width: 211, borderRadius: 999 }} />')).toEqual([]);
+    });
+
+    it('문자열 값·토큰은 계단의 일이 아니다', () => {
+      expect(scan("<div style={{ padding: '0 8px', gap: 'var(--x)' }} />")).toEqual([]);
+    });
+  });
+});

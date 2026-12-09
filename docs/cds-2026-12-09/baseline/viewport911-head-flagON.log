@@ -1,0 +1,732 @@
+== 1920×911 실측 : http://localhost:3201 ==
+  PASS Main·라이트                 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Main·라이트                 가림(펼침)           0곳 (띠 높이 34px)
+  PASS Main·라이트                 가림(접힘)           0곳 (띠 높이 12px)
+  PASS Main·라이트                 바닥 여유            33px (최소 8px)
+  PASS Main·다크                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Main·다크                  가림(펼침)           0곳 (띠 높이 34px)
+  PASS Main·다크                  가림(접힘)           0곳 (띠 높이 12px)
+  PASS Main·다크                  바닥 여유            33px (최소 8px)
+       Main (MA 다섯 켬)·라이트       켠 계열             15개
+  PASS Main (MA 다섯 켬)·라이트       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  FAIL                          패널 가로구름          3곳 — div.tableContainerCss-tdwtctb.tableContainerBorderCss-t1c2n4w4 +263px · div.tableContainerCss-tdwtctb.tableContainerBorderCss-t1c2n4w4 +263px · div.tableContainerCss-tdwtctb.tableContainerBorderCss-t1c2n4w4 +148px
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Main (MA 다섯 켬)·라이트       가림(펼침)           0곳 (띠 높이 34px)
+  FAIL Main (MA 다섯 켬)·라이트       가림               띠를 접지 못했어요
+  PASS Main (MA 다섯 켬)·라이트       바닥 여유            33px (최소 8px)
+       Main (MA 다섯 켬)·다크        켠 계열             15개
+  PASS Main (MA 다섯 켬)·다크        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Main (MA 다섯 켬)·다크        가림(펼침)           0곳 (띠 높이 34px)
+  PASS Main (MA 다섯 켬)·다크        가림(접힘)           0곳 (띠 높이 12px)
+  PASS Main (MA 다섯 켬)·다크        바닥 여유            33px (최소 8px)
+  PASS 아웃라이트·라이트                창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 아웃라이트·라이트                가림(펼침)           0곳 (띠 높이 34px)
+  PASS 아웃라이트·라이트                가림(접힘)           0곳 (띠 높이 12px)
+       아웃라이트·라이트                바닥 여유            잴 패널이 없어요
+  PASS 아웃라이트·다크                 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 아웃라이트·다크                 가림(펼침)           0곳 (띠 높이 34px)
+  PASS 아웃라이트·다크                 가림(접힘)           0곳 (띠 높이 12px)
+       아웃라이트·다크                 바닥 여유            잴 패널이 없어요
+  PASS 스프레드·라이트                 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 스프레드·라이트                 가림(펼침)           0곳 (띠 높이 34px)
+  PASS 스프레드·라이트                 가림(접힘)           0곳 (띠 높이 12px)
+       스프레드·라이트                 바닥 여유            잴 패널이 없어요
+  PASS 스프레드·다크                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 스프레드·다크                  가림(펼침)           0곳 (띠 높이 34px)
+  PASS 스프레드·다크                  가림(접힘)           0곳 (띠 높이 12px)
+       스프레드·다크                  바닥 여유            잴 패널이 없어요
+  PASS 플라이·라이트                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 플라이·라이트                  가림(펼침)           0곳 (띠 높이 34px)
+  PASS 플라이·라이트                  가림(접힘)           0곳 (띠 높이 12px)
+       플라이·라이트                  바닥 여유            잴 패널이 없어요
+  PASS 플라이·다크                   창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 플라이·다크                   가림(펼침)           0곳 (띠 높이 34px)
+  PASS 플라이·다크                   가림(접힘)           0곳 (띠 높이 12px)
+       플라이·다크                   바닥 여유            잴 패널이 없어요
+  PASS 포워드·라이트                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 포워드·라이트                  가림(펼침)           0곳 (띠 높이 34px)
+  PASS 포워드·라이트                  가림(접힘)           0곳 (띠 높이 12px)
+       포워드·라이트                  바닥 여유            잴 패널이 없어요
+  PASS 포워드·다크                   창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 포워드·다크                   가림(펼침)           0곳 (띠 높이 34px)
+  PASS 포워드·다크                   가림(접힘)           0곳 (띠 높이 12px)
+       포워드·다크                   바닥 여유            잴 패널이 없어요
+  PASS 변동성·라이트                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 변동성·라이트                  가림(펼침)           0곳 (띠 높이 34px)
+  PASS 변동성·라이트                  가림(접힘)           0곳 (띠 높이 12px)
+       변동성·라이트                  바닥 여유            잴 패널이 없어요
+  PASS 변동성·다크                   창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 변동성·다크                   가림(펼침)           0곳 (띠 높이 34px)
+  PASS 변동성·다크                   가림(접힘)           0곳 (띠 높이 12px)
+       변동성·다크                   바닥 여유            잴 패널이 없어요
+  PASS 현금채권·라이트                 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 현금채권·라이트                 가림(펼침)           0곳 (띠 높이 34px)
+  FAIL 현금채권·라이트                 가림               띠를 접지 못했어요
+       현금채권·라이트                 바닥 여유            잴 패널이 없어요
+  PASS 현금채권·다크                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  FAIL                          세로 잘림            1곳 — div.sr-strip +23px(상자 11px)
+  PASS                          낱말중간 줄바꿈         0건
+  FAIL 현금채권·다크                  가림               띠를 펼치지 못했어요
+       현금채권·다크                  바닥 여유            잴 패널이 없어요
+  PASS ASW·라이트                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  FAIL                          세로 잘림            2곳 — div.flex-ff5rfy6.column-c1fk6aoh +22px(상자 694px) · div.flex-ff5rfy6.column-c1fk6aoh +22px(상자 694px)
+  PASS                          낱말중간 줄바꿈         0건
+  PASS ASW·라이트                  가림(펼침)           0곳 (띠 높이 34px)
+  PASS ASW·라이트                  가림(접힘)           0곳 (띠 높이 12px)
+       ASW·라이트                  바닥 여유            잴 패널이 없어요
+  PASS ASW·다크                   창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS ASW·다크                   가림(펼침)           0곳 (띠 높이 34px)
+  FAIL ASW·다크                   가림               띠를 접지 못했어요
+       ASW·다크                   바닥 여유            잴 패널이 없어요
+  PASS 국채선물·라이트                 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 국채선물·라이트                 가림(펼침)           0곳 (띠 높이 34px)
+  PASS 국채선물·라이트                 가림(접힘)           0곳 (띠 높이 12px)
+       국채선물·라이트                 바닥 여유            잴 패널이 없어요
+  PASS 국채선물·다크                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 국채선물·다크                  가림               바닥 띠가 없는 화면이에요
+  PASS 퓨처스왑·라이트                 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 퓨처스왑·라이트                 가림               바닥 띠가 없는 화면이에요
+  PASS 퓨처스왑·다크                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 퓨처스왑·다크                  가림(펼침)           0곳 (띠 높이 34px)
+  FAIL 퓨처스왑·다크                  가림               띠를 접지 못했어요
+       퓨처스왑·다크                  바닥 여유            잴 패널이 없어요
+  PASS Simulation·라이트           창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Simulation·라이트           가림(펼침)           0곳 (띠 높이 34px)
+  PASS Simulation·라이트           가림(접힘)           0곳 (띠 높이 12px)
+       Simulation·라이트           바닥 여유            잴 패널이 없어요
+  PASS Simulation·다크            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Simulation·다크            가림               바닥 띠가 없는 화면이에요
+  PASS Strategy·라이트             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy·라이트             가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy·라이트             가림(접힘)           0곳 (띠 높이 12px)
+       Strategy·라이트             바닥 여유            잴 패널이 없어요
+  PASS Strategy·다크              창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy·다크              가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy·다크              가림(접힘)           0곳 (띠 높이 12px)
+       Strategy·다크              바닥 여유            잴 패널이 없어요
+  PASS Strategy · credit-rv·라이트 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · credit-rv·라이트 가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · credit-rv·라이트 가림(접힘)           0곳 (띠 높이 12px)
+       Strategy · credit-rv·라이트 바닥 여유            잴 패널이 없어요
+  PASS Strategy · credit-rv·다크  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · credit-rv·다크  가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · credit-rv·다크  가림(접힘)           0곳 (띠 높이 12px)
+       Strategy · credit-rv·다크  바닥 여유            잴 패널이 없어요
+  PASS Strategy · 평균회귀·라이트      창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · 평균회귀·라이트      가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · 평균회귀·라이트      가림(접힘)           0곳 (띠 높이 12px)
+  FAIL Strategy · 평균회귀·라이트      바닥 여유            -257px — 최소 8px 보다 얇아요
+  PASS Strategy · 평균회귀·다크       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · 평균회귀·다크       가림               바닥 띠가 없는 화면이에요
+  PASS Strategy · 모멘텀·라이트       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · 모멘텀·라이트       가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · 모멘텀·라이트       가림(접힘)           0곳 (띠 높이 12px)
+  PASS Strategy · 모멘텀·라이트       바닥 여유            21px (최소 8px)
+  PASS Strategy · 모멘텀·다크        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · 모멘텀·다크        가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · 모멘텀·다크        가림(접힘)           0곳 (띠 높이 12px)
+  PASS Strategy · 모멘텀·다크        바닥 여유            21px (최소 8px)
+  PASS Strategy · 수급·라이트        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · 수급·라이트        가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · 수급·라이트        가림(접힘)           0곳 (띠 높이 12px)
+  PASS Strategy · 수급·라이트        바닥 여유            31px (최소 8px)
+  PASS Strategy · 수급·다크         창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · 수급·다크         가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · 수급·다크         가림(접힘)           0곳 (띠 높이 12px)
+  PASS Strategy · 수급·다크         바닥 여유            31px (최소 8px)
+  PASS Portfolio · Backtest·라이트 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · Backtest·라이트 가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · Backtest·라이트 가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · Backtest·라이트 바닥 여유            10px (최소 8px)
+  PASS Portfolio · Backtest·다크  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · Backtest·다크  가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · Backtest·다크  가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · Backtest·다크  바닥 여유            10px (최소 8px)
+  PASS Portfolio · RV·라이트       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · RV·라이트       가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · RV·라이트       가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · RV·라이트       바닥 여유            18px (최소 8px)
+  PASS Portfolio · RV·다크        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · RV·다크        가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · RV·다크        가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · RV·다크        바닥 여유            18px (최소 8px)
+  PASS Portfolio · MR·라이트       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · MR·라이트       가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · MR·라이트       가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · MR·라이트       바닥 여유            18px (최소 8px)
+  PASS Portfolio · MR·다크        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · MR·다크        가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · MR·다크        가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · MR·다크        바닥 여유            18px (최소 8px)
+  PASS Portfolio · Momentum·라이트 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · Momentum·라이트 가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · Momentum·라이트 가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · Momentum·라이트 바닥 여유            18px (최소 8px)
+  PASS Portfolio · Momentum·다크  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · Momentum·다크  가림(펼침)           0곳 (띠 높이 34px)
+  FAIL Portfolio · Momentum·다크  가림               띠를 접지 못했어요
+  PASS Portfolio · Momentum·다크  바닥 여유            18px (최소 8px)
+  PASS Portfolio · 시뮬레이션·라이트    창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · 시뮬레이션·라이트    가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · 시뮬레이션·라이트    가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · 시뮬레이션·라이트    바닥 여유            35px (최소 8px)
+  PASS Portfolio · 시뮬레이션·다크     창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Portfolio · 시뮬레이션·다크     가림(펼침)           0곳 (띠 높이 34px)
+  PASS Portfolio · 시뮬레이션·다크     가림(접힘)           0곳 (띠 높이 12px)
+  PASS Portfolio · 시뮬레이션·다크     바닥 여유            35px (최소 8px)
+  PASS Setting·라이트              창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Setting·라이트              가림(펼침)           0곳 (띠 높이 34px)
+  PASS Setting·라이트              가림(접힘)           0곳 (띠 높이 12px)
+  PASS Setting·라이트              바닥 여유            405px (최소 8px)
+  PASS Setting·다크               창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Setting·다크               가림(펼침)           0곳 (띠 높이 34px)
+  PASS Setting·다크               가림(접힘)           0곳 (띠 높이 12px)
+  PASS Setting·다크               바닥 여유            405px (최소 8px)
+  PASS Lab·라이트                  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab·라이트                  가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab·라이트                  가림(접힘)           0곳 (띠 높이 12px)
+       Lab·라이트                  바닥 여유            잴 패널이 없어요
+  PASS Lab·다크                   창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab·다크                   가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab·다크                   가림(접힘)           0곳 (띠 높이 12px)
+       Lab·다크                   바닥 여유            잴 패널이 없어요
+  PASS Lab · 커브표면·라이트           창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab · 커브표면·라이트           가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab · 커브표면·라이트           가림(접힘)           0곳 (띠 높이 12px)
+       Lab · 커브표면·라이트           바닥 여유            잴 패널이 없어요
+  PASS Lab · 커브표면·다크            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab · 커브표면·다크            가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab · 커브표면·다크            가림(접힘)           0곳 (띠 높이 12px)
+       Lab · 커브표면·다크            바닥 여유            잴 패널이 없어요
+  PASS Lab · 발행·라이트             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  FAIL                          낱말중간 줄바꿈         1건 — 「것들이에요(공사채·」 p.inline-i1d5xt2g.fgMuted-fqraqpo
+  PASS Lab · 발행·라이트             가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab · 발행·라이트             가림(접힘)           0곳 (띠 높이 12px)
+  PASS Lab · 발행·라이트             바닥 여유            167px (최소 8px)
+  PASS Lab · 발행·다크              창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  FAIL                          낱말중간 줄바꿈         1건 — 「것들이에요(공사채·」 p.inline-i1d5xt2g.fgMuted-fqraqpo
+  PASS Lab · 발행·다크              가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab · 발행·다크              가림(접힘)           0곳 (띠 높이 12px)
+  PASS Lab · 발행·다크              바닥 여유            167px (최소 8px)
+  PASS Lab · 모델·라이트             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  FAIL                          세로 잘림            1곳 — div.flex-ff5rfy6.hidden-h147juno +7px(상자 911px)
+  FAIL                          낱말중간 줄바꿈         1건 — 「규칙(1·2·4·5·7·8·10·11월)으로」 p.inline-i1d5xt2g.fgMuted-fqraqpo
+  FAIL Lab · 모델·라이트             가림(펼침)           1곳 — 최악 「날짜가 적힌 회의는 한은이 낸 일정이고, 달」 가 띠 위로 28px
+  FAIL Lab · 모델·라이트             가림(접힘)           1곳 — 최악 「날짜가 적힌 회의는 한은이 낸 일정이고, 달」 가 띠 위로 6px
+  PASS Lab · 모델·라이트             바닥 여유            194px (최소 8px)
+  PASS Lab · 모델·다크              창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  FAIL                          세로 잘림            1곳 — div.flex-ff5rfy6.hidden-h147juno +7px(상자 911px)
+  FAIL                          낱말중간 줄바꿈         1건 — 「규칙(1·2·4·5·7·8·10·11월)으로」 p.inline-i1d5xt2g.fgMuted-fqraqpo
+  FAIL Lab · 모델·다크              가림(펼침)           1곳 — 최악 「날짜가 적힌 회의는 한은이 낸 일정이고, 달」 가 띠 위로 28px
+  FAIL Lab · 모델·다크              가림(접힘)           1곳 — 최악 「날짜가 적힌 회의는 한은이 낸 일정이고, 달」 가 띠 위로 6px
+  PASS Lab · 모델·다크              바닥 여유            194px (최소 8px)
+  PASS Lab · IRS·라이트            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab · IRS·라이트            가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab · IRS·라이트            가림(접힘)           0곳 (띠 높이 12px)
+       Lab · IRS·라이트            바닥 여유            잴 패널이 없어요
+  PASS Lab · IRS·다크             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab · IRS·다크             가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab · IRS·다크             가림(접힘)           0곳 (띠 높이 12px)
+       Lab · IRS·다크             바닥 여유            잴 패널이 없어요
+  PASS Lab · creditdts·라이트      창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab · creditdts·라이트      가림(펼침)           0곳 (띠 높이 34px)
+  PASS Lab · creditdts·라이트      가림(접힘)           0곳 (띠 높이 12px)
+       Lab · creditdts·라이트      바닥 여유            잴 패널이 없어요
+  PASS Lab · creditdts·다크       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Lab · creditdts·다크       가림(펼침)           0곳 (띠 높이 34px)
+  FAIL Lab · creditdts·다크       가림               띠를 접지 못했어요
+       Lab · creditdts·다크       바닥 여유            잴 패널이 없어요
+  PASS /chart·라이트               창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /chart·라이트               가림               바닥 띠가 없는 화면이에요
+  PASS /chart·다크                창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /chart·다크                가림               바닥 띠가 없는 화면이에요
+  PASS /scale·라이트               창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /scale·라이트               가림               바닥 띠가 없는 화면이에요
+  PASS /scale·다크                창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /scale·다크                가림               바닥 띠가 없는 화면이에요
+  PASS /terminal·라이트            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal·라이트            가림               바닥 띠가 없는 화면이에요
+  PASS /terminal·다크             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal·다크             가림               바닥 띠가 없는 화면이에요
+  PASS 아웃라이트 · 행 고름·라이트         창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 아웃라이트 · 행 고름·라이트         가림(펼침)           0곳 (띠 높이 34px)
+  PASS 아웃라이트 · 행 고름·라이트         가림(접힘)           0곳 (띠 높이 12px)
+  PASS 아웃라이트 · 행 고름·라이트         바닥 여유            140px (최소 8px)
+  PASS 아웃라이트 · 행 고름·다크          창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 아웃라이트 · 행 고름·다크          가림(펼침)           0곳 (띠 높이 34px)
+  PASS 아웃라이트 · 행 고름·다크          가림(접힘)           0곳 (띠 높이 12px)
+  PASS 아웃라이트 · 행 고름·다크          바닥 여유            140px (최소 8px)
+  PASS 아웃라이트 · 정렬·라이트           창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 아웃라이트 · 정렬·라이트           가림(펼침)           0곳 (띠 높이 34px)
+  PASS 아웃라이트 · 정렬·라이트           가림(접힘)           0곳 (띠 높이 12px)
+       아웃라이트 · 정렬·라이트           바닥 여유            잴 패널이 없어요
+  PASS 아웃라이트 · 정렬·다크            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 아웃라이트 · 정렬·다크            가림(펼침)           0곳 (띠 높이 34px)
+  PASS 아웃라이트 · 정렬·다크            가림(접힘)           0곳 (띠 높이 12px)
+       아웃라이트 · 정렬·다크            바닥 여유            잴 패널이 없어요
+  PASS 포워드 · 시작점 3M·라이트         창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 포워드 · 시작점 3M·라이트         가림(펼침)           0곳 (띠 높이 34px)
+  PASS 포워드 · 시작점 3M·라이트         가림(접힘)           0곳 (띠 높이 12px)
+       포워드 · 시작점 3M·라이트         바닥 여유            잴 패널이 없어요
+  PASS 포워드 · 시작점 3M·다크          창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 포워드 · 시작점 3M·다크          가림(펼침)           0곳 (띠 높이 34px)
+  PASS 포워드 · 시작점 3M·다크          가림(접힘)           0곳 (띠 높이 12px)
+       포워드 · 시작점 3M·다크          바닥 여유            잴 패널이 없어요
+  PASS 현금채권 · 종목군 KTB·라이트       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 현금채권 · 종목군 KTB·라이트       가림(펼침)           0곳 (띠 높이 34px)
+  PASS 현금채권 · 종목군 KTB·라이트       가림(접힘)           0곳 (띠 높이 12px)
+       현금채권 · 종목군 KTB·라이트       바닥 여유            잴 패널이 없어요
+  PASS 현금채권 · 종목군 KTB·다크        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 현금채권 · 종목군 KTB·다크        가림(펼침)           0곳 (띠 높이 34px)
+  PASS 현금채권 · 종목군 KTB·다크        가림(접힘)           0곳 (띠 높이 12px)
+       현금채권 · 종목군 KTB·다크        바닥 여유            잴 패널이 없어요
+  PASS Strategy · credit-rv 전구간·라이트 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · credit-rv 전구간·라이트 가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · credit-rv 전구간·라이트 가림(접힘)           0곳 (띠 높이 12px)
+       Strategy · credit-rv 전구간·라이트 바닥 여유            잴 패널이 없어요
+  PASS Strategy · credit-rv 전구간·다크 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS Strategy · credit-rv 전구간·다크 가림(펼침)           0곳 (띠 높이 34px)
+  PASS Strategy · credit-rv 전구간·다크 가림(접힘)           0곳 (띠 높이 12px)
+       Strategy · credit-rv 전구간·다크 바닥 여유            잴 패널이 없어요
+  PASS 메가 · Backtest·라이트        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  FAIL                          패널 가로구름          3곳 — div.tableContainerCss-tdwtctb.tableContainerBorderCss-t1c2n4w4 +263px · div.tableContainerCss-tdwtctb.tableContainerBorderCss-t1c2n4w4 +263px · div.tableContainerCss-tdwtctb.tableContainerBorderCss-t1c2n4w4 +148px
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 메가 · Backtest·라이트        가림(펼침)           0곳 (띠 높이 34px)
+  PASS 메가 · Backtest·라이트        가림(접힘)           0곳 (띠 높이 12px)
+  PASS 메가 · Backtest·라이트        바닥 여유            33px (최소 8px)
+  PASS 메가 · Backtest·다크         창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 메가 · Backtest·다크         가림(펼침)           0곳 (띠 높이 34px)
+  PASS 메가 · Backtest·다크         가림(접힘)           0곳 (띠 높이 12px)
+  PASS 메가 · Backtest·다크         바닥 여유            33px (최소 8px)
+  PASS 메가 · Strategy·라이트        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 메가 · Strategy·라이트        가림(펼침)           0곳 (띠 높이 34px)
+  PASS 메가 · Strategy·라이트        가림(접힘)           0곳 (띠 높이 12px)
+  PASS 메가 · Strategy·라이트        바닥 여유            33px (최소 8px)
+  PASS 메가 · Strategy·다크         창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 메가 · Strategy·다크         가림(펼침)           0곳 (띠 높이 34px)
+  PASS 메가 · Strategy·다크         가림(접힘)           0곳 (띠 높이 12px)
+  PASS 메가 · Strategy·다크         바닥 여유            33px (최소 8px)
+  PASS 메가 · Lab·라이트             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 메가 · Lab·라이트             가림(펼침)           0곳 (띠 높이 34px)
+  PASS 메가 · Lab·라이트             가림(접힘)           0곳 (띠 높이 12px)
+  PASS 메가 · Lab·라이트             바닥 여유            33px (최소 8px)
+  PASS 메가 · Lab·다크              창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 메가 · Lab·다크              가림(펼침)           0곳 (띠 높이 34px)
+  PASS 메가 · Lab·다크              가림(접힘)           0곳 (띠 높이 12px)
+  PASS 메가 · Lab·다크              바닥 여유            33px (최소 8px)
+  PASS /terminal · timeline·라이트 창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · timeline·라이트 가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · timeline·다크  창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · timeline·다크  가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · table·라이트    창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · table·라이트    가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · table·다크     창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · table·다크     가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · chart·라이트    창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · chart·라이트    가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · chart·다크     창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · chart·다크     가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · 단축키·라이트      창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · 단축키·라이트      가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · 단축키·다크       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · 단축키·다크       가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · 찾기·라이트       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · 찾기·라이트       가림               바닥 띠가 없는 화면이에요
+  PASS /terminal · 찾기·다크        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /terminal · 찾기·다크        가림               바닥 띠가 없는 화면이에요
+  PASS /scale · n=1000·라이트      창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /scale · n=1000·라이트      가림               바닥 띠가 없는 화면이에요
+  PASS /scale · n=1000·다크       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /scale · n=1000·다크       가림               바닥 띠가 없는 화면이에요
+  PASS /scale · dense·라이트       창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /scale · dense·라이트       가림               바닥 띠가 없는 화면이에요
+  PASS /scale · dense·다크        창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS /scale · dense·다크        가림               바닥 띠가 없는 화면이에요
+  PASS 창 · 포워드 표·라이트            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 포워드 표·라이트            가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 포워드 표·라이트            가림(접힘)           0곳 (띠 높이 12px)
+       창 · 포워드 표·라이트            바닥 여유            잴 패널이 없어요
+  PASS 창 · 포워드 표·다크             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 포워드 표·다크             가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 포워드 표·다크             가림(접힘)           0곳 (띠 높이 12px)
+       창 · 포워드 표·다크             바닥 여유            잴 패널이 없어요
+  PASS 창 · 백테스트·라이트             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 백테스트·라이트             가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 백테스트·라이트             가림(접힘)           0곳 (띠 높이 12px)
+       창 · 백테스트·라이트             바닥 여유            잴 패널이 없어요
+  PASS 창 · 백테스트·다크              창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 백테스트·다크              가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 백테스트·다크              가림(접힘)           0곳 (띠 높이 12px)
+       창 · 백테스트·다크              바닥 여유            잴 패널이 없어요
+  PASS 창 · 확대 차트·라이트            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 확대 차트·라이트            가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 확대 차트·라이트            가림(접힘)           0곳 (띠 높이 12px)
+  PASS 창 · 확대 차트·라이트            바닥 여유            136px (최소 8px)
+  PASS 창 · 확대 차트·다크             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 확대 차트·다크             가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 확대 차트·다크             가림(접힘)           0곳 (띠 높이 12px)
+  PASS 창 · 확대 차트·다크             바닥 여유            136px (최소 8px)
+  FAIL 창 · 수급 재보기·라이트           도달 못 했어요 — 이 칸 재보기 · 창이 안 열렸다(.sr-window 없음)
+  FAIL 창 · 수급 재보기·다크            도달 못 했어요 — 이 칸 재보기 · 창이 안 열렸다(.sr-window 없음)
+  FAIL 창 · 수급 순위·라이트            배색을 light 로 못 맞췄어요(지금 NONE) — 재지 못했습니다
+  FAIL 창 · 수급 순위·다크             도달 못 했어요 — 주체별 순위 · 창이 안 열렸다(.sr-window 없음)
+  FAIL 창 · 수급 칸·라이트             도달 못 했어요 — css:table td button · 이 칸 자세히 · 창이 안 열렸다(.sr-window 없음)
+  FAIL 창 · 수급 칸·다크              도달 못 했어요 — css:table td button · 이 칸 자세히 · 창이 안 열렸다(.sr-window 없음)
+  PASS 창 · 전략 실험·라이트            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 전략 실험·라이트            가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 전략 실험·라이트            가림(접힘)           0곳 (띠 높이 12px)
+  FAIL 창 · 전략 실험·라이트            바닥 여유            -257px — 최소 8px 보다 얇아요
+  PASS 창 · 전략 실험·다크             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 전략 실험·다크             가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 전략 실험·다크             가림(접힘)           0곳 (띠 높이 12px)
+  FAIL 창 · 전략 실험·다크             바닥 여유            -257px — 최소 8px 보다 얇아요
+  PASS 창 · MR 통합장부·라이트          창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · MR 통합장부·라이트          가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · MR 통합장부·라이트          가림(접힘)           0곳 (띠 높이 12px)
+  FAIL 창 · MR 통합장부·라이트          바닥 여유            -257px — 최소 8px 보다 얇아요
+  PASS 창 · MR 통합장부·다크           창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · MR 통합장부·다크           가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · MR 통합장부·다크           가림(접힘)           0곳 (띠 높이 12px)
+  FAIL 창 · MR 통합장부·다크           바닥 여유            -257px — 최소 8px 보다 얇아요
+  PASS 창 · RV 이력단면·라이트          창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · RV 이력단면·라이트          가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · RV 이력단면·라이트          가림(접힘)           0곳 (띠 높이 12px)
+  PASS 창 · RV 이력단면·라이트          바닥 여유            222px (최소 8px)
+  PASS 창 · RV 이력단면·다크           창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · RV 이력단면·다크           가림(펼침)           0곳 (띠 높이 34px)
+  FAIL 창 · RV 이력단면·다크           가림               띠를 접지 못했어요
+  PASS 창 · RV 이력단면·다크           바닥 여유            230px (최소 8px)
+  PASS 창 · RV 상세분석·라이트          창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · RV 상세분석·라이트          가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · RV 상세분석·라이트          가림(접힘)           0곳 (띠 높이 12px)
+       창 · RV 상세분석·라이트          바닥 여유            잴 패널이 없어요
+  PASS 창 · RV 상세분석·다크           창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  PASS                          패널 가로구름          0곳
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · RV 상세분석·다크           가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · RV 상세분석·다크           가림(접힘)           0곳 (띠 높이 12px)
+       창 · RV 상세분석·다크           바닥 여유            잴 패널이 없어요
+  PASS 창 · 시뮬 결과·라이트            창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  FAIL                          패널 가로구름          1곳 — div.sr-recon-scroll +1166px
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 시뮬 결과·라이트            가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 시뮬 결과·라이트            가림(접힘)           0곳 (띠 높이 12px)
+  PASS 창 · 시뮬 결과·라이트            바닥 여유            32px (최소 8px)
+  PASS 창 · 시뮬 결과·다크             창 스크롤            세로 0px · 가로 0px  (문서 1920×911 / 창 1920×911)
+  FAIL                          패널 가로구름          1곳 — div.sr-recon-scroll +1166px
+  PASS                          세로 잘림            0곳
+  PASS                          낱말중간 줄바꿈         0건
+  PASS 창 · 시뮬 결과·다크             가림(펼침)           0곳 (띠 높이 34px)
+  PASS 창 · 시뮬 결과·다크             가림(접힘)           0곳 (띠 높이 12px)
+  PASS 창 · 시뮬 결과·다크             바닥 여유            32px (최소 8px)
+
+빨강 35 줄.

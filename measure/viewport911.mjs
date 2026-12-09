@@ -182,7 +182,21 @@ while ((node = walker.nextNode())) {
     if (tops.size > 1) out.midword.push({ word, el: label(p), lines: tops.size });
   }
 }
-out.midword = out.midword.slice(0, 20);
+/* ★자가 **제 찾은 것을 숨기지 않는다** [OWNER 2026-12-09 D7].
+ *
+ * 종전 slice(0, 20) 이었다. 판정(midword.length > 0)에는 영향이 없지만
+ * **보고**가 스물에서 잘렸고, 그건 D7 이 화면에 금지한 것(「말줄임으로 내용을
+ * 감추지 않는다」)을 자가 제 출력에서 하고 있던 것이다. 지금 전수 실측은
+ * 표면마다 최대 **1건**이라(110회 중 0건 106 · 1건 4) 이 숫자는 오늘 아무것도
+ * 바꾸지 않는다 — 한 화면이 스물을 넘는 날 **그 사실이 보이게** 하려고 올린다.
+ *
+ * ⬜word.length > 40 면제는 **그대로 둔다**. 40자가 넘는 공백 없는 토큰은
+ *   URL·id 이고, 캐논 §낱말 중간 줄바꿈 3 이 그 경우만은 overflow-wrap:
+ *   break-word 로 **끊어도 된다**고 적어 뒀다 — 구멍이 아니라 그 규칙이다.
+ *
+ * ⚠이 블록은 **템플릿 문자열**이다 — 주석에 백틱을 쓰면 거기서 끝난다
+ *  (surfaces.mjs::focusOne 이 같은 경고를 적어 뒀고, 나는 그걸 읽고도 밟았다). */
+out.midword = out.midword.slice(0, 500);
 return out;
 `;
 
