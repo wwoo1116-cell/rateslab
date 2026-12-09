@@ -26,7 +26,7 @@ import { bridgeAddends } from './copy';
 import { Info } from './Info';
 import { eokRound } from './num';
 import {
-  AsOfTag, DecisionLine, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
+  AsOfTag, GAP, Gauge, KpiStrip, LimitBar, LIMIT_INK, Panel,
   manBp, pct1, pctDelta, StratDot, STRAT_COLOR, type Kpi,
 } from './shell';
 import {
@@ -42,8 +42,14 @@ const keepBars = (range: ChartRange, n: number) =>
 const keepMonths = (range: ChartRange, n: number) =>
   (range === '3M' ? Math.min(n, 3) : range === '1Y' ? Math.min(n, 12) : n);
 
-/** 범위 알약 — 화면에 **하나**다. 패널마다 두면 두 그림이 다른 기간을 보여 준다. */
-function RangePills({ value, onChange }: {
+/** 범위 알약 — 화면에 **하나**다. 패널마다 두면 두 그림이 다른 기간을 보여 준다.
+ *
+ *  ★**내보낸다** [OWNER 2026-12-09 — 「같은 역할의 컨트롤은 화면마다 한 자리에
+ *   선다. 자료 띠 안에 끼워 넣지 않는다」]. 종전에는 북 요약 띠의 `right` 슬롯에
+ *   서서 **지표 하나처럼 읽혔다**(그 띠의 다른 칸은 전부 사실이고 이것만
+ *   손잡이였다). 지금은 `BookTabs` 의 탭 줄에서 비용 배수 알약 **옆**에 선다 —
+ *   둘 다 화면 전체에 걸리는 손잡이라 한 자리에 모인다. */
+export function RangePills({ value, onChange }: {
   value: ChartRange; onChange: (v: ChartRange) => void;
 }) {
   return (
@@ -111,7 +117,10 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
 
   return (
     <VStack style={{ height: '100%', gap: 8 }}>
-      <DecisionLine text={data.decisionLines.allocation} />
+      {/* ★설명 문장은 **도움 단추 뒤**로 갔다 [OWNER 2026-12-09 — 「카드 본문은
+          제목·라벨·수·그림만 진다」]. 종전에는 적재물이 짠 「왜 이것인가」 한 줄이
+          여기 섰다(D-32 ①). 그 문장이 없어진 것이 아니라 **자리가 바뀌었다** —
+          카드 머리 오른끝의 단추가 그 내용을 연다(`src/help/cards.ts`). */}
       {/* 위로 붙인다 — 가운데 정렬이라 패널 위쪽 3분의 1이 비어 있었다. */}
       <HStack style={{ gap: 14, flexShrink: 0 }} alignItems="flex-start">
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ flexShrink: 0 }}
@@ -199,7 +208,6 @@ function PnlPanel({ data, bodyH, range }: {
   // 선 끝 라벨 전용 칸 — 그림 밖, ≥110px(P2). 그림의 y축 눈금은 그림 **안**에서
   // 제 폭을 쓰므로(`CROSSHAIR_LABEL_MIN_W`) 이 칸과 안 겹친다.
   const GUTTER_W = 112;
-  const decisionText = data.decisionLines.pnl;
   /* ★범례 줄의 실제 높이를 **안 빼고** 있었다(이 패널의 원래 결함) — 바닥
      `overflow:hidden` 이 넘친 몫을 조용히 자르고, 마지막 자식인 낙폭 차트가
      통째로 그 몫이라 **안 보이게 사라졌다**(실측 2026-12-04, 결정 한 줄을
@@ -210,8 +218,10 @@ function PnlPanel({ data, bodyH, range }: {
   // ★낙폭 띠를 통째로 없앴다 [P2 2026-12-04 — "아무것도 안 보여요"] — 아래
   // 얇은 낙폭 차트가 먹던 몫을 전부 메인 누적 손익 차트로 돌린다. 자식이
   // 셋(결정 줄?·범례·누적)으로 줄어 간격도 하나 준다.
-  const gapCount = decisionText ? 2 : 1;
-  const reserved = (decisionText ? 34 : 0) + LEGEND_H + innerGap * gapCount;
+  /* ★결정 줄이 **없어졌다**(설명은 도움 단추 뒤로 갔다) — 그 34px 과 간격 한
+     칸을 차트가 그대로 받는다. 자식이 둘(범례·누적)이라 간격도 하나다. */
+  const gapCount = 1;
+  const reserved = LEGEND_H + innerGap * gapCount;
   const cumH = Math.max(80, bodyH - reserved);
 
   const combinedVals = cut(data.pnl.cum);
@@ -268,7 +278,10 @@ function PnlPanel({ data, bodyH, range }: {
 
   return (
     <VStack style={{ height: '100%', gap: innerGap }}>
-      <DecisionLine text={decisionText} />
+      {/* ★설명 문장은 **도움 단추 뒤**로 갔다 [OWNER 2026-12-09 — 「카드 본문은
+          제목·라벨·수·그림만 진다」]. 종전에는 적재물이 짠 「왜 이것인가」 한 줄이
+          여기 섰다(D-32 ①). 그 문장이 없어진 것이 아니라 **자리가 바뀌었다** —
+          카드 머리 오른끝의 단추가 그 내용을 연다(`src/help/cards.ts`). */}
       <HStack alignItems="center" style={{ gap: 10, flexShrink: 0, flexWrap: 'nowrap' }}>
         <Box alignItems="center" style={{ gap: 5 }}>
           <span style={{ width: 11, height: 2, background: 'var(--color-fg)', flexShrink: 0 }} />
@@ -321,13 +334,13 @@ function MarketVolPanel({ data, bodyH, range }: {
   const vkeep = keepBars(range, vn);
   const vlo = Math.max(0, vn - vkeep);
   const vcut = (xs: readonly (number | null)[]) => xs.slice(vlo);
-  const decisionText = data.decisionLines.marketVol;
-  const DECISION_ROW = decisionText ? 32 : 0;
+  /* ★결정 줄이 없어져 그 32px 과 간격 한 칸이 그림으로 간다(위 「누적 손익」과
+     같은 까닭). */
   const MULT_ROW = 24;
   const GAUGE_ROW = 36;
   const BASIS_ROW = 30;
-  const gapCount = decisionText ? 5 : 4;
-  const chartH = Math.max(70, bodyH - DECISION_ROW - MULT_ROW - GAUGE_ROW * 2 - BASIS_ROW - GAP * gapCount);
+  const gapCount = 4;
+  const chartH = Math.max(70, bodyH - MULT_ROW - GAUGE_ROW * 2 - BASIS_ROW - GAP * gapCount);
   /* 목업: 헤드라인이 **어느 테너가 불리한 쪽인지**까지 적는다 — 「76분위, 10Y 기준」.
      `adverse` 가 그 테너를 가리킨다(타입 주석: 「상태를 만든 쪽」). */
   const adverseTenor = gauges.find((g) => g.adverse)?.tenor;
@@ -344,7 +357,10 @@ function MarketVolPanel({ data, bodyH, range }: {
 
   return (
     <VStack style={{ height: '100%', gap: GAP }}>
-      <DecisionLine text={decisionText} />
+      {/* ★설명 문장은 **도움 단추 뒤**로 갔다 [OWNER 2026-12-09 — 「카드 본문은
+          제목·라벨·수·그림만 진다」]. 종전에는 적재물이 짠 「왜 이것인가」 한 줄이
+          여기 섰다(D-32 ①). 그 문장이 없어진 것이 아니라 **자리가 바뀌었다** —
+          카드 머리 오른끝의 단추가 그 내용을 연다(`src/help/cards.ts`). */}
       <HStack alignItems="baseline" style={{ gap: 8, flexShrink: 0, height: MULT_ROW }}>
         <Text as="span" font="title3">{`위험 배수 ${plain(mult, 2)}×`}</Text>
         <Text as="span" font="legal" color="fgMuted">
@@ -380,7 +396,10 @@ function LimitsPanel({ data }: { data: CombinedPayload }) {
   }));
   return (
     <VStack style={{ gap: 6 }}>
-      <DecisionLine text={data.decisionLines.limits} />
+      {/* ★설명 문장은 **도움 단추 뒤**로 갔다 [OWNER 2026-12-09 — 「카드 본문은
+          제목·라벨·수·그림만 진다」]. 종전에는 적재물이 짠 「왜 이것인가」 한 줄이
+          여기 섰다(D-32 ①). 그 문장이 없어진 것이 아니라 **자리가 바뀌었다** —
+          카드 머리 오른끝의 단추가 그 내용을 연다(`src/help/cards.ts`). */}
       {[...data.limits.rows.filter((r) => r.unit !== 'krw'), ...legs,
         ...data.limits.rows.filter((r) => r.unit === 'krw')]
         .map((r) => <LimitBar key={r.key} row={r} />)}
@@ -626,29 +645,24 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
           {eok(data.costTotals.traded)}
         </span>
       </Box>
-      {/* ★「비용 비중」이 **무엇을 무엇으로 나눈 것인지** 글자로 적는다
-          [OWNER 2026-12-08]. KPI 칸은 61.2% 라는 수만 세웠고, 그 수가 「총비용 ÷
-          (연손익 + 총비용)」이라는 사실은 어디에도 없었다 — 보는 사람이 「손익의
-          61%가 비용」이라고 읽는다(그건 분모가 연손익일 때의 말이다). */}
+      {/* ★분자·분모가 **수로** 선다. 그 수의 «정의»는 도움 단추 뒤로 갔다
+          [OWNER 2026-12-09 — 「카드 본문은 제목·라벨·수만 진다」].
+          종전에는 라벨 자리에 「비용 비중 = 총비용 ÷ 총이익」이라는 **정의**가
+          적혀 있었고, 그 정의가 KPI 줄의 칸 이름에도 또 적혀 있었다(같은 말을 한
+          화면에서 두 번). 정의는 한 곳(도움)에, 화면에는 **그 값**만 둔다 —
+          오른쪽에 「0.47억 ÷ 1.21억」이 이미 서 있어서 분모를 눈으로 볼 수 있다. */}
       <Box alignItems="baseline" style={{ gap: 8 }}>
-        <Text as="span" font="legal" color="fgMuted">
-          {'비용 비중 = 총비용 ÷ 총이익'}
-        </Text>
+        <Text as="span" font="legal" color="fgMuted">비용 비중</Text>
         <Box style={{ flexGrow: 1 }} />
         <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
           {`${eokAbs(data.costBreakdown.ownCost + data.costBreakdown.bookCost)} ÷ ${eokAbs(data.costBreakdown.gross)}`}
         </span>
       </Box>
-      {/* ★비용의 **근거**와, 실측이 없는 섹터의 「미검증」을 글자로 세운다
-          [OWNER 2026-12-08 · D-28]. 수는 전부 `pf0/costs.yaml` 에서 온다. */}
-      {data.costs ? (
-        <Box flexDirection="column" style={{ gap: 2 }}>
-          <Text as="span" font="legal" color="fgMuted">{data.costs.basis}</Text>
-          {data.costs.unvalidated ? (
-            <Text as="span" font="legal" color="fgMuted">{data.costs.unvalidated}</Text>
-          ) : null}
-        </Box>
-      ) : null}
+      {/* ★비용 **근거**와 「미검증」 두 문장은 **도움 단추 뒤**로 갔다
+          [OWNER 2026-12-09]. 그 둘은 적재물이 짠 문장이라 설명서 상수에 베껴
+          적을 수 없고(날마다 다르다), 그래서 `helpExtra` 로 **넘겨서** 도움
+          패널의 「이 수의 전제」 칸에 선다 — 사실은 하나도 안 잃고, 카드에서는
+          각주 두 줄이 사라진다. 그 둘이 이 패널의 각주 가운데 가장 길었다. */}
       <Box alignItems="baseline" style={{ gap: 8 }}>
         <Text as="span" font="legal" color="fgMuted">상계 절감</Text>
         <Box style={{ flexGrow: 1 }} />
@@ -672,12 +686,8 @@ function PerformancePanel({ data }: { data: CombinedPayload }) {
 // 없어서(shell.tsx 는 안 건드린다), 아래 메인에서 그 격자 계산을 그대로
 // 베껴 이 띠를 kpi 와 row1 사이에 끼운다.
 // ══════════════════════════════════════════════════════════════════════
-function BookSummaryStrip({ data, right }: {
+function BookSummaryStrip({ data }: {
   data: CombinedPayload;
-  /** 띠 오른끝 — 화면 하나의 기간 손잡이가 여기 선다 [OWNER 2026-12-08].
-   *  KPI 띠의 `right` 는 **기준일 전용**이다(`guards/book-asof-shown` 이 그 자리를
-   *  지킨다 — 머리 수와 같은 줄에 as-of 가 있어야 둘이 안 갈린다). */
-  right?: React.ReactNode;
 }) {
   // 오너: 칸마다 **한 줄**이다 — 둘째 줄도, 잘림도 없다. 한도와 변동성 목표화의
   // 정의는 화면에서 빼서 오른쪽 ⓘ 하나로 옮겼다(카피 규칙 — 화면은 상태, 규칙은 ⓘ).
@@ -731,16 +741,15 @@ function BookSummaryStrip({ data, right }: {
         rowGap: 4,
         background: 'var(--sr-card)',
         border: '1px solid var(--sr-hairline, var(--color-bgLine))',
+        /* ★**KPI 줄과 같은 수**다 [OWNER 2026-12-09 — 「띠와 카드 격자가 좌우
+           끝을 공유한다」]. 종전은 왼 14 · 오른 **6** 이라 위의 KPI 줄(14/14)과
+           안쪽 끝이 8px 어긋났고, 그것이 「폭이 다른 KPI 띠 둘」로 보였다.
+           `justifyContent: space-between` 도 같이 걷는다 — 칸을 양끝으로 밀면
+           띠마다 칸 간격이 달라져 두 띠의 세로선이 안 맞는다. */
         paddingLeft: 14,
-        paddingRight: 6,
-        justifyContent: 'space-between',
+        paddingRight: 14,
       }}
     >
-      {right ? (
-        <Box alignItems="center" style={{ order: 1, flex: '0 0 auto', paddingLeft: 12 }}>
-          {right}
-        </Box>
-      ) : null}
       {groups.map((g, i) => (
         <Box
           key={g.key}
@@ -782,11 +791,15 @@ function BookSummaryStrip({ data, right }: {
 // ══════════════════════════════════════════════════════════════════════
 // 메인
 // ══════════════════════════════════════════════════════════════════════
-export function CombinedView({ data, height, cost, onCost }: {
+export function CombinedView({ data, height, cost, onCost, range }: {
   data: CombinedPayload;
   height: number;
   cost: CostMult;
   onCost: (c: CostMult) => void;
+  /** 보는 구간 — **화면이 들고 탭 줄이 고른다** [OWNER 2026-12-09].
+   *  종전에는 이 파일이 상태를 들고 북 요약 띠 안에 알약을 세웠다. 손잡이가
+   *  자료 띠 안에 있으면 지표처럼 읽힌다(그 띠의 다른 다섯 칸은 전부 사실이다). */
+  range: ChartRange;
 }): React.ReactElement {
   // 목업: KPI 칸마다 값 옆에 **작은 선**이 하나씩 붙는다.
   const sp = data.spark ?? {};
@@ -806,7 +819,10 @@ export function CombinedView({ data, height, cost, onCost }: {
     { key: 'recovery', label: '회복', value: recoveryText(data.kpi.recoveryDays),
       spark: sp.recoveryDays },
     // ★칸 이름이 분모를 말한다 — 표 아래 줄이 그 수를 둘 다 세운다.
-    { key: 'cost', label: '비용 비중 (총비용÷총이익)', value: pct1(data.kpi.costShare),
+    /* ★칸 이름에서 **정의를 뺀다** — 그 정의는 「성과」 카드의 도움에 한 번
+       선다. 종전에는 KPI 칸 이름과 그 카드의 라벨 **둘 다**가 같은 정의를 적고
+       있었다(한 화면에서 같은 말을 두 번). */
+    { key: 'cost', label: '비용 비중', value: pct1(data.kpi.costShare),
       spark: sp.costShare },
     { key: 'risk', label: '위험 배수', value: `${plain(data.kpi.riskMult, 2)}×`,
       spark: sp.riskMult },
@@ -816,9 +832,6 @@ export function CombinedView({ data, height, cost, onCost }: {
   // 건드림) 는 kpi/row1/row2 세 슬롯뿐이라 그 격자 계산(kpiH=60·GAP 분배)을
   // 여기서 그대로 베껴 네 번째 고정 행(stripH)을 더한다 — row1·row2 몫이
   // 그만큼(stripH + GAP 한 칸) 줄어든다.
-  /* ★범위는 **화면이** 들고 시간축 패널 전부에 같은 값을 준다
-     [OWNER 2026-12-08 · D-32 ④]. */
-  const [range, setRange] = React.useState<ChartRange>('전체');
   const kpiH = 60;
   const stripH = 48;
   /* 1.06 → **1.14** [실측 2026-12-08]. 띠 겹침을 고쳐(격자가 34px 올라왔다)
@@ -842,30 +855,33 @@ export function CombinedView({ data, height, cost, onCost }: {
         <KpiStrip items={kpi} right={<AsOfTag date={data.asof} />} />
       </Box>
       <Box style={{ height: stripH, flexShrink: 0 }}>
-        <BookSummaryStrip
-          data={data}
-          right={<RangePills value={range} onChange={setRange} />}
-        />
+        <BookSummaryStrip data={data} />
       </Box>
       <Box style={{ height: h1, gap: GAP, flexShrink: 0 }}>
-        <Panel title="배분" grow={1}>
+        <Panel title="배분" grow={1} helpId="pf.alloc">
           <AllocationPanel data={data} />
         </Panel>
-        <Panel title="누적 손익" grow={1}>
+        <Panel title="누적 손익" grow={1} helpId="pf.pnl">
           {(bodyH) => <PnlPanel data={data} bodyH={bodyH} range={range} />}
         </Panel>
-        <Panel title="시장 변동성" grow={1}>
+        <Panel title="시장 변동성" grow={1} helpId="pf.vol">
           {(bodyH) => <MarketVolPanel data={data} bodyH={bodyH} range={range} />}
         </Panel>
       </Box>
       <Box style={{ height: h2, gap: GAP, flexShrink: 0 }}>
-        <Panel title="한도 사용" grow={1}>
+        <Panel title="한도 사용" grow={1} helpId="pf.limits">
           <LimitsPanel data={data} />
         </Panel>
-        <Panel title="IRS 위험 비중 · 월별" grow={1}>
+        <Panel title="IRS 위험 비중 · 월별" grow={1} helpId="pf.monthly">
           <MonthlyStackPanel data={data} range={range} />
         </Panel>
-        <Panel title="성과" grow={1}>
+        <Panel
+          title="성과"
+          grow={1}
+          helpId="pf.perf"
+          /* 적재물이 짠 두 문장 — 카드 본문에서 걷어 도움 패널로 넘긴다. */
+          helpExtra={[data.costs?.basis, data.costs?.unvalidated]}
+        >
           <PerformancePanel data={data} />
         </Panel>
       </Box>

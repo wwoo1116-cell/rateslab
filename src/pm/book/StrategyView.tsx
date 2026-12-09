@@ -28,7 +28,8 @@ import { MomHoldings } from './MomHoldings';
 import { MrHoldings } from './MrHoldings';
 import { RvHoldings } from './RvHoldings';
 import {
-  AsOfTag, BookGrid, GAP, type Kpi, KpiStrip, LIMIT_INK, LimitBar, manBp, Panel, pct1, pctDelta,
+  AsOfTag, BookGrid, GAP, irsWord, type Kpi, KpiStrip, LIMIT_INK, LimitBar, manBp, Panel,
+  pct1, pctDelta,
 } from './shell';
 import { STRATEGY_LABEL, type CostMult, type StrategyPayload } from './types';
 
@@ -133,10 +134,13 @@ export function StrategyView({ data, height, cost, onCost }: {
       kpi={<KpiStrip items={kpis} right={<AsOfTag date={data.asof} />} />}
       row1={(
         <>
-          {/* ★패널마다 「왜 이것인가」 한 줄 [OWNER 2026-12-08 · D-32 ①].
-              문장은 **적재물이 짠다** — `types.ts` 의 「화면이 문장을 짜지
-              않는다」 그 규칙이라, 없으면 줄을 안 세운다(지어내지 않는다). */}
-          <Panel title="손익" grow={1} line={data.decisionLines.pnl}>
+          {/* ★「왜 이것인가」 한 줄은 **도움 단추 뒤**로 갔다
+              [OWNER 2026-12-09 — 「카드 본문은 제목·라벨·수·그림만 진다」].
+              그 문장은 적재물이 짜므로 설명서 상수에 베껠 수 없다 — `helpExtra`
+              로 **넘겨서** 도움 패널의 「이 수의 전제」 칸에 세운다. 사실은 그대로
+              있고 자리만 바뀐다(D-32 ① 의 그 문장이 지금 여기 있다). */}
+          <Panel title="손익" grow={1} helpId="book.pnl"
+            helpExtra={[irsWord(data.decisionLines.pnl ?? '')]}>
             {(bodyH) => (
               <TimeChart
                 height={bodyH}
@@ -156,7 +160,7 @@ export function StrategyView({ data, height, cost, onCost }: {
               />
             )}
           </Panel>
-          <Panel title="보유" grow={1.6}>
+          <Panel title="보유" grow={1.6} helpId="book.holdings">
             {(bodyH) => <HoldingsSlot data={data} bodyH={bodyH} />}
           </Panel>
         </>
@@ -167,7 +171,7 @@ export function StrategyView({ data, height, cost, onCost }: {
               「사건 없음」 문장도 화면을 먹는다. 아래 두 패널이 폭을 나눠 받는다. */}
           {trades.length === 0 ? null : (
           <Panel title={onlyBudget ? '예산 변경 이력' : '최근 거래'} grow={1.2} scroll
-            line={data.decisionLines.trades}>
+            helpId="book.trades" helpExtra={[irsWord(data.decisionLines.trades ?? '')]}>
             <Table variant="ruled">
               <TableHeader>
                 <TableRow>
@@ -203,7 +207,8 @@ export function StrategyView({ data, height, cost, onCost }: {
             </Table>
           </Panel>
           )}
-          <Panel title="한도 사용" grow={1} line={data.decisionLines.limits}>
+          <Panel title="한도 사용" grow={1} helpId="book.limits"
+            helpExtra={[irsWord(data.decisionLines.limits ?? '')]}>
             <VStack gap={2} width="100%">
               {limitRows.map((row) => <LimitBar key={row.key} row={row} />)}
             </VStack>
@@ -211,7 +216,8 @@ export function StrategyView({ data, height, cost, onCost }: {
           <Panel
             grow={1}
             title="낙폭 관리"
-            line={isRv ? data.decisionLines.rvDrawdown : data.decisionLines.overlayDrawdown}
+            helpId="book.drawdown"
+            helpExtra={[irsWord((isRv ? data.decisionLines.rvDrawdown : data.decisionLines.overlayDrawdown) ?? '')]}
             right={(
               <Text
                 as="span"
