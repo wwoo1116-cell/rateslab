@@ -36,11 +36,13 @@ export const METHOD_LABEL: Record<'A' | 'C', string> = {
  * (글자는 `color="fgInverse"` 쪽의 그것)
  * — `.sr-spans`/`.sr-tabs-neutral` 가 `PeriodSelector` 에 대해 이미 같은 수리를
  * 했고 그 주석에 근거가 있다. 공용 `ui/ControlCard::Segmented` 를 고치면 아홉
- * 화면의 활성색이 같이 바뀌므로, 이 화면이 **제 서브트리에서만** 덮는다. */
-export const SEG_LIGHT = {
-  '--color-bgInverse': 'var(--sr-card)',
-  '--color-fgInverse': 'var(--color-fg)',
-} as React.CSSProperties;
+ * 화면의 활성색이 같이 바뀌므로, 이 화면이 **제 서브트리에서만** 덮는다.
+ *
+ * ★2026-12-09 D4 로 **정의가 `ui/ControlCard` 로 옮겨갔다** — 공용 `Segmented`
+ * 가 스스로 쓰기 때문이다(아홉 화면이 같이 바뀌는 것이 이제 지시다). 여기서
+ * 받아 쓰던 네 자리를 안 건드리려고 이름만 **재수출**한다.
+ */
+export { SEG_LIGHT } from '@/ui/ControlCard';
 
 /** 이 화면의 **음수 기호** — U+2212 MINUS SIGN. ASCII 하이픈이 아니다
  *  [지시 2026-12-03 D8].

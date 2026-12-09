@@ -206,6 +206,10 @@ export function Segmented<T extends string>({
     <SegmentedTabs
       accessibilityLabel={label}
       className="sr-ctlfont"
+      /* 「검은 알약 금지」는 **부품이 진다** [OWNER 2026-12-09 D4] — 호출부
+         스물다섯이 각자 감싸개를 끼우던 규칙을 여기 한 줄로 모았다. 까닭은
+         위 `SEG_LIGHT` 머리글. */
+      style={SEG_LIGHT}
       equalWidth={fill}
       styles={{ tab: { height: CONTROL_H }, tabContainer: { height: CONTROL_H } }}
       tabs={tabs}
@@ -253,6 +257,42 @@ export function Segmented<T extends string>({
  * `SEG_LIGHT` 와 다른 점이고, 1920 픽셀 동일성을 지켜야 하는 자리에서 중요하다).
  */
 export const CHIP_ACTIVE = { activeBackground: 'bg', activeColor: 'fg' } as const;
+
+/**
+ * 세그먼트의 **밝은 결** — 「light track, white selected pill · **No black pills
+ * anywhere**」 [OWNER 2026-12-03 → **앱 전체로** 2026-12-09 D4].
+ *
+ * ## 왜 이 파일로 올라왔나
+ *
+ * 2026-12-03 에는 `pm/trading/fmt.tsx` 에 살았고, 그 주석이 올려 두지 않은
+ * 까닭을 이렇게 적었다 — 「공용 `ui/ControlCard::Segmented` 를 고치면 **아홉
+ * 화면의 활성색이 같이 바뀌므로**, 이 화면이 제 서브트리에서만 덮는다」.
+ *
+ * D4 가 그 망설임을 **지시로 뒤집었다**: 「패널 안의 선택은 `SEG_LIGHT`, 검은
+ * 알약은 없다」. 아홉 화면이 같이 바뀌는 것이 **원하는 결과**다. 그래서 정의가
+ * 공용 부품 옆으로 오고, 아래 `Segmented` 가 그것을 **스스로** 쓴다 — 호출부
+ * 스물다섯 곳이 각자 기억해야 하는 규칙은 규칙이 아니다(캐논 §화면 문법 8).
+ *
+ * `fmt.tsx` 는 이 이름을 **재수출**한다 — 거기서 받아 쓰던 네 자리를 안 건드리고
+ * 중복만 없앤다.
+ *
+ * ## 왜 CDS prop 이 아니라 **변수**인가
+ *
+ * `SegmentedTabs` 는 `activeBackground`·`activeColor` prop 을 받는다(기본
+ * `bgInverse`/`fgInverse` — `esm/tabs/SegmentedTabs.js:23` · `SegmentedTab.js:29`).
+ * 그런데 우리가 원하는 면은 **`--sr-card`** 이고 그것은 라이트에서 `bg`,
+ * 다크에서 `bgElevation1` 이라 **토큰 이름 하나로 적을 수 없다**. 그래서 면을
+ * 변수로 덮는다. `style` 은 `SegmentedTabs` 의 뿌리(`role="tablist"`)에 그대로
+ * 실리므로(같은 파일 :57) **DOM 이 늘지 않는다** — 감싸개 `<Box>` 를 끼우는
+ * 종전 방식과 달라서, 1920 픽셀 동일성을 지켜야 하는 자리에서 중요하다.
+ *
+ * (`CHIP_ACTIVE` 는 반대로 prop 으로 간다 — 거기서는 CDS 가 면을 바꾸는 게
+ *  아니라 **배색을 뒤집고** 있었고, 그건 prop 으로만 끌 수 있다.)
+ */
+export const SEG_LIGHT = {
+  '--color-bgInverse': 'var(--sr-card)',
+  '--color-fgInverse': 'var(--color-fg)',
+} as React.CSSProperties;
 
 /**
  * 숫자 칸 — **타이핑 중에는 글자 그대로 두고, 떠날 때 커밋한다.** 앱에 하나뿐인

@@ -25,12 +25,11 @@ import { Chip } from '@coinbase/cds-web/chips';
 import { Select } from '@coinbase/cds-web/alpha/select';
 import { TextInput } from '@coinbase/cds-web/controls';
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
-import { SegmentedTabs } from '@coinbase/cds-web/tabs';
 import { Text, TextBody, TextCaption, TextHeadline, TextLabel2, TextTitle3 } from '@coinbase/cds-web/typography';
 
 import { fetchFundingSettings, type FundingSettings } from '@/lib/api';
 import { DROPDOWN_STYLES } from '@/ui/window/popup';
-import { CHIP_ACTIVE } from '@/ui/ControlCard';
+import { CHIP_ACTIVE, Segmented } from '@/ui/ControlCard';
 import { fmtLevel } from '@/lib/format';
 import {
   MA_COLOR_LABEL,
@@ -158,11 +157,16 @@ export function SettingView() {
             <TextCaption as="span" color="fgMuted">
               기준
             </TextCaption>
-            <SegmentedTabs
-              accessibilityLabel="조달 기준"
-              tabs={BASIS_TABS}
-              activeTab={BASIS_TABS.find((t) => t.id === spec.basis) ?? null}
-              onChange={(t) => t && setBasis(t.id)}
+            {/* 집 부품을 지난다 [OWNER 2026-12-09 D4 「한 역할 한 해법」].
+                2026-12-09 까지 이 자리만 날 `SegmentedTabs` 를 직접 불러서,
+                고른 칸이 **라이트에서 검은 알약**이었다(실측 인디케이터
+                `rgb(10,11,13)` on 트랙 `rgb(238,240,243)`) — 같은 앱의 다른
+                스물다섯 자리는 흰 알약인데 여기만 반대였다. */}
+            <Segmented
+              label="조달 기준"
+              value={spec.basis}
+              options={BASIS_TABS.map((t) => ({ value: t.id, label: t.label }))}
+              onChange={setBasis}
             />
           </VStack>
           <VStack gap={0.25}>

@@ -21,7 +21,6 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { Chip } from '@coinbase/cds-web/chips';
 import { HStack, VStack } from '@coinbase/cds-web/layout';
-import { SegmentedTabs } from '@coinbase/cds-web/tabs';
 import { TextLegal } from '@coinbase/cds-web/typography';
 
 import { CurveChart, type CurveLine } from '@/chart/CurveChart';
@@ -29,7 +28,7 @@ import { NumericChart, type NumericLine } from '@/chart/NumericChart';
 import type { SeriesSummary } from '@/lib/api';
 import { fmtLevel } from '@/lib/format';
 import { ChartReadoutStrip, slotChars, type StripSlot } from '@/ui/ChartReadoutStrip';
-import { CHIP_ACTIVE } from '@/ui/ControlCard';
+import { CHIP_ACTIVE, Segmented } from '@/ui/ControlCard';
 
 import {
   buildWaypoints,
@@ -298,13 +297,16 @@ export function CurvePreview({
   return (
     <VStack gap={1} width="100%" height="100%">
       <HStack gap={1} alignItems="center" flexWrap="wrap" width="100%">
-        {/* CDS `SegmentedTabs` — 활성 인디케이터와 키보드 이동이 딸려 온다.
-            (`SegmentedControl` 은 deprecated 다: "use Tabs or SegmentedTabs".) */}
-        <SegmentedTabs
-          accessibilityLabel="미리보기 종류"
-          tabs={VIEW_TABS}
-          activeTab={VIEW_TABS.find((t) => t.id === view) ?? null}
-          onChange={(t) => t && setView(t.id)}
+        {/* 집 부품 `ui/ControlCard::Segmented` 를 지난다 — 그것이 CDS
+            `SegmentedTabs` 를 감싸고 이 앱의 치수(등고 32 · 14/600)와
+            「검은 알약 금지」를 함께 진다 [OWNER 2026-12-09 D4]. 날 부품을
+            직접 부르면 그 둘을 호출부가 기억해야 하고, 기억에 맡긴 규칙은
+            여기서 실제로 어긋나 있었다. */}
+        <Segmented
+          label="미리보기 종류"
+          value={view}
+          options={VIEW_TABS.map((t) => ({ value: t.id, label: t.label }))}
+          onChange={setView}
         />
         {/* 케이스 칩 — 편집 중인 것은 끌 수 없다(그게 지금 보고 있는 시나리오다). */}
         {SIM_CASES.map((c) => {
