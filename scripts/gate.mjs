@@ -26,7 +26,22 @@ import { spawnSync } from 'node:child_process';
 
 const GATES = [
   { id: 'test', what: '단위·가드', cmd: 'npm', args: ['test'] },
-  { id: 'release', what: '검사 버튼', cmd: 'npm', args: ['run', 'release:check'] },
+  {
+    id: 'release',
+    what: '검사 버튼',
+    /* ★`release:check` 는 **백엔드를 잰다** — 기본 포트가 `:8200` 이고, 그 포트에
+       남의 백엔드가 떠 있으면 「라이브 API 대 내가 구운 파일」을 비교해 **거짓
+       FAIL** 을 낸다. 실측 2026-12-09: `rv 271,957,491 vs 276,446,776 ·
+       mr 446,717,188 vs 519,340,012 · momentum 70,182,910 vs 171,712,437` — 왼쪽은
+       남의 :8200(메인 작업트리의 옛 pfbook), 오른쪽은 내가 구운 파일이었다.
+       `-Port` 를 내 백엔드로 돌리자 그 FAIL 이 사라졌다.
+       그래서 포트를 **env 로 받는다**. 안 주면 종전 그대로 :8200 이라 판정이
+       안 바뀐다(이 블록은 기본 동작을 한 자도 안 건드린다). */
+    cmd: 'powershell',
+    args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/release_check.ps1',
+      '-Port', String(process.env.SAURON_API_PORT || 8200)],
+    needs: `백엔드 :${process.env.SAURON_API_PORT || 8200}`,
+  },
   {
     id: 'viewport911',
     what: '1920×911 전수',
@@ -56,7 +71,8 @@ const GATES = [
  */
 const SAURON_URL = process.env.SAURON_URL || 'http://localhost:3200';
 const CDP_PORT = String(process.env.CDP_PORT || 9222);
-const GATE_ENV = { ...process.env, SAURON_URL, CDP_PORT };
+const API_PORT = String(process.env.SAURON_API_PORT || 8200);
+const GATE_ENV = { ...process.env, SAURON_URL, CDP_PORT, SAURON_API_PORT: API_PORT };
 
 async function browserBuild() {
   try {
@@ -71,7 +87,7 @@ async function browserBuild() {
 
 async function serverCommit() {
   try {
-    const r = await fetch(`${SAURON_URL}/api/health`, { signal: AbortSignal.timeout(6000) });
+    const r = await fetch(`http://127.0.0.1:${API_PORT}/api/health`, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) return `HTTP ${r.status}`;
     const j = await r.json();
     return j.commit || j.sha || j.asof || 'health 에 커밋/asof 가 없어요';
@@ -88,7 +104,8 @@ const pad = (s, n) => s + ' '.repeat(Math.max(0, n - [...s].length));
 const rows = [];
 
 console.log(`${'='.repeat(72)}\n== 무엇을 재나\n${'='.repeat(72)}`);
-console.log(`  서버     ${SAURON_URL}        ${await serverCommit()}`);
+console.log(`  프런트   ${SAURON_URL}`);
+console.log(`  백엔드   :${API_PORT}  ${await serverCommit()}`);
 console.log(`  브라우저 :${CDP_PORT}  ${await browserBuild()}`);
 console.log(`  관문     ${want.map((g) => g.id).join(', ')}`);
 
