@@ -1,0 +1,926 @@
+[
+  {
+    "name": "Main",
+    "mode": "light",
+    "url": "/?g=all",
+    "file": "Main-light.png",
+    "note": ""
+  },
+  {
+    "name": "Main",
+    "mode": "dark",
+    "url": "/?g=all",
+    "file": "Main-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Main (MA 다섯 켬)",
+    "mode": "light",
+    "url": "/?g=all",
+    "file": "Main (MA 다섯 켬)-light.png",
+    "note": ""
+  },
+  {
+    "name": "Main (MA 다섯 켬)",
+    "mode": "dark",
+    "url": "/?g=all",
+    "file": "Main (MA 다섯 켬)-dark.png",
+    "note": ""
+  },
+  {
+    "name": "아웃라이트",
+    "mode": "light",
+    "url": "/?g=outright",
+    "file": "아웃라이트-light.png",
+    "note": ""
+  },
+  {
+    "name": "아웃라이트",
+    "mode": "dark",
+    "url": "/?g=outright",
+    "file": "아웃라이트-dark.png",
+    "note": ""
+  },
+  {
+    "name": "스프레드",
+    "mode": "light",
+    "url": "/?g=spread",
+    "file": "스프레드-light.png",
+    "note": ""
+  },
+  {
+    "name": "스프레드",
+    "mode": "dark",
+    "url": "/?g=spread",
+    "file": "스프레드-dark.png",
+    "note": ""
+  },
+  {
+    "name": "플라이",
+    "mode": "light",
+    "url": "/?g=fly",
+    "file": "플라이-light.png",
+    "note": ""
+  },
+  {
+    "name": "플라이",
+    "mode": "dark",
+    "url": "/?g=fly",
+    "file": "플라이-dark.png",
+    "note": ""
+  },
+  {
+    "name": "포워드",
+    "mode": "light",
+    "url": "/?g=forward",
+    "file": "포워드-light.png",
+    "note": ""
+  },
+  {
+    "name": "포워드",
+    "mode": "dark",
+    "url": "/?g=forward",
+    "file": "포워드-dark.png",
+    "note": ""
+  },
+  {
+    "name": "변동성",
+    "mode": "light",
+    "url": "/?g=vol",
+    "file": "변동성-light.png",
+    "note": ""
+  },
+  {
+    "name": "변동성",
+    "mode": "dark",
+    "url": "/?g=vol",
+    "file": "변동성-dark.png",
+    "note": ""
+  },
+  {
+    "name": "현금채권",
+    "mode": "light",
+    "url": "/?g=cashbond",
+    "file": "현금채권-light.png",
+    "note": ""
+  },
+  {
+    "name": "현금채권",
+    "mode": "dark",
+    "url": "/?g=cashbond",
+    "file": "현금채권-dark.png",
+    "note": ""
+  },
+  {
+    "name": "ASW",
+    "mode": "light",
+    "url": "/?g=asw",
+    "file": "ASW-light.png",
+    "note": ""
+  },
+  {
+    "name": "ASW",
+    "mode": "dark",
+    "url": "/?g=asw",
+    "file": "ASW-dark.png",
+    "note": ""
+  },
+  {
+    "name": "국채선물",
+    "mode": "light",
+    "url": "/?g=futures",
+    "file": "국채선물-light.png",
+    "note": ""
+  },
+  {
+    "name": "국채선물",
+    "mode": "dark",
+    "url": "/?g=futures",
+    "file": "국채선물-dark.png",
+    "note": ""
+  },
+  {
+    "name": "퓨처스왑",
+    "mode": "light",
+    "url": "/?g=futuresswap",
+    "file": "퓨처스왑-light.png",
+    "note": ""
+  },
+  {
+    "name": "퓨처스왑",
+    "mode": "dark",
+    "url": "/?g=futuresswap",
+    "file": "퓨처스왑-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Simulation",
+    "mode": "light",
+    "url": "/?g=sim",
+    "file": "Simulation-light.png",
+    "note": ""
+  },
+  {
+    "name": "Simulation",
+    "mode": "dark",
+    "url": "/?g=sim",
+    "file": "Simulation-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy",
+    "mode": "light",
+    "url": "/?g=strategy",
+    "file": "Strategy-light.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy",
+    "mode": "dark",
+    "url": "/?g=strategy",
+    "file": "Strategy-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · credit-rv",
+    "mode": "light",
+    "url": "/?g=strategy&s=credit-rv",
+    "file": "Strategy · credit-rv-light.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · credit-rv",
+    "mode": "dark",
+    "url": "/?g=strategy&s=credit-rv",
+    "file": "Strategy · credit-rv-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · 평균회귀",
+    "mode": "light",
+    "url": "/?g=strategy&s=mean-reversion",
+    "file": "Strategy · 평균회귀-light.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · 평균회귀",
+    "mode": "dark",
+    "url": "/?g=strategy&s=mean-reversion",
+    "file": "Strategy · 평균회귀-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · 모멘텀",
+    "mode": "light",
+    "url": "/?g=strategy&s=momentum",
+    "file": "Strategy · 모멘텀-light.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · 모멘텀",
+    "mode": "dark",
+    "url": "/?g=strategy&s=momentum",
+    "file": "Strategy · 모멘텀-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · 수급",
+    "mode": "light",
+    "url": "/?g=strategy&s=flow",
+    "file": "Strategy · 수급-light.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · 수급",
+    "mode": "dark",
+    "url": "/?g=strategy&s=flow",
+    "file": "Strategy · 수급-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Backtest",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Backtest-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Backtest",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Backtest-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · RV",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · RV-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · RV",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · RV-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · MR",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · MR-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · MR",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · MR-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Momentum",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Momentum-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · Momentum",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · Momentum-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · 시뮬레이션",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · 시뮬레이션-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · 시뮬레이션",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · 시뮬레이션-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 시장",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 시장-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 시장",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 시장-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 넣어보기",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 넣어보기-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 넣어보기",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 넣어보기-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 재는 화면",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 재는 화면-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 재는 화면",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 재는 화면-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 지키는 화면",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 지키는 화면-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 지키는 화면",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 지키는 화면-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 값",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 값-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 값",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 값-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 창",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 창-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 창",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 창-dark.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 한계",
+    "mode": "light",
+    "url": "/?g=help",
+    "file": "설명 · 한계-light.png",
+    "note": ""
+  },
+  {
+    "name": "설명 · 한계",
+    "mode": "dark",
+    "url": "/?g=help",
+    "file": "설명 · 한계-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Setting",
+    "mode": "light",
+    "url": "/?g=setting",
+    "file": "Setting-light.png",
+    "note": ""
+  },
+  {
+    "name": "Setting",
+    "mode": "dark",
+    "url": "/?g=setting",
+    "file": "Setting-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Lab",
+    "mode": "light",
+    "url": "/?g=lab",
+    "file": "Lab-light.png",
+    "note": ""
+  },
+  {
+    "name": "Lab",
+    "mode": "dark",
+    "url": "/?g=lab",
+    "file": "Lab-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · 커브표면",
+    "mode": "light",
+    "url": "/?g=lab&lab=surface",
+    "file": "Lab · 커브표면-light.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · 커브표면",
+    "mode": "dark",
+    "url": "/?g=lab&lab=surface",
+    "file": "Lab · 커브표면-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · 발행",
+    "mode": "light",
+    "url": "/?g=lab&lab=issuance",
+    "file": "Lab · 발행-light.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · 발행",
+    "mode": "dark",
+    "url": "/?g=lab&lab=issuance",
+    "file": "Lab · 발행-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · 모델",
+    "mode": "light",
+    "url": "/?g=lab&lab=model",
+    "file": "Lab · 모델-light.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · 모델",
+    "mode": "dark",
+    "url": "/?g=lab&lab=model",
+    "file": "Lab · 모델-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · IRS",
+    "mode": "light",
+    "url": "/?g=lab&lab=irs",
+    "file": "Lab · IRS-light.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · IRS",
+    "mode": "dark",
+    "url": "/?g=lab&lab=irs",
+    "file": "Lab · IRS-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · creditdts",
+    "mode": "light",
+    "url": "/?g=lab&lab=creditdts",
+    "file": "Lab · creditdts-light.png",
+    "note": ""
+  },
+  {
+    "name": "Lab · creditdts",
+    "mode": "dark",
+    "url": "/?g=lab&lab=creditdts",
+    "file": "Lab · creditdts-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/chart",
+    "mode": "light",
+    "url": "/chart",
+    "file": "_chart-light.png",
+    "note": ""
+  },
+  {
+    "name": "/chart",
+    "mode": "dark",
+    "url": "/chart",
+    "file": "_chart-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/scale",
+    "mode": "light",
+    "url": "/scale",
+    "file": "_scale-light.png",
+    "note": ""
+  },
+  {
+    "name": "/scale",
+    "mode": "dark",
+    "url": "/scale",
+    "file": "_scale-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal",
+    "mode": "light",
+    "url": "/terminal",
+    "file": "_terminal-light.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal",
+    "mode": "dark",
+    "url": "/terminal",
+    "file": "_terminal-dark.png",
+    "note": ""
+  },
+  {
+    "name": "아웃라이트 · 행 고름",
+    "mode": "light",
+    "url": "/?g=outright",
+    "file": "아웃라이트 · 행 고름-light.png",
+    "note": ""
+  },
+  {
+    "name": "아웃라이트 · 행 고름",
+    "mode": "dark",
+    "url": "/?g=outright",
+    "file": "아웃라이트 · 행 고름-dark.png",
+    "note": ""
+  },
+  {
+    "name": "아웃라이트 · 정렬",
+    "mode": "light",
+    "url": "/?g=outright",
+    "file": "아웃라이트 · 정렬-light.png",
+    "note": ""
+  },
+  {
+    "name": "아웃라이트 · 정렬",
+    "mode": "dark",
+    "url": "/?g=outright",
+    "file": "아웃라이트 · 정렬-dark.png",
+    "note": ""
+  },
+  {
+    "name": "포워드 · 시작점 3M",
+    "mode": "light",
+    "url": "/?g=forward&fs=3M",
+    "file": "포워드 · 시작점 3M-light.png",
+    "note": ""
+  },
+  {
+    "name": "포워드 · 시작점 3M",
+    "mode": "dark",
+    "url": "/?g=forward&fs=3M",
+    "file": "포워드 · 시작점 3M-dark.png",
+    "note": ""
+  },
+  {
+    "name": "현금채권 · 종목군 KTB",
+    "mode": "light",
+    "url": "/?g=cashbond&ct=KTB",
+    "file": "현금채권 · 종목군 KTB-light.png",
+    "note": ""
+  },
+  {
+    "name": "현금채권 · 종목군 KTB",
+    "mode": "dark",
+    "url": "/?g=cashbond&ct=KTB",
+    "file": "현금채권 · 종목군 KTB-dark.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · credit-rv 전구간",
+    "mode": "light",
+    "url": "/?g=strategy&s=credit-rv&rw=all",
+    "file": "Strategy · credit-rv 전구간-light.png",
+    "note": ""
+  },
+  {
+    "name": "Strategy · credit-rv 전구간",
+    "mode": "dark",
+    "url": "/?g=strategy&s=credit-rv&rw=all",
+    "file": "Strategy · credit-rv 전구간-dark.png",
+    "note": ""
+  },
+  {
+    "name": "메가 · Backtest",
+    "mode": "light",
+    "url": "/?g=all",
+    "file": "메가 · Backtest-light.png",
+    "note": ""
+  },
+  {
+    "name": "메가 · Backtest",
+    "mode": "dark",
+    "url": "/?g=all",
+    "file": "메가 · Backtest-dark.png",
+    "note": ""
+  },
+  {
+    "name": "메가 · Strategy",
+    "mode": "light",
+    "url": "/?g=all",
+    "file": "메가 · Strategy-light.png",
+    "note": ""
+  },
+  {
+    "name": "메가 · Strategy",
+    "mode": "dark",
+    "url": "/?g=all",
+    "file": "메가 · Strategy-dark.png",
+    "note": ""
+  },
+  {
+    "name": "메가 · Lab",
+    "mode": "light",
+    "url": "/?g=all",
+    "file": "메가 · Lab-light.png",
+    "note": ""
+  },
+  {
+    "name": "메가 · Lab",
+    "mode": "dark",
+    "url": "/?g=all",
+    "file": "메가 · Lab-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · timeline",
+    "mode": "light",
+    "url": "/terminal?ta=timeline",
+    "file": "_terminal · timeline-light.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · timeline",
+    "mode": "dark",
+    "url": "/terminal?ta=timeline",
+    "file": "_terminal · timeline-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · table",
+    "mode": "light",
+    "url": "/terminal?ta=table",
+    "file": "_terminal · table-light.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · table",
+    "mode": "dark",
+    "url": "/terminal?ta=table",
+    "file": "_terminal · table-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · chart",
+    "mode": "light",
+    "url": "/terminal?ta=chart",
+    "file": "_terminal · chart-light.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · chart",
+    "mode": "dark",
+    "url": "/terminal?ta=chart",
+    "file": "_terminal · chart-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · 단축키",
+    "mode": "light",
+    "url": "/terminal",
+    "file": "_terminal · 단축키-light.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · 단축키",
+    "mode": "dark",
+    "url": "/terminal",
+    "file": "_terminal · 단축키-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · 찾기",
+    "mode": "light",
+    "url": "/terminal",
+    "file": "_terminal · 찾기-light.png",
+    "note": ""
+  },
+  {
+    "name": "/terminal · 찾기",
+    "mode": "dark",
+    "url": "/terminal",
+    "file": "_terminal · 찾기-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/scale · n=1000",
+    "mode": "light",
+    "url": "/scale?n=1000",
+    "file": "_scale · n=1000-light.png",
+    "note": ""
+  },
+  {
+    "name": "/scale · n=1000",
+    "mode": "dark",
+    "url": "/scale?n=1000",
+    "file": "_scale · n=1000-dark.png",
+    "note": ""
+  },
+  {
+    "name": "/scale · dense",
+    "mode": "light",
+    "url": "/scale?d=dense",
+    "file": "_scale · dense-light.png",
+    "note": ""
+  },
+  {
+    "name": "/scale · dense",
+    "mode": "dark",
+    "url": "/scale?d=dense",
+    "file": "_scale · dense-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 포워드 표",
+    "mode": "light",
+    "url": "/?g=forward&fm=1",
+    "file": "창 · 포워드 표-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 포워드 표",
+    "mode": "dark",
+    "url": "/?g=forward&fm=1",
+    "file": "창 · 포워드 표-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 백테스트",
+    "mode": "light",
+    "url": "/?g=outright&bt=1",
+    "file": "창 · 백테스트-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 백테스트",
+    "mode": "dark",
+    "url": "/?g=outright&bt=1",
+    "file": "창 · 백테스트-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 확대 차트",
+    "mode": "light",
+    "url": "/?g=outright",
+    "file": "창 · 확대 차트-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 확대 차트",
+    "mode": "dark",
+    "url": "/?g=outright",
+    "file": "창 · 확대 차트-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 수급 재보기",
+    "mode": "light",
+    "url": "/?g=strategy&s=flow",
+    "file": "창 · 수급 재보기-light.png",
+    "note": "도달 실패: 이 칸 재보기 · 창이 안 열렸다(.sr-window 없음)"
+  },
+  {
+    "name": "창 · 수급 재보기",
+    "mode": "dark",
+    "url": "/?g=strategy&s=flow",
+    "file": "창 · 수급 재보기-dark.png",
+    "note": "도달 실패: 이 칸 재보기 · 창이 안 열렸다(.sr-window 없음)"
+  },
+  {
+    "name": "창 · 수급 순위",
+    "mode": "light",
+    "url": "/?g=strategy&s=flow",
+    "file": "창 · 수급 순위-light.png",
+    "note": "도달 실패: 주체별 순위 · 창이 안 열렸다(.sr-window 없음)"
+  },
+  {
+    "name": "창 · 수급 순위",
+    "mode": "dark",
+    "url": "/?g=strategy&s=flow",
+    "file": "창 · 수급 순위-dark.png",
+    "note": "도달 실패: 주체별 순위 · 창이 안 열렸다(.sr-window 없음)"
+  },
+  {
+    "name": "창 · 수급 칸",
+    "mode": "light",
+    "url": "/?g=strategy&s=flow",
+    "file": "창 · 수급 칸-light.png",
+    "note": "도달 실패: css:table td button · 이 칸 자세히 · 창이 안 열렸다(.sr-window 없음)"
+  },
+  {
+    "name": "창 · 수급 칸",
+    "mode": "dark",
+    "url": "/?g=strategy&s=flow",
+    "file": "창 · 수급 칸-dark.png",
+    "note": "도달 실패: css:table td button · 이 칸 자세히 · 창이 안 열렸다(.sr-window 없음)"
+  },
+  {
+    "name": "창 · 전략 실험",
+    "mode": "light",
+    "url": "/?g=strategy&s=mean-reversion",
+    "file": "창 · 전략 실험-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 전략 실험",
+    "mode": "dark",
+    "url": "/?g=strategy&s=mean-reversion",
+    "file": "창 · 전략 실험-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · MR 통합장부",
+    "mode": "light",
+    "url": "/?g=strategy&s=mean-reversion",
+    "file": "창 · MR 통합장부-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · MR 통합장부",
+    "mode": "dark",
+    "url": "/?g=strategy&s=mean-reversion",
+    "file": "창 · MR 통합장부-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · RV 이력단면",
+    "mode": "light",
+    "url": "/?g=strategy&s=credit-rv",
+    "file": "창 · RV 이력단면-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · RV 이력단면",
+    "mode": "dark",
+    "url": "/?g=strategy&s=credit-rv",
+    "file": "창 · RV 이력단면-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · RV 상세분석",
+    "mode": "light",
+    "url": "/?g=strategy&s=credit-rv",
+    "file": "창 · RV 상세분석-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · RV 상세분석",
+    "mode": "dark",
+    "url": "/?g=strategy&s=credit-rv",
+    "file": "창 · RV 상세분석-dark.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 시뮬 결과",
+    "mode": "light",
+    "url": "/?g=sim",
+    "file": "창 · 시뮬 결과-light.png",
+    "note": ""
+  },
+  {
+    "name": "창 · 시뮬 결과",
+    "mode": "dark",
+    "url": "/?g=sim",
+    "file": "창 · 시뮬 결과-dark.png",
+    "note": ""
+  }
+]
