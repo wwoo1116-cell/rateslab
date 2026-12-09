@@ -36,7 +36,7 @@ import { ErrorState, LoadingState } from '@/ui/DataState';
 
 import { BookUnavailable, fetchCombined, fetchStrategy } from './api';
 import { CostPills } from './shell';
-import { CombinedView } from './CombinedView';
+import { CombinedView, RangePills, type ChartRange } from './CombinedView';
 import { useBookHeight } from './shell';
 import { StrategyView } from './StrategyView';
 import type { CombinedPayload, CostMult, StrategyKey, StrategyPayload } from './types';
@@ -60,6 +60,11 @@ const TABS = ALL_TABS.filter((t) => t.value !== 'sim' || SIM_READY);
 export function BookTabs() {
   const [tab, setTab] = useState<BookTab>('combined');
   const [cost, setCost] = useState<CostMult>(1);
+  /** 보는 구간 — **화면 하나의 손잡이**라 비용 배수와 같은 줄에 선다
+   *  [OWNER 2026-12-09 — 「같은 역할의 컨트롤은 화면마다 한 자리」].
+   *  종전에는 `CombinedView` 가 상태를 들고 **북 요약 띠 안**에 알약을 세웠고,
+   *  그 띠의 다른 다섯 칸은 전부 «사실»이라 손잡이가 지표처럼 읽혔다. */
+  const [range, setRange] = useState<ChartRange>('전체');
   /** 머리 오른쪽의 기간 글자 — 적재물이 오면 채운다(목업). */
   const [span, setSpan] = useState<string>('');
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -98,6 +103,10 @@ export function BookTabs() {
         {span ? (
           <Text as="span" font="legal" color="fgMuted" noWrap>{span}</Text>
         ) : null}
+        {/* ★구간 알약은 **Backtest 칸에만** 선다 — 다른 칸에는 시간축 카드가
+            하나뿐이거나 없어서, 거기 세우면 「눌러도 아무 일이 없는 칸」이 된다
+            (`SIM_READY` 가 꺼진 시뮬 칸을 아예 안 그리는 그 규율과 같다). */}
+        {tab === 'combined' ? <RangePills value={range} onChange={setRange} /> : null}
         <CostPills value={cost} onChange={setCost} />
       </HStack>
       <div ref={bodyRef} style={{ width: '100%', minWidth: 0 }}>
@@ -106,7 +115,8 @@ export function BookTabs() {
              (실측 763 vs 768) `hidden` 으로 두면 그만큼 잘린다 — 구르게 둔다. */
           <div style={{ height, overflowY: 'auto', overflowX: 'hidden' }}><SimulationView /></div>
         ) : tab === 'combined' ? (
-          <CombinedPane height={height} cost={cost} onCost={setCost} onSpan={setSpan} />
+          <CombinedPane height={height} cost={cost} onCost={setCost} onSpan={setSpan}
+            range={range} />
         ) : (
           <StrategyPane key={tab} strategy={tab} height={height} cost={cost}
             onCost={setCost} onSpan={setSpan} />
@@ -150,9 +160,9 @@ function useReload(): [number, () => void] {
   return [n, () => setN((x) => x + 1)];
 }
 
-function CombinedPane({ height, cost, onCost, onSpan }: {
+function CombinedPane({ height, cost, onCost, onSpan, range }: {
   height: number; cost: CostMult; onCost: (c: CostMult) => void;
-  onSpan: (s: string) => void;
+  onSpan: (s: string) => void; range: ChartRange;
 }) {
   const [data, setData] = useState<CombinedPayload | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -173,7 +183,7 @@ function CombinedPane({ height, cost, onCost, onSpan }: {
   }, [cost, nonce, onSpan]);
   if (err) return <Failed height={height} what="Backtest" message={err} onRetry={reload} />;
   if (!data) return <Shell height={height}><LoadingState what="Backtest" /></Shell>;
-  return <CombinedView data={data} height={height} cost={cost} onCost={onCost} />;
+  return <CombinedView data={data} height={height} cost={cost} onCost={onCost} range={range} />;
 }
 
 function StrategyPane({ strategy, height, cost, onCost, onSpan }: {

@@ -24,6 +24,7 @@ import { Text } from '@coinbase/cds-web/typography';
 import * as React from 'react';
 
 import { MINUS, signInk } from '@/pm/trading/fmt';
+import { CardHelp } from '@/ui/CardHelp';
 
 import { dv01, dv01Pair, eokRound, pctChart, pctTable } from './num';
 import { COST_MULTS, type CostMult, type LimitRow, type StrategyKey } from './types';
@@ -41,7 +42,19 @@ export const LIMIT_INK = 'var(--sr-limit-mark)';
 /** 패널 사이·안쪽 여백. 한 수로 두는 까닭: 행 높이 계산이 이 수를 쓴다. */
 export const GAP = 8;
 const PANEL_PAD = 10;
-const HEAD_H = 22;
+/** 카드 머리 높이. **22 → 24** [OWNER 2026-12-09 — 카드마다 도움 단추].
+ *
+ *  24 는 고른 수가 아니라 **계산한 수**다: CDS `IconButton` 의 지름은
+ *  `iconSize + 2×space[padding]` 이고, `size="xs" iconSize="xs"` 가
+ *  12 + 2×6 = **24px** 이다(`sauronTheme.space['1'] = 6`). 그 24 는 WCAG 2.2
+ *  §2.5.8 의 과녁 바닥과 **같은 수**라 더 줄일 수 없다 — 줄이는 쪽은 접근성
+ *  바닥을 깨는 쪽이고, 이 리포는 그 바닥을 `guards/hit-target.test.ts` 로
+ *  래칫해 두었다. 그래서 머리를 2px 올리는 쪽을 골랐다.
+ *
+ *  ⚠패널 몸통이 카드마다 2px 줄어든다. 가장 키 큰 패널(「한도 사용」 아홉 줄)이
+ *   전에 11px 때문에 잘린 이력이 있으므로(아래 `rows` 비율의 그 주석) 바꾼 뒤
+ *   **재서** 확인한다. */
+const HEAD_H = 24;
 /** 화면 맨 아래에 남기는 숨구멍. 0 이면 1px 반올림에 창이 구른다. */
 const BOTTOM_PAD = 10;
 
@@ -147,14 +160,21 @@ export function BookGrid({ height, kpi, row1, row2, rows = [1, 1] }: {
  *
  * `grow` 는 행 안에서의 폭 비율이다. `scroll` 을 켠 패널만 안쪽이 구른다.
  */
-export function Panel({ title, note, right, line, grow = 1, scroll = false, children }: {
+export function Panel({
+  title, note, right, helpId, helpExtra, grow = 1, scroll = false, children,
+}: {
   title: string;
   note?: string;
   right?: React.ReactNode;
-  /** 「왜 이것인가」 한 줄 [OWNER 2026-12-08 · D-32 ①]. **적재물이 짠 문장**만
-   *  받는다 — 화면은 문장을 짜지 않는다(`types.ts` 의 그 규칙). 없으면 줄을
-   *  세우지 않는다: 빈 줄은 자리를 먹고 「없음」은 거짓이다. */
-  line?: string;
+  /** 카드 설명의 열쇠 — `src/help/cards.ts::CARD_HELP`.
+   *
+   *  이름이 `help` 가 **아닌** 까닭: `pm/trading/panel/SimInputPanel` 이 이미
+   *  `help: string`(필수)을 받아 `titleHelp` 로 넘기고 `guards/bpanel-panel`
+   *  이 그 프롭을 쓴다. 같은 이름을 다른 뜻으로 쓰면 두 문법이 부딪친다. */
+  helpId?: string;
+  /** 도움 패널에 같이 세울 **적재물의 문장들**. 상수로는 못 적는 그날의 사실
+   *  (비용 근거·미검증 섹터)이 카드 본문에서 걷혀 여기로 온다. */
+  helpExtra?: readonly (string | null | undefined)[];
   grow?: number;
   scroll?: boolean;
   children: React.ReactNode | ((bodyH: number) => React.ReactNode);
@@ -172,6 +192,19 @@ export function Panel({ title, note, right, line, grow = 1, scroll = false, chil
   return (
     <Box
       flexDirection="column"
+      /* ★★★ **자(尺)가 이 상자를 카드로 못 보고 있었다** [2026-12-09 실측].
+       *
+       * 이 패널은 `.sr-card` 클래스를 쓰지 않고 **인라인으로** 그 색을 칠한다
+       * (아래 `background: var(--sr-card)`). 그래서 카드를 클래스로 찾는 자
+       * (`measure/fill.mjs`·`numbers.mjs`·`probes/glance.mjs`)가 Portfolio 네 탭의
+       * 카드 **스물한 장을 한 장도 못 봤다** — 실측으로 「카드 0장」을 돌려줬고,
+       * 그 0 은 「빈 화면은 모든 잣대를 통과한다」의 또 다른 얼굴이다.
+       *
+       * 색을 클래스로 바꾸는 쪽이 아니라 **표식을 붙이는** 쪽을 고른 까닭:
+       * `.sr-card` 는 `overflow: hidden` 까지 들고 오고 이 패널은 제 `overflow` 를
+       * 따로 정한다(아래 `scroll`). 클래스로 갈면 그 규칙이 섞인다.
+       */
+      data-sr-card="true"
       // 반경은 **CDS 스케일 prop** 으로 — 같은 수를 px 로 다시 적지 않는다
       // (`guards/radius-scale.test.ts` · 200 = 8px).
       borderRadius={200}
@@ -191,8 +224,18 @@ export function Panel({ title, note, right, line, grow = 1, scroll = false, chil
         {note ? <Text as="span" font="legal" color="fgMuted">{note}</Text> : null}
         <Box style={{ flexGrow: 1 }} />
         {right}
+        {/* ★도움 단추는 **늘 오른끝**이다 [OWNER 2026-12-09 — 「같은 CDS 아이콘
+            단추, 카드 머리의 같은 오른끝 자리」]. `right` 다음에 두므로 패널마다
+            무엇이 오든 단추의 자리는 안 움직인다 — 자리가 흔들리면 「늘 거기
+            있다」가 깨지고, 그러면 사람이 매번 찾는다.
+            간격을 따로 안 적는다 — 이 줄의 `gap: 8` 이 이미 있다
+            (`guards/spacing-scale` 의 `src/pm/book` 인라인 천장이 **딱 찼다**). */}
+        {helpId ? <CardHelp id={helpId} title={title} extra={helpExtra} /> : null}
       </Box>
-      {line ? <DecisionLine text={line} /> : null}
+      {/* ★「왜 이것인가」 줄이 **여기 있었다** [D-32 ① · 2026-12-08] → 도움 단추
+          뒤로 갔다 [OWNER 2026-12-09]. `line` 프롭은 부르는 자리가 0 이 되어
+          **지웠다** — 쓰이지 않는 손잡이를 남기면 다음 사람이 그것을 길이라고
+          읽는다. 적재물이 짠 그 문장은 `helpExtra` 로 도움 패널에 선다. */}
       <div
         ref={ref}
         style={{
@@ -531,25 +574,16 @@ export function irsWord(s: string): string {
   return s.replace(/오버레이/g, 'IRS');
 }
 
-/**
- * 패널 머리에 거는 **결정 한 줄** — `data.decisionLines[key]` 를 그대로 세운다
- * [SCOPE CUT 2026-12-04 14:28]. 없으면 아무것도 안 그린다(지어내지 않는다).
- * 화면이 문장을 짓지 않는다 — CLAUDE.md 「오류 문구는 원인을 단정하지 않는다」
- * 절과 같은 결: 문구는 백엔드/적재물 **한 곳**이 쓴다.
- */
-export function DecisionLine({ text }: { text?: string }): React.ReactElement | null {
-  if (!text) return null;
-  const shown = irsWord(text);
-  // ★`nowrap` 이 아니다 — 패널 폭보다 긴 문장을 nowrap 으로 두면 overflow:hidden
-  // 이 **말줄임 없이 조용히 자른다**(실측 2026-12-04: 누적 손익 패널에서 문장
-  // 중간이 잘렸다). 말줄임 금지 규칙(CLAUDE.md)은 「자르지 말고 줄바꿈」을
-  // 요구하므로 접히게 둔다 — 낱말 중간은 안 접힌다(뿌리 `word-break: keep-all`).
-  return (
-    <Text as="span" font="legal" color="fgMuted" style={{ flexShrink: 0 }}>
-      {shown}
-    </Text>
-  );
-}
+/* ★**`DecisionLine` 을 지웠다** [OWNER 2026-12-09].
+ *
+ * 패널 머리의 「결정 한 줄」이 도움 단추 뒤로 갔으므로(지시: 「카드 본문은
+ * 제목·라벨·수·그림만 진다」) 부르는 자리가 **0** 이 됐다. 쓰이지 않는 부품을
+ * 남기면 다음 사람이 그것을 길이라고 읽고 문장을 다시 패널에 세운다.
+ *
+ * 그 문장은 **안 잃었다** — 호출부가 `irsWord()` 를 거쳐 `Panel helpExtra` 로
+ * 넘기고, 도움 패널의 「이 수의 전제」 칸이 세운다. `irsWord` 는 그래서 **남는다**
+ * (바로 위 함수 — 적재물의 「오버레이」를 「IRS」로 세우는 그 치환이고, 걷으면
+ * 낱말이 조용히 되돌아간다). */
 
 /** 전략 색 점 + 이름. 범례와 표의 첫 칸이 같은 것을 쓴다. */
 export function StratDot({ strategy, label }: { strategy: StrategyKey; label: string }) {

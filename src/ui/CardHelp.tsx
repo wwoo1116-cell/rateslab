@@ -79,7 +79,9 @@ const SECTIONS: { key: keyof CardExplain; head: string }[] = [
   { key: 'note', head: '참고' },
 ];
 
-function HelpBody({ title, h }: { title: string; h: CardExplain }) {
+function HelpBody({ title, h, extra }: {
+  title: string; h: CardExplain; extra?: readonly (string | null | undefined)[];
+}) {
   return (
     /* `data-sr-cardhelp` 는 **자(尺)가 쓰는 표식**이다 — 열린 패널을 재기 전에
        닫아야 하고(머리글의 그 ⚠), CDS 가 세우는 `[role="dialog"]` 만 보면 떠
@@ -101,6 +103,18 @@ function HelpBody({ title, h }: { title: string; h: CardExplain }) {
           </VStack>
         );
       })}
+      {/* ★**적재물이 짠 문장**이 서는 자리 [2026-12-09].
+          설명서는 상수이고 이 문장은 날마다 다르다(비용 근거·미검증 섹터 등
+          서버가 짠 글자). 상수에 베껴 적으면 **그날의 사실과 어긋난다** — 그래서
+          받아서 세운다. 카드 본문에서 걷은 문장이 여기로 오고, 사실은 안 잃는다. */}
+      {extra && extra.filter(Boolean).length ? (
+        <VStack gap={0.5} width="100%" minWidth={0}>
+          <Text as="h3" font="label2" color="fgMuted">이 수의 전제</Text>
+          {extra.filter(Boolean).map((p, i) => (
+            <Text key={i} as="p" font="body">{p}</Text>
+          ))}
+        </VStack>
+      ) : null}
       {/* ★「확인 못 했다」는 **다른 활자로** 선다 — 산문에 섞으면 다음 사람이
           그것을 사실로 읽는다(`src/help/cards.ts` 의 그 까닭). */}
       {h.unconfirmed && h.unconfirmed.length ? (
@@ -123,11 +137,13 @@ function HelpBody({ title, h }: { title: string; h: CardExplain }) {
  * `id` 는 `src/help/cards.ts::CARD_HELP` 의 열쇠고, 없으면 **던진다** —
  * 조용히 빈 패널을 여는 것보다 시끄럽게 터지는 것이 낫다.
  */
-export function CardHelp({ id, title }: {
+export function CardHelp({ id, title, extra }: {
   id: string;
   /** 카드 제목. 접근성 이름과 패널 머리에 같이 쓴다 — 둘이 갈리면 스크린리더가
    *  듣는 이름과 눈이 보는 이름이 달라진다. */
   title: string;
+  /** 적재물이 짠 문장들 — 상수로는 못 적는 그날의 사실(비용 근거 등). */
+  extra?: readonly (string | null | undefined)[];
 }) {
   const h = cardHelp(id);
   const label = `${title} 설명`;
@@ -142,7 +158,7 @@ export function CardHelp({ id, title }: {
       /* 기본 300 은 네 칸짜리 글에 너무 짧아 **패널 안에서 구른다**. 1920×911
          에서 카드 머리는 대개 위쪽 절반에 있으므로 560 이 창 안에 든다. */
       maxPanelHeight={560}
-      content={<HelpBody title={title} h={h} />}
+      content={<HelpBody title={title} h={h} extra={extra} />}
     >
       <IconButton
         name="info"
