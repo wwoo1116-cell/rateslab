@@ -13,10 +13,10 @@
 import { GROUP_LABEL, type Group } from '@/table/rows';
 
 /** 탭 = 종목군 · 오버뷰 · 시뮬레이션 · 전략 · 설정 · 연구실. URL 의 `g` 가 드는 값이다. */
-export type TabId = Group | 'all' | 'sim' | 'strategy' | 'portfolio' | 'setting' | 'lab';
+export type TabId = Group | 'all' | 'sim' | 'strategy' | 'portfolio' | 'help' | 'setting' | 'lab';
 
 export type SectionId =
-  | 'main' | 'backtest' | 'simulation' | 'strategy' | 'portfolio' | 'setting' | 'lab';
+  | 'main' | 'backtest' | 'simulation' | 'strategy' | 'portfolio' | 'help' | 'setting' | 'lab';
 
 export type Section = {
   id: SectionId;
@@ -53,6 +53,26 @@ export const SECTIONS: Section[] = [
    * 세입자가 하나뿐이라 `PANELED` 에 안 넣는다 — 메가 패널은 고를 것이 둘 이상일
    * 때 여는 물건이다(Strategy 가 둘째 세입자와 함께 들어간 그 규칙의 반대쪽). */
   { id: 'portfolio', label: 'Portfolio', blurb: '세운 것을 매일 지켜본다.', tab: 'portfolio' },
+  /* 설명 — **화면이 설명하지 않는 대신 여기가 설명한다** [OWNER 2026-12-09 D6].
+   *
+   * 지시: 「패널은 제목·라벨·수·단위만 진다. 설명하는 문장은 패널에서 걷고,
+   * 상단 내비에 `설명` 탭 하나를 더해 Lab 아닌 화면 전부를 마이크로소프트 제품
+   * 설명서처럼 적는다 — 쉬운 한국어, 짧은 문장, 자세히.」
+   *
+   * ## 자리가 **`Setting` 앞**인 까닭 — 고른 것이 아니라 가드가 정했다
+   *
+   * 둘이 순서를 잠근다:
+   *   `guards/cashbond-rows.test.ts` — `setting` 은 **끝에서 둘째**,
+   *     `lab` 은 **마지막**
+   *   `guards/portfolio-canon.test.ts` — `portfolio` < `setting`, `lab` 이 마지막
+   * 「`SECTIONS` 에 더한다」를 **끝에 붙이는** 것으로 읽으면 단언 셋이 깨진다.
+   * 그리고 그 순서 규칙의 까닭이 아래 `Setting` 주석에 적혀 있다 — 섹션 순서는
+   * 확신의 순서이고 Lab 은 그 가장자리라 반드시 마지막이다. 설명은 그 사다리에
+   * 참여하지 않는 읽는 화면이라 `Setting` 과 같은 쪽에 선다.
+   *
+   * 세입자가 없으므로 `PANELED` 에 **안 넣는다** — 목적지가 하나면 버튼이지
+   * 메뉴가 아니다(이 파일 위쪽의 그 규칙). */
+  { id: 'help', label: '설명', blurb: '화면마다 무엇을 보고 어떻게 읽나.', tab: 'help' },
   /* Setting 은 데이터 화면이 아니라 **다른 화면들이 읽는 값을 정하는 자리**라
    * 최상위다 [OWNER, 2026-08-14]. 지금은 조달금리 하나뿐이고, 그 값은 Cash
    * Bond 백테스트가 읽는다.
@@ -173,6 +193,7 @@ export function sectionOf(t: TabId): SectionId {
   if (t === 'sim') return 'simulation';
   if (t === 'strategy') return 'strategy';
   if (t === 'portfolio') return 'portfolio';
+  if (t === 'help') return 'help';
   if (t === 'setting') return 'setting';
   if (t === 'lab') return 'lab';
   return 'backtest';

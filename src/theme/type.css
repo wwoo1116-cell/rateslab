@@ -3918,3 +3918,71 @@ tr.sr-mr-book > td {
   left: 0;
   right: 0;
 }
+
+/* ── `설명` 탭의 왼쪽 차례 [OWNER 2026-12-09 D6] ─────────────────────────────
+ *
+ * ## 역할이 무엇인가 — D4 의 「한 역할 한 해법」에 대고 적는다
+ *
+ * D4 가 역할 둘을 정했다: **뷰 이동 = 밑줄 탭** · **패널 안 선택 = 밝은 알약**.
+ * 이 차례는 둘 중 어느 쪽인가?
+ *
+ *   · 「뷰 이동」이 아니다 — 주소가 안 바뀌고 같은 화면에 머문다.
+ *   · 「패널 안 선택」에 가깝다 — 오른쪽 본문이 무엇을 보여줄지를 고른다.
+ *
+ * 그래서 **밝은 결**을 따른다: 고른 줄이 카드색(`--sr-card`)을 입고, 검은 알약을
+ * 쓰지 않는다(`ui/ControlCard::SEG_LIGHT` 와 같은 문법). 세로 목록이라 세그먼티드
+ * 부품을 그대로 쓸 수는 없지만 **색의 규칙은 같은 것을 쓴다** — 그것이 「한 역할
+ * 한 해법」이 뜻하는 것이고, 모양이 아니라 **문법**을 공유하는 쪽이 맞다.
+ * (판단한 자리라 보고에 올렸다.)
+ *
+ * 호버는 내비의 그 문법(잉크 n%)과 같되 **3%** 다 — 6% 는 고른 줄과 구별이
+ * 안 된다는 실측이 바로 위 블록에 적혀 있다(ΔE 1.68).
+ */
+/* ⚠이 블록에 **테두리 단축 선언을 쓰지 않는다**. 금지하는 자는
+ *  `guards/mr-optimize.test.ts:347` 이고, 그 자는 이 파일을
+ *  `.sr-mr-optgrid th:last-child` 에서 **파일 끝까지** 잘라 그 토막을 검사한다 —
+ *  즉 그 선택자 **뒤에 붙는 모든 CSS** 가 그 단언에 걸린다. 내가 두 번 걸렸다:
+ *  한 번은 선언으로, 한 번은 **이 주석이 그 글자를 적어서**(가드가 주석을 안
+ *  걷는다). 그래서 여기서는 그 낱말을 **가리키기만** 한다 — 메모
+ *  `ban-list-read-as-code` 의 그 규칙이고, 안 지키면 다음 사람이 초록을 얻으려고
+ *  **설명을 지운다**.
+ *  테두리는 애초에 `Pressable` 이 안 그리므로 선언 자체가 필요 없었다.
+ *  가드의 범위가 넓은 것은 보고에 올렸다(고치지 않았다 — 가드를 느슨하게
+ *  만들지 않는다). 반경은 토큰으로 — `guards/radius-raw-px`. */
+.sr-helpnav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--borderRadius-200);
+  background: transparent;
+  color: var(--color-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sr-helpnav:hover {
+  background: color-mix(in srgb, var(--color-fg) 3%, transparent);
+}
+
+.sr-helpnav[data-on='true'] {
+  background: var(--sr-card);
+}
+
+/* 색 단독으로 말하지 않는다(WCAG 2.2 §1.4.1) — 고른 줄에 왼쪽 표시가 선다. */
+.sr-helpnav[data-on='true']::before {
+  content: '';
+  width: 2px;
+  min-height: 16px;
+  margin-inline-end: 8px;
+  background: var(--color-fg);
+  border-radius: 2px;
+}
+
+.sr-helpnav:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 2px;
+}

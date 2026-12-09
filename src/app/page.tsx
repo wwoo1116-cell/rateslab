@@ -45,6 +45,7 @@ import { BacktestWindow, encodeBook, seedBook } from '@/backtest/BacktestWindow'
 import type { BookRow } from '@/backtest/book';
 import { bookIdOf, defaultEntry, newRow } from '@/backtest/book';
 import { SettingView } from '@/ui/SettingView';
+import { HelpPage } from '@/help/HelpPage';
 import { BondTypeFilter } from '@/ui/BondTypeFilter';
 import { SimulationPage, type CaseRuns } from '@/sim/SimulationPage';
 import { FlowPage } from '@/flow/FlowPage';
@@ -171,7 +172,7 @@ export default function Home() {
    * Splitting section and tab into two states makes combinations representable
    * that the screen does not have — "Backtest with no asset class" — which is
    * v1's ruling, carried. */
-  const NON_GROUP: TabId[] = ['all', 'sim', 'strategy', 'portfolio', 'setting', 'lab'];
+  const NON_GROUP: TabId[] = ['all', 'sim', 'strategy', 'portfolio', 'help', 'setting', 'lab'];
   const tab = (
     GROUPS.includes(groupParam as Group) || NON_GROUP.includes(groupParam as TabId)
       ? groupParam
@@ -673,6 +674,14 @@ const BANNER_H = 34;
           <ErrorBoundary region="Portfolio Trading"
             fallback="Portfolio Trading 을 그리지 못했어요.">
             <PortfolioTrading />
+          </ErrorBoundary>
+        ) : section === 'help' && !isGroupTab ? (
+          /* 설명 — **화면이 설명하지 않는 대신 여기가 설명한다** [OWNER 2026-12-09 D6].
+             자료가 없어도 선다: 본문이 `src/help/content.ts` 의 상수이고 서버를
+             읽지 않는다. 그래서 백엔드가 죽은 날에도 설명서는 열린다 — 그게
+             설명서가 가져야 하는 성질이다. */
+          <ErrorBoundary region="설명" fallback="설명 화면을 그리지 못했어요.">
+            <HelpPage />
           </ErrorBoundary>
         ) : section === 'setting' && !isGroupTab ? (
           /* Setting — 다른 화면이 읽는 값을 정하는 자리 [OWNER, 2026-08-14].

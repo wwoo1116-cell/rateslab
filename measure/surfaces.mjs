@@ -78,6 +78,18 @@ export const SURFACES = [
   { name: 'Portfolio · MR', url: '/?g=portfolio', clicks: ['tab:MR'] },
   { name: 'Portfolio · Momentum', url: '/?g=portfolio', clicks: ['tab:Momentum'] },
   { name: 'Portfolio · 시뮬레이션', url: '/?g=portfolio', clicks: ['tab:시뮬레이션'] },
+  /* `설명` — 장이 여덟이고 **왼쪽 차례가 장을 가른다**(주소에 없다). 첫 장만
+     재면 일곱 장을 안 본 채로 초록이 나므로, 장마다 한 표면을 둔다.
+     ★이 목록이 `guards/screen-inventory.test.ts` 와 대사된다 — 섹션을 더하면
+      그 가드가 **먼저** 빨개져서 여기 더하게 만든다(설계된 순서다). */
+  { name: '설명', url: '/?g=help' },
+  { name: '설명 · 시장', url: '/?g=help', clicks: ['시장을 보는 화면'] },
+  { name: '설명 · 넣어보기', url: '/?g=help', clicks: ['넣어 보는 화면'] },
+  { name: '설명 · 재는 화면', url: '/?g=help', clicks: ['재는 화면'] },
+  { name: '설명 · 지키는 화면', url: '/?g=help', clicks: ['지키는 화면'] },
+  { name: '설명 · 값', url: '/?g=help', clicks: ['값을 정하는 화면'] },
+  { name: '설명 · 창', url: '/?g=help', clicks: ['창'] },
+  { name: '설명 · 한계', url: '/?g=help', clicks: ['이 설명서의 한계'] },
   { name: 'Setting', url: '/?g=setting' },
   /* Lab 은 **재되 고치지 않는다**(이 패스의 범위 밖). 목록에서 빼면 덮던 자가
      덮지 않게 되므로 — 범위를 좁히는 것과 자를 좁히는 것은 다른 일이다. */
