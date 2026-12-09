@@ -216,6 +216,45 @@ export function Segmented<T extends string>({
 }
 
 /**
+ * 고른 `Chip` 의 면 — **검은 알약 금지를 CDS 의 손잡이로** [OWNER 2026-12-09 D4].
+ *
+ * ## 왜 CSS 가 아니라 prop 인가
+ *
+ * CDS `Chip` 은 `active` 인데 `activeBackground`/`activeColor` 가 **둘 다 없으면**
+ * 제 내용을 «배색을 뒤집은» 프로바이더로 감싼다 —
+ * `chips/Chip.js:86-88`:
+ *
+ *     const hasActiveColorOverrides = activeBackground !== undefined || activeColor !== undefined;
+ *     const activeUsesThemeInversion = active && !hasActiveColorOverrides;
+ *     const WrapperComponent = shouldInvert ? InvertedThemeProvider : Fragment;
+ *
+ * 그래서 라이트에서는 **검은 알약**이고(캐논의 「활성 컨트롤은 잉크」를 이 앱만
+ * 반대로 간다 — `pm/trading/fmt.tsx::SEG_LIGHT` 의 그 지시), 다크에서는 더
+ * 나쁘다: 알약 안이 **라이트 면**이 되는데 그 안의 글자는 여전히 다크 쌍의
+ * `--sr-up`/`--sr-down` 을 쓴다.
+ *
+ * ★실측 2026-12-09 (`창 · 시뮬 결과`, 1920×911, 다크): 고른 케이스 칩 안의
+ *   `+6,132만원` 이 `#e86c76`(다크 상승) on `#eef0f3`(라이트 bgAlternate) =
+ *   **2.69:1**, 하락 쌍은 **2.19:1**. WCAG 2.2 §1.4.3 미달이고, 감사 문서가
+ *   「대비 2.19·2.69」로 올린 **두 수가 이 한 뿌리**다. 조상 사슬에
+ *   `div.sauron-v2.light` 가 찍혀 있어 범인이 드러났다.
+ *
+ * `guards/contrast.test.ts` 가 **못 잡는 까닭**: 그 자는 JSX `background="…"` 를
+ * 훑는데 이 면은 CDS 가 **런타임에** 세운다(틴트가 안 잡히던 그 이유와 같다).
+ *
+ * ## 왜 이 두 값인가
+ *
+ * `bg`·`bgSecondary` 는 **둘 다** `sauronTheme::DIRECTION_SURFACES` 에 있어
+ * 방향 쌍이 라이트·다크 양쪽에서 4.5:1 을 넘는 것이 이미 못박혀 있다. 안 고른
+ * 칩은 CDS 기본 `bgSecondary` 로 남으므로, 결과는 오너가 적어 둔 그 문법이다 —
+ * **밝은 트랙 · 고른 칸은 카드색**(`SEG_LIGHT` 와 같은 결).
+ *
+ * 색을 덮지 않고 **뒤집기를 끄는** 것이라 DOM 이 늘지 않는다(감싸개를 끼우는
+ * `SEG_LIGHT` 와 다른 점이고, 1920 픽셀 동일성을 지켜야 하는 자리에서 중요하다).
+ */
+export const CHIP_ACTIVE = { activeBackground: 'bg', activeColor: 'fg' } as const;
+
+/**
  * 숫자 칸 — **타이핑 중에는 글자 그대로 두고, 떠날 때 커밋한다.** 앱에 하나뿐인
  * 그것 [OWNER 2026-09-02 — "공용 부품은 한 벌로 승격"].
  *

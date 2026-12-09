@@ -29,6 +29,7 @@ import { NumericChart, type NumericLine } from '@/chart/NumericChart';
 import type { SeriesSummary } from '@/lib/api';
 import { fmtLevel } from '@/lib/format';
 import { ChartReadoutStrip, slotChars, type StripSlot } from '@/ui/ChartReadoutStrip';
+import { CHIP_ACTIVE } from '@/ui/ControlCard';
 
 import {
   buildWaypoints,
@@ -316,6 +317,7 @@ export function CurvePreview({
               start={<span className="sr-casedash" style={{ background: CASE_COLOR[c.id] }} />}
               disabled={c.id === scenario.activeCase}
               active={on}
+              {...CHIP_ACTIVE}
               onClick={() => onToggleOverlay(c.id)}
             >
               {c.label}

@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Portfolio · 시뮬레이션",
+    "mode": "light",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · 시뮬레이션-light.png",
+    "note": ""
+  },
+  {
+    "name": "Portfolio · 시뮬레이션",
+    "mode": "dark",
+    "url": "/?g=portfolio",
+    "file": "Portfolio · 시뮬레이션-dark.png",
+    "note": ""
+  }
+]

@@ -30,6 +30,7 @@ import { Text, TextBody, TextCaption, TextHeadline, TextLabel2, TextTitle3 } fro
 
 import { fetchFundingSettings, type FundingSettings } from '@/lib/api';
 import { DROPDOWN_STYLES } from '@/ui/window/popup';
+import { CHIP_ACTIVE } from '@/ui/ControlCard';
 import { fmtLevel } from '@/lib/format';
 import {
   MA_COLOR_LABEL,
@@ -300,6 +301,7 @@ function OverlayCard() {
               />
             }
             active={prefs.refs.cd}
+            {...CHIP_ACTIVE}
             onClick={() => ov.toggleRef('cd')}
           >
             CD 91일
@@ -317,6 +319,7 @@ function OverlayCard() {
               />
             }
             active={prefs.refs.policy}
+            {...CHIP_ACTIVE}
             onClick={() => ov.toggleRef('policy')}
           >
             기준금리
@@ -371,6 +374,7 @@ function OverlayCard() {
                     />
                   }
                   active={on}
+                  {...CHIP_ACTIVE}
                   onClick={() => ov.toggle(w)}
                 >
                   {`MA${w}`}

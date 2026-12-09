@@ -35,6 +35,7 @@ import { FloatingWindow } from '@/ui/window/FloatingWindow';
 import { ReconStack, type ReconStackDay } from '@/ui/window/ReconStack';
 import { NumericChart, type NumericLine } from '@/chart/NumericChart';
 import { ChartReadoutStrip, slotChars, type StripSlot } from '@/ui/ChartReadoutStrip';
+import { CHIP_ACTIVE } from '@/ui/ControlCard';
 
 import type { CaseRuns } from './SimulationPage';
 import {
@@ -437,6 +438,7 @@ export function ResultsWindow({
                 }
                 onClick={() => setShown(c.id)}
                 active={c.id === shown}
+                {...CHIP_ACTIVE}
               >
                 {c.label}
               </Chip>
