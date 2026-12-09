@@ -236,6 +236,30 @@ for (const sel of ['nextjs-portal', '[data-nextjs-toast]', '#__next-build-watche
 return true;
 `;
 
+/**
+ * **열린 도움 패널을 닫는다** — 재기 전·찍기 전 [2026-12-09].
+ *
+ * 카드마다 선 도움 단추(`ui/CardHelp`)는 CDS `PopoverPanel` 을 열고, 열린 동안
+ * 창 전체를 덮는 `role="dialog" aria-modal="true"` 상자가 선다(그 부품의 머리
+ * 주석에 소스 줄이 적혀 있다). 그 상자가 떠 있으면:
+ *   ① `clickOne` 이 글자를 눌러도 덮개가 먼저 받아 **도달이 실패**하고,
+ *   ② `OCCLUSION` 이 `elementFromPoint` 로 묻는 모든 점이 그 덮개를 집어
+ *      **화면 전체가 가려졌다**고 적는다.
+ * 둘 다 제품의 결함이 아니라 **자가 제 손으로 만든 상태**다.
+ *
+ * ★`[role="dialog"]` 만 보고 닫으면 안 된다 — 떠 있는 창(`ui/window/`)도 그
+ *  역할을 쓴다. 그래서 **우리 표식**(`[data-sr-cardhelp]`)이 든 것만 닫는다.
+ *  닫는 방법은 사람이 하는 그것과 같다: 덮개를 누른다(= 바깥 누름).
+ */
+export const CLOSE_HELP = `
+let n = 0;
+for (const el of document.querySelectorAll('[data-sr-cardhelp]')) {
+  const d = el.closest('[role="dialog"]');
+  if (d) { d.click(); n += 1; }
+}
+return n;
+`;
+
 /* ── 도달 절차를 브라우저 안에서 수행하는 글자들 ───────────────────────────── */
 
 /** `[role="tab"]` 중 그 라벨. 상단 내비의 같은 낱말을 집지 않는다. */

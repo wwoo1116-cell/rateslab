@@ -28,7 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { Session, newTab, sleep, until } from './cdp.mjs';
-import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
+import { CLOSE_HELP, HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 
 if (process.argv[2] === '--diff') {
   const [a, b] = [process.argv[3], process.argv[4]];
@@ -63,7 +63,7 @@ const only = (process.env.SAURON_ONLY || '').split(',').map((s) => s.trim()).fil
 const want = only.length ? SURFACES.filter((s) => only.some((o) => s.name.includes(o))) : SURFACES;
 
 const SCRAPE = String.raw`
-const CARD_SEL = '.sr-card, .sr-simcard, .sr-term-panel, [data-sr-card]';
+const CARD_SEL = '.sr-card, .sr-simcard, .sr-term-col, [data-sr-card]';
 const N = 24;
 
 const visible = (e) => {
@@ -182,6 +182,8 @@ for (const sc of want) {
       const got = await reach(s, sc.clicks, sleep,
         { expectWindow: sc.expectWindow, expectPanel: sc.expectPanel });
       await s.evaluate(HIDE_DEV_BADGE);
+      /* 열린 도움 패널은 **자가 만든 상태**다 — 재기 전에 닫는다(그 상수의 머리 주석). */
+      await s.evaluate(CLOSE_HELP);
       await sleep(400);
       const cards = await s.evaluate(SCRAPE);
       table[key] = { cards, note: got.ok ? '' : `도달 실패: ${got.missed.join(' · ')}` };

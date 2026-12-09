@@ -38,7 +38,7 @@ import { Session, newTab, closeTab, until } from './cdp.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 const PORT = process.env.CDP_PORT || 9222;
-import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
+import { CLOSE_HELP, HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 /* 표면 목록은 `measure/surfaces.mjs` **한 곳**이다 [2026-12-08].
    여기 서른다섯 줄이 손으로 적혀 있었고 `viewport911.mjs` 에 여덟 줄이 따로
    적혀 있었다 — 둘이 서로를 몰라 **반대 방향의 구멍**이 났다(그 파일 머리의
@@ -273,6 +273,8 @@ async function measureOne(s, pathname, clicks = [], want = 0, expectWindow = fal
   const missed = reached.missed;
   rest = await settle(s, { floor: 900 });
   await s.evaluate(HIDE_DEV_BADGE);
+  /* 열린 도움 패널은 **자가 만든 상태**다 — 재기 전에 닫는다(그 상수의 머리 주석). */
+  await s.evaluate(CLOSE_HELP);
   const probe = readFileSync(path.resolve(import.meta.dirname, 'probe.js'), 'utf8');
   await s.evaluate(probe + '\nreturn 1;');
   const out = await s.evaluate('return globalThis.__sauronProbe();');

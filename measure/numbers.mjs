@@ -36,7 +36,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { Session, newTab, sleep, until } from './cdp.mjs';
-import { HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
+import { CLOSE_HELP, HIDE_DEV_BADGE, SURFACES, reach } from './surfaces.mjs';
 
 /* ── 비교 모드 — 브라우저가 필요 없다 ──────────────────────────────────── */
 if (process.argv[2] === '--diff') {
@@ -86,7 +86,7 @@ const want = only.length ? SURFACES.filter((s) => only.some((o) => s.name.includ
 
 /** 브라우저 안에서 수를 긁는다. 카드 묶음은 DOM 조상으로 가른다. */
 const SCRAPE = String.raw`
-const CARD_SEL = '.sr-card, .sr-simcard, .sr-term-panel, [data-sr-card]';
+const CARD_SEL = '.sr-card, .sr-simcard, .sr-term-col, [data-sr-card]';
 /* 수 토큰 — 부호(−/-/+) + 자릿수(쉼표 허용) + 소수. **꼴을 그대로** 둔다:
    1,000 과 1000 은 다른 토큰이고, 그 차이가 「한 수량에 한 꼴」의 위반이다. */
 const NUM = /[−\-+]?\d[\d,]*(?:\.\d+)?/g;
@@ -180,6 +180,8 @@ for (const sc of want) {
       const got = await reach(s, sc.clicks, sleep,
         { expectWindow: sc.expectWindow, expectPanel: sc.expectPanel });
       await s.evaluate(HIDE_DEV_BADGE);
+      /* 열린 도움 패널은 **자가 만든 상태**다 — 재기 전에 닫는다(그 상수의 머리 주석). */
+      await s.evaluate(CLOSE_HELP);
       await sleep(400);
       const r = await s.evaluate(SCRAPE);
       /* 못 도달했거나 배색이 안 걸렸으면 **그렇게 적는다**. 조용히 통과시키면
