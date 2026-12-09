@@ -162,13 +162,22 @@ def _mr_history_read() -> list[dict]:
         sid, cond = row.get("id"), row.get("cond")
         if not sid or not cond:
             continue
+        #: ★시뮬은 **거래하는 아홉**만 돈다 [OWNER 2026-12-09] — 재기만 하는
+        #:  열여섯을 시뮬이 돌리면 「거래 안 하는 것의 손익」이 경로에 들어온다.
+        #:  근거는 `app/mr.py::TRADED_KINDS` 머리에.
+        if not mr_mod.is_traded(kinds[sid]):
+            continue
         leg = am._mr_plan_leg(sid, cond, accounting=False)
         out.append({"id": sid, "kind": kinds[sid], "cond": cond,
                     "dates": list(leg["dates"]), "vals": list(leg["vals"]),
                     "dirs": tuple(mr_mod.dirs_for(kinds[sid])["allowed"])})
-    if len(out) != 25:
-        raise SystemExit("MR 계열이 {}개예요 — 25개가 아니면 계획면 캐시를 다시 "
-                         "구워 주세요(`/api/mr/plan`).".format(len(out)))
+    #: 캐시는 스물다섯을 굽고(화면이 전부 읽는다) 여기서 아홉으로 줄어든다.
+    #: 그래서 세는 수는 **거래하는 계열 수**다 — 25 를 박아 두면 유니버스가
+    #: 바뀌는 날 「캐시를 다시 구워라」라는 **엉뚱한 지시**가 나온다.
+    if len(out) != len(mr_mod.TRADED_IDS):
+        raise SystemExit("거래 MR 계열이 {}개예요 — {}개가 아니면 계획면 캐시를 "
+                         "다시 구워 주세요(`/api/mr/plan`)."
+                         .format(len(out), len(mr_mod.TRADED_IDS)))
     return out
 
 

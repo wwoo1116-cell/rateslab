@@ -10,7 +10,7 @@
 ## 슬리브 셋과 그 원천
 
     RV        `scripts/pf0/adapter_rv`  — 크레딧 싼 3칸 매수 · **IRS 테너 매칭 헤지**
-    MR        `app.main._mr_plan_leg`   — 계획면 25계열 (라이브 MySQL)
+    MR        `pf0.mr_walkforward`      — **거래하는 BSS 아홉**, 조건은 전진 (라이브 MySQL)
     Momentum  `scripts/pf0/adapter_momentum` — 등록 IRS 50/50 · **읽기만, 재적합 없음**
 
 ★MR 만 PF0 원천이 아니다. PF0 의 MR(`03_data/krw-crs` BSS 9테너)은 손으로 받는
@@ -221,102 +221,72 @@ def momentum_sleeve() -> dict:
 
 
 def mr_sleeve(*, since: str) -> dict:
-    """MR 25계열 — **전부** 엔진 실가격이다 [2026-12-03 개정].
+    """MR — **거래하는 BSS 아홉**을, 조건을 **전진**으로 골라서 [OWNER 2026-12-09].
 
-    ## IRC-∗ / IRF-∗ 열두 계열이 연구 계산값에서 나왔다
+    ## 두 가지가 바뀌었다
 
-    `app/main.py::_mr_real_accounting` 은 `kind not in ("bss","fut","fsw")` 에서
-    `False` 를 돌려주고, 그 한 줄 때문에 커브 여덟·플라이 넷이 엔진 근사로
-    남아 `engineNote` 를 달고 있었다. **엔진은 그 상품을 안다 — id 만 다르다**
-    [OWNER 2026-12-03]: 접두어를 떼면 `3Y-10Y`·`2Y-5Y-10Y` 가 그대로
-    `backtest._legs_for` 의 스프레드·플라이다. 그 사상을 **부르는 쪽**
-    (`rateslab.mr_combo_engine`)에서 하므로 `app/` 는 한 글자도 안 바뀐다.
+    **① 유니버스.** 거래는 `mr.TRADED_KINDS` = `("bss",)` 뿐이다. 커브 여덟·
+    플라이 넷·선물 둘·퓨처스왑 둘은 **화면에 남지만 이 장부에 안 들어온다** —
+    거래도 북 손익도 없다. 까닭과 표본밖 수는 `app/mr.py::TRADED_KINDS` 머리에.
 
-    못 재는 계열이 생기면 **그 계열만** 연구 계산값으로 남고 `approxIds` 에
-    오른다 — 조용히 떨구지도, 지어내지도 않는다.
+    **② 조건을 고르는 창.** 종전에는 `.cache/mr-plan-1y-*.json` 의 `cond` 를
+    읽어 **3년 역사 전체에 오늘 고른 조건을 통째로 적용**했다. 그 `cond` 는
+    「마지막 1년 격자에서 1등」이라 고른 창과 채점한 창이 같다 — 화면의 손익이
+    「그 조건으로 벌었을 돈」이 아니라 「그 조건을 **알고 있었다면** 벌었을 돈」
+    이었다는 뜻이다. 지금은 `pf0.mr_walkforward` 가 폴드마다 **직전 252봉으로만**
+    채점해 고르고 **다음 63봉**을 거래한다. 구성·누수 방지는 그 모듈 머리에.
+
+    ⇒ 그래서 이 슬리브는 이제 **`.cache/mr-plan-1y-*.json` 을 안 읽는다.**
+      적재물이 캐시 없는 작업트리에서도 리포 + DB 만으로 재현된다.
 
     ## 성분은 **엔진이 봉에 실은 그 칸**이다
 
     실가격 회계는 `mtm·barCarry·barRolldown·barFunding·barCost` 를 싣고
-    (`_mr_real_accounting` 의 「줄이 가로로 더해진다」), 연구 회계는
-    `mtm·barCarry·barCost` 셋을 싣는다(`mrbacktest` — 「셋의 합이 dailyPnl」).
-    어느 쪽이든 **합이 그 봉의 손익**이라 폭포가 닫힌다. 그 항등을 이 함수가
-    봉마다 실제로 잰다(`assert`) — 엔진이 칸을 하나 더 실으면 여기서 터진다.
+    (`_mr_real_accounting` 의 「줄이 가로로 더해진다」), 엔진 근사는
+    `mtm·barCarry·barCost` 셋을 싣는다. 어느 쪽이든 **합이 그 봉의 손익**이라
+    폭포가 닫힌다. 그 항등은 `mr_walkforward.one_series` 가 봉마다 `assert` 로
+    잰다 — 엔진이 칸을 하나 더 실으면 거기서 터진다.
+
+    `since` 는 이제 **자르는 데만** 쓴다(전진 창의 시작은 자료가 정한다).
     """
-    from app import main as app_main
-    from app import mrplan as mrp
+    from scripts.pf0 import mr_walkforward as wf
     from scripts.pf0 import rateslab as rl
 
-    #: 봉 → 성분 → 돈(비용 전) · 봉 → 비용(음수) · 봉 → 총 DV01
-    by: dict[str, dict[str, float]] = {}
-    cost: dict[str, float] = {}
-    dv01: dict[str, float] = {}
-    ids: list[str] = []
-    real_ids: list[str] = []
-    approx_ids: list[str] = []
-    blocked: dict[str, str] = {}
-    for f in sorted(CACHE_DIR.glob("mr-plan-1y-*.json")):
-        row = (json.loads(f.read_text(encoding="utf-8")).get("payload") or {})
-        sid, cond = row.get("id"), row.get("cond")
-        if not sid or not cond:
-            continue
-        ids.append(sid)
-        leg = app_main._mr_plan_leg(sid, cond, accounting=True)
-        pts = leg["r"]["points"]
-        real = bool(leg["real"])
-        comb = None
-        if not real and leg["kind"] in rl.MR_COMBO:
-            try:
-                comb, _d = rl.mr_combo_engine(sid, leg["kind"], leg["r"],
-                                              since=since, notional=mrp.NOTIONAL)
-            except rl.BlockedLeg as exc:
-                blocked[sid] = str(exc)
-            else:
-                real = True
-        (real_ids if real else approx_ids).append(sid)
-        #: DV01 은 **회계와 무관**하다 — 「그 봉에 얼마를 들고 있었나」다.
-        #: 명목 노브가 ₩/bp 라 `|포지션| × 노브` 가 그대로 그 계열의 DV01 이다.
-        for p in pts:
-            d = p["date"]
-            dv01[d] = dv01.get(d, 0.0) + abs(int(p["position"])) * mrp.NOTIONAL
-        if comb is not None:
-            for d in comb.index:
-                cur = by.setdefault(d, {})
-                for b in rl.BUCKETS:
-                    if b in comb.columns:
-                        cur[b] = cur.get(b, 0.0) + float(comb.at[d, b])
-                cost[d] = cost.get(d, 0.0) + float(comb.at[d, "cost"])
-            continue
-        for p in pts:
-            d = p["date"]
-            cur = by.setdefault(d, {})
-            tot = 0.0
-            for src, b in (("mtm", "rate"), ("barCarry", "carry"),
-                           ("barRolldown", "rolldown"), ("barFunding", "funding")):
-                v = float(p.get(src) or 0.0)
-                tot += v
-                if v:
-                    cur[b] = cur.get(b, 0.0) + v
-            c = float(p["barCost"])
-            cost[d] = cost.get(d, 0.0) + c
-            # ★성분의 합이 그 봉의 손익과 **같아야 한다**. 안 같으면 엔진이 이
-            #  파일이 모르는 칸을 실은 것이고, 그대로 두면 폭포가 조용히 안 닫힌다.
-            assert abs(tot + c - float(p["dailyPnl"])) < 1e-6, (sid, d, tot, c)
-    if not ids:
-        raise SystemExit("MR 계획면 캐시가 없습니다 — `/api/mr/plan` 을 먼저 열어 주세요.")
-    dates = sorted(by)
-    names = [b for b in rl.BUCKETS if any(b in c for c in by.values())]
+    sl = wf.sleeve()
+    by, cost, dv01 = sl["by"], sl["cost"], sl["dv01"]
+    if not sl["ids"]:
+        raise SystemExit("거래하는 MR 계열이 없습니다 — `mr.TRADED_KINDS` 를 보세요.")
+    #: 전진 창이 시작되는 날은 자료가 정한다(252+130봉 뒤). `since` 보다 늦으면
+    #: 늦는 쪽이 이긴다 — 없는 날을 0 으로 지어내지 않는다.
+    dates = sorted(d for d in by if d >= since)
+    if not dates:
+        raise SystemExit(
+            "전진 표본밖 구간이 %s 뒤에 없습니다 — 자료가 %d봉이면 첫 표본밖 봉은 "
+            "%d봉 뒤예요." % (since, wf.BARS + wf.WARM, wf.BARS + wf.WARM))
+    names = [b for b in rl.BUCKETS if any(b in by[d] for d in dates)]
+    w = sl["window"]
     return {
         "key": "mr", "label": "MR",
-        "sub": "평균회귀 25계열 동일가중 — 조건은 2025-12-02~2026-12-02 격자에서 고름(표본내)",
+        "sub": ("평균회귀 BSS %d계열 동일가중 — 조건을 **전진**으로 고름"
+                "(폴드마다 직전 %d봉으로만 채점 · 다음 %d봉을 거래)"
+                % (len(sl["ids"]), w["bars"], w["step"])),
         "dates": dates,
         "buckets": {b: [by[d].get(b, 0.0) for d in dates] for b in names},
         "cost1": [cost.get(d, 0.0) for d in dates],
         "dv01": [dv01.get(d, 0.0) for d in dates],
-        "n": len(ids),
-        "realIds": real_ids,
-        "approxIds": approx_ids,
-        "blocked": blocked,
+        "n": len(sl["ids"]),
+        "realIds": sl["realIds"],
+        "approxIds": sl["approxIds"],
+        "blocked": {},
+        #: 화면이 「이 수가 어떻게 골라졌나」를 말할 수 있게.
+        "selection": {
+            "mode": "walk-forward",
+            "scoreBars": w["bars"], "warmBars": w["warm"], "stepBars": w["step"],
+            "cells": w["cells"], "rankKey": w["rank"],
+            "flattenCost": sl["flattenCost"],
+            "folds": sum(p["nFolds"] for p in sl["perSeries"]),
+            "cellChanges": sum(p["cellChanges"] for p in sl["perSeries"]),
+        },
     }
 
 
@@ -587,10 +557,13 @@ def build() -> dict:
         "generated": dt.date.today().isoformat(),
         "mode": "backtest",
         #: 손익을 **누가 셌는가** — 이 면의 수는 데스크의 Rateslab 엔진이 센 것이다
-        #: (`cashbond.book_recon` · `backtest.book_recon` · MR 은 실가격 회계 +
-        #: 커브·플라이 열둘은 `rateslab.mr_combo_engine`).
+        #: (`cashbond.book_recon` · `backtest.book_recon` · MR 은 실가격 회계).
         "engine": "rateslab",
+        #: ★**슬리브마다 표본내·표본밖이 다르다** [2026-12-09]. 한 깃발로 적으면
+        #:  어느 쪽이든 거짓이 된다 — MR 은 이제 조건을 전진으로 고르고(표본밖),
+        #:  RV·Momentum 은 등록된 규칙을 되돌려 세운 재현이다(표본내, 재적합 없음).
         "inSample": True,
+        "inSampleBySleeve": {"rv": True, "momentum": True, "mr": False},
         "window": {"start": dates[0], "end": dates[-1], "days": len(dates),
                    "floor": FLOOR},
         "dates": dates,
@@ -640,15 +613,18 @@ def build() -> dict:
                         "카드·기타금융)가 `rv.SPREAD_BASE` 에서 KDB 대비로 묶여 있어요. "
                         "북에는 앵커 **다리가 없어요**(크레딧 매수 + IRS 페이뿐이에요) "
                         "— 현금채권은 매수만 되니까 국고 매도 다리는 애초에 못 세워요."),
-            "mrEngine": ("MR 25계열이 **전부** 엔진 실가격이에요. 커브 여덟·플라이 "
-                         "넷은 `_mr_real_accounting` 이 안 받는 종류라 연구 계산값이었는데, "
-                         "엔진이 그 상품을 **접두어를 뗀 id**(`3Y-10Y`·`2Y-5Y-10Y`)로 "
-                         "이미 알고 있어서 그 사상만 부르는 쪽에서 했어요 — 가치 산술은 "
-                         "한 글자도 안 바꿨어요."),
-            "mrSelection": ("MR 조건은 2025-12-02~2026-12-02 격자에서 골랐어요. 창이 "
-                            "그보다 앞까지 가니 앞 구간은 **미래를 본 문턱**으로 돈 거예요."),
+            "mrEngine": ("MR 은 **거래하는 BSS 아홉**이에요. 아홉 전부 엔진 실가격으로 "
+                         "값매겨요 — 폴드마다 고른 칸의 시뮬 위에 `_mr_real_accounting` 을 "
+                         "얹어서, **언제**는 엔진이 **얼마**는 실가격이 정해요. 커브 여덟·"
+                         "플라이 넷·선물 둘·퓨처스왑 둘은 화면에 남지만 이 장부에는 "
+                         "**안 들어와요**(거래도 북 손익도 없어요)."),
+            "mrSelection": ("MR 조건은 **전진**으로 골라요 — 폴드마다 **직전 252봉으로만** "
+                            "144칸을 채점해 1등을 고르고, 그 칸으로 **다음 63봉**을 "
+                            "거래해요. 채점한 구간과 거래한 구간이 겹치지 않으니 이 수는 "
+                            "**미래를 안 본 수**예요. 폴드 끝에 열린 다리는 다음 폴드가 "
+                            "안 받아서 청산 비용을 한 번 더 물어요."),
             "mrSource": ("MR 만 PF0 원천이 아니에요 — PF0 의 MR 레인이 2026-09-16 에 "
-                         "멈춰서, 「오늘까지」를 지키려고 Rateslab 25계열을 썼어요."),
+                         "멈춰서, 「오늘까지」를 지키려고 Rateslab 계열을 썼어요."),
             "momentumFresh": ("모멘텀은 등록된 북이 **둘**이에요. 여기 쓴 것은 "
                               "**IRS 3Y/10Y** 슬리브(2026-09-15 동결)예요 — 국채선물 "
                               "북(`app/momentum.py`)은 2026-09-08 동결일 이후를 "

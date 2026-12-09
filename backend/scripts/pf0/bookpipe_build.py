@@ -44,6 +44,7 @@ BACKEND = os.path.join(REPO, "backend")
 #  빗나가 화면에 「BD 1Y」가 섰다(실측 2026-12-04). 한 줄로 못 박는다.
 sys.path.insert(0, BACKEND)
 
+from app import mr as mr_mod  # noqa: E402  (거래하는 종류 술어)
 from app.creditmatrix import TENOR_YEARS  # noqa: E402  (만기 천장 판정용)
 from pf0 import bookpipe as bp  # noqa: E402
 # 주 시작 색인은 **이미 있는 것**을 쓴다 — `allocate.week_starts` 는 ISO 주로 가르고
@@ -126,7 +127,8 @@ MARKET_SIGMA_BP = 5.0
 #:  RV 는 크레딧 쪽이라(편도 2bp) 따로 둔다 — 비용이 다르고 상쇄되지도 않는다.
 ORDER_INST = {"rv": "CREDIT", "mr": "IRS", "momentum": "IRS"}
 
-#: MR 25계열의 오늘 밴드 상태와 단위명목 다리 — **한 번만** 읽는다(파일 25개).
+#: MR 계열의 오늘 밴드 상태(**25계열 전부** — 화면이 커브를 통째로 읽는다)와
+#: 단위명목 다리 DV01(**거래하는 아홉만** — `mr.TRADED_KINDS`). 한 번만 읽는다.
 MR_BARS: list[dict] = []
 MR_UNIT_LEGS: dict[str, float] = {}
 MR_WHY: str | None = None
@@ -739,7 +741,11 @@ MR_PLAN_GLOB = ".cache/mr-plan-1y-*.json"
 
 
 def load_mr_series() -> tuple[list[dict], dict[str, float], str | None]:
-    """MR 25계열의 **오늘 밴드 상태**와 그것이 함의하는 **다리별 DV01**.
+    """MR 의 **오늘 밴드 상태**와 그것이 함의하는 **다리별 DV01**.
+
+    ★상태는 **25계열 전부**, DV01 은 **거래하는 아홉만**이다 [OWNER 2026-12-09] —
+    거래도 북 손익도 없는 계열이 DV01 을 보태면 한도·여력이 거래하지 않는 자리를
+    재게 된다. 까닭은 `app/mr.py::TRADED_KINDS` 머리에.
 
     ## MR 내부는 한 글자도 안 바꾼다 — **읽기만 한다**
 
@@ -782,8 +788,13 @@ def load_mr_series() -> tuple[list[dict], dict[str, float], str | None]:
         hold = 1.0 if st == "below" else (-1.0 if st == "above" else 0.0)
         state = ("held" if hold else
                  ("waiting" if str(st).startswith("reentry") else "none"))
-        bars.append({"series": sid, "z": float(pay.get("z") or 0.0), "state": state})
-        if hold:
+        #: ★`bars` 는 **스물다섯 전부**(화면이 커브를 통째로 읽는 자리다).
+        #:  `legs` 는 **거래하는 아홉만** — 거래도 북 손익도 없는 계열이 DV01 을
+        #:  보태면 한도·여력이 거래하지 않는 자리를 재게 된다 [OWNER 2026-12-09].
+        #:  근거는 `app/mr.py::TRADED_KINDS` 머리에.
+        bars.append({"series": sid, "z": float(pay.get("z") or 0.0), "state": state,
+                     "traded": mr_mod.is_traded(kind)})
+        if hold and mr_mod.is_traded(kind):
             for leg, v in mr_leg_dv01(sid, kind, hold).items():
                 legs[leg] = legs.get(leg, 0.0) + v
     bars.sort(key=lambda b: b["series"])

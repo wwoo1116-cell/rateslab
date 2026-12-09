@@ -350,6 +350,12 @@ def score(dates: list[str], points: list[dict], trades: list[dict],
         "recovered": recovered,
         "winRate": _r(win_rate, 4),
         "numTrades": len(wt),
+        # ★**승률 옆에는 건수와 구간이 같이 서야 한다** [OWNER 2026-12-09].
+        #  실측: 25계열 가운데 **열셋이 승률 1.00** 인데 그 건수가
+        #  1,1,1,1,2,2,2,2,3,4,4,4,7 이었다. n=1 의 「100%」는 95% 구간이
+        #  [0.21, 1.00] 이라 **아무것도 말하지 않는다**. 구간 없이 1.00 만
+        #  적으면 화면이 거짓말을 한다.
+        "winCI95": _wilson(len(wins), len(wt)),
         # 이 구간 누적 손익의 **성분** [OWNER 2026-09-09]. 구간 카드 안에 있어야
         # 화면의 분해가 옆 칸들과 같은 구간을 말한다 — 전체 기간의 분해를 구간
         # 카드 옆에 세우면 두 칸이 딴 구간의 수다(이 모듈 §구간의 그 규율).
@@ -357,6 +363,23 @@ def score(dates: list[str], points: list[dict], trades: list[dict],
         "breakevenCostMult": _r(mult, 3),
         "breakevenCostBp": _r(cost_bp * mult if mult is not None else None, 3),
     }
+
+
+def _wilson(k: int, n: int, z: float = 1.96) -> list[float] | None:
+    """승률의 **95% 구간**(Wilson). `n=0` 이면 `None`.
+
+    왜 Wilson 인가: 정규근사(`p ± z√(p(1−p)/n)`)는 `p` 가 0 이나 1 일 때 폭이
+    **0 으로 찌그러진다** — 즉 「1건 1승」에 「100%, ±0」을 적는다. 이 화면에서
+    제일 자주 나오는 꼴이 바로 그것이라(열세 계열이 1.00), 그 자리에서 거짓이
+    되는 식을 쓸 수 없다. Wilson 은 `n=1, k=1` 에서 **[0.21, 1.00]** 을 준다.
+    """
+    if not n:
+        return None
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return [round(max(0.0, c - h), 3), round(min(1.0, c + h), 3)]
 
 
 def _r(v: float | None, nd: int) -> float | None:
