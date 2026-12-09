@@ -122,7 +122,7 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
           여기 섰다(D-32 ①). 그 문장이 없어진 것이 아니라 **자리가 바뀌었다** —
           카드 머리 오른끝의 단추가 그 내용을 연다(`src/help/cards.ts`). */}
       {/* 위로 붙인다 — 가운데 정렬이라 패널 위쪽 3분의 1이 비어 있었다. */}
-      <HStack style={{ gap: 14, flexShrink: 0 }} alignItems="flex-start">
+      <HStack style={{ gap: 12, flexShrink: 0 }} alignItems="flex-start">
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ flexShrink: 0 }}
           aria-hidden="true">
           <g transform={`rotate(-90 ${C} ${C})`}>
@@ -168,7 +168,7 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
       {/* 목업: 긴 문단이 아니라 **짧은 줄**이다. 앞판은 네 줄짜리 설명이 패널
           절반을 먹었다(오너 지적). 적재물의 긴 글은 안 쓰고, 수만 세운다. */}
       <Box style={{ flexGrow: 1 }} />
-      <Box alignItems="baseline" style={{ gap: 10, flexShrink: 0, whiteSpace: 'nowrap' }}>
+      <Box alignItems="baseline" style={{ gap: 8, flexShrink: 0, whiteSpace: 'nowrap' }}>
         <Text as="span" font="legal" color="fgMuted">배수</Text>
         <Text as="span" font="label2">{plain(data.kpi.riskMult, 2)}</Text>
         <Box style={{ flexGrow: 1 }} />
@@ -179,7 +179,7 @@ function AllocationPanel({ data }: { data: CombinedPayload }) {
       </Box>
       {/* 목업의 셋째 줄 — 교체 건수. 없으면 안 그린다(0 을 지어내지 않는다). */}
       {data.allocation.replaceCount != null ? (
-        <Box alignItems="baseline" style={{ gap: 10, flexShrink: 0, whiteSpace: 'nowrap' }}>
+        <Box alignItems="baseline" style={{ gap: 8, flexShrink: 0, whiteSpace: 'nowrap' }}>
           <Text as="span" font="legal" color="fgMuted">교체</Text>
           <Text as="span" font="legal">{`${data.allocation.replaceCount}건`}</Text>
         </Box>
@@ -282,13 +282,13 @@ function PnlPanel({ data, bodyH, range }: {
           제목·라벨·수·그림만 진다」]. 종전에는 적재물이 짠 「왜 이것인가」 한 줄이
           여기 섰다(D-32 ①). 그 문장이 없어진 것이 아니라 **자리가 바뀌었다** —
           카드 머리 오른끝의 단추가 그 내용을 연다(`src/help/cards.ts`). */}
-      <HStack alignItems="center" style={{ gap: 10, flexShrink: 0, flexWrap: 'nowrap' }}>
-        <Box alignItems="center" style={{ gap: 5 }}>
+      <HStack alignItems="center" style={{ gap: 8, flexShrink: 0, flexWrap: 'nowrap' }}>
+        <Box alignItems="center" style={{ gap: 4 }}>
           <span style={{ width: 11, height: 2, background: 'var(--color-fg)', flexShrink: 0 }} />
           <Text as="span" font="legal" color="fgMuted">결합 북</Text>
         </Box>
         {STRATEGY_KEYS.map((k) => (
-          <Box key={k} alignItems="center" style={{ gap: 5 }}>
+          <Box key={k} alignItems="center" style={{ gap: 4 }}>
             <span style={{ width: 11, height: 2, background: STRAT_COLOR[k], flexShrink: 0 }} />
             <Text as="span" font="legal" color="fgMuted">{STRATEGY_LABEL[k]}</Text>
           </Box>
@@ -454,10 +454,10 @@ function MonthlyStackPanel({ data, range }: { data: CombinedPayload; range: Char
 
   return (
     <VStack style={{ height: '100%', gap: 6 }}>
-      <HStack style={{ gap: 14, flexShrink: 0 }}>
+      <HStack style={{ gap: 12, flexShrink: 0 }}>
         {barKeys.map((k) => <StratDot key={k} strategy={k} label={STRATEGY_LABEL[k]} />)}
         {hasUnused ? (
-          <Box alignItems="center" style={{ gap: 5, whiteSpace: 'nowrap' }}>
+          <Box alignItems="center" style={{ gap: 4, whiteSpace: 'nowrap' }}>
             <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--sr-control)', flexShrink: 0 }} />
             <Text as="span" font="legal" color="fgMuted">미사용</Text>
           </Box>
@@ -746,8 +746,8 @@ function BookSummaryStrip({ data }: {
            안쪽 끝이 8px 어긋났고, 그것이 「폭이 다른 KPI 띠 둘」로 보였다.
            `justifyContent: space-between` 도 같이 걷는다 — 칸을 양끝으로 밀면
            띠마다 칸 간격이 달라져 두 띠의 세로선이 안 맞는다. */
-        paddingLeft: 14,
-        paddingRight: 14,
+        paddingLeft: 12,
+        paddingRight: 12,
       }}
     >
       {groups.map((g, i) => (

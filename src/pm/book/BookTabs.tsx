@@ -79,7 +79,7 @@ export function BookTabs() {
             둔다 — `role="tablist"`/`role="tab"` 은 그대로 지켜서 키보드와
             시험이 전과 같이 집는다. */}
         <div role="tablist" aria-label="화면"
-             style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
+             style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
           {TABS.map((o) => {
             const on = o.value === tab;
             return (

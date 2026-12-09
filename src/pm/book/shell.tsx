@@ -305,7 +305,7 @@ function Spark({ values, tone, big }: {
  *  색은 안 쓴다 — 이 줄에서 색을 가지는 것은 수뿐이다. */
 export function AsOfTag({ date }: { date: string }) {
   return (
-    <Box alignItems="baseline" style={{ gap: 5, whiteSpace: 'nowrap' }}>
+    <Box alignItems="baseline" style={{ gap: 4, whiteSpace: 'nowrap' }}>
       <Text as="span" font="legal" color="fgMuted">기준일</Text>
       <span className="sr-num" style={{ fontVariantNumeric: 'tabular-nums', fontSize: 13, fontWeight: 600 }}>
         {date}
@@ -341,8 +341,8 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
         rowGap: 4,
         background: 'var(--sr-card)',
         border: '1px solid var(--sr-hairline, var(--color-bgLine))',
-        paddingLeft: 14,
-        paddingRight: 14,
+        paddingLeft: 12,
+        paddingRight: 12,
       }}
     >
       {items.map((k, i) => (
@@ -351,7 +351,7 @@ export function KpiStrip({ items, right }: { items: readonly Kpi[]; right?: Reac
           flexDirection="column"
           justifyContent="center"
           style={{
-            paddingRight: 20,
+            paddingRight: 16,
             paddingLeft: i === 0 ? 0 : 20,
             borderLeft: i === 0 ? undefined : '1px solid var(--sr-hairline, var(--color-bgLine))',
             whiteSpace: 'nowrap',
@@ -536,7 +536,7 @@ export function Gauge({ label, pct, value, marks = [20, 80], tone, note }: {
   note?: string;
 }) {
   return (
-    <Box flexDirection="column" style={{ gap: 3, minWidth: 0 }}>
+    <Box flexDirection="column" style={{ gap: 2, minWidth: 0 }}>
       <Box alignItems="baseline" style={{ gap: 6, whiteSpace: 'nowrap' }}>
         <Text as="span" font="legal" color="fgMuted">{label}</Text>
         <Box style={{ flexGrow: 1 }} />
@@ -588,7 +588,7 @@ export function irsWord(s: string): string {
 /** 전략 색 점 + 이름. 범례와 표의 첫 칸이 같은 것을 쓴다. */
 export function StratDot({ strategy, label }: { strategy: StrategyKey; label: string }) {
   return (
-    <Box alignItems="center" style={{ gap: 5, whiteSpace: 'nowrap' }}>
+    <Box alignItems="center" style={{ gap: 4, whiteSpace: 'nowrap' }}>
       <span style={{ width: 8, height: 8, borderRadius: 2, background: STRAT_COLOR[strategy], flexShrink: 0 }} />
       <Text as="span" font="legal" color="fg">{label}</Text>
     </Box>

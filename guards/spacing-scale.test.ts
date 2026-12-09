@@ -294,17 +294,26 @@ function inlineSpacing(files: string[] = tsxFiles): InlineHit[] {
   return hits;
 }
 
-/** 2026-12-09 실측. **늘 수 없다.** 줄었으면 내려 적어 주세요(강제는 아닙니다). */
-const BOOK_INLINE_CEILING = 54;
+/** 2026-12-09 실측 **52**(종전 54). **늘 수 없다.** 줄었으면 내려 적어 주세요.
+ *
+ *  ★이 수는 「계단 밖 값이 몇 개냐」가 아니라 **「인라인 간격이 몇 군데냐」**다.
+ *   2026-12-09 에 `src/pm/book` 의 계단 밖 열일곱(18·20·14·10·5·3)을 계단으로
+ *   옮겼지만(→16·16·12·8·4·2) **수는 안 줄었다** — 옮긴 것이지 없앤 것이 아니다.
+ *   줄어든 둘은 도움 단추가 기존 `gap` 안으로 들어가며 생긴 몫이다. */
+const BOOK_INLINE_CEILING = 52;
 
 describe('인라인 style 의 간격도 계단 위에 선다 — 래칫', () => {
   it('검사할 소스를 실제로 찾았다 — 스코프가 비면 아래가 공짜로 통과한다', () => {
     expect(inlineSpacing().length).toBeGreaterThan(20);
   });
 
-  it('`src/pm/book` **밖**의 인라인 간격은 전부 계단 값이다', () => {
+  /* ★2026-12-09: `src/pm/book` 의 **면제를 걷었다**(조이는 쪽이라 하드라인에 안
+     걸린다). 종전에는 그 폴더만 계단 밖 값을 허용했고, 그래서 Portfolio Trading 이
+     옆 탭들과 **다른 간격 체계**로 서 있었다 — 오너가 「한 제품처럼 안 보인다」고
+     짚은 자리가 거기다. 열일곱을 계단으로 옮겨서 이제 **리포 전체가 한 계단**이다. */
+  it('인라인 간격은 **리포 전체가** 계단 값이다 (`src/pm/book` 포함)', () => {
     const bad = inlineSpacing()
-      .filter((h) => !h.book && !SCALE.has(Math.abs(h.value)))
+      .filter((h) => !SCALE.has(Math.abs(h.value)))
       .map((h) => `${h.file}  ${h.prop}: ${h.value}`);
     expect(
       bad,
