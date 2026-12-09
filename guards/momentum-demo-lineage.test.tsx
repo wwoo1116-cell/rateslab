@@ -193,10 +193,29 @@ describe('Momentum 개정면 — 수의 출처', () => {
     }
   });
 
-  it('누적 손익의 끝이 **일별의 합**이다 — 선이 다른 계열을 그리지 않는다', () => {
+  /* ★**두 적재물이 덮는 날까지만 견준다** [OWNER 2026-12-10 재조준].
+   *
+   * 이 명제는 「선이 다른 계열을 그리지 않는다」다. 그런데 종전 식은
+   * `HIST` 의 마지막 날 누적을 `PNL` **전체**의 합과 견줬고, 그래서 두
+   * 적재물의 **지평이 하루라도 어긋나면** 명제와 무관하게 빨개졌다.
+   *
+   * 실제로 그렇게 됐다(2026-12-09): 다시 굽기가
+   * `portfolio-backtest.json` 을 **12-08** 로 밀었는데
+   * `src/momentum/history.json`(← `sleeve_execution_daily.csv`, 예약 작업이
+   * 쓴다)은 **12-07** 에 머물렀다. 차는 정확히 그 하루
+   * (**24,066.107135원**)였고 — 즉 곡선은 **같았다**.
+   *
+   * 그래서 겹치는 구간으로 자른다. 자른 뒤에는 **근사가 아니라 정확히**
+   * 같아야 한다(종전은 `toBeCloseTo(.., 1)` 였다) — 같은 곡선이라면
+   * 같은 수를 더한 것이므로 느슨할 까닭이 없다. **조이는 쪽이다.** */
+  it('겹치는 날까지의 누적이 **일별의 합과 정확히** 같다 — 선이 다른 계열을 그리지 않는다', () => {
+    const lastShared = HIST.dates[HIST.dates.length - 1] as string;
+    const shared = PNL.dates.filter((d) => d <= lastShared);
+    /* 겹치는 구간이 실제로 있어야 한다 — 비면 아래가 공짜로 통과한다. */
+    expect(shared.length).toBeGreaterThan(100);
+    const total = shared.reduce((a, _d, i) => a + (PNL.daily[i] ?? 0), 0);
     const cum = cumPnlByDate(HIST.dates);
-    const total = PNL.daily.reduce((a, b) => a + b, 0);
-    expect(cum[cum.length - 1] as number).toBeCloseTo(total, 1);
+    expect(cum[cum.length - 1] as number).toBe(total);
     /* 손익 계열이 시작하기 전은 **`null`** 이다 — 0 이 아니다(없는 것과 0 은 다르다). */
     expect(cum[0]).toBeNull();
   });

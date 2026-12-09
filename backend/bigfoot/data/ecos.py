@@ -15,6 +15,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from bigfoot.data import cachewrite
 import requests
 from statsmodels.tsa.ar_model import AutoReg
 from statsmodels.tsa.filters.hp_filter import hpfilter
@@ -170,9 +172,12 @@ def fetch_ecos(name: str) -> pd.DataFrame:
         print(f"[warn] fetch failed for {name} ({e}); using cache")
         return _read_cache(cache, name)
     df = pd.DataFrame(rows)[["TIME", "DATA_VALUE"]]
-    df["retrieved_at"] = date.today().isoformat()
-    df.to_csv(cache, index=False, encoding="utf-8-sig")
-    return df
+    #: ★**자료가 안 바뀐 날에는 파일을 안 건드린다** [OWNER 2026-12-10].
+    #:  종전에는 `retrieved_at` 을 전 행에 다시 찍어서, 값이 하나도 안 바뀐
+    #:  날에도 추적 CSV 가 통째로 더러워졌다(실측: ktb2y 1,414행 중 새 자료는
+    #:  두 줄). 규칙과 자가점검은 `bigfoot/data/cachewrite.py` 머리에.
+    return cachewrite.write_if_changed(
+        df, cache, ["TIME", "DATA_VALUE"], encoding="utf-8-sig")
 
 
 def _read_cache(cache: Path, name: str, forced: bool = False) -> pd.DataFrame:

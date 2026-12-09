@@ -162,7 +162,25 @@ if ($c.ok) {
 
   $legs = $c.body.limits.mrLegs
 
-  Say ($legs -and $legs.Count -ge 1) "MR 테너 다리가 실려 있다" $(if ($legs) { "$($legs.Count) 다리 · 최대 {0:N0}" -f (($legs | ForEach-Object { [math]::Abs([double]$_.dv01) } | Measure-Object -Maximum).Maximum) } else { "없음" })
+  # ★이 줄을 **BSS 에서 걸리게** 재조준했다 [OWNER 2026-12-10].
+  #
+  #  종전에는 「다리가 한 개 이상 있다」만 봤고, `mr_tenor_legs` 가 테너
+  #  바구니를 **서명합**으로 모았다. BSS 한 건은 같은 테너의 반대 방향 둘이라
+  #  그 합이 **정확히 0** 이 되어 다리가 하나도 안 실렸다 — 그래서 MR 을 BSS 로
+  #  좁힌 날 이 줄이 「없음」으로 빨개졌고, 더 나쁜 것은 **테너 다리 한도가
+  #  한 번도 안 걸리고 있었다**는 사실이다(실측: 세 비용 배수 전부 legs=0,
+  #  MR 비중이 0.625 로 무검열).
+  #
+  #  이제 바구니는 총량(Σ|다리|)이고, 그래서 이 줄은 셋을 본다:
+  #    ① 다리가 실린다  ② 전부 **양수**(상쇄가 없었다는 증거)
+  #    ③ 전부 **한도 안**  — 한도 값은 한 자도 안 바꿨다.
+  #  실측 2026-12-10: `2Y 30,000,000 / 30,000,000 = 100.0%` 로 **딱 걸려서**
+  #  MR 비중이 0.625 → 0.4185 로 깎였다(위험 예산 20.65%p 가 unused 로 남았다).
+  $legOk = $legs -and $legs.Count -ge 1
+  $legGross = $legOk -and -not ($legs | Where-Object { [double]$_.dv01 -le 0 })
+  $legOver = @($legs | Where-Object { [math]::Abs([double]$_.dv01) -gt [double]$_.limit })
+  $legWorst = if ($legOk) { ($legs | ForEach-Object { [math]::Abs([double]$_.dv01) / [double]$_.limit } | Measure-Object -Maximum).Maximum } else { 0 }
+  Say ($legOk -and $legGross -and $legOver.Count -eq 0) "MR 테너 다리가 한도 안에 실린다" $(if ($legOk) { "{0} 다리 · 최대 {1:P1} of 한도 · 전부 총량>0 {2}" -f $legs.Count, $legWorst, $(if ($legGross) { "예" } else { "**아니오 — 상쇄가 남았어요**" }) } else { "없음 — 바구니가 상쇄됐어요(서명합 버그)" })
 
 
 

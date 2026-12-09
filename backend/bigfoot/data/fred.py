@@ -6,6 +6,8 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+
+from bigfoot.data import cachewrite
 import requests
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,8 +46,10 @@ def fetch_fred(series_id: str) -> pd.Series:
                 "file_type": "json"}, timeout=30)
             obs = r.json()["observations"]
             df = pd.DataFrame(obs)[["date", "value"]]
-            df["retrieved_at"] = date.today().isoformat()
-            df.to_csv(cache, index=False)
+            #: ★자료가 안 바뀐 날에는 파일을 안 건드린다 —
+            #:  `ecos.fetch_ecos` 와 같은 까닭이다
+            #:  (`bigfoot/data/cachewrite.py` 머리).
+            cachewrite.write_if_changed(df, cache, ["date", "value"])
         except (requests.RequestException, KeyError, RuntimeError) as e:
             # `RuntimeError` 가 있는 이유: 키가 없는 것(`FredDataError`)도
             # 네트워크가 막힌 것과 같은 등급이다. 캐시가 있으면 굽는다.
