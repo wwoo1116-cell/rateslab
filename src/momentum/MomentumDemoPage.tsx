@@ -46,6 +46,7 @@ import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
+import { CardHelp } from '@/ui/CardHelp';
 import { TimeChart, useStackedScales, type TimeLine } from '@/chart/TimeChart';
 import type { LwPalette } from '@/chart/palette';
 import { BacktestUnavailable } from '@/lib/api';
@@ -419,6 +420,13 @@ export function MomentumDemoPage() {
             <VStack gap={0} paddingX={2} paddingTop={1.5} paddingBottom={0.5} width="100%" minWidth={0}>
               <HStack gap={1} alignItems="baseline" width="100%" flexWrap="wrap">
                 <Text font="legal" as="span" color="fgMuted" noWrap>지금 포지션</Text>
+                {/* ★이 카드는 머리를 손으로 짰다(제목이 값과 한 줄이라) —
+                    그래서 단추를 공유 부품이 아니라 이 줄 **오른끝**에 둔다.
+                    자리는 다른 카드와 같다. `flexWrap` 이 켜져 있어 좁아지면
+                    단추가 값과 함께 다음 줄로 내려간다 — 잘리지 않는다. */}
+                <Box style={{ marginInlineStart: 'auto' }}>
+                  <CardHelp id="mom.position" title="지금 포지션" />
+                </Box>
                 <Text font="title3" as="p" noWrap>
                   {legs.length === 0
                     ? '보유 없음'
@@ -548,6 +556,7 @@ export function MomentumDemoPage() {
             <VStack className="sr-card" flexShrink={0} width="100%" minWidth={0}>
               <CardHead
                 title="오늘 판단"
+                helpId="mom.today"
                 detail={`${sheet.asof ?? ''} 종가 기준 · 추세 다섯 룩백과 거시 테마 넷을 50/50 으로 섞어요.`}
                 aside={<Text font="legal" as="span" color="fgMuted" noWrap>{sheet.asof ?? ''}</Text>}
               />
@@ -653,6 +662,7 @@ export function MomentumDemoPage() {
             <VStack className="sr-card" flexShrink={0} width="100%" minWidth={0}>
               <CardHead
                 title="거래 기록"
+                helpId="mom.trades"
                 detail="줄을 누르면 왼쪽 그림 셋이 그 테너·그 날로 가요."
                 aside={<Text font="legal" as="span" color="fgMuted" noWrap>최근 6건</Text>}
               />
@@ -729,6 +739,7 @@ export function MomentumDemoPage() {
             <VStack className="sr-card" flexShrink={0} width="100%" minWidth={0}>
               <CardHead
                 title="성과"
+                helpId="mom.perf"
                 detail="엔진 실가격 일별 손익을 등록일에서 갈라 센 것이에요."
                 titleHelp={perfRows
                   .map((r) => `${r.label}  Ulcer ${eokAbs(r.s.ulcer)} · Martin ${signed(r.s.martin)} · Sharpe ${signed(r.s.sharpe)}`)

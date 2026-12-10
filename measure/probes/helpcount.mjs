@@ -25,11 +25,20 @@ const CLICK = (t) => `return (() => {
 })()`;
 
 const COUNT = `return (() => {
-  const btns = Array.from(document.querySelectorAll('[data-sr-cardhelp], button[aria-label*="설명"]'));
-  const cards = Array.from(document.querySelectorAll('.sr-card, .sr-simcard'));
-  const withBtn = cards.filter((c) => c.querySelector('[data-sr-cardhelp], button[aria-label*="설명"]'));
+  /* 도움 단추의 접근성 이름은 "{제목} 설명" 이다 (ui/CardHelp 의 label).
+     ★그 이름으로 문서 전체를 세면 **상단 네비의 설명 탭**이 같이 잡힌다
+     (실측 2026-12-10: 카드 0장인 화면에서 "단추 1"이 나왔다). 그래서
+     **카드 안에서만** 센다 — 네비는 카드 밖이라 저절로 빠진다.
+     ★data-sr-cardhelp 는 **열린 패널**의 표식이라 닫힌 상태에서 0 이다.
+     그것으로 세면 붙은 카드를 못 본다. */
+  const SEL = 'button[aria-label$="\u0020설명"]';
+  /* Portfolio 의 Panel 은 .sr-card 를 안 쓴다(인라인 색) — glance 리뷰가
+     그 사고를 적어 뒀고 data-sr-card 표식이 그래서 생겼다. 셋 다 센다. */
+  const cards = Array.from(document.querySelectorAll('.sr-card, .sr-simcard, [data-sr-card]'));
+  const withBtn = cards.filter((c) => c.querySelector(SEL));
+  const inCards = cards.reduce((n, c) => n + c.querySelectorAll(SEL).length, 0);
   return {
-    helpButtons: btns.length,
+    helpButtons: inCards,
     cards: cards.length,
     cardsWithHelp: withBtn.length,
     cardsWithout: cards.length - withBtn.length,

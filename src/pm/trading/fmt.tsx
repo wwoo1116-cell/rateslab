@@ -10,6 +10,7 @@ import { HStack, VStack } from '@coinbase/cds-web/layout';
 import { TableCell } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
+import { CardHelp } from '@/ui/CardHelp';
 import { directionClass } from '@/table/tint';
 import { tintFor } from '@/theme/tint';
 
@@ -222,12 +223,20 @@ export function CalmarCell({ v, on, digits = 2 }: {
  *   프롭 이름을 그대로 둔 까닭: 호출부 여섯이 「이 카드가 무엇인가」를 적는
  *   자리라는 뜻은 안 바뀌었고, 바뀐 것은 **어디에 서느냐**뿐이다. */
 export function CardHead({
-  title, detail, titleHelp, aside,
+  title, detail, titleHelp, aside, helpId,
 }: {
   title: string;
   detail?: string;
   titleHelp?: string;
   aside?: React.ReactNode;
+  /** 주면 머리 **오른끝**에 도움 단추가 선다 — 다른 모든 카드와 같은
+   *  부품·같은 자리다(`ui/CardHelp`).
+   *
+   *  ★`titleHelp` 와 다르다: 그것은 브라우저 기본 `title=` 풍선이라
+   *   키보드로 못 열고 토글도 Esc 도 없다. 도움 단추가 그 자리를
+   *   받으면 `titleHelp` 는 걷어야 한다 — 한 카드에 설명이 둘 있으면
+   *   어느 것이 최신인지 아무도 모른다. */
+  helpId?: string;
 }) {
   const help = [detail, titleHelp].filter(Boolean).join('\n');
   return (
@@ -237,6 +246,12 @@ export function CardHead({
         <Text font="label1" as="h3" noWrap title={help || undefined}>{title}</Text>
         {aside ? <HStack gap={1} alignItems="center"
           style={{ marginInlineStart: 'auto' }}>{aside}</HStack> : null}
+        {helpId ? (
+          <HStack gap={1} alignItems="center"
+            style={aside ? undefined : { marginInlineStart: 'auto' }}>
+            <CardHelp id={helpId} title={title} />
+          </HStack>
+        ) : null}
       </HStack>
     </VStack>
   );

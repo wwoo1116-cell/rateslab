@@ -13,6 +13,7 @@ import { HStack, VStack } from '@coinbase/cds-web/layout';
 import { TableCell } from '@coinbase/cds-web/tables';
 import { Text } from '@coinbase/cds-web/typography';
 
+import { CardHelp } from '@/ui/CardHelp';
 import { fmtRatio } from '@/lib/format';
 import { fmtKrw } from '@/lib/krw';
 import { Stat, StatColumn } from '@/ui/Stat';
@@ -46,10 +47,15 @@ export function Panel({
   title,
   sub,
   aside,
+  helpId,
   children,
 }: {
   title: string;
   sub?: string;
+  /** 주면 머리 **오른끝**에 도움 단추가 선다 — 다른 모든 카드와 같은
+   *  부품·같은 자리다(`ui/CardHelp`). 떠 있는 창의 카드도 같은 규약을
+   *  진다 [OWNER 2026-12-09]. */
+  helpId?: string;
   /** 그 패널**만** 바꾸는 컨트롤이 서는 자리. 결과를 바꾸는 노브는 여기 오면
    *  안 된다 — 설정 줄에 있어야 「실행」이 그것을 삼킨다. 반대로 그림만 바꾸는
    *  것을 설정 줄에 두면 실행을 기다리게 만들고 stale 을 거짓으로 세운다. */
@@ -75,6 +81,7 @@ export function Panel({
             </Text>
           ) : null}
           {aside}
+          {helpId ? <CardHelp id={helpId} title={title} /> : null}
         </HStack>
       </HStack>
       {children}
