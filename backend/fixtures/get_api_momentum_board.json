@@ -1,257 +1,257 @@
 {
- "asof": "2026-09-03",
- "signal": "Z86",
+ "asof": "2026-10-08",
+ "signal": "ID043",
  "lookbacks": [
-  95,
-  47,
-  20,
-  36,
-  91,
-  90,
-  41
+  84,
+  78,
+  18,
+  81,
+  35,
+  81,
+  60
  ],
- "targetBookVolKrw": 3517875.922798,
- "costTicks": 5.948333,
- "tstatCap": 3.483844,
+ "targetBookVolKrw": 1893104.935701,
+ "costTicks": 3.007372,
+ "tstatCap": 4.331492,
  "trend": [
   {
-   "tenor": "Y55",
-   "price": 179.02075,
-   "asof": "2024-05-10",
+   "tenor": "3Y",
+   "price": 383.771019,
+   "asof": "2026-04-12",
    "cells": [
     {
-     "lookback": 43,
-     "signal": 2.69478,
-     "rate": 4.293287,
-     "tstat": 8.667011
+     "lookback": 57,
+     "signal": 5.974015,
+     "rate": 4.531154,
+     "tstat": 9.533414
     },
     {
-     "lookback": 5,
-     "signal": -8.703326,
-     "rate": 4.606506,
-     "tstat": 6.550857
+     "lookback": 49,
+     "signal": -8.037209,
+     "rate": 8.378085,
+     "tstat": 6.266158
     },
     {
-     "lookback": 67,
-     "signal": -7.350437,
-     "rate": 6.928829,
-     "tstat": 5.336503
+     "lookback": 45,
+     "signal": 6.504104,
+     "rate": 7.304264,
+     "tstat": 7.29541
     },
     {
-     "lookback": 74,
-     "signal": -4.369753,
-     "rate": 4.849008,
-     "tstat": 5.607565
+     "lookback": 10,
+     "signal": 4.296167,
+     "rate": 4.290218,
+     "tstat": 6.69884
     },
     {
-     "lookback": 24,
-     "signal": 0.95539,
-     "rate": 4.259699,
-     "tstat": 9.204081
+     "lookback": 25,
+     "signal": 9.565022,
+     "rate": 2.758444,
+     "tstat": 1.106366
     },
     {
-     "lookback": 93,
-     "signal": -1.959643,
-     "rate": 2.145607,
-     "tstat": 2.709182
+     "lookback": 7,
+     "signal": 4.111972,
+     "rate": 5.919752,
+     "tstat": 2.713744
     },
     {
-     "lookback": 9,
-     "signal": -3.665764,
-     "rate": 7.06299,
-     "tstat": 1.584327
+     "lookback": 57,
+     "signal": -7.067433,
+     "rate": 5.938184,
+     "tstat": 5.789603
     }
    ],
-   "composite": 7.459796,
-   "compositeRate": 8.752407,
-   "holdDays": 43,
+   "composite": 9.065911,
+   "compositeRate": -9.562056,
+   "holdDays": 32,
    "speedAgree": 9,
-   "speedOf": 0,
-   "notionalKrw": 985925047
+   "speedOf": 5,
+   "notionalKrw": 276948829
   },
   {
-   "tenor": "Z36",
-   "price": 900.00407,
-   "asof": "2025-03-02",
+   "tenor": "3Y",
+   "price": 830.290598,
+   "asof": "2026-11-19",
    "cells": [
-    {
-     "lookback": 79,
-     "signal": -5.10036,
-     "rate": 1.42276,
-     "tstat": 2.612586
-    },
-    {
-     "lookback": 92,
-     "signal": 8.755881,
-     "rate": 8.360955,
-     "tstat": 2.745462
-    },
     {
      "lookback": 19,
-     "signal": -2.802439,
-     "rate": 2.334538,
-     "tstat": 4.614012
+     "signal": 9.339368,
+     "rate": 3.620722,
+     "tstat": 9.970647
     },
     {
-     "lookback": 1,
-     "signal": 1.189896,
-     "rate": 4.161874,
-     "tstat": 7.704795
+     "lookback": 2,
+     "signal": -2.515232,
+     "rate": 4.123851,
+     "tstat": 1.918338
     },
     {
-     "lookback": 86,
-     "signal": -0.533145,
-     "rate": 8.197574,
-     "tstat": 3.309148
+     "lookback": 88,
+     "signal": -9.024802,
+     "rate": 8.48118,
+     "tstat": 9.665659
     },
     {
-     "lookback": 63,
-     "signal": 9.962405,
-     "rate": 7.678758,
-     "tstat": 1.182713
+     "lookback": 3,
+     "signal": -6.820386,
+     "rate": 3.820822,
+     "tstat": 8.753834
     },
     {
-     "lookback": 86,
-     "signal": -9.768296,
-     "rate": 4.522275,
-     "tstat": 7.669895
+     "lookback": 0,
+     "signal": 3.038506,
+     "rate": 2.266968,
+     "tstat": 6.44674
+    },
+    {
+     "lookback": 4,
+     "signal": -9.830491,
+     "rate": 4.992688,
+     "tstat": 9.234353
+    },
+    {
+     "lookback": 28,
+     "signal": -1.08709,
+     "rate": 7.822227,
+     "tstat": 2.751114
     }
    ],
-   "composite": 7.763173,
-   "compositeRate": 3.879347,
-   "holdDays": 48,
-   "speedAgree": 2,
-   "speedOf": 4,
-   "notionalKrw": 127741946
+   "composite": 1.240515,
+   "compositeRate": -4.471503,
+   "holdDays": 66,
+   "speedAgree": 0,
+   "speedOf": 2,
+   "notionalKrw": 678017491
   },
   {
-   "tenor": "Q44",
-   "price": 319.45123,
-   "asof": "2025-08-02",
+   "tenor": "3Y",
+   "price": 857.354187,
+   "asof": "2025-02-16",
    "cells": [
     {
-     "lookback": 94,
-     "signal": 8.503586,
-     "rate": 8.700764,
-     "tstat": 1.994286
+     "lookback": 47,
+     "signal": -6.205337,
+     "rate": 3.578968,
+     "tstat": 9.978694
     },
     {
-     "lookback": 80,
-     "signal": -9.329268,
-     "rate": 3.426561,
-     "tstat": 8.401048
+     "lookback": 4,
+     "signal": -5.347023,
+     "rate": 0.904465,
+     "tstat": 0.192946
     },
     {
-     "lookback": 58,
-     "signal": 1.517768,
-     "rate": 1.90461,
-     "tstat": 6.498293
+     "lookback": 41,
+     "signal": -3.556337,
+     "rate": 6.305619,
+     "tstat": 2.510262
     },
     {
-     "lookback": 54,
-     "signal": -2.349506,
-     "rate": 7.868872,
-     "tstat": 5.471009
+     "lookback": 90,
+     "signal": 6.10287,
+     "rate": 1.714154,
+     "tstat": 0.763088
     },
     {
-     "lookback": 11,
-     "signal": -9.561667,
-     "rate": 2.14779,
-     "tstat": 8.971041
+     "lookback": 28,
+     "signal": 5.602264,
+     "rate": 5.927704,
+     "tstat": 6.03796
     },
     {
-     "lookback": 67,
-     "signal": -2.88485,
-     "rate": 0.068978,
-     "tstat": 5.995584
+     "lookback": 90,
+     "signal": -8.981403,
+     "rate": 6.933548,
+     "tstat": 6.200085
     },
     {
-     "lookback": 64,
-     "signal": 7.255837,
-     "rate": 9.820735,
-     "tstat": 1.075218
+     "lookback": 47,
+     "signal": 8.709868,
+     "rate": 6.333622,
+     "tstat": 3.858482
     }
    ],
-   "composite": 9.787281,
-   "compositeRate": -4.500904,
-   "holdDays": 40,
-   "speedAgree": 8,
-   "speedOf": 1,
-   "notionalKrw": 279679121
+   "composite": 8.051599,
+   "compositeRate": -8.299998,
+   "holdDays": 46,
+   "speedAgree": 3,
+   "speedOf": 3,
+   "notionalKrw": 983504965
   }
  ],
  "macro": {
-  "asof": "2024-11-16",
+  "asof": "2025-09-11",
   "themes": [
    {
-    "key": "X20",
-    "label": "연습 타",
-    "sign": 9.564179,
-    "rate": 1.320662
+    "key": "ID044",
+    "label": "모형 가",
+    "sign": 8.23146,
+    "rate": 3.986868
    },
    {
-    "key": "Z16",
-    "label": "시험 다",
-    "sign": 1.542496,
-    "rate": 4.327788
+    "key": "ID044",
+    "label": "모형 아",
+    "sign": 8.488608,
+    "rate": 7.541411
    },
    {
-    "key": "Y67",
-    "label": "시험 라",
-    "sign": 4.071642,
-    "rate": 4.403598
+    "key": "ID044",
+    "label": "견본 차",
+    "sign": -6.035991,
+    "rate": 3.781299
    },
    {
-    "key": "Y95",
-    "label": "시험 마",
-    "sign": 1.507413,
-    "rate": 0.120301
+    "key": "ID044",
+    "label": "가짜 마",
+    "sign": 1.86293,
+    "rate": 2.358957
    },
    {
-    "key": "X78",
-    "label": "연습 바",
-    "sign": -8.530383,
-    "rate": 1.813374
+    "key": "ID044",
+    "label": "시험 타",
+    "sign": -1.328663,
+    "rate": 7.726473
    },
    {
-    "key": "X40",
-    "label": "모형 나",
-    "sign": -2.311701,
-    "rate": 4.289402
+    "key": "ID044",
+    "label": "견본 마",
+    "sign": 4.112077,
+    "rate": 5.94312
    }
   ],
-  "sign": 3.006119,
-  "rate": 8.461218,
-  "holdDays": 985,
+  "sign": 4.902615,
+  "rate": 9.114596,
+  "holdDays": 22,
   "notionalKrw": {
-   "3Y": 385313078,
-   "10Y": 26830997
+   "3Y": 795522844,
+   "10Y": 74869228
   }
  },
  "macroNote": null,
  "headline": {
-  "tenor": "Q22",
-  "rate": -9.05972,
-  "strength": 3.452192,
-  "speedAgree": 7,
-  "speedOf": 2,
-  "holdDays": 38,
-  "macroAgrees": true,
-  "macroRate": 6.526571
+  "tenor": "10Y",
+  "rate": 4.382071,
+  "strength": 1.212686,
+  "speedAgree": 5,
+  "speedOf": 1,
+  "holdDays": 88,
+  "macroAgrees": false,
+  "macroRate": 4.823646
  },
  "blend": {
-  "weight": 4.775172,
-  "note": "가짜 다다나나가마"
+  "weight": 6.12178,
+  "note": "예시 하자파바아바"
  },
  "lock": {
-  "freeze": "2026-08-25",
-  "note": "견본 다하마차사가"
+  "freeze": "2026-07-15",
+  "note": "예시 카사아다라마"
  },
  "registry": {
-  "freeze": "2025-04-07",
+  "freeze": "2024-04-15",
   "instrument": "가짜 타",
-  "macroLeg": "모형 차마",
-  "note": "연습 하바나가타가"
+  "macroLeg": "시험 나다",
+  "note": "임시 가나아가다다"
  },
  "mock": true
 }

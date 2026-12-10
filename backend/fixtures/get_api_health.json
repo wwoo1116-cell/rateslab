@@ -1,30 +1,30 @@
 {
  "status": "ok",
- "asof": "2024-11-02",
- "rows": 4961,
+ "asof": "2026-08-21",
+ "rows": 817,
  "missingNodes": [],
- "source": "X26",
+ "source": "ID001",
  "freshness": {
-  "asOf": "2024-11-05",
-  "today": "2026-11-04",
-  "ageBusinessDays": 4,
-  "level": "Z39"
+  "asOf": "2024-08-19",
+  "today": "2025-07-14",
+  "ageBusinessDays": 7,
+  "level": "ID002"
  },
  "simulation": {
-  "dataDir": "예시 사마파라다카",
-  "dataPresent": false,
+  "dataDir": "시험 바아타마사파",
+  "dataPresent": true,
   "curveCache": {
-   "installed": false,
-   "hits": 19575,
-   "misses": 4632,
-   "entries": 1961,
-   "hit_rate": 3.181208
+   "installed": true,
+   "hits": 1993,
+   "misses": 760,
+   "entries": 2379,
+   "hit_rate": 5.509758
   },
   "ttlCache": {
-   "entries": 5,
-   "hits": 82,
-   "misses": 8,
-   "hit_rate": 8.649667
+   "entries": 9,
+   "hits": 83,
+   "misses": 95,
+   "hit_rate": 7.896743
   }
  },
  "mock": true

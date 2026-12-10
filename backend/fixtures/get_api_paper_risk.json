@@ -1,12 +1,12 @@
 {
- "window": "Y57",
- "since": "2025-02-18",
+ "window": "ID036",
+ "since": "2025-07-09",
  "to": null,
- "n": 4,
- "minN": 94,
+ "n": 8,
+ "minN": 51,
  "trades": [],
  "matrix": [],
  "excluded": [],
- "basis": "임시 가사다타하사",
+ "basis": "모형 아카하가타하",
  "mock": true
 }

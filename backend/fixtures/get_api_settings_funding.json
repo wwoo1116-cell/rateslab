@@ -2,27 +2,27 @@
  "options": [
   {
    "id": "base",
-   "label": "표본 타"
+   "label": "기준금리"
   },
   {
    "id": "base",
-   "label": "시험 차"
+   "label": "기준금리"
   },
   {
    "id": "base",
-   "label": "시험 자"
+   "label": "기준금리"
   }
  ],
  "default": {
   "basis": "base",
-  "spreadBp": 38.666135
+  "spreadBp": 33.904073
  },
  "basis": "base",
- "basisLabel": "임시 자",
- "spreadBp": 75.680205,
- "label": "연습 하나",
- "from": "2024-01-10",
- "to": "2026-08-10",
- "latest": 0.396803,
+ "basisLabel": "기준금리",
+ "spreadBp": 43.160882,
+ "label": "견본 하나",
+ "from": "2026-05-07",
+ "to": "2025-09-12",
+ "latest": 9.884313,
  "mock": true
 }

@@ -332,3 +332,32 @@ CDS 계단은 {13, 14, 16, 20, 28, 40, 48, 64} 다. 북 화면의 촘촘한 표�
 - **백엔드 :8200 이 응답한다고 내 것이 아니다** — `tests/test_static_agreement.py` 가
   `dev-backend.json` 쪽지를 요구하고, 없으면 **진행을 거부한다**. 배포 뒤의 :8200 은
   곧 Funnel 로 공개된 라이브 서비스를 뜻한다. 시험용은 `backend/serve.ps1 -Local`.
+
+## 가짜 모드 — 두 기계로 일할 때 (2026-12-10)
+
+규칙 두 줄은 `CLAUDE.md` 9번에 있다. 여기엔 사실만 적는다.
+
+- **스위치 하나** `RATESLAB_MOCK=1`. 켜면 `backend/serve.ps1` 이 띄우는 대상을
+  `app.mockapp:app` 으로 바꾼다. 그 앱은 `app.main`·`app.mysqldb`·`app.dataset`·
+  `bigfoot` 을 **한 줄도 import 하지 않는다** — 「DB 를 안 연다」가 약속이 아니라
+  **구조**다(`app/main.py` 는 **가져오는 순간** 모듈 수준에서 SQL 을 읽으므로 HTTP
+  미들웨어로는 이미 늦다).
+- **없는 픽스처는 501** 이다. 빈 200 을 주면 화면이 「자료 없음」을 그려 **픽스처가
+  없다는 사실을 숨긴다**.
+- **증거 돌리는 법**: `python backend/scripts/mock_nonet.py --selftest` — localhost
+  밖을 프로세스 안에서 막고, 진짜 자료층 모듈이 안 들어왔음을 `sys.modules` 로
+  확인한다. ★기계 방화벽을 안 쓰는 까닭: 이 PC 에 남의 세션 서버가 넷 돈다.
+- **픽스처를 다시 만드는 것은 데스크 전용**이다(`mock_fixtures.py --learn` 이 진짜
+  백엔드를 읽는다). `--gen` 은 어디서나 돈다.
+- ★**베낌 검사는 「같은 자리 ∧ 특징적 ∧ 연속」으로만** 센다. 단순 동치는 우연이
+  8만 건 난다(실측 86,242 — 전부 `6.0`·`3.0` 꼴). 연속 길이가 1 이면 생일문제이고
+  3 이상이면 배열을 베낀 것이다.
+- **관문**: 가짜 모드에서 `release` 는 `DESK-ONLY` 로 적히고 **관문 전체를
+  실패시킨다** — 안 돈 것을 초록으로 적으면 맥북에서 「다섯 초록」을 보고 출하한다.
+
+### 새 작업트리에 안 따라오는 gitignore 파일 (CLAUDE.md 에서 옮겨 옴)
+
+- `backend/.cache/mr-plan-1y-*.json` (25개) — 없으면 옛 `portfolio_backtest` 가
+  MR 슬리브를 **0 으로** 만들고 rc 0 으로 끝났다. 지금의 전진 슬리브는 안 읽는다.
+- `backend/data/krwswapdata/raw/krwswapdata.xlsx` — 없으면 IRS 대사 시험 둘이
+  **스스로 건너뛴다**. 그 초록은 「통과」가 아니라 **「안 돌았다」**다.

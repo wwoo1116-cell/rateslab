@@ -1,163 +1,295 @@
 {
  "asof": {
-  "bss": "2026-09-14",
-  "fut": "2024-12-10",
-  "irs": "2025-04-14"
+  "bss": "2024-06-17",
+  "fut": "2026-04-18",
+  "irs": "2026-11-26"
  },
  "params": {
-  "window": 16,
-  "k": 8.900865,
-  "recentN": 6
+  "window": 76,
+  "k": 9.193379,
+  "recentN": 0
  },
  "rows": [
   {
-   "id": "Q70",
-   "label": "연습 라",
+   "id": "ID032",
+   "label": "견본 카",
    "kind": "bss",
-   "defn": "가짜 마카",
-   "unit": "Y62",
-   "v": 73.659857,
-   "d1": 9.2134,
-   "dUnit": "Y91",
-   "ma": 6.290167,
-   "upper": -4.954294,
-   "lower": -2.337052,
-   "z": -9.419985,
-   "pctB": -0.643966,
-   "width": 5.091722,
-   "asof": "2026-03-19",
+   "defn": "견본 가바",
+   "unit": "ID006",
+   "v": -27.357037,
+   "d1": 1.352273,
+   "dUnit": "ID006",
+   "ma": 7.343717,
+   "upper": -8.60507,
+   "lower": 2.519051,
+   "z": 2.5712,
+   "pctB": 9.213538,
+   "width": 1.104901,
+   "asof": "2026-05-25",
    "state": {
     "kind": "below",
-    "days": 3
+    "days": 4
    },
    "triggers": [
     {
-     "dir": 1,
+     "dir": 3,
      "side": "below",
-     "level": 4.053503,
-     "short": "표본 자",
-     "legs": "예시 아가타",
-     "gap": -9.984654,
+     "level": 4.077768,
+     "short": "표본 아",
+     "legs": "연습 라라타",
+     "gap": -0.925171,
      "reached": false
     },
     {
      "dir": 9,
      "side": "below",
-     "level": 5.9436,
-     "short": "모형 하",
-     "legs": "시험 나카가",
-     "gap": 3.324264,
+     "level": 1.748839,
+     "short": "예시 바",
+     "legs": "모형 아자아",
+     "gap": -6.373027,
      "reached": false
     },
     {
      "dir": 0,
      "side": "below",
-     "level": -7.761689,
-     "short": "모형 타",
-     "legs": "임시 나다사",
-     "gap": -9.796267,
+     "level": -6.729588,
+     "short": "예시 타",
+     "legs": "예시 마다가",
+     "gap": -4.969316,
      "reached": true
     }
    ],
-   "triggerBlocked": "표본 마사라아마하",
+   "triggerBlocked": "임시 마마가가나자",
    "legs": [
     {
-     "name": "Y66",
-     "v": 8.525987
+     "name": "ID033",
+     "v": 5.220083
     },
     {
-     "name": "Y36",
-     "v": 5.127327
+     "name": "ID033",
+     "v": 5.904222
     },
     {
-     "name": "Q26",
-     "v": 9.143241
+     "name": "ID033",
+     "v": 7.877639
     }
    ],
-   "rank": 0
+   "rank": 9
   },
   {
-   "id": "Y90",
-   "label": "표본 다",
+   "id": "ID032",
+   "label": "표본 파",
    "kind": "bss",
-   "defn": "임시 타바",
-   "unit": "Q97",
-   "v": 60.365554,
-   "d1": -5.570634,
-   "dUnit": "Q93",
-   "ma": 9.269929,
-   "upper": -5.404034,
-   "lower": -5.945535,
-   "z": 6.083474,
-   "pctB": 74.748553,
-   "width": 9.198316,
-   "asof": "2024-09-20",
+   "defn": "모형 마하",
+   "unit": "ID006",
+   "v": -69.115705,
+   "d1": -8.742904,
+   "dUnit": "ID006",
+   "ma": 4.468568,
+   "upper": -6.730012,
+   "lower": 2.121743,
+   "z": -0.806863,
+   "pctB": 95.775322,
+   "width": 6.114368,
+   "asof": "2026-02-28",
+   "state": {
+    "kind": "below",
+    "days": 4
+   },
+   "triggers": [
+    {
+     "dir": 7,
+     "side": "below",
+     "level": 4.285783,
+     "short": "임시 카",
+     "legs": "표본 라타바",
+     "gap": -0.873475,
+     "reached": false
+    },
+    {
+     "dir": 6,
+     "side": "below",
+     "level": 4.836629,
+     "short": "연습 가",
+     "legs": "가짜 아차타",
+     "gap": 8.979655,
+     "reached": true
+    },
+    {
+     "dir": 7,
+     "side": "below",
+     "level": 3.146241,
+     "short": "견본 바",
+     "legs": "견본 마카사",
+     "gap": 6.432084,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "연습 가다자바아사",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 5.491762
+    },
+    {
+     "name": "ID033",
+     "v": 5.145032
+    },
+    {
+     "name": "ID033",
+     "v": 0.035736
+    }
+   ],
+   "rank": 4
+  },
+  {
+   "id": "ID032",
+   "label": "연습 타",
+   "kind": "bss",
+   "defn": "시험 차사",
+   "unit": "ID006",
+   "v": 19.303848,
+   "d1": -5.771628,
+   "dUnit": "ID006",
+   "ma": -9.971569,
+   "upper": -7.700055,
+   "lower": 0.143221,
+   "z": 3.083248,
+   "pctB": -34.41363,
+   "width": 2.536333,
+   "asof": "2024-06-14",
    "state": {
     "kind": "below",
     "days": 6
    },
    "triggers": [
     {
-     "dir": 4,
+     "dir": 7,
      "side": "below",
-     "level": 2.893741,
-     "short": "시험 하",
-     "legs": "견본 파파마",
-     "gap": 2.700179,
+     "level": -7.913666,
+     "short": "견본 아",
+     "legs": "가짜 차사바",
+     "gap": 0.999208,
      "reached": false
     },
     {
-     "dir": 5,
+     "dir": 8,
      "side": "below",
-     "level": 7.61107,
-     "short": "표본 차",
-     "legs": "시험 사파다",
-     "gap": 6.059269,
-     "reached": false
+     "level": -7.970072,
+     "short": "가짜 카",
+     "legs": "표본 아하나",
+     "gap": -2.762558,
+     "reached": true
     },
     {
-     "dir": 3,
+     "dir": 9,
      "side": "below",
-     "level": -9.759178,
-     "short": "임시 차",
-     "legs": "임시 차자자",
-     "gap": 4.853789,
-     "reached": false
+     "level": 8.977373,
+     "short": "예시 다",
+     "legs": "예시 타파파",
+     "gap": -7.598286,
+     "reached": true
     }
    ],
-   "triggerBlocked": "견본 자바카차자바",
+   "triggerBlocked": "시험 다나차마다카",
    "legs": [
     {
-     "name": "Y48",
-     "v": 2.095305
+     "name": "ID033",
+     "v": 8.740485
     },
     {
-     "name": "Q73",
-     "v": 2.566869
+     "name": "ID033",
+     "v": 3.660474
     },
     {
-     "name": "Y18",
-     "v": 3.872542
+     "name": "ID033",
+     "v": 0.09622
     }
    ],
-   "rank": 2
+   "rank": 0
   },
   {
-   "id": "X41",
-   "label": "표본 하",
+   "id": "ID032",
+   "label": "견본 바",
    "kind": "bss",
-   "defn": "견본 라다",
-   "unit": "Z63",
-   "v": 64.879569,
-   "d1": -6.629124,
-   "dUnit": "X63",
-   "ma": -0.515742,
-   "upper": -0.611179,
-   "lower": -4.419218,
-   "z": 5.175149,
-   "pctB": -85.768133,
-   "width": 7.775195,
-   "asof": "2024-06-03",
+   "defn": "시험 타가",
+   "unit": "ID006",
+   "v": 3.870867,
+   "d1": 6.935926,
+   "dUnit": "ID006",
+   "ma": 4.376626,
+   "upper": 8.600877,
+   "lower": 5.895691,
+   "z": 9.656555,
+   "pctB": -78.044668,
+   "width": 3.977739,
+   "asof": "2025-06-11",
+   "state": {
+    "kind": "below",
+    "days": 8
+   },
+   "triggers": [
+    {
+     "dir": 6,
+     "side": "below",
+     "level": -9.205228,
+     "short": "표본 차",
+     "legs": "임시 라하타",
+     "gap": 4.281609,
+     "reached": false
+    },
+    {
+     "dir": 4,
+     "side": "below",
+     "level": -7.404767,
+     "short": "견본 파",
+     "legs": "가짜 사아카",
+     "gap": 0.562376,
+     "reached": true
+    },
+    {
+     "dir": 1,
+     "side": "below",
+     "level": -5.889469,
+     "short": "연습 아",
+     "legs": "연습 나나자",
+     "gap": -8.97272,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "견본 마타라파카마",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 3.037651
+    },
+    {
+     "name": "ID033",
+     "v": 7.899881
+    },
+    {
+     "name": "ID033",
+     "v": 4.251442
+    }
+   ],
+   "rank": 1
+  },
+  {
+   "id": "ID032",
+   "label": "시험 파",
+   "kind": "bss",
+   "defn": "임시 타나",
+   "unit": "ID006",
+   "v": 88.860431,
+   "d1": 2.319599,
+   "dUnit": "ID006",
+   "ma": -8.071594,
+   "upper": -5.812073,
+   "lower": -5.819466,
+   "z": 8.676276,
+   "pctB": 39.058605,
+   "width": 4.500823,
+   "asof": "2025-04-22",
    "state": {
     "kind": "below",
     "days": 0
@@ -166,196 +298,130 @@
     {
      "dir": 9,
      "side": "below",
-     "level": -3.058727,
-     "short": "가짜 다",
-     "legs": "견본 타파가",
-     "gap": 5.559834,
-     "reached": true
-    },
-    {
-     "dir": 4,
-     "side": "below",
-     "level": -8.710706,
-     "short": "예시 라",
-     "legs": "예시 다바카",
-     "gap": 4.218654,
+     "level": 7.655157,
+     "short": "연습 라",
+     "legs": "시험 카하파",
+     "gap": 1.533294,
      "reached": false
     },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -8.548256,
-     "short": "가짜 파",
-     "legs": "연습 파파타",
-     "gap": -3.655166,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "시험 차파타자라카",
-   "legs": [
-    {
-     "name": "Y41",
-     "v": 3.313991
-    },
-    {
-     "name": "Z25",
-     "v": 8.204807
-    },
-    {
-     "name": "Y77",
-     "v": 6.966939
-    }
-   ],
-   "rank": 8
-  },
-  {
-   "id": "X52",
-   "label": "연습 카",
-   "kind": "bss",
-   "defn": "가짜 사파",
-   "unit": "Y82",
-   "v": 58.430879,
-   "d1": -1.323528,
-   "dUnit": "Z69",
-   "ma": 5.062209,
-   "upper": 7.42976,
-   "lower": -6.21392,
-   "z": 4.635836,
-   "pctB": -67.140643,
-   "width": 6.463274,
-   "asof": "2024-11-19",
-   "state": {
-    "kind": "below",
-    "days": 8
-   },
-   "triggers": [
-    {
-     "dir": 0,
-     "side": "below",
-     "level": -5.485908,
-     "short": "가짜 바",
-     "legs": "예시 가마바",
-     "gap": 9.21911,
-     "reached": false
-    },
-    {
-     "dir": 9,
-     "side": "below",
-     "level": -9.158371,
-     "short": "임시 다",
-     "legs": "견본 라마바",
-     "gap": 9.531056,
-     "reached": false
-    },
-    {
-     "dir": 1,
-     "side": "below",
-     "level": -3.481646,
-     "short": "가짜 사",
-     "legs": "시험 다타라",
-     "gap": 9.936685,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "시험 바라바사파라",
-   "legs": [
-    {
-     "name": "Q32",
-     "v": 8.317367
-    },
-    {
-     "name": "X91",
-     "v": 9.265452
-    },
-    {
-     "name": "Q11",
-     "v": 3.774447
-    }
-   ],
-   "rank": 9
-  },
-  {
-   "id": "Y38",
-   "label": "시험 다",
-   "kind": "bss",
-   "defn": "견본 가나",
-   "unit": "X19",
-   "v": 8.527159,
-   "d1": 9.589766,
-   "dUnit": "Z41",
-   "ma": -9.104484,
-   "upper": -6.328946,
-   "lower": 6.590255,
-   "z": 2.200546,
-   "pctB": 56.49135,
-   "width": 5.270889,
-   "asof": "2026-05-17",
-   "state": {
-    "kind": "below",
-    "days": 6
-   },
-   "triggers": [
     {
      "dir": 2,
      "side": "below",
-     "level": 4.513977,
-     "short": "모형 마",
-     "legs": "표본 카사자",
-     "gap": -9.043634,
+     "level": 7.100727,
+     "short": "견본 자",
+     "legs": "모형 차타다",
+     "gap": 7.406274,
+     "reached": false
+    },
+    {
+     "dir": 6,
+     "side": "below",
+     "level": 9.049604,
+     "short": "시험 바",
+     "legs": "가짜 사사차",
+     "gap": -4.931189,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "가짜 아가아파사사",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 8.031524
+    },
+    {
+     "name": "ID033",
+     "v": 2.238206
+    },
+    {
+     "name": "ID033",
+     "v": 6.056167
+    }
+   ],
+   "rank": 0
+  },
+  {
+   "id": "ID032",
+   "label": "모형 타",
+   "kind": "bss",
+   "defn": "견본 파아",
+   "unit": "ID006",
+   "v": -9.698021,
+   "d1": 8.317356,
+   "dUnit": "ID006",
+   "ma": -8.657285,
+   "upper": 3.258636,
+   "lower": -9.280727,
+   "z": -2.872125,
+   "pctB": 35.875494,
+   "width": 8.976939,
+   "asof": "2026-10-16",
+   "state": {
+    "kind": "below",
+    "days": 5
+   },
+   "triggers": [
+    {
+     "dir": 9,
+     "side": "below",
+     "level": -8.423102,
+     "short": "시험 마",
+     "legs": "예시 나하타",
+     "gap": -9.875197,
+     "reached": true
+    },
+    {
+     "dir": 0,
+     "side": "below",
+     "level": 6.280711,
+     "short": "표본 아",
+     "legs": "예시 차카마",
+     "gap": -0.95438,
      "reached": true
     },
     {
      "dir": 7,
      "side": "below",
-     "level": 9.411349,
-     "short": "시험 사",
-     "legs": "표본 파라사",
-     "gap": 0.38694,
-     "reached": false
-    },
-    {
-     "dir": 1,
-     "side": "below",
-     "level": 7.149458,
-     "short": "가짜 라",
-     "legs": "견본 파바가",
-     "gap": -7.827267,
+     "level": 5.668889,
+     "short": "견본 바",
+     "legs": "연습 파차파",
+     "gap": -8.830849,
      "reached": false
     }
    ],
-   "triggerBlocked": "예시 하바가카파다",
+   "triggerBlocked": "표본 자가마하파라",
    "legs": [
     {
-     "name": "Z52",
-     "v": 9.026502
+     "name": "ID033",
+     "v": 6.401059
     },
     {
-     "name": "Z41",
-     "v": 5.724182
+     "name": "ID033",
+     "v": 0.206966
     },
     {
-     "name": "Q45",
-     "v": 6.896441
+     "name": "ID033",
+     "v": 4.392528
     }
    ],
-   "rank": 1
+   "rank": 0
   },
   {
-   "id": "X45",
-   "label": "임시 하",
+   "id": "ID032",
+   "label": "시험 자",
    "kind": "bss",
-   "defn": "임시 다마",
-   "unit": "Z58",
-   "v": -94.477377,
-   "d1": -7.048114,
-   "dUnit": "X31",
-   "ma": -1.86552,
-   "upper": 9.916159,
-   "lower": -3.847036,
-   "z": 9.276871,
-   "pctB": 33.339458,
-   "width": 7.370852,
-   "asof": "2024-12-19",
+   "defn": "가짜 사다",
+   "unit": "ID006",
+   "v": 8.584912,
+   "d1": -4.506475,
+   "dUnit": "ID006",
+   "ma": -6.56165,
+   "upper": 6.566472,
+   "lower": -6.953806,
+   "z": 3.701127,
+   "pctB": 77.772032,
+   "width": 9.977995,
+   "asof": "2026-08-28",
    "state": {
     "kind": "below",
     "days": 5
@@ -364,394 +430,130 @@
     {
      "dir": 1,
      "side": "below",
-     "level": 1.948605,
-     "short": "연습 다",
-     "legs": "견본 나바아",
-     "gap": -7.333581,
-     "reached": false
-    },
-    {
-     "dir": 9,
-     "side": "below",
-     "level": 4.597556,
-     "short": "가짜 차",
-     "legs": "표본 다하다",
-     "gap": 5.552485,
-     "reached": false
-    },
-    {
-     "dir": 4,
-     "side": "below",
-     "level": 6.426635,
-     "short": "임시 차",
-     "legs": "연습 차차타",
-     "gap": -3.053854,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "표본 카카마라마라",
-   "legs": [
-    {
-     "name": "Q74",
-     "v": 0.201273
-    },
-    {
-     "name": "Z16",
-     "v": 8.607264
-    },
-    {
-     "name": "Y67",
-     "v": 6.211203
-    }
-   ],
-   "rank": 8
-  },
-  {
-   "id": "Y60",
-   "label": "표본 다",
-   "kind": "bss",
-   "defn": "시험 바하",
-   "unit": "X73",
-   "v": -72.307005,
-   "d1": 2.247621,
-   "dUnit": "X37",
-   "ma": -9.643566,
-   "upper": -5.79337,
-   "lower": -1.832238,
-   "z": -7.797647,
-   "pctB": -92.229546,
-   "width": 2.849974,
-   "asof": "2024-06-11",
-   "state": {
-    "kind": "below",
-    "days": 6
-   },
-   "triggers": [
-    {
-     "dir": 9,
-     "side": "below",
-     "level": -1.008615,
-     "short": "예시 가",
-     "legs": "예시 자타사",
-     "gap": 7.38137,
+     "level": -8.679212,
+     "short": "연습 바",
+     "legs": "모형 하사파",
+     "gap": -6.878785,
      "reached": true
     },
     {
      "dir": 5,
      "side": "below",
-     "level": -4.5122,
-     "short": "모형 마",
-     "legs": "표본 나라바",
-     "gap": 2.718641,
-     "reached": true
-    },
-    {
-     "dir": 1,
-     "side": "below",
-     "level": 6.971247,
-     "short": "연습 아",
-     "legs": "가짜 마차나",
-     "gap": 9.021083,
+     "level": -8.476419,
+     "short": "견본 마",
+     "legs": "견본 라가자",
+     "gap": 8.389357,
      "reached": false
-    }
-   ],
-   "triggerBlocked": "임시 나하파마다사",
-   "legs": [
-    {
-     "name": "Z88",
-     "v": 3.094936
     },
     {
-     "name": "X57",
-     "v": 2.051358
-    },
-    {
-     "name": "X81",
-     "v": 1.505118
-    }
-   ],
-   "rank": 0
-  },
-  {
-   "id": "X58",
-   "label": "연습 카",
-   "kind": "bss",
-   "defn": "예시 타하",
-   "unit": "Q57",
-   "v": 18.851851,
-   "d1": -4.794313,
-   "dUnit": "X73",
-   "ma": 4.943381,
-   "upper": 7.396838,
-   "lower": -5.432218,
-   "z": 4.282429,
-   "pctB": -10.474258,
-   "width": 1.869796,
-   "asof": "2024-11-15",
-   "state": {
-    "kind": "below",
-    "days": 8
-   },
-   "triggers": [
-    {
-     "dir": 2,
+     "dir": 6,
      "side": "below",
-     "level": -9.718096,
+     "level": 3.17006,
      "short": "연습 나",
-     "legs": "연습 하마가",
-     "gap": -2.514359,
-     "reached": false
-    },
-    {
-     "dir": 0,
-     "side": "below",
-     "level": -4.932428,
-     "short": "시험 아",
-     "legs": "표본 나사다",
-     "gap": 3.714407,
-     "reached": true
-    },
-    {
-     "dir": 7,
-     "side": "below",
-     "level": -7.197989,
-     "short": "견본 나",
-     "legs": "예시 사타라",
-     "gap": 1.147456,
+     "legs": "시험 가라다",
+     "gap": 9.722475,
      "reached": false
     }
    ],
-   "triggerBlocked": "시험 차하마아자차",
+   "triggerBlocked": "연습 차나차카카자",
    "legs": [
     {
-     "name": "Z81",
-     "v": 2.848257
+     "name": "ID033",
+     "v": 1.613412
     },
     {
-     "name": "Q87",
-     "v": 0.331331
+     "name": "ID033",
+     "v": 7.778551
     },
     {
-     "name": "X92",
-     "v": 2.845971
+     "name": "ID033",
+     "v": 8.684812
     }
    ],
-   "rank": 1
+   "rank": 4
   },
   {
-   "id": "Q81",
-   "label": "임시 라",
+   "id": "ID032",
+   "label": "연습 나",
    "kind": "bss",
-   "defn": "임시 아타",
-   "unit": "Z43",
-   "v": 40.657881,
-   "d1": -2.627709,
-   "dUnit": "Y67",
-   "ma": -7.431519,
-   "upper": -7.006299,
-   "lower": -3.463845,
-   "z": -7.477291,
-   "pctB": 30.52233,
-   "width": 8.967582,
-   "asof": "2024-11-05",
+   "defn": "표본 나가",
+   "unit": "ID006",
+   "v": -56.130432,
+   "d1": -3.547055,
+   "dUnit": "ID006",
+   "ma": -3.464745,
+   "upper": -0.890433,
+   "lower": 3.195619,
+   "z": 3.286347,
+   "pctB": -13.635384,
+   "width": 8.001865,
+   "asof": "2024-08-05",
    "state": {
     "kind": "below",
     "days": 3
    },
    "triggers": [
     {
-     "dir": 1,
+     "dir": 2,
      "side": "below",
-     "level": 8.530005,
-     "short": "임시 사",
-     "legs": "가짜 바카하",
-     "gap": -8.730921,
+     "level": 0.208728,
+     "short": "모형 마",
+     "legs": "가짜 다나다",
+     "gap": 1.372662,
      "reached": false
     },
     {
-     "dir": 1,
+     "dir": 3,
      "side": "below",
-     "level": 8.859894,
-     "short": "연습 파",
-     "legs": "모형 카마하",
-     "gap": -9.867838,
-     "reached": false
-    },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -2.660929,
-     "short": "모형 다",
-     "legs": "예시 자하자",
-     "gap": -5.124993,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "가짜 바타다파차나",
-   "legs": [
-    {
-     "name": "X23",
-     "v": 7.500467
-    },
-    {
-     "name": "Q75",
-     "v": 9.08387
-    },
-    {
-     "name": "Z38",
-     "v": 2.419604
-    }
-   ],
-   "rank": 5
-  },
-  {
-   "id": "X98",
-   "label": "시험 자",
-   "kind": "bss",
-   "defn": "예시 마마",
-   "unit": "Y24",
-   "v": 37.798613,
-   "d1": 8.136648,
-   "dUnit": "Q12",
-   "ma": -3.669416,
-   "upper": -1.447174,
-   "lower": 6.289005,
-   "z": 8.142047,
-   "pctB": -75.704142,
-   "width": 3.575733,
-   "asof": "2025-02-24",
-   "state": {
-    "kind": "below",
-    "days": 0
-   },
-   "triggers": [
-    {
-     "dir": 8,
-     "side": "below",
-     "level": 8.510501,
-     "short": "표본 나",
-     "legs": "시험 타바다",
-     "gap": 1.294328,
-     "reached": false
-    },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -2.286912,
-     "short": "임시 파",
-     "legs": "표본 하하차",
-     "gap": 2.184242,
-     "reached": false
-    },
-    {
-     "dir": 6,
-     "side": "below",
-     "level": 1.885777,
-     "short": "예시 카",
-     "legs": "견본 가사가",
-     "gap": 7.2581,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "표본 아사차하마타",
-   "legs": [
-    {
-     "name": "Z48",
-     "v": 8.52855
-    },
-    {
-     "name": "Q18",
-     "v": 5.376975
-    },
-    {
-     "name": "Y23",
-     "v": 1.092973
-    }
-   ],
-   "rank": 9
-  },
-  {
-   "id": "Q38",
-   "label": "가짜 나",
-   "kind": "bss",
-   "defn": "임시 마아",
-   "unit": "Z89",
-   "v": -93.131875,
-   "d1": -4.983561,
-   "dUnit": "X39",
-   "ma": -6.192796,
-   "upper": -0.379231,
-   "lower": -2.488509,
-   "z": 1.718942,
-   "pctB": -90.487363,
-   "width": 2.602912,
-   "asof": "2026-11-20",
-   "state": {
-    "kind": "below",
-    "days": 1
-   },
-   "triggers": [
-    {
-     "dir": 6,
-     "side": "below",
-     "level": 4.728592,
-     "short": "예시 차",
-     "legs": "임시 가마다",
-     "gap": -5.58857,
+     "level": -9.726415,
+     "short": "모형 마",
+     "legs": "연습 하바라",
+     "gap": -5.017918,
      "reached": true
     },
     {
-     "dir": 7,
+     "dir": 2,
      "side": "below",
-     "level": -3.740036,
-     "short": "가짜 카",
-     "legs": "가짜 다하카",
-     "gap": -9.340558,
+     "level": -0.012255,
+     "short": "시험 라",
+     "legs": "견본 자라파",
+     "gap": -3.426255,
      "reached": false
-    },
-    {
-     "dir": 9,
-     "side": "below",
-     "level": -8.439251,
-     "short": "가짜 라",
-     "legs": "가짜 파하가",
-     "gap": 2.698414,
-     "reached": true
     }
    ],
-   "triggerBlocked": "연습 아하타바나아",
+   "triggerBlocked": "가짜 타다나가가자",
    "legs": [
     {
-     "name": "Z67",
-     "v": 1.467005
+     "name": "ID033",
+     "v": 6.575892
     },
     {
-     "name": "X99",
-     "v": 8.943388
+     "name": "ID033",
+     "v": 6.544864
     },
     {
-     "name": "Y96",
-     "v": 3.017218
+     "name": "ID033",
+     "v": 8.196521
     }
    ],
-   "rank": 8
+   "rank": 1
   },
   {
-   "id": "Z76",
-   "label": "시험 파",
+   "id": "ID032",
+   "label": "견본 차",
    "kind": "bss",
-   "defn": "모형 파파",
-   "unit": "Q13",
-   "v": 37.983729,
-   "d1": 2.511396,
-   "dUnit": "Y33",
-   "ma": 4.23577,
-   "upper": -7.592875,
-   "lower": 5.257979,
-   "z": -6.267245,
-   "pctB": -72.652258,
-   "width": 3.573817,
-   "asof": "2025-01-24",
+   "defn": "예시 카카",
+   "unit": "ID006",
+   "v": 68.736299,
+   "d1": 9.251141,
+   "dUnit": "ID006",
+   "ma": -3.011439,
+   "upper": -0.380155,
+   "lower": 4.242818,
+   "z": 3.709755,
+   "pctB": 85.714644,
+   "width": 2.679713,
+   "asof": "2024-01-14",
    "state": {
     "kind": "below",
     "days": 6
@@ -760,922 +562,724 @@
     {
      "dir": 6,
      "side": "below",
-     "level": -8.309871,
-     "short": "모형 카",
-     "legs": "가짜 파아파",
-     "gap": 6.837127,
-     "reached": true
-    },
-    {
-     "dir": 4,
-     "side": "below",
-     "level": -0.960668,
-     "short": "임시 라",
-     "legs": "연습 라가타",
-     "gap": -6.121665,
+     "level": -2.270514,
+     "short": "예시 아",
+     "legs": "연습 라마사",
+     "gap": 3.384862,
      "reached": true
     },
     {
      "dir": 5,
      "side": "below",
-     "level": 9.858075,
-     "short": "표본 타",
-     "legs": "임시 나나차",
-     "gap": -3.778257,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "임시 파나나하마하",
-   "legs": [
-    {
-     "name": "Y10",
-     "v": 2.356424
-    },
-    {
-     "name": "Y72",
-     "v": 7.38672
-    },
-    {
-     "name": "Q32",
-     "v": 3.63887
-    }
-   ],
-   "rank": 7
-  },
-  {
-   "id": "Q72",
-   "label": "예시 파",
-   "kind": "bss",
-   "defn": "임시 라하",
-   "unit": "Y49",
-   "v": -3.260803,
-   "d1": -2.678009,
-   "dUnit": "Y29",
-   "ma": -3.054644,
-   "upper": 8.998304,
-   "lower": -8.485447,
-   "z": 7.016018,
-   "pctB": -55.207785,
-   "width": 6.717694,
-   "asof": "2024-04-02",
-   "state": {
-    "kind": "below",
-    "days": 4
-   },
-   "triggers": [
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -4.537943,
-     "short": "표본 카",
-     "legs": "시험 다카자",
-     "gap": 8.593597,
-     "reached": true
-    },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -1.374403,
-     "short": "연습 사",
-     "legs": "임시 하사마",
-     "gap": -9.719463,
+     "level": -3.531443,
+     "short": "가짜 타",
+     "legs": "연습 바바하",
+     "gap": -3.406188,
      "reached": true
     },
     {
      "dir": 8,
      "side": "below",
-     "level": 7.971779,
-     "short": "가짜 파",
-     "legs": "모형 바파다",
-     "gap": -6.820933,
+     "level": -0.527958,
+     "short": "예시 다",
+     "legs": "연습 아아가",
+     "gap": -5.256535,
      "reached": true
     }
    ],
-   "triggerBlocked": "임시 차마카가바사",
+   "triggerBlocked": "가짜 사마나다가나",
    "legs": [
     {
-     "name": "Z38",
-     "v": 3.930178
+     "name": "ID033",
+     "v": 2.767832
     },
     {
-     "name": "Q73",
-     "v": 5.182593
+     "name": "ID033",
+     "v": 5.454617
     },
     {
-     "name": "Z61",
-     "v": 1.08953
+     "name": "ID033",
+     "v": 4.571363
     }
    ],
-   "rank": 7
+   "rank": 0
   },
   {
-   "id": "Z26",
+   "id": "ID032",
    "label": "예시 가",
    "kind": "bss",
-   "defn": "시험 바차",
-   "unit": "Y62",
-   "v": -36.627462,
-   "d1": 9.582264,
-   "dUnit": "X71",
-   "ma": 5.115872,
-   "upper": -0.076766,
-   "lower": 3.28607,
-   "z": -3.166062,
-   "pctB": -59.217861,
-   "width": 9.952679,
-   "asof": "2026-03-24",
-   "state": {
-    "kind": "below",
-    "days": 7
-   },
-   "triggers": [
-    {
-     "dir": 6,
-     "side": "below",
-     "level": -6.465902,
-     "short": "연습 다",
-     "legs": "견본 라파하",
-     "gap": 2.732087,
-     "reached": true
-    },
-    {
-     "dir": 1,
-     "side": "below",
-     "level": 9.036842,
-     "short": "가짜 나",
-     "legs": "연습 마타하",
-     "gap": 5.291433,
-     "reached": true
-    },
-    {
-     "dir": 7,
-     "side": "below",
-     "level": 1.875841,
-     "short": "견본 아",
-     "legs": "임시 하마타",
-     "gap": 0.207279,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "예시 타바차다카가",
-   "legs": [
-    {
-     "name": "Q65",
-     "v": 4.65114
-    },
-    {
-     "name": "Y36",
-     "v": 1.16557
-    },
-    {
-     "name": "X63",
-     "v": 3.58452
-    }
-   ],
-   "rank": 6
-  },
-  {
-   "id": "X86",
-   "label": "모형 하",
-   "kind": "bss",
-   "defn": "시험 하아",
-   "unit": "Q22",
-   "v": 44.943302,
-   "d1": -4.491144,
-   "dUnit": "Z36",
-   "ma": -0.159731,
-   "upper": 7.02036,
-   "lower": -1.046274,
-   "z": -3.749184,
-   "pctB": -86.952294,
-   "width": 1.471481,
-   "asof": "2026-03-22",
+   "defn": "표본 가마",
+   "unit": "ID006",
+   "v": 3.086132,
+   "d1": 6.254231,
+   "dUnit": "ID006",
+   "ma": 2.582279,
+   "upper": -2.146078,
+   "lower": -5.227751,
+   "z": 4.192164,
+   "pctB": -43.707379,
+   "width": 0.755221,
+   "asof": "2024-06-15",
    "state": {
     "kind": "below",
     "days": 8
    },
    "triggers": [
     {
-     "dir": 5,
+     "dir": 4,
      "side": "below",
-     "level": 0.543451,
-     "short": "견본 다",
-     "legs": "견본 카마타",
-     "gap": -7.859297,
-     "reached": false
-    },
-    {
-     "dir": 7,
-     "side": "below",
-     "level": 3.93709,
-     "short": "연습 하",
-     "legs": "견본 파바아",
-     "gap": -8.651372,
+     "level": 6.216975,
+     "short": "임시 나",
+     "legs": "예시 카사아",
+     "gap": -3.534076,
      "reached": true
     },
     {
-     "dir": 7,
+     "dir": 3,
      "side": "below",
-     "level": -6.50808,
-     "short": "연습 타",
-     "legs": "모형 아하하",
-     "gap": 0.538642,
+     "level": 4.626237,
+     "short": "임시 바",
+     "legs": "견본 차하라",
+     "gap": 3.537518,
+     "reached": false
+    },
+    {
+     "dir": 3,
+     "side": "below",
+     "level": 0.644882,
+     "short": "견본 아",
+     "legs": "연습 타차타",
+     "gap": 9.859824,
      "reached": false
     }
    ],
-   "triggerBlocked": "견본 자다다라사다",
+   "triggerBlocked": "견본 바다마마라하",
    "legs": [
     {
-     "name": "Y72",
-     "v": 3.406635
+     "name": "ID033",
+     "v": 8.385469
     },
     {
-     "name": "Z10",
-     "v": 0.339414
+     "name": "ID033",
+     "v": 9.652322
     },
     {
-     "name": "Q63",
-     "v": 1.452425
+     "name": "ID033",
+     "v": 5.266765
     }
    ],
-   "rank": 4
+   "rank": 9
   },
   {
-   "id": "Z68",
-   "label": "모형 파",
+   "id": "ID032",
+   "label": "연습 아",
    "kind": "bss",
-   "defn": "표본 마마",
-   "unit": "Y45",
-   "v": 55.749317,
-   "d1": -8.737207,
-   "dUnit": "Z91",
-   "ma": -5.371445,
-   "upper": 7.718387,
-   "lower": 5.073768,
-   "z": 5.083144,
-   "pctB": -44.673785,
-   "width": 0.51615,
-   "asof": "2024-11-18",
+   "defn": "임시 가마",
+   "unit": "ID006",
+   "v": -33.05037,
+   "d1": 8.095054,
+   "dUnit": "ID006",
+   "ma": -2.711499,
+   "upper": -9.121636,
+   "lower": 2.610103,
+   "z": -3.731847,
+   "pctB": 96.386296,
+   "width": 1.767954,
+   "asof": "2025-03-03",
    "state": {
     "kind": "below",
-    "days": 9
+    "days": 6
    },
    "triggers": [
     {
      "dir": 2,
      "side": "below",
-     "level": 5.097262,
-     "short": "표본 라",
-     "legs": "예시 차자다",
-     "gap": 3.334859,
-     "reached": false
+     "level": -3.96146,
+     "short": "예시 바",
+     "legs": "임시 바가마",
+     "gap": -1.489493,
+     "reached": true
     },
     {
-     "dir": 1,
+     "dir": 8,
      "side": "below",
-     "level": 9.090551,
-     "short": "임시 바",
-     "legs": "시험 파자타",
-     "gap": 7.656991,
-     "reached": false
+     "level": 4.116792,
+     "short": "표본 라",
+     "legs": "시험 자라가",
+     "gap": -8.345762,
+     "reached": true
     },
     {
      "dir": 4,
      "side": "below",
-     "level": -9.669157,
-     "short": "모형 차",
-     "legs": "임시 타사라",
-     "gap": 8.962706,
-     "reached": false
+     "level": -7.986832,
+     "short": "모형 사",
+     "legs": "가짜 다가아",
+     "gap": -6.919918,
+     "reached": true
     }
    ],
-   "triggerBlocked": "모형 사아차다바타",
+   "triggerBlocked": "모형 타아가나자차",
    "legs": [
     {
-     "name": "Q86",
-     "v": 7.112785
+     "name": "ID033",
+     "v": 9.004247
     },
     {
-     "name": "X76",
-     "v": 8.525385
+     "name": "ID033",
+     "v": 8.286538
     },
     {
-     "name": "Z40",
-     "v": 1.565524
+     "name": "ID033",
+     "v": 5.430561
     }
    ],
-   "rank": 3
+   "rank": 7
   },
   {
-   "id": "Q50",
-   "label": "가짜 타",
+   "id": "ID032",
+   "label": "임시 아",
    "kind": "bss",
-   "defn": "견본 가사",
-   "unit": "Y91",
-   "v": 29.848413,
-   "d1": 7.993583,
-   "dUnit": "Z65",
-   "ma": 4.412778,
-   "upper": 7.061644,
-   "lower": -7.419395,
-   "z": 0.746406,
-   "pctB": -38.939524,
-   "width": 3.899807,
-   "asof": "2026-02-15",
-   "state": {
-    "kind": "below",
-    "days": 8
-   },
-   "triggers": [
-    {
-     "dir": 8,
-     "side": "below",
-     "level": 3.829587,
-     "short": "연습 하",
-     "legs": "예시 나파나",
-     "gap": 3.362766,
-     "reached": false
-    },
-    {
-     "dir": 7,
-     "side": "below",
-     "level": -6.01854,
-     "short": "임시 파",
-     "legs": "연습 바가사",
-     "gap": -1.245202,
-     "reached": true
-    },
-    {
-     "dir": 9,
-     "side": "below",
-     "level": 9.574959,
-     "short": "표본 다",
-     "legs": "임시 나하바",
-     "gap": -9.08125,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "연습 사자바나바타",
-   "legs": [
-    {
-     "name": "Y61",
-     "v": 3.26398
-    },
-    {
-     "name": "X56",
-     "v": 2.674719
-    },
-    {
-     "name": "Y32",
-     "v": 6.534293
-    }
-   ],
-   "rank": 4
-  },
-  {
-   "id": "X46",
-   "label": "가짜 사",
-   "kind": "bss",
-   "defn": "가짜 마카",
-   "unit": "Y22",
-   "v": 61.690134,
-   "d1": -9.213582,
-   "dUnit": "X17",
-   "ma": -2.834457,
-   "upper": 8.602628,
-   "lower": -9.818143,
-   "z": -6.9837,
-   "pctB": 25.279576,
-   "width": 7.035869,
-   "asof": "2026-10-24",
-   "state": {
-    "kind": "below",
-    "days": 8
-   },
-   "triggers": [
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -1.244283,
-     "short": "연습 파",
-     "legs": "연습 아아바",
-     "gap": -1.284009,
-     "reached": true
-    },
-    {
-     "dir": 1,
-     "side": "below",
-     "level": 7.607067,
-     "short": "연습 자",
-     "legs": "시험 파라사",
-     "gap": 7.725538,
-     "reached": true
-    },
-    {
-     "dir": 0,
-     "side": "below",
-     "level": 6.803999,
-     "short": "연습 다",
-     "legs": "연습 아바다",
-     "gap": 3.560148,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "예시 자하하라마파",
-   "legs": [
-    {
-     "name": "X61",
-     "v": 2.712654
-    },
-    {
-     "name": "Z99",
-     "v": 3.935462
-    },
-    {
-     "name": "Y18",
-     "v": 3.10383
-    }
-   ],
-   "rank": 1
-  },
-  {
-   "id": "Y17",
-   "label": "가짜 사",
-   "kind": "bss",
-   "defn": "시험 마바",
-   "unit": "Q91",
-   "v": 82.108251,
-   "d1": -0.367226,
-   "dUnit": "Q70",
-   "ma": -8.447859,
-   "upper": 5.179832,
-   "lower": -8.584536,
-   "z": -8.838845,
-   "pctB": -59.941925,
-   "width": 0.561103,
-   "asof": "2025-10-18",
-   "state": {
-    "kind": "below",
-    "days": 9
-   },
-   "triggers": [
-    {
-     "dir": 0,
-     "side": "below",
-     "level": 4.542181,
-     "short": "가짜 자",
-     "legs": "견본 아라카",
-     "gap": 7.3217,
-     "reached": false
-    },
-    {
-     "dir": 9,
-     "side": "below",
-     "level": 1.67665,
-     "short": "견본 파",
-     "legs": "연습 마타파",
-     "gap": -6.669174,
-     "reached": true
-    },
-    {
-     "dir": 0,
-     "side": "below",
-     "level": 4.340879,
-     "short": "임시 마",
-     "legs": "시험 아다자",
-     "gap": 6.067793,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "연습 타아하아아가",
-   "legs": [
-    {
-     "name": "Y68",
-     "v": 4.471742
-    },
-    {
-     "name": "Z92",
-     "v": 8.731385
-    },
-    {
-     "name": "Y34",
-     "v": 4.814511
-    }
-   ],
-   "rank": 8
-  },
-  {
-   "id": "Y23",
-   "label": "시험 차",
-   "kind": "bss",
-   "defn": "견본 나차",
-   "unit": "Y72",
-   "v": 28.940244,
-   "d1": 7.936595,
-   "dUnit": "Z55",
-   "ma": -3.892746,
-   "upper": -1.812878,
-   "lower": 8.439444,
-   "z": 5.176433,
-   "pctB": -39.493799,
-   "width": 3.774904,
-   "asof": "2025-01-11",
+   "defn": "연습 바나",
+   "unit": "ID006",
+   "v": -18.819731,
+   "d1": -7.465067,
+   "dUnit": "ID006",
+   "ma": 4.655873,
+   "upper": 4.123423,
+   "lower": -3.502705,
+   "z": -7.165399,
+   "pctB": -3.019368,
+   "width": 9.894944,
+   "asof": "2026-11-10",
    "state": {
     "kind": "below",
     "days": 0
    },
    "triggers": [
     {
-     "dir": 2,
-     "side": "below",
-     "level": -8.485809,
-     "short": "모형 타",
-     "legs": "모형 타마라",
-     "gap": 1.031142,
-     "reached": true
-    },
-    {
      "dir": 1,
      "side": "below",
-     "level": 3.322093,
-     "short": "예시 하",
-     "legs": "모형 가카하",
-     "gap": 9.570516,
+     "level": -9.789344,
+     "short": "표본 사",
+     "legs": "시험 자카카",
+     "gap": 3.053576,
      "reached": true
     },
     {
-     "dir": 4,
+     "dir": 2,
      "side": "below",
-     "level": 2.353746,
-     "short": "견본 바",
-     "legs": "시험 다사차",
-     "gap": 1.901255,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "견본 하카파마가사",
-   "legs": [
-    {
-     "name": "X52",
-     "v": 2.833075
-    },
-    {
-     "name": "X65",
-     "v": 4.183194
-    },
-    {
-     "name": "Q13",
-     "v": 5.078609
-    }
-   ],
-   "rank": 5
-  },
-  {
-   "id": "Q48",
-   "label": "모형 파",
-   "kind": "bss",
-   "defn": "시험 차파",
-   "unit": "Q76",
-   "v": -61.978638,
-   "d1": 4.91681,
-   "dUnit": "Z26",
-   "ma": 8.505672,
-   "upper": -6.434734,
-   "lower": -4.410672,
-   "z": -5.712762,
-   "pctB": -3.731998,
-   "width": 7.552177,
-   "asof": "2026-10-27",
-   "state": {
-    "kind": "below",
-    "days": 3
-   },
-   "triggers": [
-    {
-     "dir": 8,
-     "side": "below",
-     "level": -7.417833,
-     "short": "연습 바",
-     "legs": "연습 타타차",
-     "gap": 8.610694,
-     "reached": true
-    },
-    {
-     "dir": 9,
-     "side": "below",
-     "level": -4.638419,
-     "short": "가짜 타",
-     "legs": "가짜 사타나",
-     "gap": -0.608999,
-     "reached": true
-    },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": 8.829731,
-     "short": "연습 자",
-     "legs": "가짜 나마차",
-     "gap": -5.254487,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "시험 하파카아파바",
-   "legs": [
-    {
-     "name": "Z65",
-     "v": 0.850675
-    },
-    {
-     "name": "Y61",
-     "v": 6.93961
-    },
-    {
-     "name": "Q56",
-     "v": 4.000751
-    }
-   ],
-   "rank": 1
-  },
-  {
-   "id": "Y58",
-   "label": "표본 타",
-   "kind": "bss",
-   "defn": "모형 나라",
-   "unit": "Y95",
-   "v": -10.813945,
-   "d1": -6.775773,
-   "dUnit": "Y68",
-   "ma": 4.321975,
-   "upper": -2.755564,
-   "lower": -4.559466,
-   "z": 1.595371,
-   "pctB": 84.313743,
-   "width": 8.316001,
-   "asof": "2026-06-02",
-   "state": {
-    "kind": "below",
-    "days": 3
-   },
-   "triggers": [
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -1.569859,
-     "short": "가짜 바",
-     "legs": "시험 마타사",
-     "gap": 2.101507,
+     "level": -5.539423,
+     "short": "모형 라",
+     "legs": "시험 다아라",
+     "gap": 4.370852,
      "reached": false
     },
     {
      "dir": 7,
      "side": "below",
-     "level": -5.971819,
-     "short": "모형 차",
-     "legs": "견본 바사하",
-     "gap": -2.101918,
-     "reached": true
-    },
-    {
-     "dir": 1,
-     "side": "below",
-     "level": 5.617089,
-     "short": "임시 카",
-     "legs": "모형 사파나",
-     "gap": 4.555544,
+     "level": -7.483199,
+     "short": "가짜 라",
+     "legs": "모형 라카자",
+     "gap": -0.152539,
      "reached": true
     }
    ],
-   "triggerBlocked": "견본 타바마다파다",
+   "triggerBlocked": "시험 파사타사아가",
    "legs": [
     {
-     "name": "X51",
-     "v": 8.519638
+     "name": "ID033",
+     "v": 1.074201
     },
     {
-     "name": "Z49",
-     "v": 4.127909
+     "name": "ID033",
+     "v": 8.680531
     },
     {
-     "name": "X59",
-     "v": 2.181249
+     "name": "ID033",
+     "v": 6.047066
     }
    ],
-   "rank": 5
+   "rank": 9
   },
   {
-   "id": "Y30",
-   "label": "표본 카",
+   "id": "ID032",
+   "label": "견본 차",
    "kind": "bss",
-   "defn": "견본 마차",
-   "unit": "Q86",
-   "v": -79.89301,
-   "d1": 0.764079,
-   "dUnit": "X46",
-   "ma": 6.153537,
-   "upper": -1.099697,
-   "lower": 5.488976,
-   "z": 8.321324,
-   "pctB": -90.728749,
-   "width": 7.534419,
-   "asof": "2024-10-25",
+   "defn": "견본 파나",
+   "unit": "ID006",
+   "v": -45.725353,
+   "d1": -7.042687,
+   "dUnit": "ID006",
+   "ma": 3.536934,
+   "upper": -0.921913,
+   "lower": -1.194168,
+   "z": -1.753592,
+   "pctB": 53.676234,
+   "width": 4.056736,
+   "asof": "2026-10-14",
    "state": {
     "kind": "below",
-    "days": 3
+    "days": 0
    },
    "triggers": [
     {
-     "dir": 0,
-     "side": "below",
-     "level": 3.567746,
-     "short": "임시 타",
-     "legs": "표본 마타바",
-     "gap": -6.795777,
-     "reached": true
-    },
-    {
      "dir": 9,
      "side": "below",
-     "level": 5.15368,
-     "short": "임시 마",
-     "legs": "연습 차가마",
-     "gap": 9.565858,
+     "level": -5.201368,
+     "short": "가짜 다",
+     "legs": "임시 다마사",
+     "gap": 4.882138,
+     "reached": false
+    },
+    {
+     "dir": 5,
+     "side": "below",
+     "level": -5.462666,
+     "short": "가짜 타",
+     "legs": "예시 다바차",
+     "gap": 5.254182,
      "reached": true
     },
     {
      "dir": 6,
      "side": "below",
-     "level": 6.179794,
-     "short": "표본 하",
-     "legs": "시험 파바바",
-     "gap": 7.66617,
+     "level": -7.688596,
+     "short": "임시 타",
+     "legs": "표본 아타아",
+     "gap": 7.325483,
      "reached": true
     }
    ],
-   "triggerBlocked": "임시 마자가마나나",
+   "triggerBlocked": "연습 바마바자파자",
    "legs": [
     {
-     "name": "Z65",
-     "v": 2.509355
+     "name": "ID033",
+     "v": 8.894719
     },
     {
-     "name": "Y30",
-     "v": 5.747172
+     "name": "ID033",
+     "v": 2.418077
     },
     {
-     "name": "X12",
-     "v": 3.640484
+     "name": "ID033",
+     "v": 9.121977
     }
    ],
    "rank": 4
   },
   {
-   "id": "Y92",
-   "label": "예시 카",
+   "id": "ID032",
+   "label": "모형 아",
    "kind": "bss",
-   "defn": "표본 마나",
-   "unit": "X16",
-   "v": 58.070427,
-   "d1": -6.658104,
-   "dUnit": "Z97",
-   "ma": -8.934354,
-   "upper": 5.097849,
-   "lower": -0.328585,
-   "z": 1.82672,
-   "pctB": 2.101886,
-   "width": 9.954405,
-   "asof": "2025-02-17",
+   "defn": "표본 라라",
+   "unit": "ID006",
+   "v": -23.263005,
+   "d1": 5.751676,
+   "dUnit": "ID006",
+   "ma": 1.331624,
+   "upper": -3.040678,
+   "lower": 3.024196,
+   "z": 8.964714,
+   "pctB": -99.732576,
+   "width": 7.370589,
+   "asof": "2025-05-02",
    "state": {
     "kind": "below",
-    "days": 8
+    "days": 4
    },
    "triggers": [
     {
-     "dir": 2,
+     "dir": 5,
      "side": "below",
-     "level": -5.069823,
-     "short": "견본 라",
-     "legs": "모형 바타하",
-     "gap": -1.122468,
-     "reached": false
-    },
-    {
-     "dir": 3,
-     "side": "below",
-     "level": 2.720685,
-     "short": "임시 카",
-     "legs": "가짜 아마카",
-     "gap": -2.463562,
+     "level": -2.42817,
+     "short": "표본 자",
+     "legs": "견본 다나마",
+     "gap": 1.928672,
      "reached": true
     },
     {
-     "dir": 2,
+     "dir": 9,
      "side": "below",
-     "level": -1.439566,
-     "short": "표본 아",
-     "legs": "연습 타바차",
-     "gap": 7.918535,
+     "level": 5.281459,
+     "short": "가짜 자",
+     "legs": "연습 차카바",
+     "gap": -7.812677,
+     "reached": true
+    },
+    {
+     "dir": 6,
+     "side": "below",
+     "level": -9.268025,
+     "short": "시험 바",
+     "legs": "시험 나자하",
+     "gap": 7.103007,
      "reached": false
     }
    ],
-   "triggerBlocked": "견본 나하사사타타",
+   "triggerBlocked": "임시 자사라하타차",
    "legs": [
     {
-     "name": "Q57",
-     "v": 7.497264
+     "name": "ID033",
+     "v": 2.439248
     },
     {
-     "name": "Y57",
-     "v": 0.87751
+     "name": "ID033",
+     "v": 7.651343
     },
     {
-     "name": "Q18",
-     "v": 3.094489
+     "name": "ID033",
+     "v": 1.265714
     }
    ],
-   "rank": 7
+   "rank": 5
   },
   {
-   "id": "Q91",
-   "label": "가짜 마",
+   "id": "ID032",
+   "label": "표본 사",
    "kind": "bss",
-   "defn": "가짜 마바",
-   "unit": "X42",
-   "v": 59.825519,
-   "d1": -8.28271,
-   "dUnit": "Q15",
-   "ma": -9.487672,
-   "upper": -9.196455,
-   "lower": -5.230728,
-   "z": -6.004841,
-   "pctB": 69.603408,
-   "width": 4.160378,
-   "asof": "2025-04-14",
+   "defn": "가짜 차아",
+   "unit": "ID006",
+   "v": 26.960489,
+   "d1": -2.32047,
+   "dUnit": "ID006",
+   "ma": 5.983121,
+   "upper": -3.01699,
+   "lower": 1.792414,
+   "z": 4.823034,
+   "pctB": 89.186243,
+   "width": 1.783179,
+   "asof": "2025-02-02",
+   "state": {
+    "kind": "below",
+    "days": 9
+   },
+   "triggers": [
+    {
+     "dir": 4,
+     "side": "below",
+     "level": -1.522523,
+     "short": "표본 타",
+     "legs": "표본 타파다",
+     "gap": -1.812146,
+     "reached": true
+    },
+    {
+     "dir": 5,
+     "side": "below",
+     "level": 5.546811,
+     "short": "표본 파",
+     "legs": "임시 파자카",
+     "gap": -6.237535,
+     "reached": false
+    },
+    {
+     "dir": 0,
+     "side": "below",
+     "level": -9.387444,
+     "short": "모형 차",
+     "legs": "모형 마자마",
+     "gap": -1.360416,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "표본 파차마차나다",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 9.089447
+    },
+    {
+     "name": "ID033",
+     "v": 3.577227
+    },
+    {
+     "name": "ID033",
+     "v": 9.292316
+    }
+   ],
+   "rank": 0
+  },
+  {
+   "id": "ID032",
+   "label": "예시 카",
+   "kind": "bss",
+   "defn": "임시 라차",
+   "unit": "ID006",
+   "v": -33.955402,
+   "d1": 1.247785,
+   "dUnit": "ID006",
+   "ma": -7.859362,
+   "upper": -6.865095,
+   "lower": -3.856297,
+   "z": 6.027583,
+   "pctB": 88.214584,
+   "width": 4.627173,
+   "asof": "2025-04-19",
+   "state": {
+    "kind": "below",
+    "days": 2
+   },
+   "triggers": [
+    {
+     "dir": 6,
+     "side": "below",
+     "level": -9.079514,
+     "short": "시험 사",
+     "legs": "연습 다사가",
+     "gap": -4.922773,
+     "reached": false
+    },
+    {
+     "dir": 2,
+     "side": "below",
+     "level": -7.89379,
+     "short": "모형 하",
+     "legs": "모형 나가마",
+     "gap": -6.63379,
+     "reached": true
+    },
+    {
+     "dir": 7,
+     "side": "below",
+     "level": -5.880417,
+     "short": "예시 바",
+     "legs": "임시 다카타",
+     "gap": 7.143304,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "가짜 라파나다아하",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 1.963599
+    },
+    {
+     "name": "ID033",
+     "v": 4.848416
+    },
+    {
+     "name": "ID033",
+     "v": 3.202036
+    }
+   ],
+   "rank": 2
+  },
+  {
+   "id": "ID032",
+   "label": "연습 파",
+   "kind": "bss",
+   "defn": "표본 아파",
+   "unit": "ID006",
+   "v": -79.864966,
+   "d1": -7.07208,
+   "dUnit": "ID006",
+   "ma": -6.248495,
+   "upper": -1.618395,
+   "lower": 4.126462,
+   "z": 4.434714,
+   "pctB": 17.461836,
+   "width": 2.729635,
+   "asof": "2026-04-19",
    "state": {
     "kind": "below",
     "days": 7
    },
    "triggers": [
     {
-     "dir": 3,
-     "side": "below",
-     "level": 8.392961,
-     "short": "임시 사",
-     "legs": "모형 나카라",
-     "gap": -8.130665,
-     "reached": false
-    },
-    {
      "dir": 5,
      "side": "below",
-     "level": -7.361624,
-     "short": "시험 차",
-     "legs": "연습 차사사",
-     "gap": -0.81554,
-     "reached": false
+     "level": -2.574539,
+     "short": "표본 하",
+     "legs": "표본 바카바",
+     "gap": 2.124279,
+     "reached": true
     },
     {
      "dir": 6,
      "side": "below",
-     "level": -7.484883,
-     "short": "임시 바",
-     "legs": "모형 마나나",
-     "gap": 9.053526,
+     "level": -5.980938,
+     "short": "모형 사",
+     "legs": "임시 아사가",
+     "gap": -0.948399,
      "reached": false
+    },
+    {
+     "dir": 4,
+     "side": "below",
+     "level": -7.531335,
+     "short": "예시 하",
+     "legs": "견본 타카파",
+     "gap": -8.018748,
+     "reached": true
     }
    ],
-   "triggerBlocked": "임시 라차차마나파",
+   "triggerBlocked": "견본 사타아가하타",
    "legs": [
     {
-     "name": "Z35",
-     "v": 4.278768
+     "name": "ID033",
+     "v": 1.735078
     },
     {
-     "name": "Y81",
-     "v": 2.575302
+     "name": "ID033",
+     "v": 5.876322
     },
     {
-     "name": "Q27",
-     "v": 9.139225
+     "name": "ID033",
+     "v": 1.850514
     }
    ],
-   "rank": 2
+   "rank": 0
   },
   {
-   "id": "Z70",
-   "label": "견본 가",
+   "id": "ID032",
+   "label": "연습 자",
    "kind": "bss",
-   "defn": "연습 마카",
-   "unit": "Z47",
-   "v": 52.307897,
-   "d1": -8.109519,
-   "dUnit": "X91",
-   "ma": 5.168693,
-   "upper": -8.369119,
-   "lower": 1.377456,
-   "z": 2.491128,
-   "pctB": 33.087985,
-   "width": 9.451408,
-   "asof": "2025-02-14",
+   "defn": "연습 가하",
+   "unit": "ID006",
+   "v": -77.688942,
+   "d1": 0.175914,
+   "dUnit": "ID006",
+   "ma": 2.016413,
+   "upper": 4.348598,
+   "lower": 4.804518,
+   "z": 4.886155,
+   "pctB": -77.636172,
+   "width": 4.233008,
+   "asof": "2026-02-13",
+   "state": {
+    "kind": "below",
+    "days": 5
+   },
+   "triggers": [
+    {
+     "dir": 0,
+     "side": "below",
+     "level": -0.021294,
+     "short": "임시 사",
+     "legs": "가짜 타하나",
+     "gap": 5.610038,
+     "reached": true
+    },
+    {
+     "dir": 3,
+     "side": "below",
+     "level": -7.756705,
+     "short": "견본 카",
+     "legs": "가짜 아타바",
+     "gap": 5.169641,
+     "reached": false
+    },
+    {
+     "dir": 0,
+     "side": "below",
+     "level": 3.199678,
+     "short": "임시 나",
+     "legs": "견본 나바타",
+     "gap": -8.477717,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "예시 차하타자나하",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 0.654681
+    },
+    {
+     "name": "ID033",
+     "v": 8.470741
+    },
+    {
+     "name": "ID033",
+     "v": 6.154257
+    }
+   ],
+   "rank": 0
+  },
+  {
+   "id": "ID032",
+   "label": "시험 다",
+   "kind": "bss",
+   "defn": "임시 차가",
+   "unit": "ID006",
+   "v": -98.652838,
+   "d1": -0.796207,
+   "dUnit": "ID006",
+   "ma": 5.55565,
+   "upper": 5.789553,
+   "lower": -9.616584,
+   "z": -9.152764,
+   "pctB": -12.996729,
+   "width": 9.082761,
+   "asof": "2026-10-23",
+   "state": {
+    "kind": "below",
+    "days": 3
+   },
+   "triggers": [
+    {
+     "dir": 2,
+     "side": "below",
+     "level": -5.30001,
+     "short": "연습 바",
+     "legs": "시험 가나자",
+     "gap": -0.267175,
+     "reached": true
+    },
+    {
+     "dir": 6,
+     "side": "below",
+     "level": -9.777251,
+     "short": "예시 하",
+     "legs": "가짜 하라라",
+     "gap": -9.616811,
+     "reached": false
+    },
+    {
+     "dir": 4,
+     "side": "below",
+     "level": -1.199412,
+     "short": "시험 카",
+     "legs": "표본 카하아",
+     "gap": 7.22559,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "예시 다타바타카사",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 6.497236
+    },
+    {
+     "name": "ID033",
+     "v": 4.400096
+    },
+    {
+     "name": "ID033",
+     "v": 7.786211
+    }
+   ],
+   "rank": 1
+  },
+  {
+   "id": "ID032",
+   "label": "예시 차",
+   "kind": "bss",
+   "defn": "연습 자사",
+   "unit": "ID006",
+   "v": -83.348219,
+   "d1": 0.879537,
+   "dUnit": "ID006",
+   "ma": -2.713056,
+   "upper": -8.931146,
+   "lower": -3.516795,
+   "z": 8.363937,
+   "pctB": -46.581442,
+   "width": 8.607351,
+   "asof": "2026-07-15",
    "state": {
     "kind": "below",
     "days": 4
@@ -1684,64 +1288,856 @@
     {
      "dir": 3,
      "side": "below",
-     "level": 4.067655,
-     "short": "가짜 차",
-     "legs": "예시 파아다",
-     "gap": 0.312952,
+     "level": -8.483459,
+     "short": "가짜 카",
+     "legs": "견본 나마마",
+     "gap": 3.809325,
+     "reached": true
+    },
+    {
+     "dir": 6,
+     "side": "below",
+     "level": -0.960042,
+     "short": "연습 카",
+     "legs": "가짜 자자자",
+     "gap": -5.129309,
      "reached": true
     },
     {
      "dir": 2,
      "side": "below",
-     "level": 2.696264,
-     "short": "견본 바",
-     "legs": "모형 나타사",
-     "gap": -0.466761,
+     "level": 0.529767,
+     "short": "모형 마",
+     "legs": "시험 라차가",
+     "gap": 2.946229,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "임시 차카바사아하",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 9.184156
+    },
+    {
+     "name": "ID033",
+     "v": 2.794481
+    },
+    {
+     "name": "ID033",
+     "v": 8.173388
+    }
+   ],
+   "rank": 0
+  },
+  {
+   "id": "ID032",
+   "label": "견본 차",
+   "kind": "bss",
+   "defn": "시험 다다",
+   "unit": "ID006",
+   "v": -54.423013,
+   "d1": -9.5125,
+   "dUnit": "ID006",
+   "ma": 9.844446,
+   "upper": 6.135084,
+   "lower": 9.829524,
+   "z": -6.467629,
+   "pctB": 49.246843,
+   "width": 2.533954,
+   "asof": "2026-08-09",
+   "state": {
+    "kind": "below",
+    "days": 3
+   },
+   "triggers": [
+    {
+     "dir": 8,
+     "side": "below",
+     "level": 2.810745,
+     "short": "모형 카",
+     "legs": "표본 나다자",
+     "gap": 1.47961,
      "reached": true
     },
     {
-     "dir": 2,
+     "dir": 5,
      "side": "below",
-     "level": 7.179488,
-     "short": "연습 다",
-     "legs": "예시 다아아",
-     "gap": 9.683803,
+     "level": 6.818459,
+     "short": "임시 카",
+     "legs": "표본 자파아",
+     "gap": 6.631496,
+     "reached": true
+    },
+    {
+     "dir": 3,
+     "side": "below",
+     "level": -8.227961,
+     "short": "예시 아",
+     "legs": "표본 라카마",
+     "gap": 6.7397,
      "reached": true
     }
    ],
-   "triggerBlocked": "시험 타카사가바마",
+   "triggerBlocked": "견본 라나가라나다",
    "legs": [
     {
-     "name": "Z36",
-     "v": 3.288343
+     "name": "ID033",
+     "v": 5.58245
     },
     {
-     "name": "Y68",
-     "v": 6.673911
+     "name": "ID033",
+     "v": 1.644848
     },
     {
-     "name": "Y11",
-     "v": 4.044565
+     "name": "ID033",
+     "v": 1.619281
+    }
+   ],
+   "rank": 9
+  },
+  {
+   "id": "ID032",
+   "label": "가짜 마",
+   "kind": "bss",
+   "defn": "표본 라카",
+   "unit": "ID006",
+   "v": -60.492246,
+   "d1": 9.151317,
+   "dUnit": "ID006",
+   "ma": -5.241762,
+   "upper": 4.416179,
+   "lower": -1.069237,
+   "z": -9.616512,
+   "pctB": -46.463936,
+   "width": 2.711526,
+   "asof": "2025-09-28",
+   "state": {
+    "kind": "below",
+    "days": 4
+   },
+   "triggers": [
+    {
+     "dir": 0,
+     "side": "below",
+     "level": -5.459142,
+     "short": "시험 하",
+     "legs": "가짜 바타사",
+     "gap": -2.986619,
+     "reached": true
+    },
+    {
+     "dir": 8,
+     "side": "below",
+     "level": -7.133609,
+     "short": "견본 나",
+     "legs": "시험 자자하",
+     "gap": -4.93719,
+     "reached": false
+    },
+    {
+     "dir": 9,
+     "side": "below",
+     "level": -1.367468,
+     "short": "견본 차",
+     "legs": "가짜 나카다",
+     "gap": 4.123745,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "견본 마아다하카자",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 0.078541
+    },
+    {
+     "name": "ID033",
+     "v": 0.011214
+    },
+    {
+     "name": "ID033",
+     "v": 3.443083
+    }
+   ],
+   "rank": 5
+  },
+  {
+   "id": "ID032",
+   "label": "가짜 하",
+   "kind": "bss",
+   "defn": "시험 파가",
+   "unit": "ID006",
+   "v": 49.450433,
+   "d1": -8.197713,
+   "dUnit": "ID006",
+   "ma": 7.558559,
+   "upper": -0.103258,
+   "lower": 2.292683,
+   "z": -3.746695,
+   "pctB": -57.253753,
+   "width": 0.595816,
+   "asof": "2026-11-08",
+   "state": {
+    "kind": "below",
+    "days": 6
+   },
+   "triggers": [
+    {
+     "dir": 4,
+     "side": "below",
+     "level": 9.263562,
+     "short": "견본 아",
+     "legs": "시험 바다나",
+     "gap": -8.417225,
+     "reached": false
+    },
+    {
+     "dir": 1,
+     "side": "below",
+     "level": -2.685272,
+     "short": "가짜 아",
+     "legs": "가짜 다나마",
+     "gap": 8.224417,
+     "reached": false
+    },
+    {
+     "dir": 6,
+     "side": "below",
+     "level": -6.518826,
+     "short": "가짜 가",
+     "legs": "연습 마바가",
+     "gap": 8.885561,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "연습 가다아사아바",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 4.724349
+    },
+    {
+     "name": "ID033",
+     "v": 3.368598
+    },
+    {
+     "name": "ID033",
+     "v": 0.001459
+    }
+   ],
+   "rank": 9
+  },
+  {
+   "id": "ID032",
+   "label": "가짜 마",
+   "kind": "bss",
+   "defn": "모형 라자",
+   "unit": "ID006",
+   "v": -34.849819,
+   "d1": -3.812143,
+   "dUnit": "ID006",
+   "ma": 3.91761,
+   "upper": 8.194827,
+   "lower": -2.479334,
+   "z": 0.503523,
+   "pctB": -5.657135,
+   "width": 3.526863,
+   "asof": "2024-12-24",
+   "state": {
+    "kind": "below",
+    "days": 0
+   },
+   "triggers": [
+    {
+     "dir": 0,
+     "side": "below",
+     "level": -3.978609,
+     "short": "표본 아",
+     "legs": "견본 바자나",
+     "gap": -5.03272,
+     "reached": true
+    },
+    {
+     "dir": 0,
+     "side": "below",
+     "level": 6.449927,
+     "short": "임시 아",
+     "legs": "연습 사바차",
+     "gap": 3.175523,
+     "reached": false
+    },
+    {
+     "dir": 2,
+     "side": "below",
+     "level": -9.232446,
+     "short": "예시 바",
+     "legs": "임시 나가바",
+     "gap": 1.39754,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "예시 바아마가차타",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 3.630533
+    },
+    {
+     "name": "ID033",
+     "v": 2.801926
+    },
+    {
+     "name": "ID033",
+     "v": 6.512437
+    }
+   ],
+   "rank": 5
+  },
+  {
+   "id": "ID032",
+   "label": "임시 하",
+   "kind": "bss",
+   "defn": "연습 하사",
+   "unit": "ID006",
+   "v": 19.793114,
+   "d1": 2.726614,
+   "dUnit": "ID006",
+   "ma": 5.959247,
+   "upper": -7.147083,
+   "lower": -3.758599,
+   "z": 0.94124,
+   "pctB": 3.839898,
+   "width": 0.629453,
+   "asof": "2024-12-19",
+   "state": {
+    "kind": "below",
+    "days": 7
+   },
+   "triggers": [
+    {
+     "dir": 0,
+     "side": "below",
+     "level": -9.904863,
+     "short": "연습 파",
+     "legs": "견본 가바차",
+     "gap": 5.318198,
+     "reached": true
+    },
+    {
+     "dir": 1,
+     "side": "below",
+     "level": -6.93077,
+     "short": "견본 파",
+     "legs": "예시 다타자",
+     "gap": -0.423066,
+     "reached": true
+    },
+    {
+     "dir": 1,
+     "side": "below",
+     "level": -4.47158,
+     "short": "임시 다",
+     "legs": "표본 자파하",
+     "gap": 0.163433,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "예시 파하가나마카",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 1.582297
+    },
+    {
+     "name": "ID033",
+     "v": 0.356586
+    },
+    {
+     "name": "ID033",
+     "v": 0.495794
+    }
+   ],
+   "rank": 7
+  },
+  {
+   "id": "ID032",
+   "label": "시험 파",
+   "kind": "bss",
+   "defn": "예시 다가",
+   "unit": "ID006",
+   "v": -43.395431,
+   "d1": 4.254563,
+   "dUnit": "ID006",
+   "ma": -1.621049,
+   "upper": 9.028064,
+   "lower": 6.118562,
+   "z": 8.903981,
+   "pctB": -21.510006,
+   "width": 5.056456,
+   "asof": "2025-09-13",
+   "state": {
+    "kind": "below",
+    "days": 9
+   },
+   "triggers": [
+    {
+     "dir": 3,
+     "side": "below",
+     "level": -4.811568,
+     "short": "견본 바",
+     "legs": "연습 타가하",
+     "gap": 4.179096,
+     "reached": false
+    },
+    {
+     "dir": 9,
+     "side": "below",
+     "level": 4.18808,
+     "short": "모형 사",
+     "legs": "견본 차파타",
+     "gap": -0.22697,
+     "reached": true
+    },
+    {
+     "dir": 6,
+     "side": "below",
+     "level": -2.207034,
+     "short": "표본 타",
+     "legs": "연습 바바라",
+     "gap": -3.204075,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "임시 타나타사파라",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 1.529275
+    },
+    {
+     "name": "ID033",
+     "v": 6.27612
+    },
+    {
+     "name": "ID033",
+     "v": 7.810487
+    }
+   ],
+   "rank": 3
+  },
+  {
+   "id": "ID032",
+   "label": "견본 타",
+   "kind": "bss",
+   "defn": "예시 타카",
+   "unit": "ID006",
+   "v": 88.574172,
+   "d1": -0.902826,
+   "dUnit": "ID006",
+   "ma": 6.47945,
+   "upper": 1.968273,
+   "lower": 8.188769,
+   "z": -6.742739,
+   "pctB": -72.064157,
+   "width": 1.498133,
+   "asof": "2026-06-05",
+   "state": {
+    "kind": "below",
+    "days": 7
+   },
+   "triggers": [
+    {
+     "dir": 4,
+     "side": "below",
+     "level": -1.77563,
+     "short": "임시 자",
+     "legs": "임시 하파다",
+     "gap": -7.019666,
+     "reached": false
+    },
+    {
+     "dir": 4,
+     "side": "below",
+     "level": 7.472874,
+     "short": "임시 타",
+     "legs": "견본 나라파",
+     "gap": -0.455381,
+     "reached": false
+    },
+    {
+     "dir": 9,
+     "side": "below",
+     "level": -9.814378,
+     "short": "견본 차",
+     "legs": "임시 파자자",
+     "gap": -1.585555,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "가짜 사가다바자사",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 7.426106
+    },
+    {
+     "name": "ID033",
+     "v": 4.65675
+    },
+    {
+     "name": "ID033",
+     "v": 3.205777
+    }
+   ],
+   "rank": 3
+  },
+  {
+   "id": "ID032",
+   "label": "예시 바",
+   "kind": "bss",
+   "defn": "견본 바사",
+   "unit": "ID006",
+   "v": 8.0952,
+   "d1": -4.727798,
+   "dUnit": "ID006",
+   "ma": 3.087806,
+   "upper": -6.920247,
+   "lower": -1.431252,
+   "z": 2.005648,
+   "pctB": 2.816132,
+   "width": 4.064136,
+   "asof": "2026-01-16",
+   "state": {
+    "kind": "below",
+    "days": 5
+   },
+   "triggers": [
+    {
+     "dir": 3,
+     "side": "below",
+     "level": -6.710351,
+     "short": "표본 카",
+     "legs": "모형 카하다",
+     "gap": -5.681548,
+     "reached": true
+    },
+    {
+     "dir": 2,
+     "side": "below",
+     "level": 6.150588,
+     "short": "가짜 차",
+     "legs": "가짜 나바차",
+     "gap": -4.090095,
+     "reached": false
+    },
+    {
+     "dir": 4,
+     "side": "below",
+     "level": -7.938554,
+     "short": "임시 하",
+     "legs": "모형 차다바",
+     "gap": -4.550521,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "시험 라파마자파타",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 1.898438
+    },
+    {
+     "name": "ID033",
+     "v": 7.13497
+    },
+    {
+     "name": "ID033",
+     "v": 6.648005
+    }
+   ],
+   "rank": 8
+  },
+  {
+   "id": "ID032",
+   "label": "임시 가",
+   "kind": "bss",
+   "defn": "임시 나차",
+   "unit": "ID006",
+   "v": -0.972326,
+   "d1": -3.092535,
+   "dUnit": "ID006",
+   "ma": 8.675668,
+   "upper": -8.232648,
+   "lower": 1.811405,
+   "z": -0.635581,
+   "pctB": -54.383832,
+   "width": 5.325974,
+   "asof": "2026-07-24",
+   "state": {
+    "kind": "below",
+    "days": 5
+   },
+   "triggers": [
+    {
+     "dir": 1,
+     "side": "below",
+     "level": 6.123016,
+     "short": "예시 자",
+     "legs": "견본 마자다",
+     "gap": 3.705494,
+     "reached": true
+    },
+    {
+     "dir": 4,
+     "side": "below",
+     "level": 8.889598,
+     "short": "예시 아",
+     "legs": "가짜 나가나",
+     "gap": -0.246924,
+     "reached": false
+    },
+    {
+     "dir": 7,
+     "side": "below",
+     "level": -0.257881,
+     "short": "가짜 가",
+     "legs": "표본 바하카",
+     "gap": -3.615579,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "표본 파바하하타아",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 7.36098
+    },
+    {
+     "name": "ID033",
+     "v": 1.257191
+    },
+    {
+     "name": "ID033",
+     "v": 8.182782
+    }
+   ],
+   "rank": 7
+  },
+  {
+   "id": "ID032",
+   "label": "가짜 바",
+   "kind": "bss",
+   "defn": "표본 사사",
+   "unit": "ID006",
+   "v": -86.340305,
+   "d1": 9.148247,
+   "dUnit": "ID006",
+   "ma": 4.38728,
+   "upper": 6.388675,
+   "lower": 7.078686,
+   "z": -9.196135,
+   "pctB": -45.561509,
+   "width": 7.656175,
+   "asof": "2024-03-21",
+   "state": {
+    "kind": "below",
+    "days": 5
+   },
+   "triggers": [
+    {
+     "dir": 0,
+     "side": "below",
+     "level": -5.580224,
+     "short": "모형 자",
+     "legs": "예시 나아하",
+     "gap": 6.737904,
+     "reached": true
+    },
+    {
+     "dir": 9,
+     "side": "below",
+     "level": 5.968529,
+     "short": "임시 카",
+     "legs": "연습 바아마",
+     "gap": -3.371632,
+     "reached": true
+    },
+    {
+     "dir": 0,
+     "side": "below",
+     "level": -2.453495,
+     "short": "시험 아",
+     "legs": "시험 바카자",
+     "gap": 5.68716,
+     "reached": true
+    }
+   ],
+   "triggerBlocked": "모형 라하나카나가",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 1.915775
+    },
+    {
+     "name": "ID033",
+     "v": 1.994413
+    },
+    {
+     "name": "ID033",
+     "v": 3.734336
+    }
+   ],
+   "rank": 1
+  },
+  {
+   "id": "ID032",
+   "label": "표본 차",
+   "kind": "bss",
+   "defn": "예시 하카",
+   "unit": "ID006",
+   "v": 6.489395,
+   "d1": 1.46508,
+   "dUnit": "ID006",
+   "ma": -8.314633,
+   "upper": -1.653815,
+   "lower": 2.79087,
+   "z": 2.089776,
+   "pctB": 75.726737,
+   "width": 4.757714,
+   "asof": "2024-04-26",
+   "state": {
+    "kind": "below",
+    "days": 0
+   },
+   "triggers": [
+    {
+     "dir": 5,
+     "side": "below",
+     "level": 3.996191,
+     "short": "예시 카",
+     "legs": "연습 차다타",
+     "gap": -0.287994,
+     "reached": false
+    },
+    {
+     "dir": 0,
+     "side": "below",
+     "level": 5.092438,
+     "short": "가짜 아",
+     "legs": "시험 타다사",
+     "gap": -2.033461,
+     "reached": true
+    },
+    {
+     "dir": 7,
+     "side": "below",
+     "level": 7.023608,
+     "short": "예시 가",
+     "legs": "시험 사나바",
+     "gap": 1.621939,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "모형 차라아마바바",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 4.994843
+    },
+    {
+     "name": "ID033",
+     "v": 9.09099
+    },
+    {
+     "name": "ID033",
+     "v": 3.333808
+    }
+   ],
+   "rank": 4
+  },
+  {
+   "id": "ID032",
+   "label": "모형 아",
+   "kind": "bss",
+   "defn": "모형 마카",
+   "unit": "ID006",
+   "v": 25.835693,
+   "d1": -6.556818,
+   "dUnit": "ID006",
+   "ma": 1.076461,
+   "upper": 2.195017,
+   "lower": -7.664153,
+   "z": -1.655304,
+   "pctB": 7.385902,
+   "width": 7.291411,
+   "asof": "2026-05-14",
+   "state": {
+    "kind": "below",
+    "days": 7
+   },
+   "triggers": [
+    {
+     "dir": 8,
+     "side": "below",
+     "level": 5.065395,
+     "short": "표본 아",
+     "legs": "시험 타가차",
+     "gap": -1.915538,
+     "reached": true
+    },
+    {
+     "dir": 4,
+     "side": "below",
+     "level": 2.960842,
+     "short": "모형 파",
+     "legs": "연습 하바카",
+     "gap": 5.304645,
+     "reached": true
+    },
+    {
+     "dir": 8,
+     "side": "below",
+     "level": 4.644816,
+     "short": "예시 타",
+     "legs": "시험 카바바",
+     "gap": -8.084404,
+     "reached": false
+    }
+   ],
+   "triggerBlocked": "시험 차바아바하자",
+   "legs": [
+    {
+     "name": "ID033",
+     "v": 3.449059
+    },
+    {
+     "name": "ID033",
+     "v": 1.006717
+    },
+    {
+     "name": "ID033",
+     "v": 8.162204
     }
    ],
    "rank": 6
   },
   {
-   "id": "Q64",
-   "label": "모형 바",
+   "id": "ID032",
+   "label": "연습 나",
    "kind": "bss",
-   "defn": "모형 타파",
-   "unit": "X16",
-   "v": -82.759237,
-   "d1": 9.489334,
-   "dUnit": "Q99",
-   "ma": 3.708233,
-   "upper": 0.866838,
-   "lower": -9.017142,
-   "z": 1.522412,
-   "pctB": 84.025837,
-   "width": 5.636358,
-   "asof": "2025-07-20",
+   "defn": "예시 나자",
+   "unit": "ID006",
+   "v": 67.328757,
+   "d1": 1.853605,
+   "dUnit": "ID006",
+   "ma": -3.908078,
+   "upper": 2.701176,
+   "lower": 1.081879,
+   "z": 6.539864,
+   "pctB": 51.584698,
+   "width": 2.649522,
+   "asof": "2026-06-18",
    "state": {
     "kind": "below",
     "days": 9
@@ -1750,676 +2146,280 @@
     {
      "dir": 8,
      "side": "below",
-     "level": 5.333393,
-     "short": "표본 자",
-     "legs": "임시 아아아",
-     "gap": -3.841671,
+     "level": 7.539527,
+     "short": "예시 자",
+     "legs": "연습 파다자",
+     "gap": -1.191415,
      "reached": false
     },
     {
-     "dir": 9,
+     "dir": 2,
      "side": "below",
-     "level": -1.712006,
-     "short": "연습 가",
-     "legs": "모형 바마하",
-     "gap": 7.570129,
-     "reached": true
+     "level": -1.128793,
+     "short": "예시 차",
+     "legs": "시험 파타가",
+     "gap": 9.226577,
+     "reached": false
     },
     {
      "dir": 0,
      "side": "below",
-     "level": -7.674958,
-     "short": "표본 차",
-     "legs": "시험 자자아",
-     "gap": 6.445683,
+     "level": 3.010173,
+     "short": "가짜 나",
+     "legs": "모형 사다파",
+     "gap": 9.846185,
      "reached": false
     }
    ],
-   "triggerBlocked": "표본 바자나카사마",
+   "triggerBlocked": "예시 차차라파가파",
    "legs": [
     {
-     "name": "Q29",
-     "v": 9.749294
+     "name": "ID033",
+     "v": 4.815249
     },
     {
-     "name": "X46",
-     "v": 7.259655
+     "name": "ID033",
+     "v": 6.943442
     },
     {
-     "name": "Z94",
-     "v": 9.072362
+     "name": "ID033",
+     "v": 9.918691
     }
    ],
    "rank": 7
   },
   {
-   "id": "Q76",
-   "label": "표본 다",
+   "id": "ID032",
+   "label": "예시 마",
    "kind": "bss",
-   "defn": "표본 다하",
-   "unit": "X58",
-   "v": -8.140118,
-   "d1": -8.220655,
-   "dUnit": "Y75",
-   "ma": 2.646775,
-   "upper": 5.329523,
-   "lower": 2.693214,
-   "z": -2.385473,
-   "pctB": -31.139836,
-   "width": 6.295318,
-   "asof": "2024-10-02",
+   "defn": "표본 아가",
+   "unit": "ID006",
+   "v": 95.339847,
+   "d1": 9.588987,
+   "dUnit": "ID006",
+   "ma": -0.646341,
+   "upper": -8.804526,
+   "lower": 3.087813,
+   "z": -4.495767,
+   "pctB": 41.433742,
+   "width": 3.530405,
+   "asof": "2024-04-01",
    "state": {
     "kind": "below",
-    "days": 1
+    "days": 0
    },
    "triggers": [
     {
      "dir": 2,
      "side": "below",
-     "level": -3.651982,
-     "short": "연습 다",
-     "legs": "연습 타자다",
-     "gap": -8.47197,
+     "level": -3.081521,
+     "short": "가짜 카",
+     "legs": "연습 카자라",
+     "gap": -9.393718,
      "reached": true
     },
     {
-     "dir": 3,
+     "dir": 0,
      "side": "below",
-     "level": 5.769269,
-     "short": "예시 아",
-     "legs": "시험 사라자",
-     "gap": 0.995713,
+     "level": 7.826961,
+     "short": "예시 카",
+     "legs": "모형 바바차",
+     "gap": -1.636523,
      "reached": false
-    },
-    {
-     "dir": 3,
-     "side": "below",
-     "level": 3.759056,
-     "short": "예시 아",
-     "legs": "연습 파마파",
-     "gap": 8.345985,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "표본 가아차자카가",
-   "legs": [
-    {
-     "name": "X84",
-     "v": 8.982316
-    },
-    {
-     "name": "Z42",
-     "v": 1.803612
-    },
-    {
-     "name": "Z62",
-     "v": 6.910719
-    }
-   ],
-   "rank": 3
-  },
-  {
-   "id": "Z33",
-   "label": "모형 가",
-   "kind": "bss",
-   "defn": "모형 카사",
-   "unit": "Q43",
-   "v": -85.225006,
-   "d1": -6.072572,
-   "dUnit": "X71",
-   "ma": 8.22095,
-   "upper": 1.589644,
-   "lower": -1.126698,
-   "z": -5.717624,
-   "pctB": -61.717711,
-   "width": 6.756763,
-   "asof": "2026-08-23",
-   "state": {
-    "kind": "below",
-    "days": 7
-   },
-   "triggers": [
-    {
-     "dir": 3,
-     "side": "below",
-     "level": -2.621192,
-     "short": "가짜 사",
-     "legs": "시험 다라가",
-     "gap": -2.348491,
-     "reached": true
-    },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -2.187358,
-     "short": "모형 사",
-     "legs": "예시 하자가",
-     "gap": 3.480586,
-     "reached": true
     },
     {
      "dir": 8,
      "side": "below",
-     "level": 1.888129,
-     "short": "모형 타",
-     "legs": "견본 자아자",
-     "gap": 0.220403,
+     "level": -6.399174,
+     "short": "가짜 나",
+     "legs": "모형 하가라",
+     "gap": 1.063463,
      "reached": true
     }
    ],
-   "triggerBlocked": "시험 아카자라라다",
+   "triggerBlocked": "모형 아사아타아카",
    "legs": [
     {
-     "name": "Q60",
-     "v": 9.502816
+     "name": "ID033",
+     "v": 7.58234
     },
     {
-     "name": "X82",
-     "v": 5.09575
+     "name": "ID033",
+     "v": 2.985005
     },
     {
-     "name": "X92",
-     "v": 6.820007
-    }
-   ],
-   "rank": 2
-  },
-  {
-   "id": "Z46",
-   "label": "임시 카",
-   "kind": "bss",
-   "defn": "연습 타파",
-   "unit": "Z60",
-   "v": -90.003766,
-   "d1": -7.421969,
-   "dUnit": "X51",
-   "ma": 2.054183,
-   "upper": 7.49391,
-   "lower": -0.409416,
-   "z": 9.848238,
-   "pctB": 72.929066,
-   "width": 0.829242,
-   "asof": "2026-06-02",
-   "state": {
-    "kind": "below",
-    "days": 8
-   },
-   "triggers": [
-    {
-     "dir": 2,
-     "side": "below",
-     "level": -9.226273,
-     "short": "표본 차",
-     "legs": "연습 하라차",
-     "gap": -8.594279,
-     "reached": false
-    },
-    {
-     "dir": 6,
-     "side": "below",
-     "level": 5.991152,
-     "short": "가짜 하",
-     "legs": "견본 나하자",
-     "gap": -4.12242,
-     "reached": false
-    },
-    {
-     "dir": 1,
-     "side": "below",
-     "level": 9.057933,
-     "short": "예시 다",
-     "legs": "연습 카마라",
-     "gap": 1.560512,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "표본 가차가파차다",
-   "legs": [
-    {
-     "name": "Q70",
-     "v": 4.658564
-    },
-    {
-     "name": "Z40",
-     "v": 3.444796
-    },
-    {
-     "name": "Z44",
-     "v": 4.74383
-    }
-   ],
-   "rank": 9
-  },
-  {
-   "id": "Z16",
-   "label": "모형 가",
-   "kind": "bss",
-   "defn": "표본 바파",
-   "unit": "Z10",
-   "v": 37.808908,
-   "d1": 7.572673,
-   "dUnit": "Q13",
-   "ma": 3.894656,
-   "upper": -9.22233,
-   "lower": -9.55754,
-   "z": -6.844425,
-   "pctB": -59.965866,
-   "width": 5.611074,
-   "asof": "2024-10-22",
-   "state": {
-    "kind": "below",
-    "days": 0
-   },
-   "triggers": [
-    {
-     "dir": 5,
-     "side": "below",
-     "level": 4.369159,
-     "short": "가짜 라",
-     "legs": "예시 파라파",
-     "gap": 3.461101,
-     "reached": false
-    },
-    {
-     "dir": 7,
-     "side": "below",
-     "level": 8.469155,
-     "short": "견본 가",
-     "legs": "임시 하파카",
-     "gap": 6.034093,
-     "reached": true
-    },
-    {
-     "dir": 6,
-     "side": "below",
-     "level": -8.883432,
-     "short": "가짜 자",
-     "legs": "시험 라아다",
-     "gap": 2.328826,
-     "reached": false
-    }
-   ],
-   "triggerBlocked": "견본 다마라하사나",
-   "legs": [
-    {
-     "name": "X41",
-     "v": 3.023181
-    },
-    {
-     "name": "Y16",
-     "v": 7.163962
-    },
-    {
-     "name": "X27",
-     "v": 9.951732
-    }
-   ],
-   "rank": 1
-  },
-  {
-   "id": "Z95",
-   "label": "예시 차",
-   "kind": "bss",
-   "defn": "모형 라하",
-   "unit": "Q51",
-   "v": -93.961957,
-   "d1": 5.54865,
-   "dUnit": "Q95",
-   "ma": -8.824259,
-   "upper": 1.863923,
-   "lower": 9.50277,
-   "z": -4.4338,
-   "pctB": -21.110727,
-   "width": 9.680701,
-   "asof": "2024-12-14",
-   "state": {
-    "kind": "below",
-    "days": 0
-   },
-   "triggers": [
-    {
-     "dir": 1,
-     "side": "below",
-     "level": 0.361833,
-     "short": "예시 사",
-     "legs": "견본 나나파",
-     "gap": -1.724705,
-     "reached": false
-    },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": -0.364319,
-     "short": "시험 가",
-     "legs": "예시 다바자",
-     "gap": -9.879208,
-     "reached": false
-    },
-    {
-     "dir": 7,
-     "side": "below",
-     "level": -7.673549,
-     "short": "가짜 가",
-     "legs": "표본 마카마",
-     "gap": 7.449523,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "모형 하나파타파아",
-   "legs": [
-    {
-     "name": "X80",
-     "v": 4.544357
-    },
-    {
-     "name": "Y87",
-     "v": 4.062505
-    },
-    {
-     "name": "Y97",
-     "v": 1.513907
-    }
-   ],
-   "rank": 9
-  },
-  {
-   "id": "Z37",
-   "label": "모형 하",
-   "kind": "bss",
-   "defn": "가짜 다나",
-   "unit": "Y14",
-   "v": 47.835492,
-   "d1": 5.65551,
-   "dUnit": "Z69",
-   "ma": -0.372457,
-   "upper": -6.597349,
-   "lower": -3.627696,
-   "z": 9.320693,
-   "pctB": -20.714028,
-   "width": 0.935531,
-   "asof": "2026-02-18",
-   "state": {
-    "kind": "below",
-    "days": 1
-   },
-   "triggers": [
-    {
-     "dir": 0,
-     "side": "below",
-     "level": -1.220808,
-     "short": "연습 타",
-     "legs": "시험 마바사",
-     "gap": -9.845015,
-     "reached": true
-    },
-    {
-     "dir": 5,
-     "side": "below",
-     "level": 7.397243,
-     "short": "모형 차",
-     "legs": "시험 바다자",
-     "gap": 1.155968,
-     "reached": true
-    },
-    {
-     "dir": 6,
-     "side": "below",
-     "level": -6.105442,
-     "short": "모형 카",
-     "legs": "견본 카사바",
-     "gap": -7.724351,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "모형 타다라아바카",
-   "legs": [
-    {
-     "name": "Z62",
-     "v": 9.147157
-    },
-    {
-     "name": "Q57",
-     "v": 0.612689
-    },
-    {
-     "name": "Q94",
-     "v": 7.779872
+     "name": "ID033",
+     "v": 1.578179
     }
    ],
    "rank": 8
   },
   {
-   "id": "Z88",
-   "label": "시험 파",
+   "id": "ID032",
+   "label": "예시 파",
    "kind": "bss",
-   "defn": "임시 자마",
-   "unit": "Z86",
-   "v": 34.791377,
-   "d1": -9.677435,
-   "dUnit": "Q28",
-   "ma": 9.602758,
-   "upper": -0.371866,
-   "lower": 6.302214,
-   "z": 3.964131,
-   "pctB": 28.186722,
-   "width": 6.169132,
-   "asof": "2026-11-23",
+   "defn": "모형 다타",
+   "unit": "ID006",
+   "v": 8.127329,
+   "d1": 1.529511,
+   "dUnit": "ID006",
+   "ma": 5.162239,
+   "upper": 1.186663,
+   "lower": 5.29006,
+   "z": 8.382381,
+   "pctB": 46.871631,
+   "width": 5.525503,
+   "asof": "2025-09-24",
    "state": {
     "kind": "below",
-    "days": 0
+    "days": 6
    },
    "triggers": [
     {
-     "dir": 1,
+     "dir": 5,
      "side": "below",
-     "level": 3.868097,
-     "short": "가짜 하",
-     "legs": "모형 자나카",
-     "gap": -8.875973,
+     "level": 6.446284,
+     "short": "임시 아",
+     "legs": "모형 가카하",
+     "gap": -4.879657,
+     "reached": true
+    },
+    {
+     "dir": 0,
+     "side": "below",
+     "level": 1.172551,
+     "short": "임시 자",
+     "legs": "연습 차사다",
+     "gap": 9.691178,
      "reached": true
     },
     {
      "dir": 9,
      "side": "below",
-     "level": -3.101948,
-     "short": "표본 자",
-     "legs": "시험 카다가",
-     "gap": -5.437102,
-     "reached": true
-    },
-    {
-     "dir": 8,
-     "side": "below",
-     "level": 9.307498,
-     "short": "시험 마",
-     "legs": "모형 아라차",
-     "gap": 6.526777,
+     "level": -2.905505,
+     "short": "연습 마",
+     "legs": "시험 파사하",
+     "gap": -8.232786,
      "reached": true
     }
    ],
-   "triggerBlocked": "임시 사파아마가차",
+   "triggerBlocked": "시험 바카아마파바",
    "legs": [
     {
-     "name": "Q53",
-     "v": 0.351276
+     "name": "ID033",
+     "v": 0.157959
     },
     {
-     "name": "Z93",
-     "v": 7.863006
+     "name": "ID033",
+     "v": 1.674811
     },
     {
-     "name": "Z90",
-     "v": 8.429831
+     "name": "ID033",
+     "v": 5.924979
     }
    ],
-   "rank": 1
-  },
-  {
-   "id": "Y85",
-   "label": "표본 카",
-   "kind": "bss",
-   "defn": "예시 타다",
-   "unit": "X19",
-   "v": 32.140349,
-   "d1": -1.922727,
-   "dUnit": "X79",
-   "ma": 2.510917,
-   "upper": 7.996047,
-   "lower": 8.271424,
-   "z": 8.03679,
-   "pctB": -9.225313,
-   "width": 1.116802,
-   "asof": "2026-05-04",
-   "state": {
-    "kind": "below",
-    "days": 8
-   },
-   "triggers": [
-    {
-     "dir": 4,
-     "side": "below",
-     "level": -7.394154,
-     "short": "가짜 타",
-     "legs": "예시 파바라",
-     "gap": -5.625485,
-     "reached": true
-    },
-    {
-     "dir": 3,
-     "side": "below",
-     "level": 2.700358,
-     "short": "예시 타",
-     "legs": "시험 자바마",
-     "gap": -0.986382,
-     "reached": true
-    },
-    {
-     "dir": 2,
-     "side": "below",
-     "level": -4.15291,
-     "short": "견본 파",
-     "legs": "시험 타자파",
-     "gap": 0.150554,
-     "reached": true
-    }
-   ],
-   "triggerBlocked": "연습 하나마차다차",
-   "legs": [
-    {
-     "name": "Z98",
-     "v": 6.539333
-    },
-    {
-     "name": "Z25",
-     "v": 9.065316
-    },
-    {
-     "name": "Q24",
-     "v": 9.562172
-    }
-   ],
-   "rank": 0
+   "rank": 7
   }
  ],
  "watch": {
-  "id": "X46",
-  "label": "연습 다",
+  "id": "ID034",
+  "label": "시험 파",
   "kind": "book",
-  "defn": "연습 다카아파",
-  "n": 3,
-  "outLow": 4,
-  "outHigh": 2,
-  "reentry": 4,
-  "inside": 0,
-  "meanAbsZ": 0.14745,
-  "meanPctB": 44.198002,
+  "defn": "예시 하나카사",
+  "n": 6,
+  "outLow": 3,
+  "outHigh": 1,
+  "reentry": 8,
+  "inside": 8,
+  "meanAbsZ": 5.153832,
+  "meanPctB": 93.618394,
   "peak": {
-   "id": "Q95",
-   "label": "모형 다",
-   "z": -2.291743
+   "id": "ID032",
+   "label": "견본 라",
+   "z": -8.982421
   },
-  "asof": "2024-05-11",
-  "asofMin": "2026-11-13",
-  "stale": 4,
+  "asof": "2026-06-08",
+  "asofMin": "2025-10-22",
+  "stale": 2,
   "legs": [
    {
-    "id": "X23",
-    "label": "가짜 하",
-    "tenor": "X12",
-    "v": 7.564076,
-    "d1": 9.872563,
-    "z": -2.43572,
-    "pctB": 18.512829,
+    "id": "ID035",
+    "label": "임시 차",
+    "tenor": "6M",
+    "v": 4.057712,
+    "d1": 7.472488,
+    "z": 4.284253,
+    "pctB": 83.382053,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2024-10-08"
+    "asof": "2026-10-26"
    },
    {
-    "id": "Q31",
-    "label": "표본 마",
-    "tenor": "Y43",
-    "v": 5.978529,
-    "d1": 5.792611,
-    "z": 9.982465,
-    "pctB": 40.552532,
+    "id": "ID035",
+    "label": "견본 라",
+    "tenor": "6M",
+    "v": 6.58547,
+    "d1": 4.418936,
+    "z": 6.381697,
+    "pctB": 30.765661,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2024-06-23"
+    "asof": "2026-10-11"
    },
    {
-    "id": "Y63",
-    "label": "연습 타",
-    "tenor": "Q25",
-    "v": 1.421732,
-    "d1": 9.669962,
-    "z": 4.695968,
-    "pctB": 97.695106,
+    "id": "ID035",
+    "label": "예시 마",
+    "tenor": "6M",
+    "v": 9.168763,
+    "d1": 5.936339,
+    "z": -1.899645,
+    "pctB": 56.113238,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2026-08-03"
+    "asof": "2026-04-01"
    },
    {
-    "id": "Q55",
-    "label": "임시 사",
-    "tenor": "X79",
-    "v": 1.218644,
-    "d1": 5.289818,
-    "z": -4.192933,
-    "pctB": 89.512763,
+    "id": "ID035",
+    "label": "견본 마",
+    "tenor": "6M",
+    "v": 8.438619,
+    "d1": 2.709154,
+    "z": -4.888962,
+    "pctB": 30.551223,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2026-11-13"
+    "asof": "2024-10-11"
    },
    {
-    "id": "Q82",
-    "label": "임시 자",
-    "tenor": "Q13",
-    "v": 4.814796,
-    "d1": 0.718823,
-    "z": 2.587008,
-    "pctB": 78.265679,
+    "id": "ID035",
+    "label": "연습 사",
+    "tenor": "6M",
+    "v": 8.959668,
+    "d1": 5.434204,
+    "z": 6.339552,
+    "pctB": 86.728186,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2024-06-13"
+    "asof": "2025-07-10"
    },
    {
-    "id": "Y85",
-    "label": "가짜 나",
-    "tenor": "Y48",
-    "v": 8.295483,
-    "d1": 0.818416,
-    "z": 8.249729,
-    "pctB": 45.879494,
+    "id": "ID035",
+    "label": "모형 아",
+    "tenor": "6M",
+    "v": 8.148678,
+    "d1": 4.571952,
+    "z": 5.034837,
+    "pctB": 57.286591,
     "state": {
      "kind": "inside",
      "days": null
@@ -2427,102 +2427,102 @@
     "asof": "2026-10-09"
    },
    {
-    "id": "Z59",
-    "label": "표본 다",
-    "tenor": "Q77",
-    "v": 4.001288,
-    "d1": 1.467682,
-    "z": 8.372887,
-    "pctB": 61.218963,
+    "id": "ID035",
+    "label": "임시 파",
+    "tenor": "6M",
+    "v": 5.681438,
+    "d1": 1.9229,
+    "z": -5.446315,
+    "pctB": 19.335352,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2025-01-12"
+    "asof": "2024-03-19"
    },
    {
-    "id": "Q92",
-    "label": "가짜 자",
-    "tenor": "Q69",
-    "v": 7.198842,
-    "d1": 9.046158,
-    "z": -7.66141,
-    "pctB": 33.682084,
+    "id": "ID035",
+    "label": "연습 하",
+    "tenor": "6M",
+    "v": 8.164957,
+    "d1": 2.728029,
+    "z": -9.592868,
+    "pctB": 95.271292,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2026-11-12"
+    "asof": "2024-12-03"
    },
    {
-    "id": "Z36",
-    "label": "가짜 마",
-    "tenor": "Y59",
-    "v": 8.552491,
-    "d1": 1.595274,
-    "z": 8.371104,
-    "pctB": 35.637875,
+    "id": "ID035",
+    "label": "표본 라",
+    "tenor": "6M",
+    "v": 0.833887,
+    "d1": 3.958578,
+    "z": 5.259666,
+    "pctB": 30.187769,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2024-10-19"
+    "asof": "2025-05-20"
    },
    {
-    "id": "Q55",
-    "label": "시험 바",
-    "tenor": "Q31",
-    "v": 0.160271,
-    "d1": 0.741312,
-    "z": -9.115398,
-    "pctB": 92.806487,
+    "id": "ID035",
+    "label": "시험 아",
+    "tenor": "6M",
+    "v": 4.329876,
+    "d1": 3.487313,
+    "z": 0.707271,
+    "pctB": 34.857816,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2025-05-19"
+    "asof": "2024-08-15"
    },
    {
-    "id": "Z75",
-    "label": "임시 라",
-    "tenor": "Y20",
-    "v": 0.217861,
-    "d1": 8.06209,
-    "z": 0.06916,
-    "pctB": 49.433937,
+    "id": "ID035",
+    "label": "연습 타",
+    "tenor": "6M",
+    "v": 6.841627,
+    "d1": 3.053732,
+    "z": -8.047545,
+    "pctB": 81.436588,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2024-06-19"
+    "asof": "2025-11-15"
    },
    {
-    "id": "X12",
-    "label": "견본 라",
-    "tenor": "Y10",
-    "v": 9.882191,
-    "d1": 6.94867,
-    "z": 0.877366,
-    "pctB": 11.471663,
+    "id": "ID035",
+    "label": "견본 카",
+    "tenor": "6M",
+    "v": 5.39003,
+    "d1": 2.286616,
+    "z": 6.216005,
+    "pctB": 34.133017,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2026-02-12"
+    "asof": "2026-11-24"
    },
    {
-    "id": "X26",
-    "label": "모형 하",
-    "tenor": "X57",
-    "v": 1.945547,
-    "d1": 7.287367,
-    "z": -3.997304,
-    "pctB": 91.546361,
+    "id": "ID035",
+    "label": "예시 바",
+    "tenor": "6M",
+    "v": 6.891647,
+    "d1": 7.808625,
+    "z": -8.264382,
+    "pctB": 67.603757,
     "state": {
      "kind": "inside",
      "days": null
     },
-    "asof": "2026-04-04"
+    "asof": "2026-03-08"
    }
   ]
  },

@@ -2,220 +2,220 @@
  "available": true,
  "levels": [
   {
-   "kind": "X84",
-   "tenor": "Q25",
-   "level": 5.134493,
-   "at": "Y59",
-   "source": "X73"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 7.661279,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "X17",
-   "tenor": "Z61",
-   "level": 8.221795,
-   "at": "Q11",
-   "source": "Z96"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 5.855974,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "X86",
-   "tenor": "Q91",
-   "level": 4.42661,
-   "at": "Z62",
-   "source": "Z68"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 5.502998,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y67",
-   "tenor": "X86",
-   "level": 0.286182,
-   "at": "Y15",
-   "source": "Y90"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 9.022526,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q69",
-   "tenor": "X17",
-   "level": 8.90753,
-   "at": "X16",
-   "source": "Z69"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 3.76623,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Z25",
-   "tenor": "X55",
-   "level": 6.18087,
-   "at": "Z40",
-   "source": "X79"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 2.814886,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Z85",
-   "tenor": "Q49",
-   "level": 8.153798,
-   "at": "Y35",
-   "source": "Z78"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 2.52848,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q17",
-   "tenor": "X20",
-   "level": 9.491612,
-   "at": "Y30",
-   "source": "Z33"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 5.049835,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y54",
-   "tenor": "Z49",
-   "level": 2.154719,
-   "at": "X35",
-   "source": "Y91"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 0.507028,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Z82",
-   "tenor": "Y45",
-   "level": 9.284318,
-   "at": "Q24",
-   "source": "Z39"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 7.13419,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y52",
-   "tenor": "Q77",
-   "level": 4.796929,
-   "at": "Z73",
-   "source": "X28"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 6.629126,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y87",
-   "tenor": "X45",
-   "level": 5.450742,
-   "at": "Q98",
-   "source": "X29"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 1.123553,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q59",
-   "tenor": "Y48",
-   "level": 5.846518,
-   "at": "Y16",
-   "source": "X43"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 9.926685,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q97",
-   "tenor": "Y61",
-   "level": 5.460817,
-   "at": "Q46",
-   "source": "Q62"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 0.577352,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y57",
-   "tenor": "Y89",
-   "level": 6.935791,
-   "at": "Q47",
-   "source": "Y83"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 6.9885,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y20",
-   "tenor": "Y85",
-   "level": 2.135041,
-   "at": "Z33",
-   "source": "Z95"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 3.030492,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q79",
-   "tenor": "Q68",
-   "level": 9.565773,
-   "at": "Q52",
-   "source": "Z21"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 5.393665,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q38",
-   "tenor": "X58",
-   "level": 3.045865,
-   "at": "Q48",
-   "source": "X30"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 9.344772,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q14",
-   "tenor": "Y78",
-   "level": 1.456783,
-   "at": "X42",
-   "source": "Y96"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 2.081019,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y56",
-   "tenor": "Z40",
-   "level": 5.350319,
-   "at": "Q60",
-   "source": "X13"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 5.228353,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y15",
-   "tenor": "Q45",
-   "level": 5.778736,
-   "at": "Q47",
-   "source": "Y75"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 2.333676,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q66",
-   "tenor": "Q13",
-   "level": 1.808781,
-   "at": "Q98",
-   "source": "Z98"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 8.350947,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q10",
-   "tenor": "Q43",
-   "level": 7.884061,
-   "at": "Z49",
-   "source": "Q93"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 2.466592,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Z65",
-   "tenor": "Z24",
-   "level": 9.407978,
-   "at": "Y54",
-   "source": "Y67"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 4.259724,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "X31",
-   "tenor": "X20",
-   "level": 7.061753,
-   "at": "Y45",
-   "source": "X81"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 1.627159,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Q82",
-   "tenor": "Q61",
-   "level": 6.783751,
-   "at": "X99",
-   "source": "X12"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 9.214557,
+   "at": "ID066",
+   "source": "ID033"
   },
   {
-   "kind": "Y17",
-   "tenor": "Y81",
-   "level": 1.690587,
-   "at": "Q19",
-   "source": "Q40"
+   "kind": "ID065",
+   "tenor": "6M",
+   "level": 4.21371,
+   "at": "ID066",
+   "source": "ID033"
   }
  ],
- "asof": "Q60",
+ "asof": "ID067",
  "sources": [
   {
-   "name": "X19",
-   "table": "예시 사다하사마",
-   "asof": "2024-09-25T09:00:00",
-   "ageMin": 6.346783
+   "name": "ID033",
+   "table": "모형 라다가가아",
+   "asof": "2026-03-19T09:00:00",
+   "ageMin": 5.579836
   },
   {
-   "name": "Z42",
-   "table": "모형 가차타차라",
-   "asof": "2025-02-12T09:00:00",
-   "ageMin": 6.65501
+   "name": "ID033",
+   "table": "임시 하타자사라",
+   "asof": "2026-01-08T09:00:00",
+   "ageMin": 1.372154
   },
   {
-   "name": "Z80",
-   "table": "견본 가사타자다",
-   "asof": "2025-05-15T09:00:00",
-   "ageMin": 6.93914
+   "name": "ID033",
+   "table": "견본 타차타가차",
+   "asof": "2025-04-20T09:00:00",
+   "ageMin": 3.954808
   },
   {
-   "name": "Y47",
-   "table": "예시 타파다가아",
-   "asof": "2024-06-01T09:00:00",
-   "ageMin": 4.467119
+   "name": "ID033",
+   "table": "표본 나파나마파",
+   "asof": "2025-11-23T09:00:00",
+   "ageMin": 0.693973
   }
  ],
  "why": null,

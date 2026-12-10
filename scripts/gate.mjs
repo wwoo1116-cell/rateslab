@@ -41,6 +41,11 @@ const GATES = [
     args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/release_check.ps1',
       '-Port', String(process.env.SAURON_API_PORT || 8200)],
     needs: `백엔드 :${process.env.SAURON_API_PORT || 8200}`,
+    /* ★이 줄은 **진짜 수를 대사한다** — 가짜 모드에서는 돌 수가 없다.
+       그런데 **조용히 통과시키지 않는다**: 안 돈 것을 초록으로 적으면 맥북에서
+       「관문 다섯 초록」을 보고 출하할 수 있게 된다. `DESK-ONLY` 로 따로 적고
+       관문 전체를 **실패**시킨다 — 돌지 않은 자는 증거가 아니다. */
+    deskOnly: true,
   },
   {
     id: 'viewport911',
@@ -109,9 +114,19 @@ console.log(`  백엔드   :${API_PORT}  ${await serverCommit()}`);
 console.log(`  브라우저 :${CDP_PORT}  ${await browserBuild()}`);
 console.log(`  관문     ${want.map((g) => g.id).join(', ')}`);
 
+/** 가짜 모드 — 진짜 수를 대사하는 줄은 돌 수 없다. `backend/app/mock.py` 머리. */
+const MOCK = process.env.RATESLAB_MOCK === '1';
+
 for (const g of want) {
   const t0 = Date.now();
   process.stdout.write(`\n${'='.repeat(72)}\n== ${g.id} — ${g.what}\n${'='.repeat(72)}\n`);
+  if (MOCK && g.deskOnly) {
+    console.log(`  건너뜁니다 — 이 줄은 **진짜 수를 대사**합니다(데스크 전용).`);
+    console.log(`  가짜 모드에서는 돌 수 없고, 초록으로도 적지 않습니다.`);
+    console.log(`  데스크 PC 에서 RATESLAB_MOCK 을 끄고 돌리세요.`);
+    rows.push({ id: g.id, what: g.what, code: -2, secs: '0', desk: true, needs: g.needs });
+    continue;
+  }
   const r = spawnSync(g.cmd, g.args, {
     stdio: 'inherit', shell: process.platform === 'win32', env: GATE_ENV,
   });
@@ -124,16 +139,17 @@ for (const g of want) {
 console.log(`\n${'='.repeat(72)}\n== 관문 요약 (출구 코드로만 판정)\n${'='.repeat(72)}`);
 let bad = 0;
 for (const r of rows) {
-  const verdict = r.blocked ? 'BLOCKED' : r.code === 0 ? 'PASS' : 'FAIL';
+  const verdict = r.desk ? 'DESK-ONLY' : r.blocked ? 'BLOCKED' : r.code === 0 ? 'PASS' : 'FAIL';
   if (verdict !== 'PASS') bad += 1;
   console.log(
     `  ${pad(verdict, 8)} ${pad(r.id, 14)} ${pad(r.what, 18)} exit=${pad(String(r.code), 4)} ${r.secs}s`
-    + (r.blocked ? `  — 못 돌았어요(${r.needs}). 돌지 않은 자는 증거가 아닙니다.` : ''),
+    + (r.blocked ? `  — 못 돌았어요(${r.needs}). 돌지 않은 자는 증거가 아닙니다.` : '')
+    + (r.desk ? `  — 가짜 모드에서는 못 돕니다(진짜 수 대사). 데스크 PC 에서 돌리세요.` : ''),
   );
 }
 console.log(
   bad
-    ? `\n관문 ${bad}/${rows.length} 가 빨강입니다 — 출하 금지.`
+    ? `\n관문 ${bad}/${rows.length} 가 초록이 아닙니다 — 출하 금지.${MOCK ? ' (가짜 모드예요 — 출하 판정은 데스크 PC 에서만 납니다.)' : ''}`
     : `\n관문 ${rows.length} 전부 초록입니다.`,
 );
 process.exit(bad ? 1 : 0);

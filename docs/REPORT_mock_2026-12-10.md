@@ -1,0 +1,213 @@
+# 가짜 모드 보고 — 2026-12-10 밤
+
+## 상태 한 줄
+
+**밀었다.** `mock-mode-2026-12-10` → `origin`, 마지막 푼 커밋 **`e7cc4869`**
+(그 뒤 커밋은 아래 §남은 것 참고 — 밀 때마다 이 줄을 고친다).
+
+## 맥북에서 처음 돌릴 명령 셋
+
+```sh
+git clone https://github.com/wwoo1116-cell/rateslab.git && cd rateslab && git checkout mock-mode-2026-12-10
+brew install git node@22 pnpm uv && npm install -g @anthropic-ai/claude-code && pnpm install --frozen-lockfile
+printf 'NEXT_PUBLIC_API_BASE=http://localhost:8210\nNEXT_PUBLIC_SAURON_DEMO_2026_12_03=1\n' > .env.development.local
+```
+
+그다음 창 둘(`README.md` §맥북에서 — 가짜 자료로 디자인 일 하기):
+
+```sh
+RATESLAB_MOCK=1 .venv/bin/python -m uvicorn app.mockapp:app --app-dir backend --host 127.0.0.1 --port 8210
+pnpm dev -- -p 3100
+```
+
+열고 나서 **오른쪽 위에 「가짜 자료」가 보이는지** 먼저 확인한다. 안 보이면
+백엔드가 가짜 모드가 아니고, 그 화면은 믿을 것이 없다.
+
+---
+
+## ★맨 앞 — 새 빨강 하나 (Phase 3 디자인 항목이 **아니다**)
+
+`368b5919` 의 관문에서 **`test` 가 빨강**이다. 기준 `efe97b81` 은 `test` 초록이었고
+어제 `b914c75a` 에서도 2,603 통과였다. **내 도움단추 배선이 낸 회귀다.**
+
+깨진 것: `momentum-flag` 1 · `portfolio-trading-glyph` 1 · `bpanel-panel` 5 ·
+`momentum-demo-lineage` 1 · `flow-demo` 2.
+
+까닭은 **DOM 모양**이다 — 접히는 카드 머리를 `HStack` 으로 한 겹 감싸고 단추를
+더했더니, 그 머리를 글자·구조로 찾던 검사들이 못 찾는다. 가드가 옳고 내 변경이
+그 계약을 깼다. **가드를 고치지 않는다** — 배선을 가드가 보는 모양에 맞춘다.
+
+가짜 가지에서 **그 위에 하나 더** 있었다: `apiBase.resolve()` 가 던지게 만들자
+**시험 파일 22개가 적재 단계에서 죽었다**(`NEXT_PUBLIC_API_BASE` 를 vitest 가 안
+준다). `NODE_ENV === "test"` 면 같은 출처(빈 문자열)로 떨어지게 고쳤다 — 시험을
+깨뜨리는 가드는 가드가 아니다. 그리고 `guards/production-env` 가 **내 배지를
+잡았다**(「`lib/` 밖에서 백엔드 URL 을 조립하지 말라」) — 부름을
+`lib/apiBase.fetchIsMock()` 으로 옮겨 **규칙에 맞췄다**. 그 가드는 지금 18 통과.
+
+## 관문 — `368b5919`, 내 서버·내 크롬·내 백엔드
+
+머리가 찍은 것: 프런트 `http://localhost:3100` · 백엔드 `:8210`(asof 2026-12-09) ·
+브라우저 `:9234` Chrome/158.0.8127.108.
+
+| 관문 | 판정 | exit | 초 | 기준 `efe97b81` 대비 |
+|---|---|---|---|---|
+| `test` | **FAIL** | 1 | 40 | ★**새 빨강** — 내 회귀(위 §맨 앞) |
+| `release` | **PASS** | 0 | 16 | ★**빨강에서 초록으로** — 오너 결정 6 |
+| `viewport911` | FAIL | 1 | 1,326 | 기준에서도 빨강 — 새 빨강 아님 |
+| `measure` | FAIL | 1 | 4,907 | 기준에서도 빨강 — 새 빨강 아님 |
+| `e2e` | PASS | 0 | 24 | 초록 유지 |
+
+**3/5 빨강 — 출하 금지.** 기준은 2/5 빨강이었다. 바뀐 것 둘: `release` 가 **초록이
+되었고**, `test` 가 **새로 빨강**이다.
+
+`viewport911`·`measure` 의 빨강은 **남은 배치 결함**이다(그 다섯은 맥북 일로
+넘어갔다). 눈에 띄는 두 줄: `div.sr-recon-scroll +1166px` 가로 구름과 그 안의
+겹친 스크롤바 — `창 · 시뮬 결과` 에서 난다.
+
+### 내일 아침 프로모션 줄
+
+**지금은 프로모션하면 안 된다** — `test` 가 빨강이다. 그 회귀를 고쳐 `test` 가
+초록이 되고, `viewport911`·`measure` 가 기준과 **같은 빨강**임을 확인한 뒤에:
+
+```
+! git -C "C:/Users/infomax/Desktop/Assistant/Project/02_apps/_work/honest-wt" push origin honest-2026-12-09
+```
+
+그다음 Vercel 에서 `honest-2026-12-09` 의 프리뷰를 **직접** 프로모션한다(나는 안
+한다 — 하드라인). 프리뷰는
+<https://rateslab-np4d1auh4-wwoo1116-6173s-projects.vercel.app> (커밋 `43b88c29`,
+`target preview`). ⚠그 뒤 커밋(`78b95a21`·`368b5919`)은 **아직 안 밀렸다** —
+`honest-2026-12-09` 는 밀어야 프리뷰가 그 커밋으로 올라간다.
+
+---
+
+## 가짜 모드 — 항목별 증거
+
+### (a) 스위치 하나 · DB 도 사내 주소도 안 건드린다 — **됨**
+
+`RATESLAB_MOCK=1` → `serve.ps1` 이 `app.mockapp:app` 을 띄운다. 그 앱은
+`app.main`·`app.mysqldb`·`app.dataset`·`bigfoot` 을 **한 줄도 import 하지 않는다.**
+`app/main.py` 는 **가져오는 순간** 모듈 수준에서 SQL 을 읽으므로 미들웨어로는 이미
+늦다 — 그래서 **다른 앱**이고, 「연결을 안 연다」가 약속이 아니라 **구조**다.
+
+```
+$ RATESLAB_MOCK=1 python backend/scripts/mock_nonet.py --selftest
+들어온 진짜 자료층 모듈: 없음 — 연결을 열 코드가 이 프로세스에 없습니다
+픽스처 끝점 32개
+자가점검 통과 — 바깥 연결이 막혔어요: 이름풀이도 막았어요: 'example.com'
+exit 0
+```
+
+★**기계 방화벽을 안 썼다.** 이 PC 에 남의 세션 서버가 넷 돈다(:3380·:3900·:8200·
+:8380) — 규칙을 넣으면 그들을 끊고, 그건 하드라인 위반이다. 프로세스 안에서
+`connect`·`getaddrinfo` 를 감싸면 **이 프로세스만** 막히고 증거는 더 세다:
+규칙이 아니라 **코드가** 거절하므로 우회할 길이 없다.
+
+살려서: `/api/health`·`/api/pfbook/meta`·`/api/mr/plan` → 200 + `X-Rateslab-Mock: 1` ·
+`/api/nope` → **501**(없는 열쇠 이름을 적는다) · `/version` → `{"mock": true}`.
+
+### (b) 픽스처 — **베낌 0**, 다만 자를 세 번 고쳤다
+
+두 걸음: `--learn` 이 **꼴만** 적고(값 없음), `--gen` 이 고정 씨앗(20261210)으로
+값을 짓는다. 진짜 응답을 다시 읽지 않는다.
+
+★**단순 동치 비교는 틀린 자였다** — 그 셈을 그대로 남긴다:
+
+| 자 | 수 | 읽는 법 |
+|---|---|---|
+| 단순 동치 | 86,242 | **우연** — 전부 `6.0`·`3.0` 꼴 |
+| 같은 자리 동치(아무 값) | 14,444 | **우연** — `null`·참거짓·0 이 같은 자리에서 맞는다 |
+| 특징적 값 겹침(아무 자리) | 37,299 | **우연** — 같은 범위 금리라 소수가 맞는다 |
+| 같은 자리 ∧ 특징적 | 10 | 2,000~3,400칸 날짜배열의 생일문제 |
+| **연속 길이** | **1** | ★**판정: 베낌 0** |
+
+소수를 넷 → **여섯** 자리로 올려 우연을 없앴고, 마지막 자는 **연속 길이**다 —
+배열을 베끼면 같은자리 일치가 연달아 나고 우연은 흩어진다. `--scan` exit 0.
+
+남긴 것은 **규약뿐**이고 목록이 글자로 있다(`TOKENS`): 방향(`receive`·`pay`) ·
+슬리브(`rv`·`mr`·`momentum`) · 버킷(`carry`·`rolldown`) · 변형(`A@1.0`) ·
+배색(`light`·`dark`) · **테너**(`3M`·`1Y`·`10Y`).
+
+★**테너를 남긴 까닭**: 커브의 **축 이름**이고 `forwards.grid[tenor]` 처럼
+**끝점을 가로질러 열쇠로** 쓰인다. 지어내자 Main 이 죽었다
+(`Cannot read properties of undefined (reading 'find')` — `src/table/rows.ts:294`).
+벤더명·종목명·포지션이 아니다.
+그리고 식별자에는 **한결같은 가명**(`ID001`…)을 준다 — 같은 진짜는 늘 같은 가짜라
+끝점 사이 이음이 살고 진짜 글자는 한 자도 안 남는다.
+
+경계 사례: 빈 배열(`/api/paper/trace`·`/api/mr/recon`) · 묵은 날짜
+(`/api/momentum/sleeve`) · 긴 라벨 하나 · 줄 수 1.4배.
+
+### 화면이 스스로 가짜라고 적는다 — **됨**
+
+`src/ui/MockBadge.tsx` 를 **크롬에 한 번** 달았다 → 모든 화면이 저절로 표식을 진다.
+실측(1920×911, 가짜 백엔드 :8299):
+
+| 화면 | 배지 | 카드 | 오류 |
+|---|---|---|---|
+| `/?g=all` | 1 | 3 | 없음 |
+| `/?g=sim` | 1 | 8 | 없음 |
+| `/?g=strategy&s=mean-reversion` | 1 | 3 | 없음 |
+| `/?g=strategy&s=credit-rv` | 1 | 2 | 없음 |
+| `/?g=setting` | 1 | 2 | 없음 |
+| `/?g=portfolio` | 1 | **0** | 없음 — 빈 상태 |
+| `/?g=strategy&s=momentum` | 1 | **0** | 없음 — 빈 상태 |
+| `/?g=strategy&s=flow` | 1 | **0** | 없음 — 빈 상태 |
+
+### (c) 가짜 모드 관문 — **부분**
+
+`release` 는 가짜 모드에서 **`DESK-ONLY`** 로 적히고 **관문 전체를 실패시킨다**:
+
+```
+DESK-ONLY release  검사 버튼  exit=-2  0s  — 가짜 모드에서는 못 돕니다(진짜 수 대사)
+관문 1/1 가 초록이 아닙니다 — 출하 금지. (가짜 모드예요 — 출하 판정은 데스크 PC 에서만)
+```
+
+★**조용히 통과시키지 않는다** — 안 돈 것을 초록으로 적으면 맥북에서 「다섯 초록」을
+보고 출하한다.
+
+### (d) Mac 설정 — **됨** · (e) 인계문 — **됨** · (f) 두 기계 규칙 — **됨**
+
+`README.md` §맥북에서 / `docs/HANDOFF_mac_2026-12-10.md` +
+`docs/INVENTORY_cards_2026-12-10.md` / `CLAUDE.md` 9번(60줄 유지).
+
+### (g) dev 가 남의 백엔드를 읽지 못하게 — **됨**
+
+`DEV_FALLBACK_API_BASE` 를 **없앴다**. `next dev` 는 주소가 없으면 멈추고,
+vitest 는 같은 출처로 떨어진다(위 §맨 앞).
+
+### (h) 비밀 위생 — **이력 재작성 필요 없음**
+
+| 본 것 | 결과 |
+|---|---|
+| 추적 파일에 **값이 박힌 자격** | **0건** |
+| 이력에 자격 값이 추가된 줄 | **0건** |
+| `.pem`·`.key`·`id_rsa` 류 파일 | **0건** |
+| `.gitignore` | `.env`·`.cache`·`krwswapdata`·`paper_book` 전부 막음 |
+
+⇒ **이력을 다시 쓸 까닭이 없다.**
+
+그런데 **내부 주소는 추적 파일에 있다**(비밀은 아니지만 사내 지형이다):
+
+| 꼴 | 추적 파일 수 | 대표 자리 |
+|---|---|---|
+| `miraebond` · `kro.kr` · `:4004` | 5 · 4 · 4 | `backend/app/mysqldb.py` · `BACKEND.md` · `DATA.md` · `backend/refresh.ps1` |
+| `.ts.net` · `tailc…` (Funnel) | 15 · 13 | `README.md` · `.env.production` · `src/lib/apiBase.ts` · `HANDOFF-*.md` · `docs/*` |
+| `10.x.x.x` | 1 | `guards/production-env.test.ts` |
+
+**오너 결정**: 이 리포가 공개로 갈 일이 있나. 공개할 거라면 그 주소들을 env 로
+빼는 별도 작업이 필요하다(이력 재작성은 **아니고**, 지금 파일만 고치면 된다 —
+값이 아니라 **주소**라 과거를 지울 가치가 낮다). 지금은 **아무것도 안 건드렸다.**
+
+---
+
+## 남은 것
+
+1. ★**`test` 회귀 고치기** — 도움단추 배선이 깬 가드 열(위 §맨 앞). 가드가 옳다.
+2. **픽스처 세 화면** — Portfolio · 모멘텀 · 수급이 **빈 상태**로 뜬다. 실패한
+   `/api/` 요청은 **없다**(픽스처는 다 있다) — 지어낸 값이 그 화면들의 «내용 조건»을
+   못 맞춘다(예: `trades.length === 0` 이면 패널을 아예 안 그린다). 조건을 찾아
+   픽스처를 맞추는 일이 남았다. **오너 기준 (b) 의 「모든 카드」는 아직 아니다.**
+3. 질의문·길매개변수 끝점(`/api/series/{id}` 등 12개)과 POST 13개는 아직 꼴을
+   안 배웠다 — `--learn` 이 매개변수 있는 길을 건너뛴다.
+4. Phase 3 디자인 일 전부 — `docs/HANDOFF_mac_2026-12-10.md`.

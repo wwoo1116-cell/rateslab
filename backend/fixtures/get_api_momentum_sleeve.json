@@ -1,6 +1,6 @@
 {
  "building": true,
- "available": true,
- "why": "가짜 하나타자라차",
+ "available": false,
+ "why": "임시 다하하마사마",
  "mock": true
 }

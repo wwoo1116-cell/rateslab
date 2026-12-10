@@ -1,86 +1,86 @@
 {
  "window": {
-  "start": "2025-11-16",
-  "end": "2024-08-20"
+  "start": "2026-08-14",
+  "end": "2024-04-05"
  },
  "legs": [
   {
-   "key": "X45",
-   "label": "견본 라",
+   "key": "ID045",
+   "label": "연습 사",
    "card": {
-    "sharpe": 7.167016,
-    "calmar": 9.07414,
-    "maxDrawdown": 34170272,
-    "ulcer": 78487448,
-    "martin": 0.699875,
-    "annPnlKrw": 5589378,
-    "annVolKrw": 32614196,
-    "days": 8684,
-    "maxDrawdownVolMatched": 98623457,
-    "ulcerVolMatched": 76835075,
-    "volRatio": 4.277114
+    "sharpe": 1.659877,
+    "calmar": 1.619628,
+    "maxDrawdown": 15086438,
+    "ulcer": 91475996,
+    "martin": 0.549506,
+    "annPnlKrw": 5659308,
+    "annVolKrw": 12312855,
+    "days": 9518,
+    "maxDrawdownVolMatched": 73842417,
+    "ulcerVolMatched": 61262319,
+    "volRatio": 7.025593
    }
   },
   {
-   "key": "X41",
-   "label": "예시 카",
+   "key": "ID045",
+   "label": "견본 가",
    "card": {
-    "sharpe": 4.955358,
-    "calmar": 0.864124,
-    "maxDrawdown": 37622692,
-    "ulcer": 69171868,
-    "martin": 9.198131,
-    "annPnlKrw": 4572806,
-    "annVolKrw": 61201417,
-    "days": 8415,
-    "maxDrawdownVolMatched": 45829259,
-    "ulcerVolMatched": 1836440,
-    "volRatio": 2.633815
+    "sharpe": 1.732888,
+    "calmar": 1.244406,
+    "maxDrawdown": 35280689,
+    "ulcer": 66916866,
+    "martin": 9.439534,
+    "annPnlKrw": 9738394,
+    "annVolKrw": 31141916,
+    "days": 58,
+    "maxDrawdownVolMatched": 53741955,
+    "ulcerVolMatched": 78414213,
+    "volRatio": 9.962479
    }
   },
   {
-   "key": "Y57",
-   "label": "표본 하",
+   "key": "ID045",
+   "label": "모형 가",
    "card": {
-    "sharpe": 9.793865,
-    "calmar": 0.472301,
-    "maxDrawdown": 86975913,
-    "ulcer": 22876863,
-    "martin": 6.7261,
-    "annPnlKrw": 8250280,
-    "annVolKrw": 22432854,
-    "days": 7063,
-    "maxDrawdownVolMatched": 63761340,
-    "ulcerVolMatched": 13122881,
-    "volRatio": 7.503456
+    "sharpe": 9.482991,
+    "calmar": 5.674536,
+    "maxDrawdown": 91489618,
+    "ulcer": 83735163,
+    "martin": 2.251986,
+    "annPnlKrw": 1550312,
+    "annVolKrw": 15732341,
+    "days": 4082,
+    "maxDrawdownVolMatched": 69258651,
+    "ulcerVolMatched": 67068614,
+    "volRatio": 7.491523
    }
   },
   {
-   "key": "Q46",
-   "label": "모형 차",
+   "key": "ID045",
+   "label": "가짜 아",
    "card": {
-    "sharpe": 7.504204,
-    "calmar": 1.17255,
-    "maxDrawdown": 32672778,
-    "ulcer": 90729904,
-    "martin": 3.673371,
-    "annPnlKrw": 5901143,
-    "annVolKrw": 57789265,
-    "days": 5655,
-    "maxDrawdownVolMatched": 11751009,
-    "ulcerVolMatched": 35498241,
-    "volRatio": 8.083664
+    "sharpe": 1.760851,
+    "calmar": 4.59479,
+    "maxDrawdown": 17828479,
+    "ulcer": 29902609,
+    "martin": 8.093289,
+    "annPnlKrw": 9216179,
+    "annVolKrw": 75764550,
+    "days": 648,
+    "maxDrawdownVolMatched": 11422346,
+    "ulcerVolMatched": 71354922,
+    "volRatio": 7.690884
    }
   }
  ],
  "volMatch": {
-  "ref": "Z63",
-  "note": "견본 사사하카타아"
+  "ref": "ID045",
+  "note": "연습 파나하아사다"
  },
  "lock": {
-  "freeze": "2024-10-16",
-  "note": "임시 자가자타사자",
-  "why": "표본 다라파가카타"
+  "freeze": "2025-07-14",
+  "note": "가짜 하라타아마나",
+  "why": "모형 가다가타타자"
  },
  "mock": true
 }

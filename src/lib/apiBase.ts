@@ -96,7 +96,12 @@ function resolve(): string {
   const raw = process.env.NEXT_PUBLIC_API_BASE;
   if (raw === undefined) {
     if (IS_PRODUCTION_BUILD) throw new Error(MISSING_API_BASE_MESSAGE);
-    /* ★개발에서도 **큰 소리로** 멈춘다 — 위 상수 머리의 그 까닭. */
+    /* 시험(vitest)은 **백엔드를 안 부른다** — 같은 출처(빈 문자열)로 둔다.
+       여기서 던지면 `apiBase` 를 가져오는 모듈 전부가 적재에서 죽고, 실제로
+       그랬다(실측 2026-12-10: 시험 파일 22개가 적재 실패). 시험을 깨뜨리는
+       가드는 가드가 아니다. */
+    if (process.env.NODE_ENV === "test") return "";
+    /* ★`next dev` 에서는 **큰 소리로** 멈춘다 — 위 상수 머리의 그 까닭. */
     throw new Error(DEV_FALLBACK_MESSAGE);
   }
   return normalizeApiBase(raw);
@@ -105,6 +110,27 @@ function resolve(): string {
 /** 백엔드의 출처. 빈 문자열이면 같은 출처(=정적/프록시 모드)라는 뜻이다. */
 export const API_BASE = resolve();
 
+/** 백엔드가 **가짜 자료**를 내놓고 있나 — 「가짜 자료」 표식이 이것으로 선다.
+ *
+ * ★주소 조립이 `lib/` 밖으로 나가면 안 된다(`guards/production-env` 가 그것을
+ *  잰다 — 실측 2026-12-10: `ui/MockBadge.tsx` 가 거기서 걸렸다). 그래서 부름도
+ *  여기 둔다. 화면은 **답만** 받는다.
+ *
+ * 판정은 **답을 준 쪽**에게 묻는다: 가짜 백엔드는 모든 응답에
+ * `X-Rateslab-Mock: 1` 을 붙이고 `/version` 에 `mock: true` 를 적는다.
+ * 못 물어봤으면 `false` — 「아마 진짜」라고 적는 것이 이 표식이 막으려는
+ * 바로 그 거짓이므로, 모르면 **아무 말도 안 한다**.
+ */
+export async function fetchIsMock(): Promise<boolean> {
+  try {
+    const r = await fetch(`${API_BASE}/version`);
+    if (r.headers.get('X-Rateslab-Mock') === '1') return true;
+    const j = (await r.json()) as { mock?: boolean };
+    return j?.mock === true;
+  } catch {
+    return false;
+  }
+}
 /** 첫 자료 적재의 **시한**(ms). 이걸 넘기면 「기다림」이 아니라 「실패」다.
  *
  *  무거운 호출(백테스트)에는 걸지 않는다 — 그건 수십 초가 정상이다. 여기 있는

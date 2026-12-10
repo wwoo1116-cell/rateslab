@@ -74,6 +74,26 @@ TOKENS = {
 #: `A@1.0` 꼴 변형 id — 틀로 알아본다.
 TOKEN_RE = re.compile(r"\A[ACac]@\d+(\.\d+)?\Z")
 
+#: ★**테너는 규약이다** — 커브의 «축 이름»이고 시장 값이 아니다(`3M`·`1Y`·`10Y`).
+#:  지어내면 화면이 깨진다: `forwards.grid[tenor]` 처럼 **끝점을 가로질러 열쇠로**
+#:  쓰이기 때문이다(실측: 테너를 지어내자 `Cannot read properties of undefined
+#:  (reading 'find')` 로 Main 이 죽었다). 벤더명·종목명·포지션이 아니므로
+#:  남겨도 「자료를 베낀 것」이 아니다.
+TENOR_RE = re.compile(r"\A(\d+(\.\d+)?[DWMY]|CD\d*|ON|TN|SPOT|기준금리|콜금리)\Z")
+
+#: 식별자에는 **한결같은 가명**을 준다. 같은 진짜 id 는 늘 같은 가짜 id 가 되므로
+#: 끝점 사이의 이음(join)이 살고, 진짜 글자는 한 자도 안 남는다.
+_ALIAS: dict[str, str] = {}
+
+
+def alias_of(real: str) -> str:
+    """진짜 식별자 → 가짜 식별자. 같은 입력은 늘 같은 출력."""
+    got = _ALIAS.get(real)
+    if got is None:
+        got = "ID%03d" % (len(_ALIAS) + 1)
+        _ALIAS[real] = got
+    return got
+
 #: 일부러 비우는 끝점 — 「빈 상태」를 화면이 그려야 한다.
 EMPTY_PATHS = {"/api/paper/trace", "/api/mr/recon"}
 #: 일부러 묵히는 끝점 — 「묵은 자료」 경고가 서야 한다.
@@ -95,7 +115,7 @@ def _str_format(s: str) -> str:
         return "iso-datetime"
     if re.fullmatch(r"-?\d+(\.\d+)?", s):
         return "num-str"
-    if s in TOKENS or TOKEN_RE.match(s):
+    if s in TOKENS or TOKEN_RE.match(s) or TENOR_RE.match(s):
         return "token"
     if len(s) <= 12 and re.fullmatch(r"[A-Za-z0-9_.:+-]+", s):
         return "short-id"
@@ -117,6 +137,9 @@ def skel(v: Any, depth: int = 0) -> dict:
         out = {"t": "str", "f": f, "len": len(v)}
         if f == "token":
             out["v"] = v            # 규약 토큰만 그대로
+        elif f == "short-id":
+            #: 가명 — 진짜 글자는 안 남고, 같은 진짜는 늘 같은 가짜가 된다.
+            out["a"] = alias_of(v)
         return out
     if isinstance(v, list):
         if not v:
@@ -201,7 +224,8 @@ class Gen:
             if f == "num-str":
                 return "%.4f" % self.r.uniform(-9, 9)
             if f == "short-id":
-                return "%s%d" % (self.r.choice("XYZQ"), self.r.randint(10, 99))
+                #: 꼴에 적힌 가명을 **그대로** 쓴다 — 그래야 끝점 사이 이음이 산다.
+                return s.get("a") or ("X%d" % self.r.randint(10, 99))
             return self.text(s.get("len", 8))
         if t == "arr":
             if "tokens" in s:
@@ -276,8 +300,10 @@ def _distinctive(v) -> bool:
     if isinstance(v, bool) or v is None:
         return False
     if isinstance(v, str):
-        if v in TOKENS or TOKEN_RE.match(v):
+        if v in TOKENS or TOKEN_RE.match(v) or TENOR_RE.match(v):
             return False
+        if re.fullmatch(r"ID\d{3}", v):
+            return False          # 가명 — 진짜 글자가 아니다
         return len(v) >= 6
     if isinstance(v, (int, float)):
         a = abs(float(v))

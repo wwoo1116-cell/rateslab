@@ -29,7 +29,8 @@
    "source": {
     "t": "str",
     "f": "short-id",
-    "len": 3
+    "len": 3,
+    "a": "ID001"
    },
    "freshness": {
     "t": "obj",
@@ -53,7 +54,8 @@
      "level": {
       "t": "str",
       "f": "short-id",
-      "len": 7
+      "len": 7,
+      "a": "ID002"
      }
     }
    },
@@ -163,21 +165,31 @@
    },
    "specNodeOrder": {
     "t": "arr",
-    "n": 10,
-    "of": {
-     "t": "str",
-     "f": "short-id",
-     "len": 2
-    }
+    "tokens": [
+     "1D",
+     "3M",
+     "6M",
+     "9M",
+     "1Y",
+     "1.5Y",
+     "2Y",
+     "3Y",
+     "5Y",
+     "10Y"
+    ]
    },
    "displayTenors": {
     "t": "arr",
-    "n": 8,
-    "of": {
-     "t": "str",
-     "f": "short-id",
-     "len": 2
-    }
+    "tokens": [
+     "6M",
+     "9M",
+     "1Y",
+     "1.5Y",
+     "2Y",
+     "3Y",
+     "5Y",
+     "10Y"
+    ]
    },
    "missingNodes": {
     "t": "arr",
@@ -202,8 +214,9 @@
      "k": {
       "id": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "1D"
       },
       "label": {
        "t": "str",
@@ -213,7 +226,8 @@
       "kind": {
        "t": "str",
        "f": "short-id",
-       "len": 8
+       "len": 8,
+       "a": "ID003"
       },
       "unit": {
        "t": "str",
@@ -338,7 +352,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID004"
       },
       "label": {
        "t": "str",
@@ -348,12 +363,14 @@
       "kind": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID005"
       },
       "unit": {
        "t": "str",
        "f": "short-id",
-       "len": 2
+       "len": 2,
+       "a": "ID006"
       },
       "now": {
        "t": "num",
@@ -605,7 +622,8 @@
         "id": {
          "t": "str",
          "f": "short-id",
-         "len": 10
+         "len": 10,
+         "a": "ID007"
         },
         "label": {
          "t": "str",
@@ -615,12 +633,14 @@
         "kind": {
          "t": "str",
          "f": "short-id",
-         "len": 3
+         "len": 3,
+         "a": "ID008"
         },
         "unit": {
          "t": "str",
          "f": "short-id",
-         "len": 2
+         "len": 2,
+         "a": "ID006"
         },
         "now": {
          "t": "num",
@@ -646,7 +666,8 @@
          "of": {
           "t": "str",
           "f": "short-id",
-          "len": 10
+          "len": 10,
+          "a": "ID009"
          }
         },
         "anchor": {
@@ -666,7 +687,8 @@
          "id": {
           "t": "str",
           "f": "short-id",
-          "len": 10
+          "len": 10,
+          "a": "ID010"
          },
          "label": {
           "t": "str",
@@ -676,12 +698,14 @@
          "kind": {
           "t": "str",
           "f": "short-id",
-          "len": 3
+          "len": 3,
+          "a": "ID008"
          },
          "unit": {
           "t": "str",
           "f": "short-id",
-          "len": 2
+          "len": 2,
+          "a": "ID006"
          },
          "now": {
           "t": "num",
@@ -707,7 +731,8 @@
           "of": {
            "t": "str",
            "f": "short-id",
-           "len": 10
+           "len": 10,
+           "a": "ID009"
           }
          },
          "anchor": {
@@ -747,7 +772,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 7
+       "len": 7,
+       "a": "ID011"
       },
       "label": {
        "t": "str",
@@ -757,7 +783,8 @@
       "kind": {
        "t": "str",
        "f": "short-id",
-       "len": 4
+       "len": 4,
+       "a": "ID012"
       },
       "unit": {
        "t": "str",
@@ -883,7 +910,8 @@
        "level": {
         "t": "str",
         "f": "short-id",
-        "len": 7
+        "len": 7,
+        "a": "ID002"
        }
       }
      },
@@ -909,7 +937,8 @@
        "level": {
         "t": "str",
         "f": "short-id",
-        "len": 7
+        "len": 7,
+        "a": "ID002"
        }
       }
      },
@@ -935,7 +964,8 @@
        "level": {
         "t": "str",
         "f": "short-id",
-        "len": 7
+        "len": 7,
+        "a": "ID002"
        }
       }
      },
@@ -961,7 +991,8 @@
        "level": {
         "t": "str",
         "f": "short-id",
-        "len": 7
+        "len": 7,
+        "a": "ID002"
        }
       }
      },
@@ -987,7 +1018,8 @@
        "level": {
         "t": "str",
         "f": "short-id",
-        "len": 7
+        "len": 7,
+        "a": "ID002"
        }
       }
      }
@@ -1002,7 +1034,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID013"
       },
       "label": {
        "t": "str",
@@ -1055,8 +1088,9 @@
      "k": {
       "label": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "ON"
       },
       "t": {
        "t": "num",
@@ -1077,8 +1111,9 @@
     "n": 8,
     "of": {
      "t": "str",
-     "f": "short-id",
-     "len": 4
+     "f": "token",
+     "len": 4,
+     "v": "SPOT"
     }
    },
    "grid": {
@@ -1092,8 +1127,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1203,8 +1239,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1314,8 +1351,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1425,8 +1463,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1536,8 +1575,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1647,8 +1687,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1758,8 +1799,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1869,8 +1911,9 @@
        "k": {
         "start": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "ON"
         },
         "live": {
          "t": "bool"
@@ -1983,7 +2026,8 @@
       "label": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID014"
       },
       "values": {
        "t": "obj",
@@ -2108,12 +2152,17 @@
    },
    "tenors": {
     "t": "arr",
-    "n": 9,
-    "of": {
-     "t": "str",
-     "f": "short-id",
-     "len": 2
-    }
+    "tokens": [
+     "3M",
+     "6M",
+     "9M",
+     "1Y",
+     "1.5Y",
+     "2Y",
+     "3Y",
+     "5Y",
+     "10Y"
+    ]
    },
    "dates": {
     "t": "arr",
@@ -2138,7 +2187,8 @@
    "inversionPair": {
     "t": "str",
     "f": "short-id",
-    "len": 6
+    "len": 6,
+    "a": "ID015"
    },
    "inversionBp": {
     "t": "arr",
@@ -2194,7 +2244,8 @@
       "sector": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID016"
       },
       "sectorLabel": {
        "t": "str",
@@ -2203,8 +2254,9 @@
       },
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "3M"
       },
       "years": {
        "t": "num",
@@ -2242,7 +2294,8 @@
       "seriesId": {
        "t": "str",
        "f": "short-id",
-       "len": 10
+       "len": 10,
+       "a": "ID017"
       },
       "rank": {
        "t": "num",
@@ -2290,7 +2343,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID016"
       },
       "label": {
        "t": "str",
@@ -2303,7 +2357,8 @@
    "creditDefault": {
     "t": "str",
     "f": "short-id",
-    "len": 2
+    "len": 2,
+    "a": "ID018"
    },
    "cd": {
     "t": "obj",
@@ -2355,8 +2410,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "6M"
           },
           "years": {
            "t": "num",
@@ -2393,7 +2449,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -2445,8 +2502,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -2483,7 +2541,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -2535,8 +2594,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -2573,7 +2633,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -2587,12 +2648,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -2627,8 +2685,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -2665,7 +2724,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -2717,8 +2777,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -2755,7 +2816,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -2769,12 +2831,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -2809,8 +2868,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -2847,7 +2907,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -2861,12 +2922,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -2901,8 +2959,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -2939,7 +2998,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -2953,12 +3013,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -2993,8 +3050,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -3031,7 +3089,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3045,12 +3104,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -3065,12 +3121,14 @@
        "label": {
         "t": "str",
         "f": "short-id",
-        "len": 3
+        "len": 3,
+        "a": "ID019"
        },
        "unit": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID006"
        },
        "asof": {
         "t": "str",
@@ -3085,8 +3143,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "6M"
           },
           "years": {
            "t": "num",
@@ -3123,7 +3182,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3157,7 +3217,8 @@
        "unit": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID006"
        },
        "asof": {
         "t": "str",
@@ -3172,8 +3233,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -3210,7 +3272,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3221,12 +3284,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -3246,7 +3306,8 @@
        "unit": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID006"
        },
        "asof": {
         "t": "str",
@@ -3261,8 +3322,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -3299,7 +3361,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3333,7 +3396,8 @@
        "unit": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID006"
        },
        "asof": {
         "t": "str",
@@ -3348,8 +3412,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -3386,7 +3451,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3397,12 +3463,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -3422,7 +3485,8 @@
        "unit": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID006"
        },
        "asof": {
         "t": "str",
@@ -3437,8 +3501,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -3475,7 +3540,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3486,12 +3552,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -3511,7 +3574,8 @@
        "unit": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID006"
        },
        "asof": {
         "t": "str",
@@ -3526,8 +3590,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -3564,7 +3629,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3575,12 +3641,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -3600,7 +3663,8 @@
        "unit": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID006"
        },
        "asof": {
         "t": "str",
@@ -3615,8 +3679,9 @@
          "k": {
           "t": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3M"
           },
           "years": {
            "t": "num",
@@ -3653,7 +3718,8 @@
        "inversionPair": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID015"
        },
        "inversionBp": {
         "t": "arr",
@@ -3664,12 +3730,9 @@
        },
        "missingNodes": {
         "t": "arr",
-        "n": 1,
-        "of": {
-         "t": "str",
-         "f": "short-id",
-         "len": 3
-        }
+        "tokens": [
+         "30Y"
+        ]
        },
        "start": {
         "t": "str",
@@ -3833,7 +3896,8 @@
    "asof": {
     "t": "str",
     "f": "short-id",
-    "len": 6
+    "len": 6,
+    "a": "ID020"
    },
    "quarters": {
     "t": "num",
@@ -3850,7 +3914,8 @@
       "key": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID021"
       },
       "label": {
        "t": "str",
@@ -3884,7 +3949,8 @@
          "q": {
           "t": "str",
           "f": "short-id",
-          "len": 6
+          "len": 6,
+          "a": "ID022"
          },
          "v": {
           "t": "num",
@@ -3929,8 +3995,9 @@
       },
       "label": {
        "t": "str",
-       "f": "text",
-       "len": 4
+       "f": "token",
+       "len": 4,
+       "v": "기준금리"
       }
      }
     }
@@ -3960,8 +4027,9 @@
    },
    "basisLabel": {
     "t": "str",
-    "f": "text",
-    "len": 4
+    "f": "token",
+    "len": 4,
+    "v": "기준금리"
    },
    "spreadBp": {
     "t": "num",
@@ -4014,7 +4082,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID023"
       },
       "label": {
        "t": "str",
@@ -4033,22 +4102,26 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 9
+       "len": 9,
+       "a": "ID024"
       },
       "kind": {
        "t": "str",
        "f": "short-id",
-       "len": 2
+       "len": 2,
+       "a": "ID025"
       },
       "bondType": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID023"
       },
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "3M"
       },
       "label": {
        "t": "str",
@@ -4147,7 +4220,8 @@
      "side": {
       "t": "str",
       "f": "short-id",
-      "len": 3
+      "len": 3,
+      "a": "ID026"
      }
     }
    }
@@ -4182,8 +4256,9 @@
      },
      "basisLabel": {
       "t": "str",
-      "f": "text",
-      "len": 4
+      "f": "token",
+      "len": 4,
+      "v": "기준금리"
      },
      "spreadBp": {
       "t": "num",
@@ -4249,7 +4324,8 @@
    "window": {
     "t": "str",
     "f": "short-id",
-    "len": 3
+    "len": 3,
+    "a": "ID027"
    },
    "candidates": {
     "t": "num",
@@ -4303,7 +4379,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID023"
       },
       "label": {
        "t": "str",
@@ -4318,8 +4395,9 @@
         "k": {
          "tenor": {
           "t": "str",
-          "f": "short-id",
-          "len": 2
+          "f": "token",
+          "len": 2,
+          "v": "3M"
          },
          "years": {
           "t": "num",
@@ -4413,13 +4491,15 @@
         "k": {
          "from": {
           "t": "str",
-          "f": "short-id",
-          "len": 2
+          "f": "token",
+          "len": 2,
+          "v": "3Y"
          },
          "to": {
           "t": "str",
-          "f": "short-id",
-          "len": 4
+          "f": "token",
+          "len": 4,
+          "v": "1.5Y"
          },
          "dyBp": {
           "t": "num",
@@ -4451,12 +4531,14 @@
         "sector": {
          "t": "str",
          "f": "short-id",
-         "len": 3
+         "len": 3,
+         "a": "ID023"
         },
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "3Y"
         }
        }
       }
@@ -4473,12 +4555,14 @@
           "sector": {
            "t": "str",
            "f": "short-id",
-           "len": 3
+           "len": 3,
+           "a": "ID028"
           },
           "tenor": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "3Y"
           }
          }
         },
@@ -4488,12 +4572,14 @@
           "sector": {
            "t": "str",
            "f": "short-id",
-           "len": 3
+           "len": 3,
+           "a": "ID028"
           },
           "tenor": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "2Y"
           }
          }
         },
@@ -4521,12 +4607,14 @@
         "sector": {
          "t": "str",
          "f": "short-id",
-         "len": 3
+         "len": 3,
+         "a": "ID028"
         },
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "3Y"
         },
         "from": {
          "t": "num",
@@ -4550,12 +4638,16 @@
     "k": {
      "tenors": {
       "t": "arr",
-      "n": 8,
-      "of": {
-       "t": "str",
-       "f": "short-id",
-       "len": 2
-      }
+      "tokens": [
+       "3M",
+       "6M",
+       "9M",
+       "1Y",
+       "1.5Y",
+       "2Y",
+       "2.5Y",
+       "3Y"
+      ]
      },
      "sectors": {
       "t": "arr",
@@ -4566,7 +4658,8 @@
         "id": {
          "t": "str",
          "f": "short-id",
-         "len": 3
+         "len": 3,
+         "a": "ID029"
         },
         "label": {
          "t": "str",
@@ -4576,7 +4669,8 @@
         "base": {
          "t": "str",
          "f": "short-id",
-         "len": 3
+         "len": 3,
+         "a": "ID023"
         },
         "baseLabel": {
          "t": "str",
@@ -4591,8 +4685,9 @@
           "k": {
            "tenor": {
             "t": "str",
-            "f": "short-id",
-            "len": 2
+            "f": "token",
+            "len": 2,
+            "v": "3M"
            },
            "nowBp": {
             "t": "num",
@@ -4679,7 +4774,8 @@
         "sector": {
          "t": "str",
          "f": "short-id",
-         "len": 3
+         "len": 3,
+         "a": "ID029"
         },
         "sectorLabel": {
          "t": "str",
@@ -4689,7 +4785,8 @@
         "base": {
          "t": "str",
          "f": "short-id",
-         "len": 3
+         "len": 3,
+         "a": "ID023"
         },
         "baseLabel": {
          "t": "str",
@@ -4698,8 +4795,9 @@
         },
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "9M"
         },
         "years": {
          "t": "num",
@@ -4800,7 +4898,8 @@
         "seriesId": {
          "t": "str",
          "f": "short-id",
-         "len": 10
+         "len": 10,
+         "a": "ID030"
         },
         "score": {
          "t": "num",
@@ -4832,7 +4931,8 @@
         "id": {
          "t": "str",
          "f": "short-id",
-         "len": 6
+         "len": 6,
+         "a": "ID031"
         },
         "label": {
          "t": "str",
@@ -4906,7 +5006,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID032"
       },
       "label": {
        "t": "str",
@@ -4927,7 +5028,8 @@
       "unit": {
        "t": "str",
        "f": "short-id",
-       "len": 2
+       "len": 2,
+       "a": "ID006"
       },
       "v": {
        "t": "num",
@@ -4944,7 +5046,8 @@
       "dUnit": {
        "t": "str",
        "f": "short-id",
-       "len": 2
+       "len": 2,
+       "a": "ID006"
       },
       "ma": {
        "t": "num",
@@ -5064,7 +5167,8 @@
          "name": {
           "t": "str",
           "f": "short-id",
-          "len": 3
+          "len": 3,
+          "a": "ID033"
          },
          "v": {
           "t": "num",
@@ -5090,7 +5194,8 @@
      "id": {
       "t": "str",
       "f": "short-id",
-      "len": 7
+      "len": 7,
+      "a": "ID034"
      },
      "label": {
       "t": "str",
@@ -5156,7 +5261,8 @@
        "id": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID032"
        },
        "label": {
         "t": "str",
@@ -5196,7 +5302,8 @@
         "id": {
          "t": "str",
          "f": "short-id",
-         "len": 6
+         "len": 6,
+         "a": "ID035"
         },
         "label": {
          "t": "str",
@@ -5205,8 +5312,9 @@
         },
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "6M"
         },
         "v": {
          "t": "num",
@@ -5294,7 +5402,8 @@
      "span": {
       "t": "str",
       "f": "short-id",
-      "len": 2
+      "len": 2,
+      "a": "ID036"
      },
      "months": {
       "t": "num",
@@ -5305,12 +5414,14 @@
      "rankKey": {
       "t": "str",
       "f": "short-id",
-      "len": 6
+      "len": 6,
+      "a": "ID037"
      },
      "gridSpan": {
       "t": "str",
       "f": "short-id",
-      "len": 2
+      "len": 2,
+      "a": "ID036"
      },
      "costBp": {
       "t": "num",
@@ -5359,7 +5470,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID032"
       },
       "label": {
        "t": "str",
@@ -5380,7 +5492,8 @@
       "unit": {
        "t": "str",
        "f": "short-id",
-       "len": 2
+       "len": 2,
+       "a": "ID006"
       },
       "v": {
        "t": "num",
@@ -5397,7 +5510,8 @@
       "dUnit": {
        "t": "str",
        "f": "short-id",
-       "len": 2
+       "len": 2,
+       "a": "ID006"
       },
       "ma": {
        "t": "num",
@@ -5517,7 +5631,8 @@
          "name": {
           "t": "str",
           "f": "short-id",
-          "len": 3
+          "len": 3,
+          "a": "ID033"
          },
          "v": {
           "t": "num",
@@ -5564,12 +5679,14 @@
         "basis": {
          "t": "str",
          "f": "short-id",
-         "len": 6
+         "len": 6,
+         "a": "ID037"
         },
         "span": {
          "t": "str",
          "f": "short-id",
-         "len": 2
+         "len": 2,
+         "a": "ID036"
         },
         "cells": {
          "t": "num",
@@ -5837,7 +5954,8 @@
         "sign": {
          "t": "str",
          "f": "short-id",
-         "len": 2
+         "len": 2,
+         "a": "ID038"
         },
         "pv01Ref": {
          "t": "num",
@@ -5915,7 +6033,8 @@
      "id": {
       "t": "str",
       "f": "short-id",
-      "len": 7
+      "len": 7,
+      "a": "ID034"
      },
      "label": {
       "t": "str",
@@ -5981,7 +6100,8 @@
        "id": {
         "t": "str",
         "f": "short-id",
-        "len": 6
+        "len": 6,
+        "a": "ID032"
        },
        "label": {
         "t": "str",
@@ -6021,7 +6141,8 @@
         "id": {
          "t": "str",
          "f": "short-id",
-         "len": 6
+         "len": 6,
+         "a": "ID035"
         },
         "label": {
          "t": "str",
@@ -6030,8 +6151,9 @@
         },
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "6M"
         },
         "v": {
          "t": "num",
@@ -6096,7 +6218,8 @@
    "id": {
     "t": "str",
     "f": "short-id",
-    "len": 7
+    "len": 7,
+    "a": "ID034"
    },
    "label": {
     "t": "str",
@@ -6119,7 +6242,8 @@
    "span": {
     "t": "str",
     "f": "short-id",
-    "len": 3
+    "len": 3,
+    "a": "ID039"
    },
    "from": {
     "t": "str",
@@ -6286,7 +6410,8 @@
    "id": {
     "t": "str",
     "f": "short-id",
-    "len": 7
+    "len": 7,
+    "a": "ID034"
    },
    "label": {
     "t": "str",
@@ -6301,7 +6426,8 @@
    "unit": {
     "t": "str",
     "f": "short-id",
-    "len": 2
+    "len": 2,
+    "a": "ID006"
    },
    "params": {
     "t": "obj",
@@ -6579,7 +6705,8 @@
       "sid": {
        "t": "str",
        "f": "short-id",
-       "len": 8
+       "len": 8,
+       "a": "ID040"
       },
       "label": {
        "t": "str",
@@ -6588,8 +6715,9 @@
       },
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 4
+       "f": "token",
+       "len": 4,
+       "v": "1.5Y"
       },
       "entryT": {
        "t": "str",
@@ -6669,7 +6797,8 @@
       "why": {
        "t": "str",
        "f": "short-id",
-       "len": 4
+       "len": 4,
+       "a": "ID041"
       },
       "mtm": {
        "t": "num",
@@ -6719,7 +6848,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID035"
       },
       "label": {
        "t": "str",
@@ -6728,8 +6858,9 @@
       },
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "6M"
       },
       "real": {
        "t": "bool"
@@ -6830,7 +6961,8 @@
       "sid": {
        "t": "str",
        "f": "short-id",
-       "len": 8
+       "len": 8,
+       "a": "ID040"
       },
       "label": {
        "t": "str",
@@ -6839,8 +6971,9 @@
       },
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 4
+       "f": "token",
+       "len": 4,
+       "v": "1.5Y"
       },
       "entryT": {
        "t": "str",
@@ -7099,7 +7232,8 @@
       "span": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID039"
       },
       "from": {
        "t": "str",
@@ -7315,7 +7449,8 @@
          "id": {
           "t": "str",
           "f": "short-id",
-          "len": 6
+          "len": 6,
+          "a": "ID035"
          },
          "label": {
           "t": "str",
@@ -7324,8 +7459,9 @@
          },
          "tenor": {
           "t": "str",
-          "f": "short-id",
-          "len": 2
+          "f": "token",
+          "len": 2,
+          "v": "6M"
          },
          "totalPnl": {
           "t": "num",
@@ -7463,7 +7599,8 @@
         "why": {
          "t": "str",
          "f": "short-id",
-         "len": 4
+         "len": 4,
+         "a": "ID042"
         },
         "n": {
          "t": "num",
@@ -7620,7 +7757,8 @@
    "signal": {
     "t": "str",
     "f": "short-id",
-    "len": 7
+    "len": 7,
+    "a": "ID043"
    },
    "lookbacks": {
     "t": "arr",
@@ -7658,8 +7796,9 @@
      "k": {
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "3Y"
       },
       "price": {
        "t": "num",
@@ -7761,7 +7900,8 @@
         "key": {
          "t": "str",
          "f": "short-id",
-         "len": 5
+         "len": 5,
+         "a": "ID044"
         },
         "label": {
          "t": "str",
@@ -7828,8 +7968,9 @@
     "k": {
      "tenor": {
       "t": "str",
-      "f": "short-id",
-      "len": 3
+      "f": "token",
+      "len": 3,
+      "v": "10Y"
      },
      "rate": {
       "t": "num",
@@ -7957,7 +8098,8 @@
       "key": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID045"
       },
       "label": {
        "t": "str",
@@ -8044,7 +8186,8 @@
      "ref": {
       "t": "str",
       "f": "short-id",
-      "len": 5
+      "len": 5,
+      "a": "ID045"
      },
      "note": {
       "t": "str",
@@ -8086,8 +8229,9 @@
    },
    "tenor": {
     "t": "str",
-    "f": "short-id",
-    "len": 2
+    "f": "token",
+    "len": 2,
+    "v": "3Y"
    },
    "asof": {
     "t": "obj",
@@ -8112,7 +8256,8 @@
    "unitKey": {
     "t": "str",
     "f": "short-id",
-    "len": 6
+    "len": 6,
+    "a": "ID046"
    },
    "unitNote": {
     "t": "null"
@@ -8132,7 +8277,8 @@
       "key": {
        "t": "str",
        "f": "short-id",
-       "len": 4
+       "len": 4,
+       "a": "ID047"
       },
       "label": {
        "t": "str",
@@ -8157,7 +8303,8 @@
       "key": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID048"
       },
       "label": {
        "t": "str",
@@ -8288,7 +8435,8 @@
         "key": {
          "t": "str",
          "f": "short-id",
-         "len": 4
+         "len": 4,
+         "a": "ID047"
         },
         "label": {
          "t": "str",
@@ -8314,7 +8462,8 @@
        "key": {
         "t": "str",
         "f": "short-id",
-        "len": 4
+        "len": 4,
+        "a": "ID047"
        },
        "label": {
         "t": "str",
@@ -8342,7 +8491,8 @@
        "key": {
         "t": "str",
         "f": "short-id",
-        "len": 10
+        "len": 10,
+        "a": "ID049"
        },
        "window": {
         "t": "num",
@@ -8383,7 +8533,8 @@
         "key": {
          "t": "str",
          "f": "short-id",
-         "len": 8
+         "len": 8,
+         "a": "ID050"
         },
         "window": {
          "t": "num",
@@ -8412,7 +8563,8 @@
        "key": {
         "t": "str",
         "f": "short-id",
-        "len": 5
+        "len": 5,
+        "a": "ID051"
        },
        "label": {
         "t": "str",
@@ -8437,7 +8589,8 @@
        "key": {
         "t": "str",
         "f": "short-id",
-        "len": 2
+        "len": 2,
+        "a": "ID052"
        },
        "label": {
         "t": "str",
@@ -8555,7 +8708,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 4
+       "len": 4,
+       "a": "ID053"
       },
       "label": {
        "t": "str",
@@ -8624,8 +8778,9 @@
      },
      "tenor": {
       "t": "str",
-      "f": "short-id",
-      "len": 2
+      "f": "token",
+      "len": 2,
+      "v": "3Y"
      },
      "label": {
       "t": "str",
@@ -8745,8 +8900,9 @@
       },
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 3
+       "f": "token",
+       "len": 3,
+       "v": "50Y"
       },
       "label": {
        "t": "str",
@@ -8767,7 +8923,8 @@
       "source": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID054"
       }
      }
     }
@@ -8780,8 +8937,9 @@
      "k": {
       "key": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "2Y"
       },
       "label": {
        "t": "str",
@@ -8798,8 +8956,9 @@
         },
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "2Y"
         },
         "label": {
          "t": "str",
@@ -8999,8 +9158,9 @@
        "k": {
         "key": {
          "t": "str",
-         "f": "short-id",
-         "len": 3
+         "f": "token",
+         "len": 3,
+         "v": "30Y"
         },
         "label": {
          "t": "str",
@@ -9026,7 +9186,8 @@
        "key": {
         "t": "str",
         "f": "short-id",
-        "len": 3
+        "len": 3,
+        "a": "ID055"
        },
        "label": {
         "t": "str",
@@ -9084,7 +9245,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID056"
       },
       "label": {
        "t": "str",
@@ -9159,7 +9321,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID057"
       },
       "label": {
        "t": "str",
@@ -9169,12 +9332,14 @@
       "kind": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID058"
       },
       "unit": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID059"
       },
       "now": {
        "t": "num",
@@ -9290,8 +9455,9 @@
      "k": {
       "label": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "1Y"
       },
       "now": {
        "t": "num",
@@ -9321,13 +9487,15 @@
      "k": {
       "id": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "6M"
       },
       "label": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "6M"
       },
       "key": {
        "t": "bool"
@@ -9344,12 +9512,14 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID004"
       },
       "label": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID004"
       },
       "key": {
        "t": "bool"
@@ -9366,12 +9536,14 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 8
+       "len": 8,
+       "a": "ID060"
       },
       "label": {
        "t": "str",
        "f": "short-id",
-       "len": 8
+       "len": 8,
+       "a": "ID060"
       },
       "key": {
        "t": "bool"
@@ -9388,12 +9560,14 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID061"
       },
       "label": {
        "t": "str",
        "f": "short-id",
-       "len": 5
+       "len": 5,
+       "a": "ID061"
       },
       "key": {
        "t": "bool"
@@ -9410,7 +9584,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 9
+       "len": 9,
+       "a": "ID024"
       },
       "label": {
        "t": "str",
@@ -9432,7 +9607,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 10
+       "len": 10,
+       "a": "ID062"
       },
       "label": {
        "t": "str",
@@ -9454,7 +9630,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID063"
       },
       "label": {
        "t": "str",
@@ -9476,7 +9653,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID064"
       },
       "label": {
        "t": "str",
@@ -9732,7 +9910,8 @@
    "window": {
     "t": "str",
     "f": "short-id",
-    "len": 2
+    "len": 2,
+    "a": "ID036"
    },
    "since": {
     "t": "str",
@@ -9797,12 +9976,14 @@
       "kind": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID065"
       },
       "tenor": {
        "t": "str",
-       "f": "short-id",
-       "len": 2
+       "f": "token",
+       "len": 2,
+       "v": "6M"
       },
       "level": {
        "t": "num",
@@ -9813,12 +9994,14 @@
       "at": {
        "t": "str",
        "f": "short-id",
-       "len": 8
+       "len": 8,
+       "a": "ID066"
       },
       "source": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID033"
       }
      }
     }
@@ -9826,7 +10009,8 @@
    "asof": {
     "t": "str",
     "f": "short-id",
-    "len": 8
+    "len": 8,
+    "a": "ID067"
    },
    "sources": {
     "t": "arr",
@@ -9837,7 +10021,8 @@
       "name": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID033"
       },
       "table": {
        "t": "str",
@@ -9880,7 +10065,8 @@
       "id": {
        "t": "str",
        "f": "short-id",
-       "len": 6
+       "len": 6,
+       "a": "ID035"
       },
       "label": {
        "t": "str",
@@ -9899,21 +10085,29 @@
       "kind": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID065"
       },
       "label": {
        "t": "str",
        "f": "short-id",
-       "len": 3
+       "len": 3,
+       "a": "ID033"
       },
       "tenors": {
        "t": "arr",
-       "n": 10,
-       "of": {
-        "t": "str",
-        "f": "short-id",
-        "len": 2
-       }
+       "tokens": [
+        "3M",
+        "6M",
+        "9M",
+        "1Y",
+        "1.5Y",
+        "2Y",
+        "3Y",
+        "5Y",
+        "7Y",
+        "10Y"
+       ]
       },
       "sides": {
        "t": "arr",
@@ -9987,12 +10181,24 @@
       },
       "tenors": {
        "t": "arr",
-       "n": 16,
-       "of": {
-        "t": "str",
-        "f": "short-id",
-        "len": 2
-       }
+       "tokens": [
+        "3M",
+        "6M",
+        "9M",
+        "1Y",
+        "1.5Y",
+        "2Y",
+        "2.5Y",
+        "3Y",
+        "4Y",
+        "5Y",
+        "7Y",
+        "10Y",
+        "15Y",
+        "20Y",
+        "30Y",
+        "50Y"
+       ]
       }
      }
     }
@@ -10078,7 +10284,8 @@
      "pnlMethod": {
       "t": "str",
       "f": "short-id",
-      "len": 12
+      "len": 12,
+      "a": "ID068"
      },
      "hedged": {
       "t": "bool"
@@ -10137,7 +10344,8 @@
           "key": {
            "t": "str",
            "f": "short-id",
-           "len": 12
+           "len": 12,
+           "a": "ID069"
           },
           "name": {
            "t": "str",
@@ -10152,12 +10360,14 @@
           "grade": {
            "t": "str",
            "f": "short-id",
-           "len": 3
+           "len": 3,
+           "a": "ID070"
           },
           "tenor": {
            "t": "str",
-           "f": "short-id",
-           "len": 2
+           "f": "token",
+           "len": 2,
+           "v": "1Y"
           },
           "lots": {
            "t": "num",
@@ -10567,7 +10777,8 @@
      "regime": {
       "t": "str",
       "f": "short-id",
-      "len": 3
+      "len": 3,
+      "a": "ID071"
      },
      "statePct": {
       "t": "num",
@@ -10583,8 +10794,9 @@
        "k": {
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "3Y"
         },
         "pct": {
          "t": "num",
@@ -10691,7 +10903,8 @@
         "unit": {
          "t": "str",
          "f": "short-id",
-         "len": 8
+         "len": 8,
+         "a": "ID072"
         }
        }
       }
@@ -10704,8 +10917,9 @@
        "k": {
         "tenor": {
          "t": "str",
-         "f": "short-id",
-         "len": 2
+         "f": "token",
+         "len": 2,
+         "v": "2Y"
         },
         "dv01": {
          "t": "num",

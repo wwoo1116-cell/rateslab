@@ -1,41 +1,41 @@
 {
- "asof": "2025-01-02",
- "cd": 0.722191,
- "base": 0.784778,
+ "asof": "2025-02-12",
+ "cd": 9.37071,
+ "base": 4.612169,
  "irs": {
   "1y": {
-   "spot": 6.849739,
-   "carry12mBp": -9.637634,
-   "live": true
+   "spot": 0.017966,
+   "carry12mBp": -2.308692,
+   "live": false
   },
   "2y": {
-   "spot": 9.47187,
-   "carry12mBp": 7.873569,
+   "spot": 0.399024,
+   "carry12mBp": 1.085315,
    "live": true
   },
   "3y": {
-   "spot": 7.279218,
-   "carry12mBp": -1.436247,
-   "live": true
+   "spot": 2.253635,
+   "carry12mBp": -9.002556,
+   "live": false
   },
   "5y": {
-   "spot": 1.162794,
-   "carry12mBp": 8.07801,
-   "live": true
+   "spot": 2.127764,
+   "carry12mBp": -3.585451,
+   "live": false
   },
   "10y": {
-   "spot": 3.936315,
+   "spot": 9.330404,
    "carry12mBp": null,
    "live": false
   }
  },
- "curveLastTenorY": 49.828232,
- "fwdStartY": 2.772747,
+ "curveLastTenorY": 88.685978,
+ "fwdStartY": 3.763073,
  "caveats": [
-  "임시 가가카차바사",
-  "임시 다바사차카나",
-  "연습 자마아하마타",
-  "모형 나다라가나다"
+  "표본 파다사라타라",
+  "가짜 차마가가타사",
+  "예시 가카카가마파",
+  "연습 차아다마마바"
  ],
  "mock": true
 }

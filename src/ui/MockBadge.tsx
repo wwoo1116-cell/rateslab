@@ -22,28 +22,21 @@ import { useEffect, useState } from 'react';
 
 import { Text } from '@coinbase/cds-web/typography';
 
-import { API_BASE } from '@/lib/apiBase';
+import { fetchIsMock } from '@/lib/apiBase';
 
 export function MockBadge() {
   const [isMock, setIsMock] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    const url = `${API_BASE}/version`;
-    fetch(url)
-      .then((r) => (r.headers.get('X-Rateslab-Mock') === '1'
-        ? { mock: true }
-        : r.json()))
-      .then((j: { mock?: boolean }) => {
-        if (alive && j?.mock === true) setIsMock(true);
-      })
-      /* 못 물어봤으면 조용히 둔다 — 「아마 진짜」를 적지 않는다. */
-      .catch(() => undefined);
+    /* 주소 조립과 부름은 `lib/apiBase` 가 쥔다 — 그 파일 머리의 그 까닭. */
+    fetchIsMock().then((v) => {
+      if (alive && v) setIsMock(true);
+    });
     return () => {
       alive = false;
     };
   }, []);
-
   if (!isMock) return null;
   return (
     <span
