@@ -67,4 +67,10 @@ Set-Location $root
 # cmd owns the redirection: PS 5.1 wraps native stderr lines into ErrorRecords,
 # and the backend's harmless dataset warnings on stderr kill the launcher.
 # (Carried over from v1's launcher, which learned this the hard way.)
-& cmd.exe /s /c " ""$python"" -m uvicorn app.main:app --port $Port >> ""$log"" 2>&1 "
+# ★가짜 모드면 **다른 앱**을 띄운다 [OWNER 2026-12-10]. `app.main` 은 가져오는
+#  순간 자료를 읽으므로(모듈 수준 `_dataset`), 같은 앱에 스위치를 달 수 없다 —
+#  가짜 앱(`app/mockapp.py`)은 자료층을 한 줄도 import 하지 않아서 이 프로세스에
+#  **연결을 열 코드가 없다**. 까닭 전문은 `app/mock.py` 머리에.
+$target = if ($env:RATESLAB_MOCK -eq "1") { "app.mockapp:app" } else { "app.main:app" }
+if ($env:RATESLAB_MOCK -eq "1") { Write-Host "RATESLAB_MOCK=1 — 가짜 백엔드($target)를 띄웁니다. 진짜 수는 안 납니다." -ForegroundColor Yellow }
+& cmd.exe /s /c " ""$python"" -m uvicorn $target --port $Port >> ""$log"" 2>&1 "

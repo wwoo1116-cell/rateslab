@@ -1,0 +1,570 @@
+[
+ {
+  "path": "/api/health",
+  "methods": [
+   "GET"
+  ],
+  "name": "health",
+  "params": []
+ },
+ {
+  "path": "/api/wall/summary",
+  "methods": [
+   "GET"
+  ],
+  "name": "wall_summary",
+  "params": []
+ },
+ {
+  "path": "/api/series/{series_id}",
+  "methods": [
+   "GET"
+  ],
+  "name": "series_detail",
+  "params": [
+   "series_id"
+  ]
+ },
+ {
+  "path": "/api/universe",
+  "methods": [
+   "GET"
+  ],
+  "name": "universe",
+  "params": []
+ },
+ {
+  "path": "/api/universe/series/{series_id:path}",
+  "methods": [
+   "GET"
+  ],
+  "name": "universe_series_route",
+  "params": [
+   "series_id"
+  ]
+ },
+ {
+  "path": "/api/forwards",
+  "methods": [
+   "GET"
+  ],
+  "name": "forwards",
+  "params": []
+ },
+ {
+  "path": "/api/surface",
+  "methods": [
+   "GET"
+  ],
+  "name": "surface",
+  "params": []
+ },
+ {
+  "path": "/api/lab/creditdts",
+  "methods": [
+   "GET"
+  ],
+  "name": "lab_creditdts",
+  "params": []
+ },
+ {
+  "path": "/api/surface3d",
+  "methods": [
+   "GET"
+  ],
+  "name": "surface3d",
+  "params": []
+ },
+ {
+  "path": "/api/scenario/anchors",
+  "methods": [
+   "GET"
+  ],
+  "name": "scenario_anchors",
+  "params": []
+ },
+ {
+  "path": "/api/scenario/macro",
+  "methods": [
+   "GET"
+  ],
+  "name": "scenario_macro",
+  "params": []
+ },
+ {
+  "path": "/api/issuance/calendar",
+  "methods": [
+   "GET"
+  ],
+  "name": "issuance_calendar",
+  "params": []
+ },
+ {
+  "path": "/api/issuance/day/{iso}",
+  "methods": [
+   "GET"
+  ],
+  "name": "issuance_day_detail",
+  "params": [
+   "iso"
+  ]
+ },
+ {
+  "path": "/api/dv01/{series_id}",
+  "methods": [
+   "GET"
+  ],
+  "name": "dv01",
+  "params": [
+   "series_id"
+  ]
+ },
+ {
+  "path": "/api/backtest",
+  "methods": [
+   "GET"
+  ],
+  "name": "backtest",
+  "params": []
+ },
+ {
+  "path": "/api/backtest/recon",
+  "methods": [
+   "GET"
+  ],
+  "name": "backtest_recon",
+  "params": []
+ },
+ {
+  "path": "/api/settings/funding",
+  "methods": [
+   "GET"
+  ],
+  "name": "funding_settings",
+  "params": []
+ },
+ {
+  "path": "/api/cashbond/instruments",
+  "methods": [
+   "GET"
+  ],
+  "name": "cashbond_instruments",
+  "params": []
+ },
+ {
+  "path": "/api/futures/series/{series_id}",
+  "methods": [
+   "GET"
+  ],
+  "name": "futures_series",
+  "params": [
+   "series_id"
+  ]
+ },
+ {
+  "path": "/api/cashbond/series/{series_id}",
+  "methods": [
+   "GET"
+  ],
+  "name": "cashbond_series",
+  "params": [
+   "series_id"
+  ]
+ },
+ {
+  "path": "/api/cashbond/backtest",
+  "methods": [
+   "GET"
+  ],
+  "name": "cashbond_backtest",
+  "params": []
+ },
+ {
+  "path": "/api/rv/analysis",
+  "methods": [
+   "GET"
+  ],
+  "name": "rv_analysis",
+  "params": []
+ },
+ {
+  "path": "/api/rv/history",
+  "methods": [
+   "GET"
+  ],
+  "name": "rv_history",
+  "params": []
+ },
+ {
+  "path": "/api/mr/board",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_board",
+  "params": []
+ },
+ {
+  "path": "/api/mr/history/{series_id:path}",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_history",
+  "params": [
+   "series_id"
+  ]
+ },
+ {
+  "path": "/api/mr/strategy",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_strategy",
+  "params": []
+ },
+ {
+  "path": "/api/mr/optimize",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_optimize",
+  "params": []
+ },
+ {
+  "path": "/api/mr/plan",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_plan",
+  "params": []
+ },
+ {
+  "path": "/api/mr/plan/history/{series_id:path}",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_plan_history",
+  "params": [
+   "series_id"
+  ]
+ },
+ {
+  "path": "/api/mr/recon",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_recon",
+  "params": []
+ },
+ {
+  "path": "/api/mr/book/optimize",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_book_optimize",
+  "params": []
+ },
+ {
+  "path": "/api/mr/book",
+  "methods": [
+   "GET"
+  ],
+  "name": "mr_book",
+  "params": []
+ },
+ {
+  "path": "/api/momentum/board",
+  "methods": [
+   "GET"
+  ],
+  "name": "momentum_board",
+  "params": []
+ },
+ {
+  "path": "/api/momentum/history/{key}",
+  "methods": [
+   "GET"
+  ],
+  "name": "momentum_history",
+  "params": [
+   "key"
+  ]
+ },
+ {
+  "path": "/api/momentum/book",
+  "methods": [
+   "GET"
+  ],
+  "name": "momentum_book",
+  "params": []
+ },
+ {
+  "path": "/api/flow/board",
+  "methods": [
+   "GET"
+  ],
+  "name": "flow_board",
+  "params": []
+ },
+ {
+  "path": "/api/flow/lab",
+  "methods": [
+   "GET"
+  ],
+  "name": "flow_lab",
+  "params": []
+ },
+ {
+  "path": "/api/flow/issuance",
+  "methods": [
+   "GET"
+  ],
+  "name": "flow_issuance",
+  "params": []
+ },
+ {
+  "path": "/api/flow/history/{key}",
+  "methods": [
+   "GET"
+  ],
+  "name": "flow_history",
+  "params": [
+   "key"
+  ]
+ },
+ {
+  "path": "/api/momentum/sleeve",
+  "methods": [
+   "GET"
+  ],
+  "name": "momentum_sleeve",
+  "params": []
+ },
+ {
+  "path": "/api/volatility",
+  "methods": [
+   "GET"
+  ],
+  "name": "volatility",
+  "params": []
+ },
+ {
+  "path": "/api/instruments",
+  "methods": [
+   "GET"
+  ],
+  "name": "instruments",
+  "params": []
+ },
+ {
+  "path": "/api/instruments/expand",
+  "methods": [
+   "POST"
+  ],
+  "name": "expand_instrument",
+  "params": []
+ },
+ {
+  "path": "/api/paper",
+  "methods": [
+   "GET"
+  ],
+  "name": "paper_book",
+  "params": []
+ },
+ {
+  "path": "/api/paper/enroll",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_enroll",
+  "params": []
+ },
+ {
+  "path": "/api/paper/retire",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_retire",
+  "params": []
+ },
+ {
+  "path": "/api/paper/trade",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_trade",
+  "params": []
+ },
+ {
+  "path": "/api/paper/leg",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_add_leg",
+  "params": []
+ },
+ {
+  "path": "/api/paper/trace",
+  "methods": [
+   "GET"
+  ],
+  "name": "paper_trace",
+  "params": []
+ },
+ {
+  "path": "/api/paper/risk",
+  "methods": [
+   "GET"
+  ],
+  "name": "paper_risk",
+  "params": []
+ },
+ {
+  "path": "/api/paper/leg/knobs",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_attach_knobs",
+  "params": []
+ },
+ {
+  "path": "/api/paper/leg/close",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_close_leg",
+  "params": []
+ },
+ {
+  "path": "/api/paper/reset",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_reset",
+  "params": []
+ },
+ {
+  "path": "/api/paper/live",
+  "methods": [
+   "GET"
+  ],
+  "name": "paper_live",
+  "params": []
+ },
+ {
+  "path": "/api/paper/instruments",
+  "methods": [
+   "GET"
+  ],
+  "name": "paper_instruments",
+  "params": []
+ },
+ {
+  "path": "/api/paper/suggest",
+  "methods": [
+   "GET"
+  ],
+  "name": "paper_suggest",
+  "params": []
+ },
+ {
+  "path": "/api/paper/close",
+  "methods": [
+   "POST"
+  ],
+  "name": "paper_close",
+  "params": []
+ },
+ {
+  "path": "/api/market-data/range",
+  "methods": [
+   "GET"
+  ],
+  "name": "market_data_range",
+  "params": []
+ },
+ {
+  "path": "/api/market-data/live",
+  "methods": [
+   "POST"
+  ],
+  "name": "update_live_market_data",
+  "params": []
+ },
+ {
+  "path": "/api/market-data/{valuation_date}",
+  "methods": [
+   "GET"
+  ],
+  "name": "get_market_data",
+  "params": [
+   "valuation_date"
+  ]
+ },
+ {
+  "path": "/api/credit-curve/taxonomy",
+  "methods": [
+   "GET"
+  ],
+  "name": "credit_taxonomy_endpoint",
+  "params": []
+ },
+ {
+  "path": "/api/credit-curve/series",
+  "methods": [
+   "POST"
+  ],
+  "name": "credit_series_endpoint",
+  "params": []
+ },
+ {
+  "path": "/api/simulate",
+  "methods": [
+   "POST"
+  ],
+  "name": "simulate",
+  "params": []
+ },
+ {
+  "path": "/api/pf-sim/run",
+  "methods": [
+   "POST"
+  ],
+  "name": "run",
+  "params": []
+ },
+ {
+  "path": "/api/pf-sim/progress",
+  "methods": [
+   "GET"
+  ],
+  "name": "progress",
+  "params": []
+ },
+ {
+  "path": "/api/pfbook/combined",
+  "methods": [
+   "GET"
+  ],
+  "name": "combined",
+  "params": []
+ },
+ {
+  "path": "/api/pfbook/strategy/{key}",
+  "methods": [
+   "GET"
+  ],
+  "name": "strategy",
+  "params": [
+   "key"
+  ]
+ },
+ {
+  "path": "/api/pfbook/meta",
+  "methods": [
+   "GET"
+  ],
+  "name": "meta",
+  "params": []
+ }
+]

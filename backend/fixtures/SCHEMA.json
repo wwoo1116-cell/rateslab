@@ -1,0 +1,11077 @@
+{
+ "GET /api/health": {
+  "t": "obj",
+  "k": {
+   "status": {
+    "t": "str",
+    "f": "token",
+    "len": 2,
+    "v": "ok"
+   },
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "rows": {
+    "t": "num",
+    "int": true,
+    "mag": 4,
+    "neg": false
+   },
+   "missingNodes": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "source": {
+    "t": "str",
+    "f": "short-id",
+    "len": 3
+   },
+   "freshness": {
+    "t": "obj",
+    "k": {
+     "asOf": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "today": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "ageBusinessDays": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "level": {
+      "t": "str",
+      "f": "short-id",
+      "len": 7
+     }
+    }
+   },
+   "simulation": {
+    "t": "obj",
+    "k": {
+     "dataDir": {
+      "t": "str",
+      "f": "text",
+      "len": 71
+     },
+     "dataPresent": {
+      "t": "bool"
+     },
+     "curveCache": {
+      "t": "obj",
+      "k": {
+       "installed": {
+        "t": "bool"
+       },
+       "hits": {
+        "t": "num",
+        "int": true,
+        "mag": 5,
+        "neg": false
+       },
+       "misses": {
+        "t": "num",
+        "int": true,
+        "mag": 4,
+        "neg": false
+       },
+       "entries": {
+        "t": "num",
+        "int": true,
+        "mag": 4,
+        "neg": false
+       },
+       "hit_rate": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      }
+     },
+     "ttlCache": {
+      "t": "obj",
+      "k": {
+       "entries": {
+        "t": "num",
+        "int": true,
+        "mag": 1,
+        "neg": false
+       },
+       "hits": {
+        "t": "num",
+        "int": true,
+        "mag": 2,
+        "neg": false
+       },
+       "misses": {
+        "t": "num",
+        "int": true,
+        "mag": 2,
+        "neg": false
+       },
+       "hit_rate": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/wall/summary": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "basisDates": {
+    "t": "obj",
+    "k": {
+     "d1": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "mtd": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "ytd": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "specNodeOrder": {
+    "t": "arr",
+    "n": 10,
+    "of": {
+     "t": "str",
+     "f": "short-id",
+     "len": 2
+    }
+   },
+   "displayTenors": {
+    "t": "arr",
+    "n": 8,
+    "of": {
+     "t": "str",
+     "f": "short-id",
+     "len": 2
+    }
+   },
+   "missingNodes": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "curveBanner": {
+    "t": "obj",
+    "k": {
+     "kind": {
+      "t": "null"
+     }
+    }
+   },
+   "outrights": {
+    "t": "arr",
+    "n": 15,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 9
+      },
+      "kind": {
+       "t": "str",
+       "f": "short-id",
+       "len": 8
+      },
+      "unit": {
+       "t": "str",
+       "f": "text",
+       "len": 1
+      },
+      "now": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "deltas": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": true
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": true
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "basisValues": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "range1y": {
+       "t": "obj",
+       "k": {
+        "min": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "max": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "avg": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "sortKey": {
+       "t": "arr",
+       "n": 1,
+       "of": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      },
+      "quoted": {
+       "t": "bool"
+      },
+      "key": {
+       "t": "bool"
+      },
+      "movePct": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "theta": {
+       "t": "null"
+      }
+     }
+    }
+   },
+   "derived": {
+    "t": "arr",
+    "n": 84,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 5
+      },
+      "kind": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "unit": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "now": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "deltas": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "basisValues": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        }
+       }
+      },
+      "range1y": {
+       "t": "obj",
+       "k": {
+        "min": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "max": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "avg": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "sortKey": {
+       "t": "arr",
+       "n": 2,
+       "of": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      },
+      "quoted": {
+       "t": "null"
+      },
+      "key": {
+       "t": "bool"
+      },
+      "movePct": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "theta": {
+       "t": "obj",
+       "k": {
+        "perDv01": {
+         "t": "num",
+         "int": true,
+         "mag": 5,
+         "neg": false
+        },
+        "cash": {
+         "t": "num",
+         "int": true,
+         "mag": 4,
+         "neg": false
+        },
+        "carry": {
+         "t": "num",
+         "int": true,
+         "mag": 4,
+         "neg": true
+        },
+        "roll": {
+         "t": "num",
+         "int": true,
+         "mag": 5,
+         "neg": false
+        },
+        "dv01": {
+         "t": "num",
+         "int": true,
+         "mag": 6,
+         "neg": false
+        },
+        "beBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        }
+       }
+      }
+     }
+    }
+   },
+   "thetaBasis": {
+    "t": "obj",
+    "k": {
+     "horizonDays": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "notional": {
+      "t": "num",
+      "int": true,
+      "mag": 11,
+      "neg": false
+     },
+     "side": {
+      "t": "str",
+      "f": "token",
+      "len": 3,
+      "v": "pay"
+     },
+     "cd": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     }
+    }
+   },
+   "policy": {
+    "t": "obj",
+    "k": {
+     "unit": {
+      "t": "str",
+      "f": "text",
+      "len": 1
+     },
+     "asof": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "through": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "steps": {
+      "t": "arr",
+      "n": 62,
+      "of": {
+       "t": "obj",
+       "k": {
+        "date": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "rate": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      }
+     },
+     "latest": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "upcoming": {
+      "t": "arr",
+      "n": 8,
+      "of": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      }
+     },
+     "warnings": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     }
+    }
+   },
+   "events": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "obj",
+     "k": {
+      "leading": {
+       "t": "obj",
+       "k": {
+        "id": {
+         "t": "str",
+         "f": "short-id",
+         "len": 10
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 10
+        },
+        "kind": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "unit": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "now": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "deltaBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "reasons": {
+         "t": "arr",
+         "n": 1,
+         "of": {
+          "t": "str",
+          "f": "short-id",
+          "len": 10
+         }
+        },
+        "anchor": {
+         "t": "str",
+         "f": "token",
+         "len": 5,
+         "v": "curve"
+        }
+       }
+      },
+      "related": {
+       "t": "arr",
+       "n": 11,
+       "of": {
+        "t": "obj",
+        "k": {
+         "id": {
+          "t": "str",
+          "f": "short-id",
+          "len": 10
+         },
+         "label": {
+          "t": "str",
+          "f": "text",
+          "len": 10
+         },
+         "kind": {
+          "t": "str",
+          "f": "short-id",
+          "len": 3
+         },
+         "unit": {
+          "t": "str",
+          "f": "short-id",
+          "len": 2
+         },
+         "now": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "pct": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         },
+         "deltaBp": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "reasons": {
+          "t": "arr",
+          "n": 1,
+          "of": {
+           "t": "str",
+           "f": "short-id",
+           "len": 10
+          }
+         },
+         "anchor": {
+          "t": "str",
+          "f": "token",
+          "len": 5,
+          "v": "curve"
+         }
+        }
+       }
+      },
+      "count": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/universe": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "rows": {
+    "t": "arr",
+    "n": 122,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 7
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 5
+      },
+      "kind": {
+       "t": "str",
+       "f": "short-id",
+       "len": 4
+      },
+      "unit": {
+       "t": "str",
+       "f": "text",
+       "len": 1
+      },
+      "now": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "deltas": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 3,
+         "neg": false
+        }
+       }
+      },
+      "basisValues": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "null"
+        },
+        "mtd": {
+         "t": "null"
+        },
+        "ytd": {
+         "t": "null"
+        }
+       }
+      },
+      "range1y": {
+       "t": "obj",
+       "k": {
+        "min": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "max": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "avg": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "sortKey": {
+       "t": "arr",
+       "n": 1,
+       "of": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      },
+      "quoted": {
+       "t": "bool"
+      },
+      "movePct": {
+       "t": "null"
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "sources": {
+    "t": "obj",
+    "k": {
+     "govt": {
+      "t": "obj",
+      "k": {
+       "table": {
+        "t": "str",
+        "f": "text",
+        "len": 27
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "ageBusinessDays": {
+        "t": "num",
+        "int": true,
+        "mag": 0,
+        "neg": false
+       },
+       "level": {
+        "t": "str",
+        "f": "short-id",
+        "len": 7
+       }
+      }
+     },
+     "credit": {
+      "t": "obj",
+      "k": {
+       "table": {
+        "t": "str",
+        "f": "text",
+        "len": 27
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "ageBusinessDays": {
+        "t": "num",
+        "int": true,
+        "mag": 0,
+        "neg": false
+       },
+       "level": {
+        "t": "str",
+        "f": "short-id",
+        "len": 7
+       }
+      }
+     },
+     "bss": {
+      "t": "obj",
+      "k": {
+       "table": {
+        "t": "str",
+        "f": "text",
+        "len": 29
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "ageBusinessDays": {
+        "t": "num",
+        "int": true,
+        "mag": 0,
+        "neg": false
+       },
+       "level": {
+        "t": "str",
+        "f": "short-id",
+        "len": 7
+       }
+      }
+     },
+     "futures": {
+      "t": "obj",
+      "k": {
+       "table": {
+        "t": "str",
+        "f": "text",
+        "len": 42
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "ageBusinessDays": {
+        "t": "num",
+        "int": true,
+        "mag": 0,
+        "neg": false
+       },
+       "level": {
+        "t": "str",
+        "f": "short-id",
+        "len": 7
+       }
+      }
+     },
+     "futuresswap": {
+      "t": "obj",
+      "k": {
+       "table": {
+        "t": "str",
+        "f": "text",
+        "len": 31
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "ageBusinessDays": {
+        "t": "num",
+        "int": true,
+        "mag": 0,
+        "neg": false
+       },
+       "level": {
+        "t": "str",
+        "f": "short-id",
+        "len": 7
+       }
+      }
+     }
+    }
+   },
+   "absent": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 7
+      },
+      "reason": {
+       "t": "str",
+       "f": "text",
+       "len": 78
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/forwards": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "basisDates": {
+    "t": "obj",
+    "k": {
+     "d1": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "mtd": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "ytd": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "startPoints": {
+    "t": "arr",
+    "n": 21,
+    "of": {
+     "t": "obj",
+     "k": {
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "t": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "date": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      }
+     }
+    }
+   },
+   "tenors": {
+    "t": "arr",
+    "n": 8,
+    "of": {
+     "t": "str",
+     "f": "short-id",
+     "len": 4
+    }
+   },
+   "grid": {
+    "t": "obj",
+    "k": {
+     "SPOT": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": true
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": true
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "3MF": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "6MF": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "9MF": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "1YF": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "2YF": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "3YF": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "5YF": {
+      "t": "arr",
+      "n": 21,
+      "of": {
+       "t": "obj",
+       "k": {
+        "start": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "live": {
+         "t": "bool"
+        },
+        "values": {
+         "t": "obj",
+         "k": {
+          "now": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "deltas": {
+         "t": "obj",
+         "k": {
+          "d1": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "mtd": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "ytd": {
+           "t": "num",
+           "int": false,
+           "mag": 2,
+           "neg": false
+          }
+         }
+        },
+        "sortKey": {
+         "t": "arr",
+         "n": 2,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        },
+        "range1y": {
+         "t": "obj",
+         "k": {
+          "min": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "max": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "avg": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "movePct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "keyForward": {
+         "t": "bool"
+        }
+       }
+      }
+     }
+    }
+   },
+   "keyForwards": {
+    "t": "arr",
+    "n": 6,
+    "of": {
+     "t": "obj",
+     "k": {
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "values": {
+       "t": "obj",
+       "k": {
+        "now": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "deltas": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "sortKey": {
+       "t": "arr",
+       "n": 2,
+       "of": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      },
+      "range1y": {
+       "t": "obj",
+       "k": {
+        "min": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "max": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "avg": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "movePct": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/surface": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "unit": {
+    "t": "str",
+    "f": "text",
+    "len": 1
+   },
+   "stride": {
+    "t": "num",
+    "int": true,
+    "mag": 1,
+    "neg": false
+   },
+   "tenors": {
+    "t": "arr",
+    "n": 9,
+    "of": {
+     "t": "str",
+     "f": "short-id",
+     "len": 2
+    }
+   },
+   "dates": {
+    "t": "arr",
+    "n": 539,
+    "of": {
+     "t": "str",
+     "f": "iso-date",
+     "len": 10
+    }
+   },
+   "z": {
+    "t": "arr",
+    "n": 9,
+    "of": {
+     "t": "arr",
+     "n": 539,
+     "of": {
+      "t": "null"
+     }
+    }
+   },
+   "inversionPair": {
+    "t": "str",
+    "f": "short-id",
+    "len": 6
+   },
+   "inversionBp": {
+    "t": "arr",
+    "n": 539,
+    "of": {
+     "t": "num",
+     "int": false,
+     "mag": 2,
+     "neg": false
+    }
+   },
+   "missingNodes": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   }
+  }
+ },
+ "GET /api/lab/creditdts": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "days": {
+    "t": "num",
+    "int": true,
+    "mag": 4,
+    "neg": false
+   },
+   "window": {
+    "t": "num",
+    "int": true,
+    "mag": 3,
+    "neg": false
+   },
+   "floorBp": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "items": {
+    "t": "arr",
+    "n": 120,
+    "of": {
+     "t": "obj",
+     "k": {
+      "sector": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "sectorLabel": {
+       "t": "str",
+       "f": "text",
+       "len": 7
+      },
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "years": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "nowBp": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "meanBp": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "denomBp": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "floored": {
+       "t": "bool"
+      },
+      "z": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "seriesId": {
+       "t": "str",
+       "f": "short-id",
+       "len": 10
+      },
+      "rank": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "basis": {
+    "t": "str",
+    "f": "text",
+    "len": 37
+   }
+  }
+ },
+ "GET /api/surface3d": {
+  "t": "obj",
+  "k": {
+   "unit": {
+    "t": "str",
+    "f": "text",
+    "len": 1
+   },
+   "stride": {
+    "t": "num",
+    "int": true,
+    "mag": 1,
+    "neg": false
+   },
+   "creditTypes": {
+    "t": "arr",
+    "n": 6,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 2
+      }
+     }
+    }
+   },
+   "creditDefault": {
+    "t": "str",
+    "f": "short-id",
+    "len": 2
+   },
+   "cd": {
+    "t": "obj",
+    "k": {
+     "dates": {
+      "t": "arr",
+      "n": 2693,
+      "of": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      }
+     },
+     "values": {
+      "t": "arr",
+      "n": 2693,
+      "of": {
+       "t": "null"
+      }
+     }
+    }
+   },
+   "pools": {
+    "t": "obj",
+    "k": {
+     "swap": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 2
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 8,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 2693,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 8,
+        "of": {
+         "t": "arr",
+         "n": 2693,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 2693,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 0,
+        "of": {
+         "t": "null"
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "govt": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 2
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 12,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 12,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 0,
+        "of": {
+         "t": "null"
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "credit:KDB": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 2
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "credit:SPB": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 2
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 12,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 12,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 0,
+        "of": {
+         "t": "null"
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "credit:BD": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 2
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "credit:CB1": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 6
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "credit:CARD": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 2
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "credit:OFB": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 4
+       },
+       "unit": {
+        "t": "str",
+        "f": "text",
+        "len": 1
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 3,
+         "neg": false
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "bss": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "short-id",
+        "len": 3
+       },
+       "unit": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 8,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 8,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "null"
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 0,
+        "of": {
+         "t": "null"
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "crd:KDB": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "unit": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "null"
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "crd:SPB": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "unit": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 12,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 12,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "null"
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 0,
+        "of": {
+         "t": "null"
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "crd:BD": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "unit": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "null"
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "crd:CB1": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 9
+       },
+       "unit": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "null"
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "crd:CARD": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "unit": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "null"
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     },
+     "crd:OFB": {
+      "t": "obj",
+      "k": {
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 7
+       },
+       "unit": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "tenors": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "obj",
+         "k": {
+          "t": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "years": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        }
+       },
+       "dates": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "z": {
+        "t": "arr",
+        "n": 11,
+        "of": {
+         "t": "arr",
+         "n": 1703,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": false
+         }
+        }
+       },
+       "inversionPair": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "inversionBp": {
+        "t": "arr",
+        "n": 1703,
+        "of": {
+         "t": "null"
+        }
+       },
+       "missingNodes": {
+        "t": "arr",
+        "n": 1,
+        "of": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        }
+       },
+       "start": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/scenario/anchors": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "cd": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "base": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "irs": {
+    "t": "obj",
+    "k": {
+     "1y": {
+      "t": "obj",
+      "k": {
+       "spot": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "carry12mBp": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": true
+       },
+       "live": {
+        "t": "bool"
+       }
+      }
+     },
+     "2y": {
+      "t": "obj",
+      "k": {
+       "spot": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "carry12mBp": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": true
+       },
+       "live": {
+        "t": "bool"
+       }
+      }
+     },
+     "3y": {
+      "t": "obj",
+      "k": {
+       "spot": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "carry12mBp": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": true
+       },
+       "live": {
+        "t": "bool"
+       }
+      }
+     },
+     "5y": {
+      "t": "obj",
+      "k": {
+       "spot": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "carry12mBp": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": true
+       },
+       "live": {
+        "t": "bool"
+       }
+      }
+     },
+     "10y": {
+      "t": "obj",
+      "k": {
+       "spot": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "carry12mBp": {
+        "t": "null"
+       },
+       "live": {
+        "t": "bool"
+       }
+      }
+     }
+    }
+   },
+   "curveLastTenorY": {
+    "t": "num",
+    "int": false,
+    "mag": 2,
+    "neg": false
+   },
+   "fwdStartY": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "caveats": {
+    "t": "arr",
+    "n": 3,
+    "of": {
+     "t": "str",
+     "f": "text",
+     "len": 100
+    }
+   }
+  }
+ },
+ "GET /api/scenario/macro": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "short-id",
+    "len": 6
+   },
+   "quarters": {
+    "t": "num",
+    "int": true,
+    "mag": 1,
+    "neg": false
+   },
+   "series": {
+    "t": "arr",
+    "n": 3,
+    "of": {
+     "t": "obj",
+     "k": {
+      "key": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 4
+      },
+      "unit": {
+       "t": "str",
+       "f": "text",
+       "len": 5
+      },
+      "knob": {
+       "t": "str",
+       "f": "text",
+       "len": 13
+      },
+      "source": {
+       "t": "str",
+       "f": "text",
+       "len": 12
+      },
+      "official": {
+       "t": "bool"
+      },
+      "points": {
+       "t": "arr",
+       "n": 8,
+       "of": {
+        "t": "obj",
+        "k": {
+         "q": {
+          "t": "str",
+          "f": "short-id",
+          "len": 6
+         },
+         "v": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "notes": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "str",
+     "f": "text",
+     "len": 91
+    }
+   },
+   "stale": {
+    "t": "bool"
+   }
+  }
+ },
+ "GET /api/settings/funding": {
+  "t": "obj",
+  "k": {
+   "options": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "token",
+       "len": 4,
+       "v": "base"
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 4
+      }
+     }
+    }
+   },
+   "default": {
+    "t": "obj",
+    "k": {
+     "basis": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "base"
+     },
+     "spreadBp": {
+      "t": "num",
+      "int": false,
+      "mag": 2,
+      "neg": false
+     }
+    }
+   },
+   "basis": {
+    "t": "str",
+    "f": "token",
+    "len": 4,
+    "v": "base"
+   },
+   "basisLabel": {
+    "t": "str",
+    "f": "text",
+    "len": 4
+   },
+   "spreadBp": {
+    "t": "num",
+    "int": false,
+    "mag": 2,
+    "neg": false
+   },
+   "label": {
+    "t": "str",
+    "f": "text",
+    "len": 10
+   },
+   "from": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "to": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "latest": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   }
+  }
+ },
+ "GET /api/cashbond/instruments": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "from": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "types": {
+    "t": "arr",
+    "n": 8,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 3
+      }
+     }
+    }
+   },
+   "rows": {
+    "t": "arr",
+    "n": 171,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 9
+      },
+      "kind": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "bondType": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 6
+      },
+      "unit": {
+       "t": "str",
+       "f": "text",
+       "len": 1
+      },
+      "now": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "changes": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "pct": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "rangeHigh": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "rangeLow": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "rangeAvg": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "sortKey": {
+       "t": "arr",
+       "n": 2,
+       "of": {
+        "t": "num",
+        "int": true,
+        "mag": 0,
+        "neg": false
+       }
+      },
+      "theta": {
+       "t": "null"
+      }
+     }
+    }
+   },
+   "thetaBasis": {
+    "t": "obj",
+    "k": {
+     "horizonDays": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "notional": {
+      "t": "num",
+      "int": true,
+      "mag": 11,
+      "neg": false
+     },
+     "side": {
+      "t": "str",
+      "f": "short-id",
+      "len": 3
+     }
+    }
+   }
+  }
+ },
+ "GET /api/rv/analysis": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "obj",
+    "k": {
+     "creditMatrix": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "irs": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "funding": {
+    "t": "obj",
+    "k": {
+     "basis": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "base"
+     },
+     "basisLabel": {
+      "t": "str",
+      "f": "text",
+      "len": 4
+     },
+     "spreadBp": {
+      "t": "num",
+      "int": false,
+      "mag": 2,
+      "neg": false
+     },
+     "label": {
+      "t": "str",
+      "f": "text",
+      "len": 10
+     },
+     "from": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "to": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "latest": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     }
+    }
+   },
+   "hMonths": {
+    "t": "num",
+    "int": true,
+    "mag": 1,
+    "neg": false
+   },
+   "windowBp": {
+    "t": "num",
+    "int": true,
+    "mag": 2,
+    "neg": false
+   },
+   "meetings": {
+    "t": "arr",
+    "n": 8,
+    "of": {
+     "t": "obj",
+     "k": {
+      "date": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "bp": {
+       "t": "num",
+       "int": false,
+       "mag": 0,
+       "neg": false
+      }
+     }
+    }
+   },
+   "window": {
+    "t": "str",
+    "f": "short-id",
+    "len": 3
+   },
+   "candidates": {
+    "t": "num",
+    "int": true,
+    "mag": 2,
+    "neg": false
+   },
+   "dys": {
+    "t": "arr",
+    "n": 11,
+    "of": {
+     "t": "num",
+     "int": true,
+     "mag": 2,
+     "neg": true
+    }
+   },
+   "maxYears": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "reinvest": {
+    "t": "obj",
+    "k": {
+     "mode": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "none"
+     },
+     "rate": {
+      "t": "null"
+     }
+    }
+   },
+   "paths": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "sectors": {
+    "t": "arr",
+    "n": 8,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 3
+      },
+      "candidates": {
+       "t": "arr",
+       "n": 8,
+       "of": {
+        "t": "obj",
+        "k": {
+         "tenor": {
+          "t": "str",
+          "f": "short-id",
+          "len": 2
+         },
+         "years": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "dur": {
+          "t": "num",
+          "int": false,
+          "mag": 0,
+          "neg": false
+         },
+         "carryBp": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "rollBp": {
+          "t": "num",
+          "int": false,
+          "mag": 0,
+          "neg": false
+         },
+         "reinvBp": {
+          "t": "num",
+          "int": false,
+          "mag": 0,
+          "neg": false
+         },
+         "reinvDays": {
+          "t": "num",
+          "int": true,
+          "mag": 2,
+          "neg": false
+         },
+         "trBp": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "pathTr": {
+          "t": "arr",
+          "n": 0,
+          "of": {
+           "t": "null"
+          }
+         },
+         "pathDy": {
+          "t": "arr",
+          "n": 0,
+          "of": {
+           "t": "null"
+          }
+         },
+         "bepBp": {
+          "t": "null"
+         },
+         "maturityHold": {
+          "t": "bool"
+         },
+         "inHull": {
+          "t": "bool"
+         },
+         "winFrom": {
+          "t": "null"
+         },
+         "winTo": {
+          "t": "null"
+         },
+         "tr": {
+          "t": "arr",
+          "n": 11,
+          "of": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          }
+         }
+        }
+       }
+      },
+      "swapPoints": {
+       "t": "arr",
+       "n": 3,
+       "of": {
+        "t": "obj",
+        "k": {
+         "from": {
+          "t": "str",
+          "f": "short-id",
+          "len": 2
+         },
+         "to": {
+          "t": "str",
+          "f": "short-id",
+          "len": 4
+         },
+         "dyBp": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         }
+        }
+       }
+      },
+      "filtered": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "pool": {
+    "t": "obj",
+    "k": {
+     "hull": {
+      "t": "arr",
+      "n": 6,
+      "of": {
+       "t": "obj",
+       "k": {
+        "sector": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        }
+       }
+      }
+     },
+     "swapPoints": {
+      "t": "arr",
+      "n": 4,
+      "of": {
+       "t": "obj",
+       "k": {
+        "from": {
+         "t": "obj",
+         "k": {
+          "sector": {
+           "t": "str",
+           "f": "short-id",
+           "len": 3
+          },
+          "tenor": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          }
+         }
+        },
+        "to": {
+         "t": "obj",
+         "k": {
+          "sector": {
+           "t": "str",
+           "f": "short-id",
+           "len": 3
+          },
+          "tenor": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          }
+         }
+        },
+        "dyBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "dyLinearBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        }
+       }
+      }
+     },
+     "winners": {
+      "t": "arr",
+      "n": 5,
+      "of": {
+       "t": "obj",
+       "k": {
+        "sector": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "from": {
+         "t": "num",
+         "int": true,
+         "mag": 2,
+         "neg": true
+        },
+        "to": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": true
+        }
+       }
+      }
+     }
+    }
+   },
+   "heat": {
+    "t": "obj",
+    "k": {
+     "tenors": {
+      "t": "arr",
+      "n": 8,
+      "of": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      }
+     },
+     "sectors": {
+      "t": "arr",
+      "n": 7,
+      "of": {
+       "t": "obj",
+       "k": {
+        "id": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 3
+        },
+        "base": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "baseLabel": {
+         "t": "str",
+         "f": "text",
+         "len": 3
+        },
+        "cells": {
+         "t": "arr",
+         "n": 8,
+         "of": {
+          "t": "obj",
+          "k": {
+           "tenor": {
+            "t": "str",
+            "f": "short-id",
+            "len": 2
+           },
+           "nowBp": {
+            "t": "num",
+            "int": false,
+            "mag": 1,
+            "neg": false
+           },
+           "pct52": {
+            "t": "num",
+            "int": false,
+            "mag": 2,
+            "neg": false
+           },
+           "pctAll": {
+            "t": "num",
+            "int": false,
+            "mag": 2,
+            "neg": false
+           },
+           "z52": {
+            "t": "num",
+            "int": false,
+            "mag": 1,
+            "neg": false
+           },
+           "zAll": {
+            "t": "num",
+            "int": false,
+            "mag": 1,
+            "neg": false
+           },
+           "obs": {
+            "t": "num",
+            "int": true,
+            "mag": 4,
+            "neg": false
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "credit": {
+    "t": "obj",
+    "k": {
+     "hMonths": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "weights": {
+      "t": "obj",
+      "k": {
+       "abs": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "sector": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "curve": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      }
+     },
+     "items": {
+      "t": "arr",
+      "n": 42,
+      "of": {
+       "t": "obj",
+       "k": {
+        "sector": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "sectorLabel": {
+         "t": "str",
+         "f": "text",
+         "len": 3
+        },
+        "base": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "baseLabel": {
+         "t": "str",
+         "f": "text",
+         "len": 3
+        },
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "years": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "nowBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "carryBp": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "rollBp": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "bufferBp": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "trMonthBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "pctLastWeek": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "lastWeekBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "spreadVolPct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "cheapBp": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "zAbs": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "zSector": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "zCurve": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "relRv": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "shortable": {
+         "t": "bool"
+        },
+        "shortVia": {
+         "t": "null"
+        },
+        "seriesId": {
+         "t": "str",
+         "f": "short-id",
+         "len": 10
+        },
+        "score": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "rank": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "rankDelta": {
+         "t": "num",
+         "int": true,
+         "mag": 0,
+         "neg": false
+        }
+       }
+      }
+     },
+     "exclusions": {
+      "t": "arr",
+      "n": 39,
+      "of": {
+       "t": "obj",
+       "k": {
+        "id": {
+         "t": "str",
+         "f": "short-id",
+         "len": 6
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 6
+        },
+        "reason": {
+         "t": "str",
+         "f": "text",
+         "len": 40
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/mr/board": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "obj",
+    "k": {
+     "bss": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "fut": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "irs": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "params": {
+    "t": "obj",
+    "k": {
+     "window": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     },
+     "k": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "recentN": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     }
+    }
+   },
+   "rows": {
+    "t": "arr",
+    "n": 25,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 6
+      },
+      "kind": {
+       "t": "str",
+       "f": "token",
+       "len": 3,
+       "v": "bss"
+      },
+      "defn": {
+       "t": "str",
+       "f": "text",
+       "len": 8
+      },
+      "unit": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "v": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": true
+      },
+      "d1": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "dUnit": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "ma": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "upper": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "lower": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "z": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "pctB": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": true
+      },
+      "width": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "asof": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "state": {
+       "t": "obj",
+       "k": {
+        "kind": {
+         "t": "str",
+         "f": "token",
+         "len": 5,
+         "v": "below"
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "triggers": {
+       "t": "arr",
+       "n": 1,
+       "of": {
+        "t": "obj",
+        "k": {
+         "dir": {
+          "t": "num",
+          "int": true,
+          "mag": 1,
+          "neg": false
+         },
+         "side": {
+          "t": "str",
+          "f": "token",
+          "len": 5,
+          "v": "below"
+         },
+         "level": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "short": {
+          "t": "str",
+          "f": "text",
+          "len": 5
+         },
+         "legs": {
+          "t": "str",
+          "f": "text",
+          "len": 14
+         },
+         "gap": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "reached": {
+          "t": "bool"
+         }
+        }
+       }
+      },
+      "triggerBlocked": {
+       "t": "str",
+       "f": "text",
+       "len": 37
+      },
+      "legs": {
+       "t": "arr",
+       "n": 2,
+       "of": {
+        "t": "obj",
+        "k": {
+         "name": {
+          "t": "str",
+          "f": "short-id",
+          "len": 3
+         },
+         "v": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       }
+      },
+      "rank": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "watch": {
+    "t": "obj",
+    "k": {
+     "id": {
+      "t": "str",
+      "f": "short-id",
+      "len": 7
+     },
+     "label": {
+      "t": "str",
+      "f": "text",
+      "len": 6
+     },
+     "kind": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "book"
+     },
+     "defn": {
+      "t": "str",
+      "f": "text",
+      "len": 16
+     },
+     "n": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "outLow": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "outHigh": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "reentry": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "inside": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "meanAbsZ": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "meanPctB": {
+      "t": "num",
+      "int": false,
+      "mag": 2,
+      "neg": false
+     },
+     "peak": {
+      "t": "obj",
+      "k": {
+       "id": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 6
+       },
+       "z": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": true
+       }
+      }
+     },
+     "asof": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "asofMin": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "stale": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "legs": {
+      "t": "arr",
+      "n": 9,
+      "of": {
+       "t": "obj",
+       "k": {
+        "id": {
+         "t": "str",
+         "f": "short-id",
+         "len": 6
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 6
+        },
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "v": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "z": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "pctB": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "state": {
+         "t": "obj",
+         "k": {
+          "kind": {
+           "t": "str",
+           "f": "token",
+           "len": 6,
+           "v": "inside"
+          },
+          "days": {
+           "t": "null"
+          }
+         }
+        },
+        "asof": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       }
+      }
+     }
+    }
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   }
+  }
+ },
+ "GET /api/mr/plan": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "obj",
+    "k": {
+     "bss": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "fut": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "irs": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "params": {
+    "t": "obj",
+    "k": {
+     "span": {
+      "t": "str",
+      "f": "short-id",
+      "len": 2
+     },
+     "months": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     },
+     "rankKey": {
+      "t": "str",
+      "f": "short-id",
+      "len": 6
+     },
+     "gridSpan": {
+      "t": "str",
+      "f": "short-id",
+      "len": 2
+     },
+     "costBp": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "notional": {
+      "t": "num",
+      "int": false,
+      "mag": 7,
+      "neg": false
+     },
+     "carry": {
+      "t": "bool"
+     }
+    }
+   },
+   "total": {
+    "t": "num",
+    "int": true,
+    "mag": 2,
+    "neg": false
+   },
+   "done": {
+    "t": "num",
+    "int": true,
+    "mag": 2,
+    "neg": false
+   },
+   "pending": {
+    "t": "num",
+    "int": true,
+    "mag": 0,
+    "neg": false
+   },
+   "building": {
+    "t": "bool"
+   },
+   "rows": {
+    "t": "arr",
+    "n": 25,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 6
+      },
+      "kind": {
+       "t": "str",
+       "f": "token",
+       "len": 3,
+       "v": "bss"
+      },
+      "defn": {
+       "t": "str",
+       "f": "text",
+       "len": 8
+      },
+      "unit": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "v": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": true
+      },
+      "d1": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "dUnit": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "ma": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "upper": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "lower": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "z": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "pctB": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": true
+      },
+      "width": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "asof": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "state": {
+       "t": "obj",
+       "k": {
+        "kind": {
+         "t": "str",
+         "f": "token",
+         "len": 5,
+         "v": "below"
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "triggers": {
+       "t": "arr",
+       "n": 1,
+       "of": {
+        "t": "obj",
+        "k": {
+         "dir": {
+          "t": "num",
+          "int": true,
+          "mag": 1,
+          "neg": false
+         },
+         "side": {
+          "t": "str",
+          "f": "token",
+          "len": 5,
+          "v": "below"
+         },
+         "level": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "short": {
+          "t": "str",
+          "f": "text",
+          "len": 5
+         },
+         "legs": {
+          "t": "str",
+          "f": "text",
+          "len": 14
+         },
+         "gap": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "reached": {
+          "t": "bool"
+         }
+        }
+       }
+      },
+      "triggerBlocked": {
+       "t": "str",
+       "f": "text",
+       "len": 37
+      },
+      "legs": {
+       "t": "arr",
+       "n": 2,
+       "of": {
+        "t": "obj",
+        "k": {
+         "name": {
+          "t": "str",
+          "f": "short-id",
+          "len": 3
+         },
+         "v": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       }
+      },
+      "cond": {
+       "t": "obj",
+       "k": {
+        "lookback": {
+         "t": "num",
+         "int": true,
+         "mag": 2,
+         "neg": false
+        },
+        "entryZ": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "exitZ": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "stopZ": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "entryMode": {
+         "t": "str",
+         "f": "token",
+         "len": 5,
+         "v": "touch"
+        },
+        "basis": {
+         "t": "str",
+         "f": "short-id",
+         "len": 6
+        },
+        "span": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "cells": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        },
+        "fallback": {
+         "t": "null"
+        }
+       }
+      },
+      "levels": {
+       "t": "arr",
+       "n": 1,
+       "of": {
+        "t": "obj",
+        "k": {
+         "dir": {
+          "t": "num",
+          "int": true,
+          "mag": 1,
+          "neg": false
+         },
+         "side": {
+          "t": "str",
+          "f": "token",
+          "len": 5,
+          "v": "below"
+         },
+         "short": {
+          "t": "str",
+          "f": "text",
+          "len": 5
+         },
+         "legs": {
+          "t": "str",
+          "f": "text",
+          "len": 14
+         },
+         "entry": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "exit": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "stop": {
+          "t": "num",
+          "int": false,
+          "mag": 2,
+          "neg": true
+         },
+         "entryGap": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "entryReached": {
+          "t": "bool"
+         }
+        }
+       }
+      },
+      "position": {
+       "t": "null"
+      },
+      "perf1y": {
+       "t": "obj",
+       "k": {
+        "from": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "to": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        },
+        "totalPnl": {
+         "t": "num",
+         "int": false,
+         "mag": 8,
+         "neg": false
+        },
+        "maxDrawdown": {
+         "t": "num",
+         "int": false,
+         "mag": 6,
+         "neg": false
+        },
+        "winRate": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "numTrades": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "calmar": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "cdarRatio": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "cdarTailPoints": {
+         "t": "num",
+         "int": true,
+         "mag": 2,
+         "neg": false
+        },
+        "cdarTailEpisodes": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "cdarPointsPerEpisode": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "cdarBars": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        },
+        "cdarWhy": {
+         "t": "null"
+        },
+        "ddEpisodes": {
+         "t": "num",
+         "int": true,
+         "mag": 2,
+         "neg": false
+        },
+        "split": {
+         "t": "obj",
+         "k": {
+          "mtm": {
+           "t": "num",
+           "int": false,
+           "mag": 8,
+           "neg": false
+          },
+          "carry": {
+           "t": "num",
+           "int": false,
+           "mag": 8,
+           "neg": false
+          },
+          "rolldown": {
+           "t": "num",
+           "int": false,
+           "mag": 7,
+           "neg": false
+          },
+          "funding": {
+           "t": "num",
+           "int": false,
+           "mag": 8,
+           "neg": true
+          },
+          "cost": {
+           "t": "num",
+           "int": false,
+           "mag": 7,
+           "neg": true
+          },
+          "total": {
+           "t": "num",
+           "int": false,
+           "mag": 8,
+           "neg": false
+          }
+         }
+        }
+       }
+      },
+      "carryRoll": {
+       "t": "obj",
+       "k": {
+        "asof": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "horizonY": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "carryBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "rollBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "thetaBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "perDay": {
+         "t": "obj",
+         "k": {
+          "carryBp": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          },
+          "rollBp": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": true
+          },
+          "thetaBp": {
+           "t": "num",
+           "int": false,
+           "mag": 1,
+           "neg": false
+          }
+         }
+        },
+        "carryDefnMinus1": {
+         "t": "str",
+         "f": "text",
+         "len": 26
+        },
+        "sign": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "pv01Ref": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "holdBars": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "costBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "byDir": {
+         "t": "arr",
+         "n": 1,
+         "of": {
+          "t": "obj",
+          "k": {
+           "dir": {
+            "t": "num",
+            "int": true,
+            "mag": 1,
+            "neg": false
+           },
+           "short": {
+            "t": "str",
+            "f": "text",
+            "len": 5
+           },
+           "convergeBp": {
+            "t": "num",
+            "int": false,
+            "mag": 1,
+            "neg": false
+           },
+           "carryRollBp": {
+            "t": "num",
+            "int": false,
+            "mag": 1,
+            "neg": false
+           },
+           "netBp": {
+            "t": "num",
+            "int": false,
+            "mag": 1,
+            "neg": false
+           }
+          }
+         }
+        }
+       }
+      },
+      "real": {
+       "t": "bool"
+      },
+      "rank": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "watch": {
+    "t": "obj",
+    "k": {
+     "id": {
+      "t": "str",
+      "f": "short-id",
+      "len": 7
+     },
+     "label": {
+      "t": "str",
+      "f": "text",
+      "len": 6
+     },
+     "kind": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "book"
+     },
+     "defn": {
+      "t": "str",
+      "f": "text",
+      "len": 16
+     },
+     "n": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "outLow": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "outHigh": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "reentry": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "inside": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "meanAbsZ": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "meanPctB": {
+      "t": "num",
+      "int": false,
+      "mag": 2,
+      "neg": false
+     },
+     "peak": {
+      "t": "obj",
+      "k": {
+       "id": {
+        "t": "str",
+        "f": "short-id",
+        "len": 6
+       },
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 6
+       },
+       "z": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": true
+       }
+      }
+     },
+     "asof": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "asofMin": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "stale": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "legs": {
+      "t": "arr",
+      "n": 9,
+      "of": {
+       "t": "obj",
+       "k": {
+        "id": {
+         "t": "str",
+         "f": "short-id",
+         "len": 6
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 6
+        },
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "v": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "z": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "pctB": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "state": {
+         "t": "obj",
+         "k": {
+          "kind": {
+           "t": "str",
+           "f": "token",
+           "len": 6,
+           "v": "inside"
+          },
+          "days": {
+           "t": "null"
+          }
+         }
+        },
+        "asof": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       }
+      }
+     }
+    }
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   }
+  }
+ },
+ "GET /api/mr/book/optimize": {
+  "t": "obj",
+  "k": {
+   "id": {
+    "t": "str",
+    "f": "short-id",
+    "len": 7
+   },
+   "label": {
+    "t": "str",
+    "f": "text",
+    "len": 6
+   },
+   "real": {
+    "t": "bool"
+   },
+   "headReal": {
+    "t": "bool"
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "span": {
+    "t": "str",
+    "f": "short-id",
+    "len": 3
+   },
+   "from": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "to": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "days": {
+    "t": "num",
+    "int": true,
+    "mag": 4,
+    "neg": false
+   },
+   "cells": {
+    "t": "arr",
+    "n": 144,
+    "of": {
+     "t": "obj",
+     "k": {
+      "lookback": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "entryZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "exitZ": {
+       "t": "num",
+       "int": false,
+       "mag": 0,
+       "neg": false
+      },
+      "stopZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "entryMode": {
+       "t": "str",
+       "f": "token",
+       "len": 5,
+       "v": "level"
+      },
+      "current": {
+       "t": "bool"
+      },
+      "legs": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "totalPnl": {
+       "t": "num",
+       "int": false,
+       "mag": 9,
+       "neg": false
+      },
+      "maxDrawdown": {
+       "t": "num",
+       "int": false,
+       "mag": 9,
+       "neg": false
+      },
+      "sortino": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "calmar": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "gpr": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "omega": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "profitFactor": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "ulcer": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": false
+      },
+      "martin": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "recoveryDays": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "recovered": {
+       "t": "bool"
+      },
+      "winRate": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "numTrades": {
+       "t": "num",
+       "int": true,
+       "mag": 3,
+       "neg": false
+      },
+      "breakevenCostBp": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "cdarRatio": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "breakevenCostMult": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/mr/book": {
+  "t": "obj",
+  "k": {
+   "id": {
+    "t": "str",
+    "f": "short-id",
+    "len": 7
+   },
+   "label": {
+    "t": "str",
+    "f": "text",
+    "len": 6
+   },
+   "defn": {
+    "t": "str",
+    "f": "text",
+    "len": 16
+   },
+   "unit": {
+    "t": "str",
+    "f": "short-id",
+    "len": 2
+   },
+   "params": {
+    "t": "obj",
+    "k": {
+     "lookback": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     },
+     "entryZ": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "exitZ": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "stopZ": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "costBp": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "notional": {
+      "t": "num",
+      "int": false,
+      "mag": 7,
+      "neg": false
+     },
+     "entryMode": {
+      "t": "str",
+      "f": "token",
+      "len": 5,
+      "v": "level"
+     },
+     "timeStop": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "costModel": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "flat"
+     },
+     "regime": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "none"
+     },
+     "countOpen": {
+      "t": "bool"
+     }
+    }
+   },
+   "dirs": {
+    "t": "obj",
+    "k": {
+     "allowed": {
+      "t": "arr",
+      "n": 1,
+      "of": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     },
+     "plus": {
+      "t": "obj",
+      "k": {
+       "short": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "legs": {
+        "t": "str",
+        "f": "text",
+        "len": 14
+       }
+      }
+     },
+     "minus": {
+      "t": "obj",
+      "k": {
+       "short": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "legs": {
+        "t": "str",
+        "f": "text",
+        "len": 15
+       }
+      }
+     },
+     "why": {
+      "t": "str",
+      "f": "text",
+      "len": 37
+     },
+     "blocked": {
+      "t": "obj",
+      "k": {
+       "spells": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       },
+       "days": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       }
+      }
+     }
+    }
+   },
+   "cost": {
+    "t": "obj",
+    "k": {
+     "model": {
+      "t": "str",
+      "f": "token",
+      "len": 4,
+      "v": "flat"
+     },
+     "bp": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     }
+    }
+   },
+   "carry": {
+    "t": "obj",
+    "k": {
+     "on": {
+      "t": "bool"
+     },
+     "defn": {
+      "t": "str",
+      "f": "text",
+      "len": 26
+     },
+     "funding": {
+      "t": "str",
+      "f": "text",
+      "len": 10
+     }
+    }
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "accounting": {
+    "t": "obj",
+    "k": {
+     "real": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "total": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "approx": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     },
+     "unknown": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     }
+    }
+   },
+   "from": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "to": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "bars": {
+    "t": "num",
+    "int": true,
+    "mag": 4,
+    "neg": false
+   },
+   "points": {
+    "t": "arr",
+    "n": 1703,
+    "of": {
+     "t": "obj",
+     "k": {
+      "t": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "pnl": {
+       "t": "num",
+       "int": false,
+       "mag": 0,
+       "neg": false
+      },
+      "cum": {
+       "t": "num",
+       "int": false,
+       "mag": 0,
+       "neg": false
+      },
+      "legs": {
+       "t": "num",
+       "int": true,
+       "mag": 0,
+       "neg": false
+      },
+      "cost": {
+       "t": "num",
+       "int": false,
+       "mag": 0,
+       "neg": false
+      }
+     }
+    }
+   },
+   "trades": {
+    "t": "arr",
+    "n": 269,
+    "of": {
+     "t": "obj",
+     "k": {
+      "sid": {
+       "t": "str",
+       "f": "short-id",
+       "len": 8
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 8
+      },
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 4
+      },
+      "entryT": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "exitT": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "dir": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "entryZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "exitZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "entryV": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "exitV": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "outFrom": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "outDays": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "peakZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "dv": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "dvNet": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "pnl": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": true
+      },
+      "why": {
+       "t": "str",
+       "f": "short-id",
+       "len": 4
+      },
+      "mtm": {
+       "t": "num",
+       "int": false,
+       "mag": 5,
+       "neg": false
+      },
+      "carry": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": false
+      },
+      "rolldown": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": false
+      },
+      "funding": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": true
+      },
+      "cost": {
+       "t": "num",
+       "int": false,
+       "mag": 7,
+       "neg": true
+      },
+      "bars": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "legs": {
+    "t": "arr",
+    "n": 9,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 6
+      },
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "real": {
+       "t": "bool"
+      },
+      "totalPnl": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": false
+      },
+      "maxDrawdown": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": false
+      },
+      "sharpe": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "winRate": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "numTrades": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "avgBars": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "openPnl": {
+       "t": "null"
+      },
+      "share": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "blocked": {
+       "t": "obj",
+       "k": {
+        "spells": {
+         "t": "num",
+         "int": true,
+         "mag": 2,
+         "neg": false
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        }
+       }
+      },
+      "gated": {
+       "t": "obj",
+       "k": {
+        "spells": {
+         "t": "num",
+         "int": true,
+         "mag": 0,
+         "neg": false
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 0,
+         "neg": false
+        }
+       }
+      },
+      "asof": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      }
+     }
+    }
+   },
+   "open": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "obj",
+     "k": {
+      "sid": {
+       "t": "str",
+       "f": "short-id",
+       "len": 8
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 8
+      },
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 4
+      },
+      "entryT": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "dir": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "entryZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "entryV": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "exitT": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "exitV": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": true
+      },
+      "exitZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "outFrom": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "outDays": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "peakZ": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "mtm": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": true
+      },
+      "carry": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": false
+      },
+      "rolldown": {
+       "t": "num",
+       "int": false,
+       "mag": 5,
+       "neg": false
+      },
+      "funding": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": true
+      },
+      "cost": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": true
+      },
+      "dv": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "dvNet": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "pnl": {
+       "t": "num",
+       "int": false,
+       "mag": 7,
+       "neg": true
+      },
+      "bars": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "summary": {
+    "t": "obj",
+    "k": {
+     "totalPnl": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": false
+     },
+     "maxDrawdown": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "winRate": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "sharpe": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "numTrades": {
+      "t": "num",
+      "int": true,
+      "mag": 3,
+      "neg": false
+     },
+     "openLegs": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "openPnl": {
+      "t": "num",
+      "int": false,
+      "mag": 7,
+      "neg": true
+     },
+     "breakevenCostBp": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "breakevenCostMult": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "split": {
+      "t": "obj",
+      "k": {
+       "mtm": {
+        "t": "num",
+        "int": false,
+        "mag": 9,
+        "neg": false
+       },
+       "carry": {
+        "t": "num",
+        "int": false,
+        "mag": 10,
+        "neg": false
+       },
+       "rolldown": {
+        "t": "num",
+        "int": false,
+        "mag": 9,
+        "neg": false
+       },
+       "funding": {
+        "t": "num",
+        "int": false,
+        "mag": 10,
+        "neg": true
+       },
+       "cost": {
+        "t": "num",
+        "int": false,
+        "mag": 9,
+        "neg": true
+       },
+       "total": {
+        "t": "num",
+        "int": false,
+        "mag": 9,
+        "neg": false
+       }
+      }
+     }
+    }
+   },
+   "book": {
+    "t": "obj",
+    "k": {
+     "maxLegs": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "meanLegs": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "idleShare": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "peakT": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "peakNotional": {
+      "t": "num",
+      "int": false,
+      "mag": 7,
+      "neg": false
+     }
+    }
+   },
+   "spans": {
+    "t": "arr",
+    "n": 4,
+    "of": {
+     "t": "obj",
+     "k": {
+      "span": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "from": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "to": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "days": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": false
+      },
+      "totalPnl": {
+       "t": "num",
+       "int": false,
+       "mag": 9,
+       "neg": false
+      },
+      "maxDrawdown": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": false
+      },
+      "sortino": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "calmar": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "gpr": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "gprMonths": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "omega": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "profitFactor": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "ulcer": {
+       "t": "num",
+       "int": false,
+       "mag": 7,
+       "neg": false
+      },
+      "ulcerPct": {
+       "t": "null"
+      },
+      "cdarRatio": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "cdarTailPoints": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "cdarTailEpisodes": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "cdarPointsPerEpisode": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "cdarWhy": {
+       "t": "null"
+      },
+      "cdarBars": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": false
+      },
+      "ddEpisodes": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "annReturnPct": {
+       "t": "null"
+      },
+      "martin": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "recoveryDays": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "recovered": {
+       "t": "bool"
+      },
+      "winRate": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "numTrades": {
+       "t": "num",
+       "int": true,
+       "mag": 3,
+       "neg": false
+      },
+      "winCI95": {
+       "t": "arr",
+       "n": 2,
+       "of": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      },
+      "split": {
+       "t": "obj",
+       "k": {
+        "mtm": {
+         "t": "num",
+         "int": false,
+         "mag": 9,
+         "neg": false
+        },
+        "carry": {
+         "t": "num",
+         "int": false,
+         "mag": 10,
+         "neg": false
+        },
+        "rolldown": {
+         "t": "num",
+         "int": false,
+         "mag": 9,
+         "neg": false
+        },
+        "funding": {
+         "t": "num",
+         "int": false,
+         "mag": 10,
+         "neg": true
+        },
+        "cost": {
+         "t": "num",
+         "int": false,
+         "mag": 9,
+         "neg": true
+        },
+        "total": {
+         "t": "num",
+         "int": false,
+         "mag": 9,
+         "neg": false
+        }
+       }
+      },
+      "breakevenCostMult": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "breakevenCostBp": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "legs": {
+       "t": "arr",
+       "n": 9,
+       "of": {
+        "t": "obj",
+        "k": {
+         "id": {
+          "t": "str",
+          "f": "short-id",
+          "len": 6
+         },
+         "label": {
+          "t": "str",
+          "f": "text",
+          "len": 6
+         },
+         "tenor": {
+          "t": "str",
+          "f": "short-id",
+          "len": 2
+         },
+         "totalPnl": {
+          "t": "num",
+          "int": false,
+          "mag": 8,
+          "neg": false
+         },
+         "maxDrawdown": {
+          "t": "num",
+          "int": false,
+          "mag": 8,
+          "neg": false
+         },
+         "calmar": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "sortino": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "winRate": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "numTrades": {
+          "t": "num",
+          "int": true,
+          "mag": 2,
+          "neg": false
+         },
+         "avgBars": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "share": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       }
+      },
+      "legCalmar": {
+       "t": "obj",
+       "k": {
+        "median": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "min": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "max": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "positive": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "n": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "of": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "diversification": {
+       "t": "obj",
+       "k": {
+        "meanPairCorr": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "effectiveN": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "n": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 4,
+         "neg": false
+        }
+       }
+      }
+     }
+    }
+   },
+   "diag": {
+    "t": "obj",
+    "k": {
+     "exits": {
+      "t": "arr",
+      "n": 2,
+      "of": {
+       "t": "obj",
+       "k": {
+        "why": {
+         "t": "str",
+         "f": "short-id",
+         "len": 4
+        },
+        "n": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        },
+        "wins": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        },
+        "winRate": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "avgBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "sumBp": {
+         "t": "num",
+         "int": false,
+         "mag": 3,
+         "neg": false
+        },
+        "avgBars": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      }
+     },
+     "payoff": {
+      "t": "obj",
+      "k": {
+       "wins": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       },
+       "losses": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       },
+       "avgWinBp": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "avgLossBp": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": true
+       },
+       "payoff": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "profitFactor": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      }
+     },
+     "periods": {
+      "t": "arr",
+      "n": 3,
+      "of": {
+       "t": "obj",
+       "k": {
+        "from": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "to": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        },
+        "totalPnl": {
+         "t": "num",
+         "int": false,
+         "mag": 9,
+         "neg": false
+        },
+        "maxDrawdown": {
+         "t": "num",
+         "int": false,
+         "mag": 8,
+         "neg": false
+        },
+        "sharpe": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      }
+     }
+    }
+   },
+   "gated": {
+    "t": "obj",
+    "k": {
+     "spells": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "days": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     }
+    }
+   }
+  }
+ },
+ "GET /api/momentum/board": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "signal": {
+    "t": "str",
+    "f": "short-id",
+    "len": 7
+   },
+   "lookbacks": {
+    "t": "arr",
+    "n": 5,
+    "of": {
+     "t": "num",
+     "int": true,
+     "mag": 2,
+     "neg": false
+    }
+   },
+   "targetBookVolKrw": {
+    "t": "num",
+    "int": false,
+    "mag": 7,
+    "neg": false
+   },
+   "costTicks": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "tstatCap": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "trend": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "obj",
+     "k": {
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "price": {
+       "t": "num",
+       "int": false,
+       "mag": 3,
+       "neg": false
+      },
+      "asof": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "cells": {
+       "t": "arr",
+       "n": 5,
+       "of": {
+        "t": "obj",
+        "k": {
+         "lookback": {
+          "t": "num",
+          "int": true,
+          "mag": 2,
+          "neg": false
+         },
+         "signal": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": true
+         },
+         "rate": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         },
+         "tstat": {
+          "t": "num",
+          "int": false,
+          "mag": 1,
+          "neg": false
+         }
+        }
+       }
+      },
+      "composite": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "compositeRate": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": true
+      },
+      "holdDays": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "speedAgree": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "speedOf": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      },
+      "notionalKrw": {
+       "t": "num",
+       "int": true,
+       "mag": 9,
+       "neg": false
+      }
+     }
+    }
+   },
+   "macro": {
+    "t": "obj",
+    "k": {
+     "asof": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "themes": {
+      "t": "arr",
+      "n": 4,
+      "of": {
+       "t": "obj",
+       "k": {
+        "key": {
+         "t": "str",
+         "f": "short-id",
+         "len": 5
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 4
+        },
+        "sign": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "rate": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      }
+     },
+     "sign": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": true
+     },
+     "rate": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "holdDays": {
+      "t": "num",
+      "int": true,
+      "mag": 3,
+      "neg": false
+     },
+     "notionalKrw": {
+      "t": "obj",
+      "k": {
+       "3Y": {
+        "t": "num",
+        "int": true,
+        "mag": 9,
+        "neg": false
+       },
+       "10Y": {
+        "t": "num",
+        "int": true,
+        "mag": 8,
+        "neg": false
+       }
+      }
+     }
+    }
+   },
+   "macroNote": {
+    "t": "null"
+   },
+   "headline": {
+    "t": "obj",
+    "k": {
+     "tenor": {
+      "t": "str",
+      "f": "short-id",
+      "len": 3
+     },
+     "rate": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": true
+     },
+     "strength": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "speedAgree": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "speedOf": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "holdDays": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     },
+     "macroAgrees": {
+      "t": "bool"
+     },
+     "macroRate": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     }
+    }
+   },
+   "blend": {
+    "t": "obj",
+    "k": {
+     "weight": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 36
+     }
+    }
+   },
+   "lock": {
+    "t": "obj",
+    "k": {
+     "freeze": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 25
+     }
+    }
+   },
+   "registry": {
+    "t": "obj",
+    "k": {
+     "freeze": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "instrument": {
+      "t": "str",
+      "f": "text",
+      "len": 4
+     },
+     "macroLeg": {
+      "t": "str",
+      "f": "text",
+      "len": 10
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 112
+     }
+    }
+   }
+  }
+ },
+ "GET /api/momentum/book": {
+  "t": "obj",
+  "k": {
+   "window": {
+    "t": "obj",
+    "k": {
+     "start": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "end": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "legs": {
+    "t": "arr",
+    "n": 3,
+    "of": {
+     "t": "obj",
+     "k": {
+      "key": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 2
+      },
+      "card": {
+       "t": "obj",
+       "k": {
+        "sharpe": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "calmar": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "maxDrawdown": {
+         "t": "num",
+         "int": true,
+         "mag": 8,
+         "neg": false
+        },
+        "ulcer": {
+         "t": "num",
+         "int": true,
+         "mag": 8,
+         "neg": false
+        },
+        "martin": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "annPnlKrw": {
+         "t": "num",
+         "int": true,
+         "mag": 7,
+         "neg": false
+        },
+        "annVolKrw": {
+         "t": "num",
+         "int": true,
+         "mag": 8,
+         "neg": false
+        },
+        "days": {
+         "t": "num",
+         "int": true,
+         "mag": 4,
+         "neg": false
+        },
+        "maxDrawdownVolMatched": {
+         "t": "num",
+         "int": true,
+         "mag": 8,
+         "neg": false
+        },
+        "ulcerVolMatched": {
+         "t": "num",
+         "int": true,
+         "mag": 8,
+         "neg": false
+        },
+        "volRatio": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      }
+     }
+    }
+   },
+   "volMatch": {
+    "t": "obj",
+    "k": {
+     "ref": {
+      "t": "str",
+      "f": "short-id",
+      "len": 5
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 50
+     }
+    }
+   },
+   "lock": {
+    "t": "obj",
+    "k": {
+     "freeze": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 25
+     },
+     "why": {
+      "t": "str",
+      "f": "text",
+      "len": 35
+     }
+    }
+   }
+  }
+ },
+ "GET /api/flow/board": {
+  "t": "obj",
+  "k": {
+   "side": {
+    "t": "str",
+    "f": "token",
+    "len": 3,
+    "v": "fut"
+   },
+   "tenor": {
+    "t": "str",
+    "f": "short-id",
+    "len": 2
+   },
+   "asof": {
+    "t": "obj",
+    "k": {
+     "fut": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "cash": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "unit": {
+    "t": "str",
+    "f": "text",
+    "len": 2
+   },
+   "unitKey": {
+    "t": "str",
+    "f": "short-id",
+    "len": 6
+   },
+   "unitNote": {
+    "t": "null"
+   },
+   "days": {
+    "t": "num",
+    "int": true,
+    "mag": 4,
+    "neg": false
+   },
+   "top": {
+    "t": "arr",
+    "n": 4,
+    "of": {
+     "t": "obj",
+     "k": {
+      "key": {
+       "t": "str",
+       "f": "short-id",
+       "len": 4
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 3
+      },
+      "value": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": true
+      }
+     }
+    }
+   },
+   "sub": {
+    "t": "arr",
+    "n": 6,
+    "of": {
+     "t": "obj",
+     "k": {
+      "key": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 2
+      },
+      "group": {
+       "t": "str",
+       "f": "text",
+       "len": 6
+      },
+      "d1": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": false
+      },
+      "d5": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": false
+      },
+      "d20": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": false
+      },
+      "ytd": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": true
+      },
+      "sigma": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "pct": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "cot": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "cotUsable": {
+       "t": "bool"
+      },
+      "retrace": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "avgAbs": {
+       "t": "num",
+       "int": true,
+       "mag": 4,
+       "neg": false
+      },
+      "d20Range": {
+       "t": "obj",
+       "k": {
+        "now": {
+         "t": "num",
+         "int": true,
+         "mag": 4,
+         "neg": false
+        },
+        "lo": {
+         "t": "num",
+         "int": true,
+         "mag": 5,
+         "neg": true
+        },
+        "hi": {
+         "t": "num",
+         "int": true,
+         "mag": 5,
+         "neg": false
+        }
+       }
+      },
+      "ranked": {
+       "t": "bool"
+      },
+      "rank": {
+       "t": "num",
+       "int": true,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "rankFloor": {
+    "t": "num",
+    "int": false,
+    "mag": 3,
+    "neg": false
+   },
+   "series": {
+    "t": "obj",
+    "k": {
+     "dates": {
+      "t": "arr",
+      "n": 2682,
+      "of": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      }
+     },
+     "cum": {
+      "t": "arr",
+      "n": 4,
+      "of": {
+       "t": "obj",
+       "k": {
+        "key": {
+         "t": "str",
+         "f": "short-id",
+         "len": 4
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 3
+        },
+        "values": {
+         "t": "arr",
+         "n": 2682,
+         "of": {
+          "t": "num",
+          "int": true,
+          "mag": 4,
+          "neg": false
+         }
+        }
+       }
+      }
+     },
+     "daily": {
+      "t": "obj",
+      "k": {
+       "key": {
+        "t": "str",
+        "f": "short-id",
+        "len": 4
+       },
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 3
+       },
+       "values": {
+        "t": "arr",
+        "n": 2682,
+        "of": {
+         "t": "num",
+         "int": true,
+         "mag": 4,
+         "neg": false
+        }
+       }
+      }
+     },
+     "ma": {
+      "t": "null"
+     },
+     "cum20": {
+      "t": "obj",
+      "k": {
+       "key": {
+        "t": "str",
+        "f": "short-id",
+        "len": 10
+       },
+       "window": {
+        "t": "num",
+        "int": true,
+        "mag": 2,
+        "neg": false
+       },
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 6
+       },
+       "values": {
+        "t": "arr",
+        "n": 2682,
+        "of": {
+         "t": "null"
+        }
+       }
+      }
+     },
+     "extreme": {
+      "t": "arr",
+      "n": 2682,
+      "of": {
+       "t": "num",
+       "int": true,
+       "mag": 0,
+       "neg": false
+      }
+     },
+     "mas": {
+      "t": "arr",
+      "n": 4,
+      "of": {
+       "t": "obj",
+       "k": {
+        "key": {
+         "t": "str",
+         "f": "short-id",
+         "len": 8
+        },
+        "window": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 2
+        },
+        "values": {
+         "t": "arr",
+         "n": 2682,
+         "of": {
+          "t": "null"
+         }
+        }
+       }
+      }
+     },
+     "price": {
+      "t": "obj",
+      "k": {
+       "key": {
+        "t": "str",
+        "f": "short-id",
+        "len": 5
+       },
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "values": {
+        "t": "arr",
+        "n": 2682,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 3,
+         "neg": false
+        }
+       }
+      }
+     },
+     "oi": {
+      "t": "obj",
+      "k": {
+       "key": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       },
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "values": {
+        "t": "arr",
+        "n": 2682,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 6,
+         "neg": false
+        }
+       }
+      }
+     }
+    }
+   },
+   "oi": {
+    "t": "obj",
+    "k": {
+     "asof": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "dClose": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "dOi": {
+      "t": "num",
+      "int": true,
+      "mag": 5,
+      "neg": true
+     },
+     "oi": {
+      "t": "num",
+      "int": true,
+      "mag": 6,
+      "neg": false
+     },
+     "volume": {
+      "t": "num",
+      "int": true,
+      "mag": 6,
+      "neg": false
+     },
+     "regime": {
+      "t": "str",
+      "f": "text",
+      "len": 4
+     },
+     "span": {
+      "t": "null"
+     },
+     "counted": {
+      "t": "num",
+      "int": true,
+      "mag": 4,
+      "neg": false
+     },
+     "tally": {
+      "t": "obj",
+      "k": {
+       "신규 매수": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       },
+       "숏 커버": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       },
+       "신규 매도": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       },
+       "롱 청산": {
+        "t": "num",
+        "int": true,
+        "mag": 3,
+        "neg": false
+       }
+      }
+     },
+     "priceNote": {
+      "t": "str",
+      "f": "text",
+      "len": 63
+     }
+    }
+   },
+   "pd": {
+    "t": "null"
+   },
+   "tenors": {
+    "t": "null"
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 1,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 4
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 2
+      },
+      "why": {
+       "t": "str",
+       "f": "text",
+       "len": 25
+      }
+     }
+    }
+   },
+   "hold": {
+    "t": "null"
+   },
+   "basis": {
+    "t": "str",
+    "f": "text",
+    "len": 72
+   }
+  }
+ },
+ "GET /api/flow/issuance": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "obj",
+    "k": {
+     "auction": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "updated": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "unit": {
+    "t": "str",
+    "f": "text",
+    "len": 3
+   },
+   "since": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "count": {
+    "t": "num",
+    "int": true,
+    "mag": 3,
+    "neg": false
+   },
+   "latest": {
+    "t": "obj",
+    "k": {
+     "date": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "tenor": {
+      "t": "str",
+      "f": "short-id",
+      "len": 2
+     },
+     "label": {
+      "t": "str",
+      "f": "text",
+      "len": 3
+     },
+     "names": {
+      "t": "arr",
+      "n": 1,
+      "of": {
+       "t": "str",
+       "f": "text",
+       "len": 12
+      }
+     },
+     "legs": {
+      "t": "num",
+      "int": true,
+      "mag": 1,
+      "neg": false
+     },
+     "amount": {
+      "t": "num",
+      "int": true,
+      "mag": 6,
+      "neg": false
+     },
+     "ratio": {
+      "t": "num",
+      "int": false,
+      "mag": 3,
+      "neg": false
+     },
+     "rate": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "rateDelta": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "prevDate": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "grade": {
+      "t": "str",
+      "f": "text",
+      "len": 5
+     },
+     "pct": {
+      "t": "num",
+      "int": true,
+      "mag": 3,
+      "neg": false
+     },
+     "median": {
+      "t": "num",
+      "int": false,
+      "mag": 3,
+      "neg": false
+     },
+     "tone": {
+      "t": "str",
+      "f": "text",
+      "len": 2
+     },
+     "n": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     },
+     "totPct": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "totMed": {
+      "t": "num",
+      "int": true,
+      "mag": 7,
+      "neg": false
+     },
+     "why": {
+      "t": "str",
+      "f": "text",
+      "len": 32
+     },
+     "notes": {
+      "t": "arr",
+      "n": 1,
+      "of": {
+       "t": "str",
+       "f": "text",
+       "len": 27
+      }
+     }
+    }
+   },
+   "next": {
+    "t": "arr",
+    "n": 3,
+    "of": {
+     "t": "obj",
+     "k": {
+      "date": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      },
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 4
+      },
+      "name": {
+       "t": "str",
+       "f": "text",
+       "len": 17
+      },
+      "planned": {
+       "t": "num",
+       "int": false,
+       "mag": 6,
+       "neg": false
+      },
+      "source": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      }
+     }
+    }
+   },
+   "tenors": {
+    "t": "arr",
+    "n": 8,
+    "of": {
+     "t": "obj",
+     "k": {
+      "key": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 3
+      },
+      "last": {
+       "t": "obj",
+       "k": {
+        "date": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 3
+        },
+        "names": {
+         "t": "arr",
+         "n": 1,
+         "of": {
+          "t": "str",
+          "f": "text",
+          "len": 12
+         }
+        },
+        "legs": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "amount": {
+         "t": "num",
+         "int": true,
+         "mag": 6,
+         "neg": false
+        },
+        "ratio": {
+         "t": "num",
+         "int": false,
+         "mag": 3,
+         "neg": false
+        },
+        "rate": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "rateDelta": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "prevDate": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        },
+        "grade": {
+         "t": "str",
+         "f": "text",
+         "len": 5
+        },
+        "pct": {
+         "t": "num",
+         "int": true,
+         "mag": 3,
+         "neg": false
+        },
+        "median": {
+         "t": "num",
+         "int": false,
+         "mag": 3,
+         "neg": false
+        },
+        "tone": {
+         "t": "str",
+         "f": "text",
+         "len": 2
+        },
+        "n": {
+         "t": "num",
+         "int": true,
+         "mag": 2,
+         "neg": false
+        },
+        "totPct": {
+         "t": "num",
+         "int": true,
+         "mag": 0,
+         "neg": false
+        },
+        "totMed": {
+         "t": "num",
+         "int": true,
+         "mag": 7,
+         "neg": false
+        },
+        "why": {
+         "t": "str",
+         "f": "text",
+         "len": 32
+        },
+        "notes": {
+         "t": "arr",
+         "n": 1,
+         "of": {
+          "t": "str",
+          "f": "text",
+          "len": 27
+         }
+        }
+       }
+      },
+      "ytd": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": false
+      },
+      "ytdNoncomp": {
+       "t": "num",
+       "int": false,
+       "mag": 7,
+       "neg": false
+      },
+      "ytdBuyback": {
+       "t": "num",
+       "int": false,
+       "mag": 7,
+       "neg": false
+      },
+      "ytdCount": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "ytdPrev": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": false
+      },
+      "mtd": {
+       "t": "num",
+       "int": true,
+       "mag": 0,
+       "neg": false
+      }
+     }
+    }
+   },
+   "year": {
+    "t": "obj",
+    "k": {
+     "label": {
+      "t": "str",
+      "f": "num-str",
+      "len": 4
+     },
+     "comp": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": false
+     },
+     "noncomp": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "buyback": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "compPrev": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": false
+     }
+    }
+   },
+   "series": {
+    "t": "obj",
+    "k": {
+     "dates": {
+      "t": "arr",
+      "n": 976,
+      "of": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      }
+     },
+     "cum": {
+      "t": "arr",
+      "n": 4,
+      "of": {
+       "t": "obj",
+       "k": {
+        "key": {
+         "t": "str",
+         "f": "short-id",
+         "len": 3
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 4
+        },
+        "values": {
+         "t": "arr",
+         "n": 976,
+         "of": {
+          "t": "num",
+          "int": false,
+          "mag": 0,
+          "neg": false
+         }
+        }
+       }
+      }
+     },
+     "daily": {
+      "t": "obj",
+      "k": {
+       "key": {
+        "t": "str",
+        "f": "short-id",
+        "len": 3
+       },
+       "label": {
+        "t": "str",
+        "f": "text",
+        "len": 5
+       },
+       "values": {
+        "t": "arr",
+        "n": 976,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 7,
+         "neg": false
+        }
+       }
+      }
+     },
+     "ma": {
+      "t": "null"
+     }
+    }
+   },
+   "pd": {
+    "t": "obj",
+    "k": {
+     "defaultShare": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "kinds": {
+      "t": "arr",
+      "n": 3,
+      "of": {
+       "t": "str",
+       "f": "text",
+       "len": 2
+      }
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 93
+     }
+    }
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 1,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 3
+      },
+      "why": {
+       "t": "str",
+       "f": "text",
+       "len": 35
+      }
+     }
+    }
+   },
+   "basis": {
+    "t": "str",
+    "f": "text",
+    "len": 109
+   }
+  }
+ },
+ "GET /api/momentum/sleeve": {
+  "t": "obj",
+  "k": {
+   "building": {
+    "t": "bool"
+   },
+   "available": {
+    "t": "bool"
+   },
+   "why": {
+    "t": "str",
+    "f": "text",
+    "len": 178
+   }
+  }
+ },
+ "GET /api/volatility": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "basisDates": {
+    "t": "obj",
+    "k": {
+     "d1": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "mtd": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "ytd": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     }
+    }
+   },
+   "rows": {
+    "t": "arr",
+    "n": 6,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 4
+      },
+      "kind": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "unit": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "now": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "deltas": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": true
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "basisValues": {
+       "t": "obj",
+       "k": {
+        "d1": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "mtd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "ytd": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      },
+      "range1y": {
+       "t": "obj",
+       "k": {
+        "min": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "max": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "avg": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      },
+      "sortKey": {
+       "t": "arr",
+       "n": 1,
+       "of": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       }
+      },
+      "quoted": {
+       "t": "null"
+      },
+      "movePct": {
+       "t": "num",
+       "int": false,
+       "mag": 2,
+       "neg": false
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "curve": {
+    "t": "arr",
+    "n": 6,
+    "of": {
+     "t": "obj",
+     "k": {
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "now": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "prev": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/instruments": {
+  "t": "obj",
+  "k": {
+   "outright": {
+    "t": "arr",
+    "n": 13,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "spread": {
+    "t": "arr",
+    "n": 28,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "fly": {
+    "t": "arr",
+    "n": 56,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 8
+      },
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 8
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "forward": {
+    "t": "arr",
+    "n": 9,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 5
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "cashbond": {
+    "t": "arr",
+    "n": 94,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 9
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 6
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "assetswap": {
+    "t": "arr",
+    "n": 77,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 10
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 11
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "futures": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 7
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   },
+   "futuresswap": {
+    "t": "arr",
+    "n": 2,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 7
+      },
+      "key": {
+       "t": "bool"
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/paper": {
+  "t": "obj",
+  "k": {
+   "available": {
+    "t": "bool"
+   },
+   "opened": {
+    "t": "null"
+   },
+   "asof": {
+    "t": "null"
+   },
+   "today": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "costBp": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "notional": {
+    "t": "num",
+    "int": false,
+    "mag": 7,
+    "neg": false
+   },
+   "live": {
+    "t": "null"
+   },
+   "rule": {
+    "t": "obj",
+    "k": {
+     "enrolled": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "retired": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "today": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     },
+     "cum": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     },
+     "legs": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     },
+     "split": {
+      "t": "null"
+     },
+     "daily": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     }
+    }
+   },
+   "manual": {
+    "t": "obj",
+    "k": {
+     "trades": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "open": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "today": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     },
+     "cum": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     },
+     "legs": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     },
+     "split": {
+      "t": "null"
+     },
+     "daily": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     }
+    }
+   },
+   "position": {
+    "t": "obj",
+    "k": {
+     "legs": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     },
+     "split": {
+      "t": "null"
+     },
+     "open": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "closed": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "pnl": {
+      "t": "null"
+     },
+     "scoredPnl": {
+      "t": "null"
+     },
+     "scored": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "pending": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "netDv01": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "grossDv01": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "openNotional": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "groups": {
+      "t": "arr",
+      "n": 0,
+      "of": {
+       "t": "null"
+      }
+     },
+     "trades": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "tradesOpen": {
+      "t": "num",
+      "int": true,
+      "mag": 0,
+      "neg": false
+     },
+     "nearest": {
+      "t": "null"
+     }
+    }
+   },
+   "diff": {
+    "t": "obj",
+    "k": {
+     "today": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     },
+     "cum": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     }
+    }
+   },
+   "failed": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   }
+  }
+ },
+ "GET /api/paper/risk": {
+  "t": "obj",
+  "k": {
+   "window": {
+    "t": "str",
+    "f": "short-id",
+    "len": 2
+   },
+   "since": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "to": {
+    "t": "null"
+   },
+   "n": {
+    "t": "num",
+    "int": true,
+    "mag": 0,
+    "neg": false
+   },
+   "minN": {
+    "t": "num",
+    "int": true,
+    "mag": 2,
+    "neg": false
+   },
+   "trades": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "matrix": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "excluded": {
+    "t": "arr",
+    "n": 0,
+    "of": {
+     "t": "null"
+    }
+   },
+   "basis": {
+    "t": "str",
+    "f": "text",
+    "len": 32
+   }
+  }
+ },
+ "GET /api/paper/live": {
+  "t": "obj",
+  "k": {
+   "available": {
+    "t": "bool"
+   },
+   "levels": {
+    "t": "arr",
+    "n": 19,
+    "of": {
+     "t": "obj",
+     "k": {
+      "kind": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "tenor": {
+       "t": "str",
+       "f": "short-id",
+       "len": 2
+      },
+      "level": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "at": {
+       "t": "str",
+       "f": "short-id",
+       "len": 8
+      },
+      "source": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      }
+     }
+    }
+   },
+   "asof": {
+    "t": "str",
+    "f": "short-id",
+    "len": 8
+   },
+   "sources": {
+    "t": "arr",
+    "n": 3,
+    "of": {
+     "t": "obj",
+     "k": {
+      "name": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "table": {
+       "t": "str",
+       "f": "text",
+       "len": 23
+      },
+      "asof": {
+       "t": "str",
+       "f": "iso-datetime",
+       "len": 19
+      },
+      "ageMin": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "why": {
+    "t": "null"
+   }
+  }
+ },
+ "GET /api/paper/instruments": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "series": {
+    "t": "arr",
+    "n": 25,
+    "of": {
+     "t": "obj",
+     "k": {
+      "id": {
+       "t": "str",
+       "f": "short-id",
+       "len": 6
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 6
+      }
+     }
+    }
+   },
+   "kinds": {
+    "t": "arr",
+    "n": 3,
+    "of": {
+     "t": "obj",
+     "k": {
+      "kind": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "label": {
+       "t": "str",
+       "f": "short-id",
+       "len": 3
+      },
+      "tenors": {
+       "t": "arr",
+       "n": 10,
+       "of": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       }
+      },
+      "sides": {
+       "t": "arr",
+       "n": 2,
+       "of": {
+        "t": "obj",
+        "k": {
+         "v": {
+          "t": "str",
+          "f": "token",
+          "len": 3,
+          "v": "pay"
+         },
+         "label": {
+          "t": "str",
+          "f": "text",
+          "len": 2
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/market-data/range": {
+  "t": "obj",
+  "k": {
+   "min_date": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "max_date": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "available_dates": {
+    "t": "arr",
+    "n": 2683,
+    "of": {
+     "t": "str",
+     "f": "iso-date",
+     "len": 10
+    }
+   }
+  }
+ },
+ "GET /api/credit-curve/taxonomy": {
+  "t": "obj",
+  "k": {
+   "sectors": {
+    "t": "arr",
+    "n": 6,
+    "of": {
+     "t": "obj",
+     "k": {
+      "sector": {
+       "t": "str",
+       "f": "text",
+       "len": 3
+      },
+      "ratings": {
+       "t": "arr",
+       "n": 0,
+       "of": {
+        "t": "null"
+       }
+      },
+      "tenors": {
+       "t": "arr",
+       "n": 16,
+       "of": {
+        "t": "str",
+        "f": "short-id",
+        "len": 2
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/pf-sim/progress": {
+  "t": "obj",
+  "k": {
+   "step": {
+    "t": "null"
+   },
+   "label": {
+    "t": "null"
+   },
+   "elapsedMs": {
+    "t": "num",
+    "int": true,
+    "mag": 0,
+    "neg": false
+   },
+   "hash": {
+    "t": "null"
+   },
+   "done": {
+    "t": "bool"
+   },
+   "steps": {
+    "t": "arr",
+    "n": 7,
+    "of": {
+     "t": "str",
+     "f": "text",
+     "len": 22
+    }
+   }
+  }
+ },
+ "GET /api/pfbook/combined": {
+  "t": "obj",
+  "k": {
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "cost": {
+    "t": "num",
+    "int": false,
+    "mag": 1,
+    "neg": false
+   },
+   "rvBook": {
+    "t": "obj",
+    "k": {
+     "lots": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     },
+     "notional": {
+      "t": "num",
+      "int": false,
+      "mag": 12,
+      "neg": false
+     },
+     "dv01": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "durationY": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "fixed": {
+      "t": "bool"
+     },
+     "pnlMethod": {
+      "t": "str",
+      "f": "short-id",
+      "len": 12
+     },
+     "hedged": {
+      "t": "bool"
+     },
+     "fundingSeries": {
+      "t": "str",
+      "f": "text",
+      "len": 37
+     },
+     "corrNegDKtb3y": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "avgYieldPct": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "avgFundingPct": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "asof": {
+      "t": "str",
+      "f": "iso-date",
+      "len": 10
+     },
+     "shortfall": {
+      "t": "null"
+     },
+     "maxShare": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "provisional": {
+      "t": "obj",
+      "k": {
+       "asof": {
+        "t": "str",
+        "f": "iso-date",
+        "len": 10
+       },
+       "holdings": {
+        "t": "arr",
+        "n": 2,
+        "of": {
+         "t": "obj",
+         "k": {
+          "key": {
+           "t": "str",
+           "f": "short-id",
+           "len": 12
+          },
+          "name": {
+           "t": "str",
+           "f": "text",
+           "len": 10
+          },
+          "kind": {
+           "t": "str",
+           "f": "text",
+           "len": 3
+          },
+          "grade": {
+           "t": "str",
+           "f": "short-id",
+           "len": 3
+          },
+          "tenor": {
+           "t": "str",
+           "f": "short-id",
+           "len": 2
+          },
+          "lots": {
+           "t": "num",
+           "int": true,
+           "mag": 1,
+           "neg": false
+          },
+          "amount": {
+           "t": "num",
+           "int": false,
+           "mag": 11,
+           "neg": false
+          },
+          "dv01": {
+           "t": "num",
+           "int": false,
+           "mag": 7,
+           "neg": false
+          }
+         }
+        }
+       },
+       "avgDuration": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "dv01": {
+        "t": "num",
+        "int": false,
+        "mag": 7,
+        "neg": false
+       },
+       "notional": {
+        "t": "num",
+        "int": false,
+        "mag": 12,
+        "neg": false
+       },
+       "lotsTotal": {
+        "t": "num",
+        "int": true,
+        "mag": 2,
+        "neg": false
+       },
+       "maxShare": {
+        "t": "num",
+        "int": false,
+        "mag": 1,
+        "neg": false
+       },
+       "shortfall": {
+        "t": "null"
+       },
+       "note": {
+        "t": "str",
+        "f": "text",
+        "len": 8
+       }
+      }
+     }
+    }
+   },
+   "overlay": {
+    "t": "obj",
+    "k": {
+     "net": {
+      "t": "num",
+      "int": false,
+      "mag": 7,
+      "neg": false
+     },
+     "limit": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "mrNet": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     },
+     "room": {
+      "t": "obj",
+      "k": {
+       "receive": {
+        "t": "num",
+        "int": false,
+        "mag": 8,
+        "neg": false
+       },
+       "pay": {
+        "t": "num",
+        "int": false,
+        "mag": 8,
+        "neg": false
+       }
+      }
+     }
+    }
+   },
+   "bookDv01": {
+    "t": "obj",
+    "k": {
+     "rv": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "overlay": {
+      "t": "num",
+      "int": false,
+      "mag": 7,
+      "neg": false
+     },
+     "total": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "limit": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     }
+    }
+   },
+   "costs": {
+    "t": "obj",
+    "k": {
+     "basis": {
+      "t": "str",
+      "f": "text",
+      "len": 93
+     },
+     "unvalidated": {
+      "t": "str",
+      "f": "text",
+      "len": 59
+     }
+    }
+   },
+   "decisionLines": {
+    "t": "obj",
+    "k": {
+     "allocation": {
+      "t": "str",
+      "f": "text",
+      "len": 67
+     },
+     "limits": {
+      "t": "str",
+      "f": "text",
+      "len": 64
+     },
+     "marketVol": {
+      "t": "str",
+      "f": "text",
+      "len": 39
+     },
+     "pnl": {
+      "t": "str",
+      "f": "text",
+      "len": 104
+     }
+    }
+   },
+   "kpi": {
+    "t": "obj",
+    "k": {
+     "calmar": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "annualPnl": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": false
+     },
+     "maxDrawdown": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": true
+     },
+     "recoveryDays": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     },
+     "costShare": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "riskMult": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     }
+    }
+   },
+   "allocation": {
+    "t": "obj",
+    "k": {
+     "rows": {
+      "t": "arr",
+      "n": 3,
+      "of": {
+       "t": "obj",
+       "k": {
+        "strategy": {
+         "t": "str",
+         "f": "token",
+         "len": 2,
+         "v": "mr"
+        },
+        "assigned": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "redistribution": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "final": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      }
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 146
+     },
+     "replaceCount": {
+      "t": "num",
+      "int": true,
+      "mag": 2,
+      "neg": false
+     }
+    }
+   },
+   "pnl": {
+    "t": "obj",
+    "k": {
+     "dates": {
+      "t": "arr",
+      "n": 748,
+      "of": {
+       "t": "str",
+       "f": "iso-date",
+       "len": 10
+      }
+     },
+     "cum": {
+      "t": "arr",
+      "n": 748,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": true
+      }
+     },
+     "drawdown": {
+      "t": "arr",
+      "n": 748,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": true
+      }
+     },
+     "byStrategy": {
+      "t": "obj",
+      "k": {
+       "rv": {
+        "t": "arr",
+        "n": 748,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 8,
+         "neg": true
+        }
+       },
+       "mr": {
+        "t": "arr",
+        "n": 748,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 7,
+         "neg": false
+        }
+       },
+       "momentum": {
+        "t": "arr",
+        "n": 748,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 7,
+         "neg": true
+        }
+       }
+      }
+     }
+    }
+   },
+   "spark": {
+    "t": "obj",
+    "k": {
+     "calmar": {
+      "t": "arr",
+      "n": 60,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": true
+      }
+     },
+     "annualPnl": {
+      "t": "arr",
+      "n": 60,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": true
+      }
+     },
+     "maxDrawdown": {
+      "t": "arr",
+      "n": 60,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": true
+      }
+     },
+     "recoveryDays": {
+      "t": "arr",
+      "n": 60,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 8,
+       "neg": true
+      }
+     },
+     "costShare": {
+      "t": "arr",
+      "n": 60,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 7,
+       "neg": false
+      }
+     },
+     "riskMult": {
+      "t": "arr",
+      "n": 60,
+      "of": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "marketVol": {
+    "t": "obj",
+    "k": {
+     "mult": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "regime": {
+      "t": "str",
+      "f": "short-id",
+      "len": 3
+     },
+     "statePct": {
+      "t": "num",
+      "int": false,
+      "mag": 2,
+      "neg": false
+     },
+     "gauges": {
+      "t": "arr",
+      "n": 2,
+      "of": {
+       "t": "obj",
+       "k": {
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "pct": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        },
+        "volBp": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        },
+        "adverse": {
+         "t": "bool"
+        }
+       }
+      }
+     },
+     "history": {
+      "t": "obj",
+      "k": {
+       "dates": {
+        "t": "arr",
+        "n": 520,
+        "of": {
+         "t": "str",
+         "f": "iso-date",
+         "len": 10
+        }
+       },
+       "pct3": {
+        "t": "arr",
+        "n": 520,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "pct10": {
+        "t": "arr",
+        "n": 520,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       },
+       "state": {
+        "t": "arr",
+        "n": 520,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 2,
+         "neg": false
+        }
+       }
+      }
+     }
+    }
+   },
+   "limits": {
+    "t": "obj",
+    "k": {
+     "rows": {
+      "t": "arr",
+      "n": 5,
+      "of": {
+       "t": "obj",
+       "k": {
+        "key": {
+         "t": "str",
+         "f": "token",
+         "len": 4,
+         "v": "book"
+        },
+        "label": {
+         "t": "str",
+         "f": "text",
+         "len": 4
+        },
+        "value": {
+         "t": "num",
+         "int": false,
+         "mag": 8,
+         "neg": false
+        },
+        "limit": {
+         "t": "num",
+         "int": false,
+         "mag": 8,
+         "neg": false
+        },
+        "signed": {
+         "t": "bool"
+        },
+        "breach": {
+         "t": "bool"
+        },
+        "unit": {
+         "t": "str",
+         "f": "short-id",
+         "len": 8
+        }
+       }
+      }
+     },
+     "mrLegs": {
+      "t": "arr",
+      "n": 1,
+      "of": {
+       "t": "obj",
+       "k": {
+        "tenor": {
+         "t": "str",
+         "f": "short-id",
+         "len": 2
+        },
+        "dv01": {
+         "t": "num",
+         "int": false,
+         "mag": 8,
+         "neg": false
+        },
+        "limit": {
+         "t": "num",
+         "int": false,
+         "mag": 8,
+         "neg": false
+        }
+       }
+      }
+     }
+    }
+   },
+   "monthly": {
+    "t": "obj",
+    "k": {
+     "columns": {
+      "t": "arr",
+      "n": 14,
+      "of": {
+       "t": "str",
+       "f": "text",
+       "len": 2
+      }
+     },
+     "rows": {
+      "t": "obj",
+      "k": {
+       "rv": {
+        "t": "arr",
+        "n": 14,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 0,
+         "neg": false
+        }
+       },
+       "mr": {
+        "t": "arr",
+        "n": 14,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       },
+       "momentum": {
+        "t": "arr",
+        "n": 14,
+        "of": {
+         "t": "num",
+         "int": false,
+         "mag": 1,
+         "neg": false
+        }
+       }
+      }
+     },
+     "markers": {
+      "t": "arr",
+      "n": 2,
+      "of": {
+       "t": "obj",
+       "k": {
+        "column": {
+         "t": "num",
+         "int": true,
+         "mag": 1,
+         "neg": false
+        },
+        "text": {
+         "t": "str",
+         "f": "text",
+         "len": 8
+        }
+       }
+      }
+     }
+    }
+   },
+   "perfRows": {
+    "t": "arr",
+    "n": 4,
+    "of": {
+     "t": "obj",
+     "k": {
+      "key": {
+       "t": "str",
+       "f": "token",
+       "len": 4,
+       "v": "book"
+      },
+      "label": {
+       "t": "str",
+       "f": "text",
+       "len": 4
+      },
+      "annualPnl": {
+       "t": "num",
+       "int": false,
+       "mag": 9,
+       "neg": false
+      },
+      "maxDrawdown": {
+       "t": "num",
+       "int": false,
+       "mag": 9,
+       "neg": true
+      },
+      "recoveryDays": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "calmar": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   },
+   "costTotals": {
+    "t": "obj",
+    "k": {
+     "traded": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": true
+     },
+     "savedPct": {
+      "t": "num",
+      "int": false,
+      "mag": 2,
+      "neg": false
+     }
+    }
+   },
+   "bridge": {
+    "t": "obj",
+    "k": {
+     "contributions": {
+      "t": "obj",
+      "k": {
+       "rv": {
+        "t": "num",
+        "int": false,
+        "mag": 9,
+        "neg": false
+       },
+       "mr": {
+        "t": "num",
+        "int": false,
+        "mag": 9,
+        "neg": false
+       },
+       "momentum": {
+        "t": "num",
+        "int": false,
+        "mag": 9,
+        "neg": false
+       }
+      }
+     },
+     "sumContrib": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": false
+     },
+     "bookCost": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "combined": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": false
+     },
+     "residual": {
+      "t": "num",
+      "int": false,
+      "mag": 0,
+      "neg": false
+     },
+     "text": {
+      "t": "str",
+      "f": "text",
+      "len": 147
+     }
+    }
+   },
+   "costBreakdown": {
+    "t": "obj",
+    "k": {
+     "ownCost": {
+      "t": "num",
+      "int": false,
+      "mag": 9,
+      "neg": false
+     },
+     "bookCost": {
+      "t": "num",
+      "int": false,
+      "mag": 8,
+      "neg": false
+     },
+     "gross": {
+      "t": "num",
+      "int": false,
+      "mag": 10,
+      "neg": false
+     },
+     "share": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     }
+    }
+   },
+   "performance": {
+    "t": "arr",
+    "n": 3,
+    "of": {
+     "t": "obj",
+     "k": {
+      "cost": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      },
+      "annualPnl": {
+       "t": "num",
+       "int": false,
+       "mag": 10,
+       "neg": false
+      },
+      "maxDrawdown": {
+       "t": "num",
+       "int": false,
+       "mag": 9,
+       "neg": true
+      },
+      "recoveryDays": {
+       "t": "num",
+       "int": true,
+       "mag": 2,
+       "neg": false
+      },
+      "calmar": {
+       "t": "num",
+       "int": false,
+       "mag": 1,
+       "neg": false
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/pfbook/meta": {
+  "t": "obj",
+  "k": {
+   "generated": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "asof": {
+    "t": "str",
+    "f": "iso-date",
+    "len": 10
+   },
+   "keys": {
+    "t": "arr",
+    "tokens": [
+     "rv",
+     "mr",
+     "momentum"
+    ]
+   },
+   "source": {
+    "t": "obj",
+    "k": {
+     "daily": {
+      "t": "str",
+      "f": "text",
+      "len": 50
+     },
+     "vol": {
+      "t": "str",
+      "f": "text",
+      "len": 42
+     },
+     "rv": {
+      "t": "str",
+      "f": "text",
+      "len": 29
+     },
+     "momentum": {
+      "t": "str",
+      "f": "text",
+      "len": 39
+     }
+    }
+   },
+   "scale": {
+    "t": "obj",
+    "k": {
+     "bookScale": {
+      "t": "num",
+      "int": false,
+      "mag": 2,
+      "neg": false
+     },
+     "marketSigmaBp": {
+      "t": "num",
+      "int": false,
+      "mag": 1,
+      "neg": false
+     },
+     "dv01Unit": {
+      "t": "obj",
+      "k": {
+       "rv": {
+        "t": "num",
+        "int": false,
+        "mag": 7,
+        "neg": false
+       },
+       "mr": {
+        "t": "num",
+        "int": false,
+        "mag": 6,
+        "neg": false
+       },
+       "momentum": {
+        "t": "num",
+        "int": false,
+        "mag": 6,
+        "neg": false
+       }
+      }
+     },
+     "note": {
+      "t": "str",
+      "f": "text",
+      "len": 60
+     }
+    }
+   }
+  }
+ }
+}

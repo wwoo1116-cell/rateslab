@@ -1,0 +1,86 @@
+{
+ "window": {
+  "start": "2025-11-16",
+  "end": "2024-08-20"
+ },
+ "legs": [
+  {
+   "key": "X45",
+   "label": "견본 라",
+   "card": {
+    "sharpe": 7.167016,
+    "calmar": 9.07414,
+    "maxDrawdown": 34170272,
+    "ulcer": 78487448,
+    "martin": 0.699875,
+    "annPnlKrw": 5589378,
+    "annVolKrw": 32614196,
+    "days": 8684,
+    "maxDrawdownVolMatched": 98623457,
+    "ulcerVolMatched": 76835075,
+    "volRatio": 4.277114
+   }
+  },
+  {
+   "key": "X41",
+   "label": "예시 카",
+   "card": {
+    "sharpe": 4.955358,
+    "calmar": 0.864124,
+    "maxDrawdown": 37622692,
+    "ulcer": 69171868,
+    "martin": 9.198131,
+    "annPnlKrw": 4572806,
+    "annVolKrw": 61201417,
+    "days": 8415,
+    "maxDrawdownVolMatched": 45829259,
+    "ulcerVolMatched": 1836440,
+    "volRatio": 2.633815
+   }
+  },
+  {
+   "key": "Y57",
+   "label": "표본 하",
+   "card": {
+    "sharpe": 9.793865,
+    "calmar": 0.472301,
+    "maxDrawdown": 86975913,
+    "ulcer": 22876863,
+    "martin": 6.7261,
+    "annPnlKrw": 8250280,
+    "annVolKrw": 22432854,
+    "days": 7063,
+    "maxDrawdownVolMatched": 63761340,
+    "ulcerVolMatched": 13122881,
+    "volRatio": 7.503456
+   }
+  },
+  {
+   "key": "Q46",
+   "label": "모형 차",
+   "card": {
+    "sharpe": 7.504204,
+    "calmar": 1.17255,
+    "maxDrawdown": 32672778,
+    "ulcer": 90729904,
+    "martin": 3.673371,
+    "annPnlKrw": 5901143,
+    "annVolKrw": 57789265,
+    "days": 5655,
+    "maxDrawdownVolMatched": 11751009,
+    "ulcerVolMatched": 35498241,
+    "volRatio": 8.083664
+   }
+  }
+ ],
+ "volMatch": {
+  "ref": "Z63",
+  "note": "견본 사사하카타아"
+ },
+ "lock": {
+  "freeze": "2024-10-16",
+  "note": "임시 자가자타사자",
+  "why": "표본 다라파가카타"
+ },
+ "mock": true
+}

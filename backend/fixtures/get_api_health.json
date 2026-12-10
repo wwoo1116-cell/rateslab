@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "asof": "2024-11-02",
+ "rows": 4961,
+ "missingNodes": [],
+ "source": "X26",
+ "freshness": {
+  "asOf": "2024-11-05",
+  "today": "2026-11-04",
+  "ageBusinessDays": 4,
+  "level": "Z39"
+ },
+ "simulation": {
+  "dataDir": "예시 사마파라다카",
+  "dataPresent": false,
+  "curveCache": {
+   "installed": false,
+   "hits": 19575,
+   "misses": 4632,
+   "entries": 1961,
+   "hit_rate": 3.181208
+  },
+  "ttlCache": {
+   "entries": 5,
+   "hits": 82,
+   "misses": 8,
+   "hit_rate": 8.649667
+  }
+ },
+ "mock": true
+}

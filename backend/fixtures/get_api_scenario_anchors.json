@@ -1,0 +1,41 @@
+{
+ "asof": "2025-01-02",
+ "cd": 0.722191,
+ "base": 0.784778,
+ "irs": {
+  "1y": {
+   "spot": 6.849739,
+   "carry12mBp": -9.637634,
+   "live": true
+  },
+  "2y": {
+   "spot": 9.47187,
+   "carry12mBp": 7.873569,
+   "live": true
+  },
+  "3y": {
+   "spot": 7.279218,
+   "carry12mBp": -1.436247,
+   "live": true
+  },
+  "5y": {
+   "spot": 1.162794,
+   "carry12mBp": 8.07801,
+   "live": true
+  },
+  "10y": {
+   "spot": 3.936315,
+   "carry12mBp": null,
+   "live": false
+  }
+ },
+ "curveLastTenorY": 49.828232,
+ "fwdStartY": 2.772747,
+ "caveats": [
+  "임시 가가카차바사",
+  "임시 다바사차카나",
+  "연습 자마아하마타",
+  "모형 나다라가나다"
+ ],
+ "mock": true
+}

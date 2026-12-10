@@ -1,0 +1,50 @@
+{
+ "available": false,
+ "opened": null,
+ "asof": null,
+ "today": "2025-12-15",
+ "costBp": 4.29325,
+ "notional": 5606370.003278,
+ "live": null,
+ "rule": {
+  "enrolled": 8,
+  "retired": 6,
+  "today": 3.970222,
+  "cum": 1.51674,
+  "legs": [],
+  "split": null,
+  "daily": []
+ },
+ "manual": {
+  "trades": 6,
+  "open": 1,
+  "today": 2.489613,
+  "cum": 3.746376,
+  "legs": [],
+  "split": null,
+  "daily": []
+ },
+ "position": {
+  "legs": [],
+  "split": null,
+  "open": 7,
+  "closed": 4,
+  "pnl": null,
+  "scoredPnl": null,
+  "scored": 7,
+  "pending": 4,
+  "netDv01": 7,
+  "grossDv01": 2,
+  "openNotional": 7,
+  "groups": [],
+  "trades": 2,
+  "tradesOpen": 4,
+  "nearest": null
+ },
+ "diff": {
+  "today": 8.295051,
+  "cum": 4.676827
+ },
+ "failed": [],
+ "mock": true
+}

@@ -1,0 +1,5356 @@
+{
+ "asof": "2025-01-08",
+ "rows": [
+  {
+   "id": "Q29",
+   "label": "견본 타",
+   "kind": "Z61",
+   "unit": "예시 차",
+   "now": 5.0018,
+   "deltas": {
+    "d1": -6.688459,
+    "mtd": -3.18982,
+    "ytd": 299.52457
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.063106,
+    "max": 5.901892,
+    "avg": 4.458282,
+    "pct": 78.189498
+   },
+   "sortKey": [
+    1.056869,
+    5.160902,
+    8.413563
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z73",
+   "label": "표본 자",
+   "kind": "Q99",
+   "unit": "예시 가",
+   "now": 1.38226,
+   "deltas": {
+    "d1": 6.199692,
+    "mtd": -7.578525,
+    "ytd": 821.144465
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.942891,
+    "max": 0.386911,
+    "avg": 3.403809,
+    "pct": 12.868389
+   },
+   "sortKey": [
+    1.86479,
+    0.858559,
+    4.892899
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z40",
+   "label": "견본 사",
+   "kind": "Y13",
+   "unit": "표본 가",
+   "now": 4.365751,
+   "deltas": {
+    "d1": 3.362458,
+    "mtd": -4.278654,
+    "ytd": 201.789115
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.944702,
+    "max": 8.454,
+    "avg": 8.295656,
+    "pct": 81.060851
+   },
+   "sortKey": [
+    1.120204,
+    0.233662,
+    7.359642
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q47",
+   "label": "예시 타",
+   "kind": "Y14",
+   "unit": "모형 사",
+   "now": 1.683649,
+   "deltas": {
+    "d1": -9.636129,
+    "mtd": -5.712374,
+    "ytd": 913.834251
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.718466,
+    "max": 5.034057,
+    "avg": 7.048579,
+    "pct": 6.30219
+   },
+   "sortKey": [
+    4.974664,
+    9.390359,
+    2.775682
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y56",
+   "label": "임시 파",
+   "kind": "Y54",
+   "unit": "표본 바",
+   "now": 6.305477,
+   "deltas": {
+    "d1": 5.711958,
+    "mtd": 1.109612,
+    "ytd": 763.778267
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.222871,
+    "max": 9.87389,
+    "avg": 4.843138,
+    "pct": 68.30728
+   },
+   "sortKey": [
+    9.828641,
+    7.765303,
+    5.307023
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X28",
+   "label": "표본 카",
+   "kind": "X57",
+   "unit": "가짜 파",
+   "now": 6.636752,
+   "deltas": {
+    "d1": -9.383509,
+    "mtd": 5.754523,
+    "ytd": 390.218583
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.462022,
+    "max": 3.314747,
+    "avg": 5.374721,
+    "pct": 63.455506
+   },
+   "sortKey": [
+    5.387936,
+    4.230662,
+    3.802797
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z52",
+   "label": "임시 파",
+   "kind": "Y31",
+   "unit": "시험 다",
+   "now": 5.06665,
+   "deltas": {
+    "d1": 9.578825,
+    "mtd": 0.739904,
+    "ytd": 148.250981
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.703809,
+    "max": 5.276573,
+    "avg": 0.268872,
+    "pct": 72.748777
+   },
+   "sortKey": [
+    3.057734,
+    4.098785,
+    0.640055
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X26",
+   "label": "표본 다",
+   "kind": "Q96",
+   "unit": "임시 나",
+   "now": 1.722866,
+   "deltas": {
+    "d1": 8.221749,
+    "mtd": -7.740588,
+    "ytd": 143.29806
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.895856,
+    "max": 8.383366,
+    "avg": 7.530934,
+    "pct": 11.205295
+   },
+   "sortKey": [
+    6.064146,
+    1.196878,
+    8.852882
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X71",
+   "label": "견본 가",
+   "kind": "X59",
+   "unit": "시험 나",
+   "now": 4.20544,
+   "deltas": {
+    "d1": -5.287544,
+    "mtd": -5.258233,
+    "ytd": 380.2904
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.717481,
+    "max": 9.24099,
+    "avg": 6.241515,
+    "pct": 54.017459
+   },
+   "sortKey": [
+    0.926688,
+    1.876345,
+    9.636637
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X41",
+   "label": "시험 하",
+   "kind": "Z24",
+   "unit": "가짜 타",
+   "now": 9.958544,
+   "deltas": {
+    "d1": -3.460994,
+    "mtd": 9.311333,
+    "ytd": 790.519295
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.262174,
+    "max": 6.800876,
+    "avg": 2.356693,
+    "pct": 52.781125
+   },
+   "sortKey": [
+    1.653462,
+    1.441019,
+    4.038187
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q68",
+   "label": "표본 다",
+   "kind": "X54",
+   "unit": "예시 타",
+   "now": 3.29384,
+   "deltas": {
+    "d1": 1.71598,
+    "mtd": 0.142432,
+    "ytd": 15.475616
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.081811,
+    "max": 2.999961,
+    "avg": 0.978052,
+    "pct": 34.508211
+   },
+   "sortKey": [
+    8.59379,
+    6.67713,
+    7.8439
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y74",
+   "label": "예시 다",
+   "kind": "X26",
+   "unit": "견본 나",
+   "now": 9.909922,
+   "deltas": {
+    "d1": 2.079393,
+    "mtd": 9.676049,
+    "ytd": 586.789509
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.984969,
+    "max": 5.048228,
+    "avg": 3.166483,
+    "pct": 94.984716
+   },
+   "sortKey": [
+    5.185279,
+    8.23757,
+    3.685221
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X15",
+   "label": "임시 나",
+   "kind": "Z97",
+   "unit": "임시 다",
+   "now": 7.192321,
+   "deltas": {
+    "d1": 8.768791,
+    "mtd": -8.04456,
+    "ytd": 251.878975
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.19386,
+    "max": 5.99337,
+    "avg": 4.259428,
+    "pct": 8.823719
+   },
+   "sortKey": [
+    0.689276,
+    7.766565,
+    8.941894
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z14",
+   "label": "견본 라",
+   "kind": "Q52",
+   "unit": "표본 파",
+   "now": 5.416791,
+   "deltas": {
+    "d1": 6.528932,
+    "mtd": 0.591207,
+    "ytd": 399.161271
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.48832,
+    "max": 5.154721,
+    "avg": 3.494194,
+    "pct": 37.425958
+   },
+   "sortKey": [
+    6.786902,
+    7.479452,
+    6.279111
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z92",
+   "label": "모형 나",
+   "kind": "X13",
+   "unit": "모형 카",
+   "now": 8.629621,
+   "deltas": {
+    "d1": -1.912412,
+    "mtd": 1.741517,
+    "ytd": 554.968666
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.632424,
+    "max": 4.357158,
+    "avg": 8.231114,
+    "pct": 81.351312
+   },
+   "sortKey": [
+    5.85745,
+    5.339897,
+    3.712539
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z98",
+   "label": "임시 나",
+   "kind": "Q54",
+   "unit": "견본 카",
+   "now": 7.993218,
+   "deltas": {
+    "d1": 7.018225,
+    "mtd": 7.527695,
+    "ytd": 599.413185
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.990557,
+    "max": 7.145956,
+    "avg": 5.01907,
+    "pct": 81.139862
+   },
+   "sortKey": [
+    5.114972,
+    3.445691,
+    1.995734
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q99",
+   "label": "연습 차",
+   "kind": "X98",
+   "unit": "견본 나",
+   "now": 5.537864,
+   "deltas": {
+    "d1": 5.478824,
+    "mtd": 1.758794,
+    "ytd": 460.899948
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.349107,
+    "max": 2.397287,
+    "avg": 0.029945,
+    "pct": 96.468839
+   },
+   "sortKey": [
+    1.434623,
+    3.103684,
+    4.247979
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X54",
+   "label": "표본 바",
+   "kind": "Z25",
+   "unit": "임시 라",
+   "now": 9.065914,
+   "deltas": {
+    "d1": -0.318848,
+    "mtd": -8.544562,
+    "ytd": 169.343579
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.365694,
+    "max": 9.096948,
+    "avg": 1.536317,
+    "pct": 5.777357
+   },
+   "sortKey": [
+    3.850735,
+    5.615024,
+    4.02109
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q65",
+   "label": "가짜 타",
+   "kind": "X83",
+   "unit": "임시 차",
+   "now": 7.584409,
+   "deltas": {
+    "d1": -6.692775,
+    "mtd": -8.455599,
+    "ytd": 252.181407
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.150653,
+    "max": 3.436076,
+    "avg": 7.723032,
+    "pct": 28.564818
+   },
+   "sortKey": [
+    2.072057,
+    7.793363,
+    8.633339
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q68",
+   "label": "견본 차",
+   "kind": "Y33",
+   "unit": "연습 차",
+   "now": 9.708628,
+   "deltas": {
+    "d1": 2.866635,
+    "mtd": 3.083092,
+    "ytd": 142.97715
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.331524,
+    "max": 0.809358,
+    "avg": 6.083856,
+    "pct": 66.103925
+   },
+   "sortKey": [
+    2.202868,
+    9.734312,
+    3.680539
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q44",
+   "label": "시험 가",
+   "kind": "X87",
+   "unit": "임시 자",
+   "now": 7.956858,
+   "deltas": {
+    "d1": -4.573063,
+    "mtd": -5.377065,
+    "ytd": 545.680905
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.309874,
+    "max": 9.57793,
+    "avg": 2.249463,
+    "pct": 47.033121
+   },
+   "sortKey": [
+    9.312406,
+    0.74119,
+    2.598653
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z35",
+   "label": "임시 가",
+   "kind": "Y67",
+   "unit": "시험 라",
+   "now": 0.469643,
+   "deltas": {
+    "d1": -3.931612,
+    "mtd": 8.781867,
+    "ytd": 647.030423
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.821183,
+    "max": 9.761738,
+    "avg": 1.797863,
+    "pct": 88.023847
+   },
+   "sortKey": [
+    0.731021,
+    6.137607,
+    9.934517
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X69",
+   "label": "시험 가",
+   "kind": "Y67",
+   "unit": "시험 나",
+   "now": 6.382012,
+   "deltas": {
+    "d1": -8.329658,
+    "mtd": 6.217648,
+    "ytd": 292.28011
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.850261,
+    "max": 5.246234,
+    "avg": 6.999404,
+    "pct": 12.848604
+   },
+   "sortKey": [
+    6.781609,
+    4.437606,
+    5.441135
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y99",
+   "label": "연습 차",
+   "kind": "Q11",
+   "unit": "모형 나",
+   "now": 7.786072,
+   "deltas": {
+    "d1": -4.384738,
+    "mtd": 9.259094,
+    "ytd": 155.772405
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.142904,
+    "max": 1.04191,
+    "avg": 5.439519,
+    "pct": 58.742197
+   },
+   "sortKey": [
+    1.891743,
+    0.16476,
+    4.477613
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X75",
+   "label": "견본 자",
+   "kind": "Q60",
+   "unit": "연습 타",
+   "now": 8.203446,
+   "deltas": {
+    "d1": -7.236799,
+    "mtd": -3.481045,
+    "ytd": 473.860664
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.434518,
+    "max": 9.315913,
+    "avg": 3.684565,
+    "pct": 38.216494
+   },
+   "sortKey": [
+    3.816276,
+    6.179741,
+    8.363155
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q42",
+   "label": "모형 가",
+   "kind": "Y15",
+   "unit": "견본 하",
+   "now": 8.15032,
+   "deltas": {
+    "d1": 6.171397,
+    "mtd": 7.89001,
+    "ytd": 628.356401
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.397148,
+    "max": 0.821651,
+    "avg": 8.171063,
+    "pct": 89.900295
+   },
+   "sortKey": [
+    3.66059,
+    5.645105,
+    8.13557
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z79",
+   "label": "견본 타",
+   "kind": "X44",
+   "unit": "예시 타",
+   "now": 2.370519,
+   "deltas": {
+    "d1": 8.207555,
+    "mtd": -8.967259,
+    "ytd": 527.133221
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.016869,
+    "max": 7.222064,
+    "avg": 8.207264,
+    "pct": 91.831411
+   },
+   "sortKey": [
+    8.133557,
+    1.824156,
+    2.296416
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z25",
+   "label": "가짜 가",
+   "kind": "Q71",
+   "unit": "견본 라",
+   "now": 8.903861,
+   "deltas": {
+    "d1": -3.562713,
+    "mtd": 8.664488,
+    "ytd": 218.38271
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.862218,
+    "max": 0.41524,
+    "avg": 5.154408,
+    "pct": 84.590959
+   },
+   "sortKey": [
+    5.358567,
+    4.988923,
+    6.384518
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z61",
+   "label": "모형 타",
+   "kind": "X36",
+   "unit": "가짜 가",
+   "now": 1.696269,
+   "deltas": {
+    "d1": 6.872607,
+    "mtd": 9.498493,
+    "ytd": 634.884909
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.460727,
+    "max": 5.411994,
+    "avg": 2.431113,
+    "pct": 64.721159
+   },
+   "sortKey": [
+    7.126417,
+    7.737012,
+    7.037086
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X18",
+   "label": "가짜 하",
+   "kind": "X10",
+   "unit": "시험 라",
+   "now": 6.67011,
+   "deltas": {
+    "d1": 2.709458,
+    "mtd": -2.193992,
+    "ytd": 854.865981
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.59559,
+    "max": 3.905132,
+    "avg": 4.000028,
+    "pct": 99.78426
+   },
+   "sortKey": [
+    1.873117,
+    7.085307,
+    0.102527
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z86",
+   "label": "예시 나",
+   "kind": "Q95",
+   "unit": "시험 차",
+   "now": 4.335476,
+   "deltas": {
+    "d1": -5.908893,
+    "mtd": 9.17771,
+    "ytd": 501.60757
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.835987,
+    "max": 7.103954,
+    "avg": 7.178786,
+    "pct": 30.479823
+   },
+   "sortKey": [
+    2.412859,
+    5.950695,
+    2.208041
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q79",
+   "label": "표본 사",
+   "kind": "X25",
+   "unit": "가짜 바",
+   "now": 9.04598,
+   "deltas": {
+    "d1": 0.037433,
+    "mtd": -0.651688,
+    "ytd": 785.31264
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.885228,
+    "max": 0.252743,
+    "avg": 8.580556,
+    "pct": 54.228246
+   },
+   "sortKey": [
+    9.914116,
+    5.546416,
+    7.642713
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y14",
+   "label": "표본 마",
+   "kind": "X45",
+   "unit": "가짜 마",
+   "now": 1.260551,
+   "deltas": {
+    "d1": -6.231762,
+    "mtd": -4.294656,
+    "ytd": 457.05619
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.54512,
+    "max": 1.282929,
+    "avg": 4.354819,
+    "pct": 88.100036
+   },
+   "sortKey": [
+    4.092706,
+    5.821724,
+    6.17612
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X68",
+   "label": "견본 다",
+   "kind": "X43",
+   "unit": "견본 하",
+   "now": 9.946933,
+   "deltas": {
+    "d1": 2.865591,
+    "mtd": 2.940025,
+    "ytd": 672.359439
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.522546,
+    "max": 9.450554,
+    "avg": 9.3893,
+    "pct": 8.050663
+   },
+   "sortKey": [
+    1.760671,
+    3.069658,
+    8.488082
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y77",
+   "label": "표본 하",
+   "kind": "Y86",
+   "unit": "모형 사",
+   "now": 8.602255,
+   "deltas": {
+    "d1": -8.872736,
+    "mtd": 4.676157,
+    "ytd": 205.729596
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.978088,
+    "max": 5.706832,
+    "avg": 9.280804,
+    "pct": 54.241211
+   },
+   "sortKey": [
+    4.55209,
+    9.16484,
+    7.896319
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X70",
+   "label": "견본 마",
+   "kind": "Y81",
+   "unit": "가짜 마",
+   "now": 1.597736,
+   "deltas": {
+    "d1": -7.52202,
+    "mtd": 1.564855,
+    "ytd": 707.942419
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.044526,
+    "max": 5.815144,
+    "avg": 3.250973,
+    "pct": 49.08728
+   },
+   "sortKey": [
+    5.05339,
+    3.220549,
+    6.698213
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q98",
+   "label": "가짜 나",
+   "kind": "X89",
+   "unit": "모형 마",
+   "now": 2.023076,
+   "deltas": {
+    "d1": 6.712315,
+    "mtd": -5.988649,
+    "ytd": 927.258353
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.632976,
+    "max": 0.683247,
+    "avg": 5.99623,
+    "pct": 73.791918
+   },
+   "sortKey": [
+    5.670319,
+    7.274512,
+    5.080778
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y65",
+   "label": "표본 마",
+   "kind": "Z83",
+   "unit": "표본 다",
+   "now": 3.455126,
+   "deltas": {
+    "d1": 3.090731,
+    "mtd": -7.195984,
+    "ytd": 609.138154
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.693358,
+    "max": 0.447621,
+    "avg": 3.010853,
+    "pct": 30.086411
+   },
+   "sortKey": [
+    6.721302,
+    1.848086,
+    0.54007
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y87",
+   "label": "견본 차",
+   "kind": "Z17",
+   "unit": "모형 마",
+   "now": 8.800244,
+   "deltas": {
+    "d1": 2.71374,
+    "mtd": 1.117917,
+    "ytd": 88.012303
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.280506,
+    "max": 5.915793,
+    "avg": 0.498195,
+    "pct": 95.004534
+   },
+   "sortKey": [
+    4.137147,
+    5.330913,
+    2.523102
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q79",
+   "label": "시험 나",
+   "kind": "Y62",
+   "unit": "시험 파",
+   "now": 4.123725,
+   "deltas": {
+    "d1": -4.724228,
+    "mtd": 8.163025,
+    "ytd": 257.877534
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.646924,
+    "max": 9.582752,
+    "avg": 5.215248,
+    "pct": 25.930829
+   },
+   "sortKey": [
+    9.679938,
+    8.421435,
+    4.658204
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q18",
+   "label": "시험 가",
+   "kind": "Q44",
+   "unit": "예시 마",
+   "now": 0.984698,
+   "deltas": {
+    "d1": 1.363598,
+    "mtd": 6.514946,
+    "ytd": 688.223452
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.404118,
+    "max": 6.336696,
+    "avg": 5.322407,
+    "pct": 71.622619
+   },
+   "sortKey": [
+    8.013476,
+    8.090173,
+    4.48483
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z45",
+   "label": "시험 라",
+   "kind": "Y84",
+   "unit": "임시 타",
+   "now": 8.317952,
+   "deltas": {
+    "d1": 9.599987,
+    "mtd": 9.663276,
+    "ytd": 159.943989
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.118545,
+    "max": 0.358582,
+    "avg": 8.450644,
+    "pct": 54.073196
+   },
+   "sortKey": [
+    2.005101,
+    3.521706,
+    9.557637
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z92",
+   "label": "견본 사",
+   "kind": "Z24",
+   "unit": "시험 하",
+   "now": 5.26903,
+   "deltas": {
+    "d1": 4.050567,
+    "mtd": 8.772335,
+    "ytd": 775.491257
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.650548,
+    "max": 7.331769,
+    "avg": 6.745345,
+    "pct": 32.825808
+   },
+   "sortKey": [
+    5.557694,
+    1.671866,
+    0.478322
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z29",
+   "label": "표본 나",
+   "kind": "X30",
+   "unit": "모형 카",
+   "now": 7.152422,
+   "deltas": {
+    "d1": 7.614136,
+    "mtd": -7.86408,
+    "ytd": 344.125429
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.401036,
+    "max": 6.527915,
+    "avg": 9.940036,
+    "pct": 88.456584
+   },
+   "sortKey": [
+    4.616354,
+    5.075957,
+    8.104125
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X98",
+   "label": "표본 자",
+   "kind": "X53",
+   "unit": "연습 가",
+   "now": 6.524096,
+   "deltas": {
+    "d1": 6.027475,
+    "mtd": 8.949059,
+    "ytd": 188.817733
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.88504,
+    "max": 2.686887,
+    "avg": 6.698837,
+    "pct": 15.435272
+   },
+   "sortKey": [
+    5.258874,
+    9.780506,
+    8.472096
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y63",
+   "label": "연습 라",
+   "kind": "Y95",
+   "unit": "임시 아",
+   "now": 2.968886,
+   "deltas": {
+    "d1": 9.962635,
+    "mtd": 3.796591,
+    "ytd": 164.087954
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.937436,
+    "max": 2.773312,
+    "avg": 6.525706,
+    "pct": 10.452935
+   },
+   "sortKey": [
+    0.502251,
+    1.250381,
+    3.794188
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y30",
+   "label": "모형 사",
+   "kind": "Y95",
+   "unit": "가짜 타",
+   "now": 0.839838,
+   "deltas": {
+    "d1": -8.770295,
+    "mtd": -1.331701,
+    "ytd": 449.686278
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.707123,
+    "max": 7.731377,
+    "avg": 6.477713,
+    "pct": 94.530282
+   },
+   "sortKey": [
+    6.590433,
+    2.815715,
+    4.653645
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y99",
+   "label": "견본 타",
+   "kind": "Q28",
+   "unit": "가짜 카",
+   "now": 3.192439,
+   "deltas": {
+    "d1": 5.49555,
+    "mtd": 0.66242,
+    "ytd": 119.560452
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.3179,
+    "max": 5.12103,
+    "avg": 6.365037,
+    "pct": 1.498916
+   },
+   "sortKey": [
+    9.645959,
+    1.532395,
+    0.920676
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q44",
+   "label": "시험 다",
+   "kind": "Q59",
+   "unit": "임시 자",
+   "now": 4.564985,
+   "deltas": {
+    "d1": 0.767529,
+    "mtd": 2.557964,
+    "ytd": 66.61366
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.924868,
+    "max": 0.065764,
+    "avg": 2.958645,
+    "pct": 64.755992
+   },
+   "sortKey": [
+    6.980248,
+    5.252691,
+    4.132842
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z72",
+   "label": "임시 라",
+   "kind": "Z87",
+   "unit": "임시 파",
+   "now": 5.832473,
+   "deltas": {
+    "d1": -2.366203,
+    "mtd": 2.828256,
+    "ytd": 782.362404
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.873062,
+    "max": 5.779289,
+    "avg": 4.730459,
+    "pct": 37.196277
+   },
+   "sortKey": [
+    5.713876,
+    9.790206,
+    6.702574
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X36",
+   "label": "연습 다",
+   "kind": "Z87",
+   "unit": "견본 타",
+   "now": 4.68394,
+   "deltas": {
+    "d1": 9.759155,
+    "mtd": -9.622447,
+    "ytd": 354.606458
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.834983,
+    "max": 4.945093,
+    "avg": 2.70302,
+    "pct": 39.26619
+   },
+   "sortKey": [
+    3.569111,
+    4.26918,
+    0.07455
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y43",
+   "label": "예시 나",
+   "kind": "Q90",
+   "unit": "예시 차",
+   "now": 3.741571,
+   "deltas": {
+    "d1": -2.674981,
+    "mtd": -1.126149,
+    "ytd": 651.30495
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.426073,
+    "max": 3.306555,
+    "avg": 2.919285,
+    "pct": 17.87732
+   },
+   "sortKey": [
+    1.626624,
+    6.637602,
+    9.206869
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X51",
+   "label": "연습 사",
+   "kind": "Q56",
+   "unit": "연습 자",
+   "now": 8.383559,
+   "deltas": {
+    "d1": 1.647398,
+    "mtd": 5.928279,
+    "ytd": 719.302143
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.05127,
+    "max": 8.48944,
+    "avg": 9.73766,
+    "pct": 51.499152
+   },
+   "sortKey": [
+    2.995417,
+    5.528387,
+    3.762889
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y42",
+   "label": "모형 라",
+   "kind": "Q58",
+   "unit": "임시 하",
+   "now": 9.45412,
+   "deltas": {
+    "d1": 6.225082,
+    "mtd": 8.577705,
+    "ytd": 103.64024
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.699469,
+    "max": 6.464121,
+    "avg": 0.464447,
+    "pct": 42.029593
+   },
+   "sortKey": [
+    3.949796,
+    7.947128,
+    8.246041
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y99",
+   "label": "시험 사",
+   "kind": "Q89",
+   "unit": "임시 자",
+   "now": 4.590446,
+   "deltas": {
+    "d1": 3.926215,
+    "mtd": -1.260694,
+    "ytd": 767.579486
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.652569,
+    "max": 4.766714,
+    "avg": 7.348316,
+    "pct": 7.716162
+   },
+   "sortKey": [
+    4.478889,
+    3.545851,
+    6.619522
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X12",
+   "label": "시험 카",
+   "kind": "Q35",
+   "unit": "예시 다",
+   "now": 1.974474,
+   "deltas": {
+    "d1": -4.905897,
+    "mtd": -1.341035,
+    "ytd": 189.061375
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.668971,
+    "max": 9.282229,
+    "avg": 3.230623,
+    "pct": 22.50832
+   },
+   "sortKey": [
+    9.213742,
+    9.281682,
+    5.277789
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X37",
+   "label": "모형 사",
+   "kind": "X98",
+   "unit": "견본 나",
+   "now": 2.182906,
+   "deltas": {
+    "d1": -6.923717,
+    "mtd": -4.649308,
+    "ytd": 917.659672
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.176308,
+    "max": 6.160462,
+    "avg": 4.688881,
+    "pct": 99.534053
+   },
+   "sortKey": [
+    1.94514,
+    8.026226,
+    4.417472
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z55",
+   "label": "시험 다",
+   "kind": "Q18",
+   "unit": "임시 다",
+   "now": 5.057709,
+   "deltas": {
+    "d1": 8.79638,
+    "mtd": -7.515501,
+    "ytd": 757.210675
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.905116,
+    "max": 1.618954,
+    "avg": 4.947614,
+    "pct": 6.006941
+   },
+   "sortKey": [
+    3.930404,
+    5.162968,
+    1.913629
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q81",
+   "label": "시험 라",
+   "kind": "X59",
+   "unit": "모형 차",
+   "now": 0.915087,
+   "deltas": {
+    "d1": -9.098642,
+    "mtd": -1.295779,
+    "ytd": 90.720143
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.014103,
+    "max": 4.877152,
+    "avg": 1.075963,
+    "pct": 18.394941
+   },
+   "sortKey": [
+    9.32272,
+    8.904837,
+    7.2176
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q66",
+   "label": "가짜 아",
+   "kind": "Z59",
+   "unit": "시험 하",
+   "now": 1.397432,
+   "deltas": {
+    "d1": 0.3906,
+    "mtd": -5.93245,
+    "ytd": 555.972598
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.504406,
+    "max": 9.591502,
+    "avg": 2.81678,
+    "pct": 75.097655
+   },
+   "sortKey": [
+    8.974588,
+    6.019887,
+    5.486866
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X93",
+   "label": "연습 마",
+   "kind": "Z39",
+   "unit": "예시 마",
+   "now": 7.044337,
+   "deltas": {
+    "d1": -2.044655,
+    "mtd": -8.213096,
+    "ytd": 950.169307
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.881925,
+    "max": 9.388043,
+    "avg": 2.441292,
+    "pct": 97.319165
+   },
+   "sortKey": [
+    8.495687,
+    0.566476,
+    4.788897
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q32",
+   "label": "시험 하",
+   "kind": "Y44",
+   "unit": "모형 차",
+   "now": 9.281281,
+   "deltas": {
+    "d1": -2.019837,
+    "mtd": 6.570654,
+    "ytd": 66.812533
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.786371,
+    "max": 9.991756,
+    "avg": 1.186742,
+    "pct": 24.321268
+   },
+   "sortKey": [
+    4.312024,
+    3.271579,
+    2.247975
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z63",
+   "label": "표본 바",
+   "kind": "Q69",
+   "unit": "가짜 나",
+   "now": 7.999425,
+   "deltas": {
+    "d1": 0.94334,
+    "mtd": 8.932255,
+    "ytd": 484.475226
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.267635,
+    "max": 5.022783,
+    "avg": 3.946033,
+    "pct": 4.096841
+   },
+   "sortKey": [
+    6.764619,
+    3.07157,
+    9.588255
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y22",
+   "label": "견본 나",
+   "kind": "Q26",
+   "unit": "모형 마",
+   "now": 9.022117,
+   "deltas": {
+    "d1": 7.804006,
+    "mtd": -6.042537,
+    "ytd": 815.249487
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.490654,
+    "max": 5.746064,
+    "avg": 3.787277,
+    "pct": 81.38439
+   },
+   "sortKey": [
+    2.862137,
+    8.187888,
+    4.72077
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y65",
+   "label": "표본 라",
+   "kind": "X89",
+   "unit": "표본 나",
+   "now": 8.054861,
+   "deltas": {
+    "d1": 1.037482,
+    "mtd": 6.029796,
+    "ytd": 425.762679
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.030859,
+    "max": 3.857538,
+    "avg": 9.168459,
+    "pct": 28.497986
+   },
+   "sortKey": [
+    7.476375,
+    9.017383,
+    3.948947
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X46",
+   "label": "임시 바",
+   "kind": "Y41",
+   "unit": "견본 마",
+   "now": 0.388735,
+   "deltas": {
+    "d1": 3.545513,
+    "mtd": -0.700292,
+    "ytd": 489.553676
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.018044,
+    "max": 4.242867,
+    "avg": 3.244758,
+    "pct": 83.148175
+   },
+   "sortKey": [
+    5.296578,
+    1.151521,
+    6.78261
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z79",
+   "label": "견본 아",
+   "kind": "Y19",
+   "unit": "모형 아",
+   "now": 0.606098,
+   "deltas": {
+    "d1": -7.814144,
+    "mtd": -7.958744,
+    "ytd": 706.42754
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.076542,
+    "max": 4.17898,
+    "avg": 7.730268,
+    "pct": 94.64515
+   },
+   "sortKey": [
+    1.325877,
+    6.480522,
+    6.198801
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q44",
+   "label": "가짜 차",
+   "kind": "Z95",
+   "unit": "표본 마",
+   "now": 5.929774,
+   "deltas": {
+    "d1": 1.070516,
+    "mtd": 9.659522,
+    "ytd": 714.228178
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.69025,
+    "max": 9.321016,
+    "avg": 7.812833,
+    "pct": 92.839003
+   },
+   "sortKey": [
+    4.061783,
+    5.227844,
+    2.993682
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y73",
+   "label": "임시 타",
+   "kind": "Q52",
+   "unit": "예시 가",
+   "now": 2.539629,
+   "deltas": {
+    "d1": -2.657972,
+    "mtd": -8.541008,
+    "ytd": 526.7376
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.557996,
+    "max": 3.514651,
+    "avg": 1.379207,
+    "pct": 70.452765
+   },
+   "sortKey": [
+    5.342468,
+    1.016809,
+    9.406621
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z56",
+   "label": "임시 자",
+   "kind": "X52",
+   "unit": "연습 사",
+   "now": 3.15512,
+   "deltas": {
+    "d1": 2.977195,
+    "mtd": -9.081647,
+    "ytd": 982.643564
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.371027,
+    "max": 4.966194,
+    "avg": 2.003889,
+    "pct": 27.481699
+   },
+   "sortKey": [
+    0.029838,
+    2.760443,
+    0.993132
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z66",
+   "label": "연습 라",
+   "kind": "Y97",
+   "unit": "임시 가",
+   "now": 3.208454,
+   "deltas": {
+    "d1": 0.437718,
+    "mtd": -2.175086,
+    "ytd": 720.693291
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.530893,
+    "max": 9.494938,
+    "avg": 8.78322,
+    "pct": 11.012904
+   },
+   "sortKey": [
+    9.092255,
+    0.784183,
+    6.241564
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y12",
+   "label": "연습 카",
+   "kind": "X51",
+   "unit": "연습 바",
+   "now": 8.108836,
+   "deltas": {
+    "d1": 7.525708,
+    "mtd": 5.201054,
+    "ytd": 909.948615
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.012058,
+    "max": 3.007366,
+    "avg": 9.316899,
+    "pct": 5.125054
+   },
+   "sortKey": [
+    7.607943,
+    0.084465,
+    9.18101
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z17",
+   "label": "표본 하",
+   "kind": "X97",
+   "unit": "모형 타",
+   "now": 7.514986,
+   "deltas": {
+    "d1": 8.904012,
+    "mtd": 3.88874,
+    "ytd": 707.456233
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.87971,
+    "max": 3.226453,
+    "avg": 3.568894,
+    "pct": 0.187109
+   },
+   "sortKey": [
+    2.088529,
+    0.220741,
+    7.877292
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y58",
+   "label": "모형 아",
+   "kind": "Y21",
+   "unit": "예시 가",
+   "now": 6.967184,
+   "deltas": {
+    "d1": -7.551816,
+    "mtd": 4.627611,
+    "ytd": 218.450952
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.290063,
+    "max": 6.608906,
+    "avg": 0.47883,
+    "pct": 28.403356
+   },
+   "sortKey": [
+    3.420805,
+    6.289994,
+    1.880672
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X52",
+   "label": "예시 사",
+   "kind": "Y20",
+   "unit": "예시 차",
+   "now": 5.387137,
+   "deltas": {
+    "d1": -3.338819,
+    "mtd": -4.270107,
+    "ytd": 17.02597
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.513324,
+    "max": 8.281206,
+    "avg": 8.216158,
+    "pct": 63.771891
+   },
+   "sortKey": [
+    3.076664,
+    8.353203,
+    7.577435
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q67",
+   "label": "임시 라",
+   "kind": "X74",
+   "unit": "시험 라",
+   "now": 1.543262,
+   "deltas": {
+    "d1": 4.30912,
+    "mtd": 9.888144,
+    "ytd": 251.664132
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.863465,
+    "max": 9.210857,
+    "avg": 8.786028,
+    "pct": 63.552798
+   },
+   "sortKey": [
+    2.193042,
+    6.191562,
+    8.958345
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y72",
+   "label": "예시 자",
+   "kind": "Q11",
+   "unit": "모형 타",
+   "now": 8.087789,
+   "deltas": {
+    "d1": 1.145002,
+    "mtd": -3.558266,
+    "ytd": 889.12395
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.939714,
+    "max": 4.196629,
+    "avg": 7.903441,
+    "pct": 4.423953
+   },
+   "sortKey": [
+    3.819684,
+    0.223563,
+    1.621563
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q17",
+   "label": "견본 다",
+   "kind": "Q87",
+   "unit": "견본 마",
+   "now": 2.938104,
+   "deltas": {
+    "d1": -4.232041,
+    "mtd": 5.599486,
+    "ytd": 375.070871
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.577463,
+    "max": 7.491745,
+    "avg": 0.81665,
+    "pct": 6.75272
+   },
+   "sortKey": [
+    5.631706,
+    9.986392,
+    0.97601
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z65",
+   "label": "예시 아",
+   "kind": "Z23",
+   "unit": "견본 라",
+   "now": 4.375544,
+   "deltas": {
+    "d1": -3.687545,
+    "mtd": -9.308208,
+    "ytd": 151.465609
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.965295,
+    "max": 7.313764,
+    "avg": 5.123197,
+    "pct": 91.613112
+   },
+   "sortKey": [
+    0.811007,
+    1.946476,
+    7.891781
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z35",
+   "label": "모형 라",
+   "kind": "Z84",
+   "unit": "예시 가",
+   "now": 1.850955,
+   "deltas": {
+    "d1": 6.666647,
+    "mtd": -6.786026,
+    "ytd": 111.452908
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.708268,
+    "max": 9.162885,
+    "avg": 0.192333,
+    "pct": 20.594524
+   },
+   "sortKey": [
+    6.545514,
+    9.653271,
+    3.030484
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z39",
+   "label": "연습 하",
+   "kind": "Y87",
+   "unit": "예시 마",
+   "now": 4.247723,
+   "deltas": {
+    "d1": 7.077329,
+    "mtd": -2.052567,
+    "ytd": 147.708128
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.390572,
+    "max": 6.101878,
+    "avg": 3.34919,
+    "pct": 45.851095
+   },
+   "sortKey": [
+    7.135336,
+    0.853397,
+    4.38094
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X73",
+   "label": "연습 차",
+   "kind": "Y67",
+   "unit": "표본 차",
+   "now": 1.109338,
+   "deltas": {
+    "d1": -2.201732,
+    "mtd": 6.504756,
+    "ytd": 219.293612
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.47051,
+    "max": 0.024034,
+    "avg": 2.023165,
+    "pct": 35.401912
+   },
+   "sortKey": [
+    2.75376,
+    3.195019,
+    7.425408
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z34",
+   "label": "모형 타",
+   "kind": "X29",
+   "unit": "모형 아",
+   "now": 3.141741,
+   "deltas": {
+    "d1": 1.035511,
+    "mtd": 1.596588,
+    "ytd": 714.068415
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.974305,
+    "max": 7.395364,
+    "avg": 7.139994,
+    "pct": 13.797718
+   },
+   "sortKey": [
+    1.773977,
+    8.193394,
+    2.191735
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z28",
+   "label": "시험 하",
+   "kind": "Q79",
+   "unit": "모형 자",
+   "now": 1.048835,
+   "deltas": {
+    "d1": 7.135038,
+    "mtd": 2.375144,
+    "ytd": 574.28043
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.993952,
+    "max": 0.488385,
+    "avg": 5.938832,
+    "pct": 6.55169
+   },
+   "sortKey": [
+    2.725398,
+    5.300698,
+    4.306307
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q91",
+   "label": "임시 다",
+   "kind": "X60",
+   "unit": "표본 다",
+   "now": 5.735197,
+   "deltas": {
+    "d1": -1.728209,
+    "mtd": 4.624702,
+    "ytd": 322.6461
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.231829,
+    "max": 6.864409,
+    "avg": 7.367587,
+    "pct": 81.197406
+   },
+   "sortKey": [
+    6.895192,
+    3.509078,
+    3.714658
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z51",
+   "label": "모형 카",
+   "kind": "Q54",
+   "unit": "예시 바",
+   "now": 8.312879,
+   "deltas": {
+    "d1": 0.944084,
+    "mtd": -8.035246,
+    "ytd": 194.008898
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.061688,
+    "max": 7.848622,
+    "avg": 0.548158,
+    "pct": 60.807266
+   },
+   "sortKey": [
+    8.671901,
+    9.863187,
+    8.85661
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X88",
+   "label": "모형 아",
+   "kind": "Z29",
+   "unit": "임시 나",
+   "now": 2.339622,
+   "deltas": {
+    "d1": -5.910436,
+    "mtd": -5.16022,
+    "ytd": 4.91701
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.934641,
+    "max": 1.399375,
+    "avg": 6.658121,
+    "pct": 34.229163
+   },
+   "sortKey": [
+    6.002519,
+    4.385269,
+    3.527365
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z36",
+   "label": "예시 바",
+   "kind": "Y16",
+   "unit": "표본 아",
+   "now": 0.929508,
+   "deltas": {
+    "d1": 3.790335,
+    "mtd": 3.276184,
+    "ytd": 417.435645
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.048591,
+    "max": 5.944511,
+    "avg": 0.272838,
+    "pct": 40.583172
+   },
+   "sortKey": [
+    1.297337,
+    4.08549,
+    7.12412
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y70",
+   "label": "예시 라",
+   "kind": "Z82",
+   "unit": "예시 마",
+   "now": 5.561661,
+   "deltas": {
+    "d1": 7.510687,
+    "mtd": 7.55116,
+    "ytd": 698.071784
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.523998,
+    "max": 5.90647,
+    "avg": 6.098543,
+    "pct": 63.38313
+   },
+   "sortKey": [
+    3.019375,
+    8.707941,
+    5.276722
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X97",
+   "label": "임시 가",
+   "kind": "Z10",
+   "unit": "임시 다",
+   "now": 6.123186,
+   "deltas": {
+    "d1": -4.711369,
+    "mtd": -3.881488,
+    "ytd": 940.42483
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.324479,
+    "max": 0.038751,
+    "avg": 2.922956,
+    "pct": 97.401322
+   },
+   "sortKey": [
+    0.10523,
+    0.676734,
+    5.787312
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y90",
+   "label": "임시 카",
+   "kind": "Q92",
+   "unit": "연습 사",
+   "now": 6.13053,
+   "deltas": {
+    "d1": 5.938913,
+    "mtd": -7.803896,
+    "ytd": 734.266359
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.131418,
+    "max": 5.68861,
+    "avg": 3.270816,
+    "pct": 69.132885
+   },
+   "sortKey": [
+    8.32239,
+    8.243159,
+    6.786271
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X82",
+   "label": "연습 아",
+   "kind": "X27",
+   "unit": "시험 사",
+   "now": 4.220674,
+   "deltas": {
+    "d1": -6.983878,
+    "mtd": -6.034783,
+    "ytd": 948.842345
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.758044,
+    "max": 7.130171,
+    "avg": 9.76786,
+    "pct": 63.979028
+   },
+   "sortKey": [
+    1.638746,
+    6.035578,
+    9.583827
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z70",
+   "label": "연습 라",
+   "kind": "Q98",
+   "unit": "시험 카",
+   "now": 5.022298,
+   "deltas": {
+    "d1": 0.51331,
+    "mtd": 3.062832,
+    "ytd": 718.784894
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.599363,
+    "max": 1.709667,
+    "avg": 1.863458,
+    "pct": 15.489335
+   },
+   "sortKey": [
+    7.045708,
+    6.454697,
+    8.781226
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y20",
+   "label": "모형 자",
+   "kind": "Q74",
+   "unit": "가짜 자",
+   "now": 2.769,
+   "deltas": {
+    "d1": 4.50716,
+    "mtd": -7.19647,
+    "ytd": 240.428307
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.983408,
+    "max": 4.102458,
+    "avg": 6.303576,
+    "pct": 66.186515
+   },
+   "sortKey": [
+    8.460461,
+    4.837626,
+    6.681633
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y25",
+   "label": "모형 자",
+   "kind": "Z82",
+   "unit": "연습 카",
+   "now": 0.574631,
+   "deltas": {
+    "d1": -4.895683,
+    "mtd": 5.872121,
+    "ytd": 944.540602
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.910984,
+    "max": 7.813856,
+    "avg": 2.617745,
+    "pct": 59.589634
+   },
+   "sortKey": [
+    1.573551,
+    8.858942,
+    3.400719
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y76",
+   "label": "연습 파",
+   "kind": "Y29",
+   "unit": "연습 카",
+   "now": 0.116853,
+   "deltas": {
+    "d1": 7.175012,
+    "mtd": -2.568468,
+    "ytd": 113.7742
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.43485,
+    "max": 0.333773,
+    "avg": 5.056211,
+    "pct": 42.813283
+   },
+   "sortKey": [
+    3.301631,
+    6.980584,
+    6.937872
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X74",
+   "label": "모형 나",
+   "kind": "X97",
+   "unit": "시험 카",
+   "now": 6.220691,
+   "deltas": {
+    "d1": 7.901993,
+    "mtd": -8.604201,
+    "ytd": 186.23973
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.384152,
+    "max": 3.44077,
+    "avg": 6.732385,
+    "pct": 40.342243
+   },
+   "sortKey": [
+    9.562701,
+    9.399273,
+    1.584002
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q59",
+   "label": "표본 마",
+   "kind": "Y98",
+   "unit": "가짜 다",
+   "now": 4.089567,
+   "deltas": {
+    "d1": -7.72402,
+    "mtd": -9.843683,
+    "ytd": 299.551175
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.695291,
+    "max": 7.621393,
+    "avg": 3.572986,
+    "pct": 6.435321
+   },
+   "sortKey": [
+    2.306269,
+    5.753426,
+    4.259678
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y68",
+   "label": "시험 파",
+   "kind": "X53",
+   "unit": "견본 파",
+   "now": 5.848861,
+   "deltas": {
+    "d1": 9.025519,
+    "mtd": -4.601338,
+    "ytd": 465.322072
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.103912,
+    "max": 6.831602,
+    "avg": 1.916814,
+    "pct": 91.238403
+   },
+   "sortKey": [
+    3.317639,
+    9.029898,
+    6.924239
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q35",
+   "label": "예시 파",
+   "kind": "Z58",
+   "unit": "가짜 사",
+   "now": 4.2503,
+   "deltas": {
+    "d1": -4.24874,
+    "mtd": 2.691756,
+    "ytd": 484.591902
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.225425,
+    "max": 9.19546,
+    "avg": 5.41818,
+    "pct": 36.785267
+   },
+   "sortKey": [
+    8.992164,
+    6.949702,
+    5.463512
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y19",
+   "label": "견본 나",
+   "kind": "Y57",
+   "unit": "시험 다",
+   "now": 2.468888,
+   "deltas": {
+    "d1": -7.03532,
+    "mtd": 3.34148,
+    "ytd": 437.590978
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.057199,
+    "max": 7.1249,
+    "avg": 0.949223,
+    "pct": 98.282122
+   },
+   "sortKey": [
+    3.835257,
+    1.860187,
+    6.41893
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z53",
+   "label": "예시 라",
+   "kind": "X55",
+   "unit": "예시 바",
+   "now": 2.060389,
+   "deltas": {
+    "d1": -0.790558,
+    "mtd": -1.150727,
+    "ytd": 741.849983
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.913068,
+    "max": 8.914279,
+    "avg": 8.869808,
+    "pct": 89.44699
+   },
+   "sortKey": [
+    7.192231,
+    6.547945,
+    0.256638
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X57",
+   "label": "표본 사",
+   "kind": "X65",
+   "unit": "시험 하",
+   "now": 4.346859,
+   "deltas": {
+    "d1": 2.850999,
+    "mtd": -5.383909,
+    "ytd": 879.275002
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.637311,
+    "max": 2.544119,
+    "avg": 3.060979,
+    "pct": 11.187497
+   },
+   "sortKey": [
+    7.011761,
+    6.921003,
+    7.763166
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q95",
+   "label": "모형 하",
+   "kind": "Y55",
+   "unit": "예시 사",
+   "now": 9.889197,
+   "deltas": {
+    "d1": 8.13823,
+    "mtd": -1.773582,
+    "ytd": 865.165242
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.58591,
+    "max": 2.838738,
+    "avg": 3.375994,
+    "pct": 86.249498
+   },
+   "sortKey": [
+    1.129035,
+    9.139235,
+    7.082028
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X72",
+   "label": "가짜 아",
+   "kind": "Q34",
+   "unit": "예시 카",
+   "now": 7.004212,
+   "deltas": {
+    "d1": -5.937881,
+    "mtd": 8.062887,
+    "ytd": 389.644863
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.640087,
+    "max": 7.412859,
+    "avg": 2.71979,
+    "pct": 1.81129
+   },
+   "sortKey": [
+    9.297766,
+    0.821659,
+    0.731077
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q79",
+   "label": "시험 파",
+   "kind": "Y77",
+   "unit": "연습 카",
+   "now": 3.802424,
+   "deltas": {
+    "d1": -5.925156,
+    "mtd": 4.913317,
+    "ytd": 808.842343
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.150831,
+    "max": 9.758033,
+    "avg": 9.482548,
+    "pct": 16.743292
+   },
+   "sortKey": [
+    2.681065,
+    1.843318,
+    0.563968
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q63",
+   "label": "모형 자",
+   "kind": "Q55",
+   "unit": "시험 나",
+   "now": 5.72969,
+   "deltas": {
+    "d1": -8.141762,
+    "mtd": -4.172138,
+    "ytd": 691.339611
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.895538,
+    "max": 0.562977,
+    "avg": 2.898165,
+    "pct": 3.042806
+   },
+   "sortKey": [
+    1.76142,
+    7.434827,
+    8.727011
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z52",
+   "label": "견본 가",
+   "kind": "Z11",
+   "unit": "예시 나",
+   "now": 1.429121,
+   "deltas": {
+    "d1": 6.850601,
+    "mtd": -7.990042,
+    "ytd": 506.614006
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.35468,
+    "max": 7.069571,
+    "avg": 8.323488,
+    "pct": 31.34071
+   },
+   "sortKey": [
+    8.223987,
+    4.331604,
+    5.320932
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z53",
+   "label": "가짜 사",
+   "kind": "Z52",
+   "unit": "예시 나",
+   "now": 0.326788,
+   "deltas": {
+    "d1": -2.439195,
+    "mtd": 3.939351,
+    "ytd": 212.76104
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.063308,
+    "max": 2.235009,
+    "avg": 1.614541,
+    "pct": 83.522851
+   },
+   "sortKey": [
+    7.742853,
+    8.40424,
+    9.447498
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X19",
+   "label": "표본 아",
+   "kind": "Y10",
+   "unit": "시험 하",
+   "now": 8.740947,
+   "deltas": {
+    "d1": 4.071229,
+    "mtd": -7.433992,
+    "ytd": 669.387596
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.756973,
+    "max": 5.309856,
+    "avg": 8.269609,
+    "pct": 95.592252
+   },
+   "sortKey": [
+    5.814141,
+    6.540175,
+    9.332716
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y98",
+   "label": "견본 타",
+   "kind": "Y71",
+   "unit": "표본 마",
+   "now": 6.31319,
+   "deltas": {
+    "d1": -4.308215,
+    "mtd": -4.827531,
+    "ytd": 383.394982
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.553834,
+    "max": 4.076989,
+    "avg": 2.98629,
+    "pct": 35.326525
+   },
+   "sortKey": [
+    8.238169,
+    3.175918,
+    9.0017
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z76",
+   "label": "모형 타",
+   "kind": "Q21",
+   "unit": "예시 바",
+   "now": 4.80001,
+   "deltas": {
+    "d1": 1.289257,
+    "mtd": 2.640216,
+    "ytd": 248.773904
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.525193,
+    "max": 9.894414,
+    "avg": 7.282886,
+    "pct": 13.509777
+   },
+   "sortKey": [
+    2.372378,
+    5.868706,
+    5.567344
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X38",
+   "label": "표본 사",
+   "kind": "Q21",
+   "unit": "예시 라",
+   "now": 5.457487,
+   "deltas": {
+    "d1": 3.297786,
+    "mtd": 0.513705,
+    "ytd": 442.203383
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.251796,
+    "max": 2.36152,
+    "avg": 0.349015,
+    "pct": 14.710027
+   },
+   "sortKey": [
+    3.500322,
+    0.195756,
+    3.892296
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y21",
+   "label": "모형 다",
+   "kind": "Y44",
+   "unit": "임시 라",
+   "now": 4.660861,
+   "deltas": {
+    "d1": -9.571154,
+    "mtd": 5.410082,
+    "ytd": 236.933303
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.298232,
+    "max": 6.586978,
+    "avg": 4.498808,
+    "pct": 91.368263
+   },
+   "sortKey": [
+    5.82594,
+    8.092824,
+    2.073335
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X14",
+   "label": "표본 다",
+   "kind": "Q66",
+   "unit": "모형 차",
+   "now": 7.924614,
+   "deltas": {
+    "d1": -3.411503,
+    "mtd": -5.814938,
+    "ytd": 943.436232
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.805353,
+    "max": 1.933395,
+    "avg": 3.697557,
+    "pct": 91.861283
+   },
+   "sortKey": [
+    6.573444,
+    8.520359,
+    5.034056
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z47",
+   "label": "임시 사",
+   "kind": "Q97",
+   "unit": "임시 마",
+   "now": 7.540245,
+   "deltas": {
+    "d1": -7.469331,
+    "mtd": -6.257561,
+    "ytd": 914.384726
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.011714,
+    "max": 4.08876,
+    "avg": 6.770116,
+    "pct": 38.297274
+   },
+   "sortKey": [
+    1.383852,
+    5.883854,
+    5.175953
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X89",
+   "label": "시험 아",
+   "kind": "X47",
+   "unit": "임시 하",
+   "now": 4.260218,
+   "deltas": {
+    "d1": -2.432915,
+    "mtd": -5.825801,
+    "ytd": 377.346349
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.896758,
+    "max": 5.759537,
+    "avg": 4.212331,
+    "pct": 43.676952
+   },
+   "sortKey": [
+    8.661424,
+    4.722678,
+    7.160951
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z58",
+   "label": "시험 파",
+   "kind": "Y99",
+   "unit": "연습 바",
+   "now": 4.764615,
+   "deltas": {
+    "d1": 8.515476,
+    "mtd": -6.797353,
+    "ytd": 749.787611
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.096643,
+    "max": 5.451052,
+    "avg": 8.934631,
+    "pct": 28.495686
+   },
+   "sortKey": [
+    8.396119,
+    3.88759,
+    1.629453
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y59",
+   "label": "가짜 하",
+   "kind": "Q97",
+   "unit": "가짜 사",
+   "now": 4.135001,
+   "deltas": {
+    "d1": 6.730288,
+    "mtd": 8.925467,
+    "ytd": 117.83215
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.479696,
+    "max": 4.692435,
+    "avg": 0.211439,
+    "pct": 58.458684
+   },
+   "sortKey": [
+    6.714724,
+    5.535538,
+    0.71242
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z90",
+   "label": "견본 라",
+   "kind": "Q34",
+   "unit": "예시 차",
+   "now": 5.469865,
+   "deltas": {
+    "d1": -2.805772,
+    "mtd": 4.300145,
+    "ytd": 149.745369
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.325675,
+    "max": 6.355831,
+    "avg": 8.630997,
+    "pct": 68.002008
+   },
+   "sortKey": [
+    9.394996,
+    5.958601,
+    5.663715
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q37",
+   "label": "임시 카",
+   "kind": "Z52",
+   "unit": "모형 다",
+   "now": 9.519956,
+   "deltas": {
+    "d1": -4.430914,
+    "mtd": -7.551216,
+    "ytd": 388.039779
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.381068,
+    "max": 7.414421,
+    "avg": 1.126245,
+    "pct": 15.763458
+   },
+   "sortKey": [
+    6.168295,
+    1.582737,
+    1.603273
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q73",
+   "label": "견본 라",
+   "kind": "X21",
+   "unit": "임시 마",
+   "now": 6.385171,
+   "deltas": {
+    "d1": -7.109602,
+    "mtd": -6.661815,
+    "ytd": 325.882322
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.179546,
+    "max": 6.636168,
+    "avg": 6.635607,
+    "pct": 72.251062
+   },
+   "sortKey": [
+    3.25749,
+    6.99786,
+    4.19366
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X96",
+   "label": "가짜 파",
+   "kind": "Q43",
+   "unit": "견본 카",
+   "now": 9.311884,
+   "deltas": {
+    "d1": -4.968189,
+    "mtd": 1.65454,
+    "ytd": 156.641834
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.73456,
+    "max": 9.597097,
+    "avg": 4.640492,
+    "pct": 43.263765
+   },
+   "sortKey": [
+    0.869155,
+    4.05303,
+    7.328275
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y65",
+   "label": "모형 사",
+   "kind": "Z52",
+   "unit": "연습 바",
+   "now": 7.129317,
+   "deltas": {
+    "d1": -0.651819,
+    "mtd": 0.311299,
+    "ytd": 12.925619
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.662143,
+    "max": 5.025725,
+    "avg": 9.095525,
+    "pct": 16.024053
+   },
+   "sortKey": [
+    7.80258,
+    4.595587,
+    6.666524
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y86",
+   "label": "가짜 마",
+   "kind": "Q23",
+   "unit": "임시 아",
+   "now": 5.78436,
+   "deltas": {
+    "d1": -2.271746,
+    "mtd": 3.782767,
+    "ytd": 48.662843
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.059023,
+    "max": 0.256099,
+    "avg": 9.192514,
+    "pct": 17.491175
+   },
+   "sortKey": [
+    2.294542,
+    7.166278,
+    0.01864
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y28",
+   "label": "견본 라",
+   "kind": "Q19",
+   "unit": "견본 파",
+   "now": 3.848941,
+   "deltas": {
+    "d1": 8.823572,
+    "mtd": -8.003182,
+    "ytd": 939.330359
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.178443,
+    "max": 8.825836,
+    "avg": 8.342153,
+    "pct": 54.759287
+   },
+   "sortKey": [
+    1.307304,
+    8.661309,
+    6.224657
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z86",
+   "label": "표본 나",
+   "kind": "Q64",
+   "unit": "가짜 바",
+   "now": 0.725102,
+   "deltas": {
+    "d1": -1.066523,
+    "mtd": -4.085881,
+    "ytd": 402.370053
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.522841,
+    "max": 9.549414,
+    "avg": 4.648207,
+    "pct": 47.938159
+   },
+   "sortKey": [
+    1.18176,
+    8.618048,
+    0.788369
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q81",
+   "label": "연습 카",
+   "kind": "Q62",
+   "unit": "연습 차",
+   "now": 8.870181,
+   "deltas": {
+    "d1": 2.531557,
+    "mtd": 5.890112,
+    "ytd": 551.232619
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.992656,
+    "max": 9.93581,
+    "avg": 8.215437,
+    "pct": 82.16995
+   },
+   "sortKey": [
+    4.453039,
+    4.966541,
+    0.103523
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q73",
+   "label": "임시 차",
+   "kind": "Q41",
+   "unit": "예시 바",
+   "now": 4.677301,
+   "deltas": {
+    "d1": 1.583429,
+    "mtd": -6.658949,
+    "ytd": 693.665997
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.505493,
+    "max": 1.287055,
+    "avg": 8.242902,
+    "pct": 88.191101
+   },
+   "sortKey": [
+    5.974632,
+    9.56282,
+    1.214981
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z80",
+   "label": "모형 차",
+   "kind": "Q24",
+   "unit": "모형 가",
+   "now": 3.705345,
+   "deltas": {
+    "d1": 5.662924,
+    "mtd": -0.642701,
+    "ytd": 126.491808
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.372069,
+    "max": 5.982603,
+    "avg": 7.424396,
+    "pct": 56.630577
+   },
+   "sortKey": [
+    8.579887,
+    3.251716,
+    0.752962
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X79",
+   "label": "모형 카",
+   "kind": "Q11",
+   "unit": "예시 차",
+   "now": 5.027249,
+   "deltas": {
+    "d1": 8.501463,
+    "mtd": -0.600513,
+    "ytd": 678.252328
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.698975,
+    "max": 0.668621,
+    "avg": 0.391689,
+    "pct": 39.196857
+   },
+   "sortKey": [
+    3.742607,
+    4.455923,
+    8.330991
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q77",
+   "label": "견본 나",
+   "kind": "Z97",
+   "unit": "모형 차",
+   "now": 6.408727,
+   "deltas": {
+    "d1": -9.556234,
+    "mtd": 3.59727,
+    "ytd": 992.543265
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.002567,
+    "max": 6.001401,
+    "avg": 6.60246,
+    "pct": 6.82849
+   },
+   "sortKey": [
+    5.059858,
+    1.905905,
+    1.423473
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y96",
+   "label": "예시 바",
+   "kind": "X28",
+   "unit": "가짜 바",
+   "now": 9.409817,
+   "deltas": {
+    "d1": 7.195931,
+    "mtd": 2.009667,
+    "ytd": 330.370101
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.291321,
+    "max": 9.444086,
+    "avg": 5.948076,
+    "pct": 71.284887
+   },
+   "sortKey": [
+    0.946389,
+    2.876528,
+    2.469729
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q79",
+   "label": "시험 가",
+   "kind": "Y60",
+   "unit": "견본 자",
+   "now": 6.248584,
+   "deltas": {
+    "d1": -0.930692,
+    "mtd": 2.66425,
+    "ytd": 629.076383
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.650795,
+    "max": 4.36379,
+    "avg": 9.509341,
+    "pct": 31.286087
+   },
+   "sortKey": [
+    4.690439,
+    6.84986,
+    4.632203
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X77",
+   "label": "모형 사",
+   "kind": "Z54",
+   "unit": "견본 타",
+   "now": 8.568443,
+   "deltas": {
+    "d1": 3.856991,
+    "mtd": 8.759928,
+    "ytd": 12.926208
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.088252,
+    "max": 8.185639,
+    "avg": 1.370039,
+    "pct": 58.406183
+   },
+   "sortKey": [
+    0.934037,
+    9.612451,
+    7.115164
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X67",
+   "label": "연습 다",
+   "kind": "X53",
+   "unit": "시험 파",
+   "now": 7.790361,
+   "deltas": {
+    "d1": -7.095502,
+    "mtd": -3.360495,
+    "ytd": 943.588779
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 1.242162,
+    "max": 8.008214,
+    "avg": 3.01374,
+    "pct": 29.634766
+   },
+   "sortKey": [
+    4.149753,
+    0.767688,
+    0.769027
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q78",
+   "label": "견본 사",
+   "kind": "Q39",
+   "unit": "연습 파",
+   "now": 4.056572,
+   "deltas": {
+    "d1": -5.935058,
+    "mtd": 2.474692,
+    "ytd": 201.208738
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.843253,
+    "max": 3.266115,
+    "avg": 1.523853,
+    "pct": 18.865878
+   },
+   "sortKey": [
+    9.406354,
+    5.584484,
+    3.408345
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z98",
+   "label": "시험 하",
+   "kind": "Y30",
+   "unit": "표본 아",
+   "now": 1.480553,
+   "deltas": {
+    "d1": -9.054395,
+    "mtd": -1.017344,
+    "ytd": 66.455345
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.449172,
+    "max": 3.255291,
+    "avg": 9.502744,
+    "pct": 72.748987
+   },
+   "sortKey": [
+    7.374103,
+    3.473491,
+    8.838642
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y57",
+   "label": "시험 다",
+   "kind": "Q53",
+   "unit": "예시 라",
+   "now": 7.658559,
+   "deltas": {
+    "d1": -7.185633,
+    "mtd": -2.884503,
+    "ytd": 430.68664
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.520235,
+    "max": 7.462703,
+    "avg": 0.497667,
+    "pct": 18.53658
+   },
+   "sortKey": [
+    4.288104,
+    5.380824,
+    7.926939
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z63",
+   "label": "연습 하",
+   "kind": "X96",
+   "unit": "예시 차",
+   "now": 4.11268,
+   "deltas": {
+    "d1": 0.458731,
+    "mtd": 4.91316,
+    "ytd": 335.066232
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.011945,
+    "max": 4.720709,
+    "avg": 3.594907,
+    "pct": 81.153352
+   },
+   "sortKey": [
+    7.23045,
+    2.02243,
+    7.640735
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X99",
+   "label": "모형 타",
+   "kind": "Y34",
+   "unit": "임시 다",
+   "now": 2.137513,
+   "deltas": {
+    "d1": 7.487067,
+    "mtd": -8.911621,
+    "ytd": 541.532536
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.822511,
+    "max": 4.160995,
+    "avg": 3.764809,
+    "pct": 46.128484
+   },
+   "sortKey": [
+    6.642251,
+    1.773534,
+    7.283742
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q14",
+   "label": "연습 자",
+   "kind": "Y79",
+   "unit": "예시 라",
+   "now": 4.884158,
+   "deltas": {
+    "d1": 3.756177,
+    "mtd": -9.179871,
+    "ytd": 156.583265
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.18735,
+    "max": 7.209343,
+    "avg": 7.183019,
+    "pct": 73.850277
+   },
+   "sortKey": [
+    6.844109,
+    8.569791,
+    0.445757
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q96",
+   "label": "모형 나",
+   "kind": "X85",
+   "unit": "시험 타",
+   "now": 5.652649,
+   "deltas": {
+    "d1": -0.053011,
+    "mtd": -5.049185,
+    "ytd": 471.421597
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.353129,
+    "max": 5.201091,
+    "avg": 8.901699,
+    "pct": 53.445964
+   },
+   "sortKey": [
+    3.087395,
+    1.316171,
+    9.80478
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y36",
+   "label": "연습 하",
+   "kind": "Y75",
+   "unit": "임시 하",
+   "now": 9.121908,
+   "deltas": {
+    "d1": -7.038901,
+    "mtd": -1.017761,
+    "ytd": 512.79181
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.651476,
+    "max": 9.535893,
+    "avg": 2.426239,
+    "pct": 73.273754
+   },
+   "sortKey": [
+    8.190337,
+    4.365753,
+    0.832647
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q50",
+   "label": "임시 다",
+   "kind": "Q30",
+   "unit": "견본 다",
+   "now": 2.168627,
+   "deltas": {
+    "d1": 5.946235,
+    "mtd": -6.607639,
+    "ytd": 986.046649
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.18658,
+    "max": 2.175025,
+    "avg": 5.178159,
+    "pct": 20.31298
+   },
+   "sortKey": [
+    0.462941,
+    4.655588,
+    4.701528
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q19",
+   "label": "임시 파",
+   "kind": "Q38",
+   "unit": "시험 아",
+   "now": 7.688921,
+   "deltas": {
+    "d1": 5.726361,
+    "mtd": -6.120779,
+    "ytd": 688.278583
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.333479,
+    "max": 0.722179,
+    "avg": 6.479577,
+    "pct": 87.197186
+   },
+   "sortKey": [
+    2.183336,
+    6.211558,
+    2.973933
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X98",
+   "label": "표본 차",
+   "kind": "X97",
+   "unit": "표본 카",
+   "now": 3.741319,
+   "deltas": {
+    "d1": -1.38808,
+    "mtd": -8.127848,
+    "ytd": 296.689982
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.972802,
+    "max": 6.281719,
+    "avg": 0.674105,
+    "pct": 82.461017
+   },
+   "sortKey": [
+    3.532397,
+    0.026984,
+    2.849414
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X11",
+   "label": "연습 파",
+   "kind": "Q26",
+   "unit": "가짜 가",
+   "now": 1.265841,
+   "deltas": {
+    "d1": 1.597038,
+    "mtd": -2.851232,
+    "ytd": 81.912698
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.777616,
+    "max": 3.179887,
+    "avg": 1.379983,
+    "pct": 81.556776
+   },
+   "sortKey": [
+    3.468408,
+    8.397289,
+    4.078154
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q85",
+   "label": "견본 파",
+   "kind": "Y57",
+   "unit": "견본 사",
+   "now": 3.420994,
+   "deltas": {
+    "d1": 7.665606,
+    "mtd": -3.650416,
+    "ytd": 388.119775
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.655894,
+    "max": 5.760351,
+    "avg": 4.453535,
+    "pct": 86.78687
+   },
+   "sortKey": [
+    6.902486,
+    5.62913,
+    4.282987
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Y19",
+   "label": "임시 바",
+   "kind": "Z26",
+   "unit": "임시 파",
+   "now": 3.585871,
+   "deltas": {
+    "d1": 8.178051,
+    "mtd": -6.816861,
+    "ytd": 836.010125
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.424247,
+    "max": 4.390495,
+    "avg": 9.511168,
+    "pct": 92.975389
+   },
+   "sortKey": [
+    8.861046,
+    8.981241,
+    0.320436
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y85",
+   "label": "임시 파",
+   "kind": "X47",
+   "unit": "가짜 사",
+   "now": 0.258904,
+   "deltas": {
+    "d1": 3.665542,
+    "mtd": 3.166447,
+    "ytd": 605.487622
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.19461,
+    "max": 9.351378,
+    "avg": 7.568338,
+    "pct": 64.237939
+   },
+   "sortKey": [
+    5.345648,
+    8.931999,
+    4.898376
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X60",
+   "label": "가짜 타",
+   "kind": "Y80",
+   "unit": "예시 라",
+   "now": 1.209537,
+   "deltas": {
+    "d1": 0.693167,
+    "mtd": -0.359671,
+    "ytd": 650.618162
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 9.88094,
+    "max": 1.067847,
+    "avg": 7.006884,
+    "pct": 98.645978
+   },
+   "sortKey": [
+    7.603532,
+    4.787188,
+    9.272088
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q41",
+   "label": "시험 마",
+   "kind": "Z46",
+   "unit": "연습 파",
+   "now": 6.408386,
+   "deltas": {
+    "d1": 0.241472,
+    "mtd": 9.918226,
+    "ytd": 930.665499
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.718936,
+    "max": 5.30496,
+    "avg": 4.860626,
+    "pct": 1.893501
+   },
+   "sortKey": [
+    2.981495,
+    4.562653,
+    2.87935
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y88",
+   "label": "모형 마",
+   "kind": "Y59",
+   "unit": "예시 파",
+   "now": 6.795292,
+   "deltas": {
+    "d1": -9.529227,
+    "mtd": 4.827605,
+    "ytd": 441.477634
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.050342,
+    "max": 7.669359,
+    "avg": 0.187222,
+    "pct": 45.660803
+   },
+   "sortKey": [
+    8.991635,
+    2.755368,
+    6.788654
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Q60",
+   "label": "예시 카",
+   "kind": "X59",
+   "unit": "예시 마",
+   "now": 8.306191,
+   "deltas": {
+    "d1": 5.867967,
+    "mtd": -5.931914,
+    "ytd": 760.513634
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 4.716748,
+    "max": 2.57966,
+    "avg": 9.034895,
+    "pct": 68.886146
+   },
+   "sortKey": [
+    1.656172,
+    8.165704,
+    6.533032
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y76",
+   "label": "모형 차",
+   "kind": "Y18",
+   "unit": "표본 차",
+   "now": 8.710699,
+   "deltas": {
+    "d1": 9.194991,
+    "mtd": 3.786338,
+    "ytd": 342.092191
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.662449,
+    "max": 3.515694,
+    "avg": 9.078262,
+    "pct": 22.406425
+   },
+   "sortKey": [
+    5.209046,
+    3.044946,
+    5.014537
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y39",
+   "label": "임시 타",
+   "kind": "Z10",
+   "unit": "표본 다",
+   "now": 7.710188,
+   "deltas": {
+    "d1": -8.325267,
+    "mtd": 3.35333,
+    "ytd": 498.68432
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 5.430961,
+    "max": 2.027491,
+    "avg": 3.896446,
+    "pct": 68.344378
+   },
+   "sortKey": [
+    6.026517,
+    4.728624,
+    9.160773
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Y45",
+   "label": "모형 아",
+   "kind": "X35",
+   "unit": "모형 바",
+   "now": 4.759207,
+   "deltas": {
+    "d1": 6.788039,
+    "mtd": -7.524706,
+    "ytd": 498.901412
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 7.879912,
+    "max": 0.547351,
+    "avg": 6.615607,
+    "pct": 89.075609
+   },
+   "sortKey": [
+    2.705069,
+    9.079886,
+    8.305976
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q70",
+   "label": "가짜 바",
+   "kind": "X81",
+   "unit": "모형 차",
+   "now": 3.340028,
+   "deltas": {
+    "d1": -3.803987,
+    "mtd": -8.271391,
+    "ytd": 442.728385
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.726054,
+    "max": 6.603626,
+    "avg": 5.635173,
+    "pct": 54.438438
+   },
+   "sortKey": [
+    9.035612,
+    4.572979,
+    7.816179
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X11",
+   "label": "연습 라",
+   "kind": "Q39",
+   "unit": "견본 파",
+   "now": 8.226194,
+   "deltas": {
+    "d1": 6.423929,
+    "mtd": -0.46798,
+    "ytd": 127.598257
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.123903,
+    "max": 3.057024,
+    "avg": 2.570033,
+    "pct": 86.382619
+   },
+   "sortKey": [
+    6.554503,
+    1.09869,
+    1.026589
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z42",
+   "label": "모형 다",
+   "kind": "Z40",
+   "unit": "모형 파",
+   "now": 3.736863,
+   "deltas": {
+    "d1": -2.061121,
+    "mtd": -6.251186,
+    "ytd": 547.598047
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 2.565153,
+    "max": 8.851013,
+    "avg": 4.131275,
+    "pct": 95.417574
+   },
+   "sortKey": [
+    9.423252,
+    5.043406,
+    6.075569
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "X47",
+   "label": "표본 자",
+   "kind": "Y98",
+   "unit": "임시 자",
+   "now": 3.858837,
+   "deltas": {
+    "d1": 0.457854,
+    "mtd": 0.125901,
+    "ytd": 82.820357
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.35294,
+    "max": 6.34125,
+    "avg": 9.084159,
+    "pct": 79.167197
+   },
+   "sortKey": [
+    4.337179,
+    7.296269,
+    7.095765
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z89",
+   "label": "임시 타",
+   "kind": "X29",
+   "unit": "가짜 라",
+   "now": 2.3147,
+   "deltas": {
+    "d1": 4.976453,
+    "mtd": -4.682582,
+    "ytd": 677.537648
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.155861,
+    "max": 6.040214,
+    "avg": 2.208046,
+    "pct": 20.321897
+   },
+   "sortKey": [
+    8.312894,
+    3.956598,
+    7.615845
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X10",
+   "label": "임시 파",
+   "kind": "X21",
+   "unit": "견본 가",
+   "now": 9.451405,
+   "deltas": {
+    "d1": -7.185816,
+    "mtd": -1.934942,
+    "ytd": 765.702833
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.650259,
+    "max": 4.043512,
+    "avg": 9.52192,
+    "pct": 73.768058
+   },
+   "sortKey": [
+    6.331058,
+    8.450046,
+    8.926018
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z25",
+   "label": "가짜 차",
+   "kind": "X19",
+   "unit": "시험 라",
+   "now": 2.099665,
+   "deltas": {
+    "d1": -6.963593,
+    "mtd": 1.388778,
+    "ytd": 65.873953
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 8.759396,
+    "max": 1.625172,
+    "avg": 0.17737,
+    "pct": 11.529178
+   },
+   "sortKey": [
+    0.132769,
+    6.445556,
+    2.859818
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z10",
+   "label": "임시 자",
+   "kind": "Q63",
+   "unit": "예시 자",
+   "now": 1.21661,
+   "deltas": {
+    "d1": 1.927608,
+    "mtd": 6.196898,
+    "ytd": 94.231544
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.861065,
+    "max": 6.527231,
+    "avg": 0.542102,
+    "pct": 21.835758
+   },
+   "sortKey": [
+    0.794556,
+    3.060798,
+    9.641902
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q59",
+   "label": "시험 차",
+   "kind": "X19",
+   "unit": "연습 마",
+   "now": 3.810235,
+   "deltas": {
+    "d1": -6.988892,
+    "mtd": 6.250113,
+    "ytd": 542.203082
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.805501,
+    "max": 4.972941,
+    "avg": 6.362911,
+    "pct": 68.482217
+   },
+   "sortKey": [
+    5.571256,
+    1.50375,
+    4.810342
+   ],
+   "quoted": false,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Q29",
+   "label": "시험 자",
+   "kind": "X54",
+   "unit": "표본 파",
+   "now": 0.241503,
+   "deltas": {
+    "d1": -2.752131,
+    "mtd": -4.622215,
+    "ytd": 757.988903
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 0.671621,
+    "max": 5.812195,
+    "avg": 1.841897,
+    "pct": 29.353026
+   },
+   "sortKey": [
+    0.873995,
+    8.410768,
+    8.951774
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "X26",
+   "label": "연습 하",
+   "kind": "X66",
+   "unit": "모형 차",
+   "now": 5.469058,
+   "deltas": {
+    "d1": -1.03267,
+    "mtd": 7.595562,
+    "ytd": 798.604937
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 3.982099,
+    "max": 1.085601,
+    "avg": 2.130495,
+    "pct": 51.864293
+   },
+   "sortKey": [
+    6.397394,
+    3.762935,
+    2.943386
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  },
+  {
+   "id": "Z30",
+   "label": "모형 파",
+   "kind": "Q80",
+   "unit": "예시 카",
+   "now": 7.360974,
+   "deltas": {
+    "d1": -1.978979,
+    "mtd": -1.422335,
+    "ytd": 867.523779
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.816095,
+    "max": 3.341975,
+    "avg": 4.902832,
+    "pct": 7.290132
+   },
+   "sortKey": [
+    6.63223,
+    4.845798,
+    7.498572
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": false
+  },
+  {
+   "id": "Z67",
+   "label": "가짜 차",
+   "kind": "Z29",
+   "unit": "모형 사",
+   "now": 1.379055,
+   "deltas": {
+    "d1": 2.281198,
+    "mtd": 0.042212,
+    "ytd": 721.577161
+   },
+   "basisValues": {
+    "d1": null,
+    "mtd": null,
+    "ytd": null
+   },
+   "range1y": {
+    "min": 6.332572,
+    "max": 4.285175,
+    "avg": 9.937835,
+    "pct": 35.424002
+   },
+   "sortKey": [
+    2.228964,
+    7.192593,
+    0.404377
+   ],
+   "quoted": true,
+   "movePct": null,
+   "key": true
+  }
+ ],
+ "sources": {
+  "govt": {
+   "table": "예시 하마카나차라",
+   "asof": "2026-11-23",
+   "ageBusinessDays": 2,
+   "level": "Q76"
+  },
+  "credit": {
+   "table": "시험 카마차카하파",
+   "asof": "2026-06-24",
+   "ageBusinessDays": 0,
+   "level": "X53"
+  },
+  "bss": {
+   "table": "연습 바마마아하나",
+   "asof": "2026-01-01",
+   "ageBusinessDays": 3,
+   "level": "Q90"
+  },
+  "futures": {
+   "table": "예시 아가카라가라",
+   "asof": "2025-11-26",
+   "ageBusinessDays": 3,
+   "level": "X29"
+  },
+  "futuresswap": {
+   "table": "연습 아자차파라하",
+   "asof": "2026-08-19",
+   "ageBusinessDays": 6,
+   "level": "Y70"
+  }
+ },
+ "absent": [
+  {
+   "id": "X72",
+   "label": "예시 나",
+   "reason": "표본 사다자다자사"
+  },
+  {
+   "id": "Y39",
+   "label": "모형 마",
+   "reason": "견본 하마타하마타"
+  },
+  {
+   "id": "Z39",
+   "label": "예시 나",
+   "reason": "시험 사다아차라마"
+  }
+ ],
+ "mock": true
+}

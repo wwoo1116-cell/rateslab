@@ -8,6 +8,7 @@ import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Pressable } from '@coinbase/cds-web/system';
 import { TextBody, TextHeadline, TextLabel2 } from '@coinbase/cds-web/typography';
 
+import { MockBadge } from '@/ui/MockBadge';
 import { useScheme } from '@/app/providers';
 import type { Group } from '@/table/rows';
 
@@ -192,6 +193,10 @@ export function TopNav({
         </HStack>
 
         <HStack className="sr-navright" alignItems="center" gap={1}>
+          {/* ★가짜 자료 표식은 **크롬에 한 번** 선다 — 그래서 모든 화면이
+              저절로 그것을 진다(화면마다 적으면 빠뜨리는 화면이 생긴다).
+              까닭 전문은 `ui/MockBadge.tsx` 머리에. */}
+          <MockBadge />
           {right}
           {/* The scheme toggle. `providers.tsx` has had `toggleScheme` since the
               spike began and nothing ever called it — so the dark palette, the

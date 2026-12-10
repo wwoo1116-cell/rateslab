@@ -24,8 +24,28 @@
 /** `next build`/`next start` 가 켜는 값. vitest 는 `test` 라 여기 안 걸린다. */
 const IS_PRODUCTION_BUILD = process.env.NODE_ENV === "production";
 
-/** 미설정 시 개발에서만 쓰는 기본값. 프로덕션에서는 절대 쓰이지 않는다. */
-export const DEV_FALLBACK_API_BASE = "http://localhost:8200";
+/** ⛔**더 이상 조용한 기본값이 아니다** [OWNER 2026-12-10].
+ *
+ * 이 값은 `http://localhost:8200` 이었고, 그 포트에 **남의 세션 백엔드**가 떠
+ * 있으면 화면이 남의 수를 그렸다. 실측(2026-12-09): Portfolio 「성과」가
+ * `+7.43억 / −11.93억 / 0.62`(남의 **옛** pfbook)를 그리고 있었고
+ * `measure/probes/apibase.mjs` 가 `http://localhost:8200 요청 8건` 으로
+ * 증명했다. 관문에서 겪은 거짓말과 같은 꼴인데 **더 나쁘다** — 사람이 그
+ * 수를 보고 판단한다.
+ *
+ * 그래서 개발에서도 **주소를 말하지 않으면 멈춘다.** 작업트리마다
+ * `.env.development.local` 에 자기 백엔드를 적는다:
+ *
+ *     NEXT_PUBLIC_API_BASE=http://localhost:8210
+ *
+ * 백엔드 없이 보려면 **빈 문자열을 명시**한다(`NEXT_PUBLIC_API_BASE=`) —
+ * 그건 「같은 출처」라는 뜻이고, 조용한 기본값과 달리 **고른 것**이다. */
+export const DEV_FALLBACK_MESSAGE =
+  "NEXT_PUBLIC_API_BASE 가 없습니다. 개발에서도 기본값으로 떨어지지 않습니다 — " +
+  "그 기본값(:8200)이 남의 세션 백엔드일 수 있고, 그러면 화면이 남의 수를 " +
+  "그립니다. 작업트리의 `.env.development.local` 에 자기 백엔드를 적으세요" +
+  "(예: NEXT_PUBLIC_API_BASE=http://localhost:8210). 백엔드 없이 보려면 " +
+  "빈 문자열을 명시하세요(NEXT_PUBLIC_API_BASE=).";
 
 export const MISSING_API_BASE_MESSAGE =
   "NEXT_PUBLIC_API_BASE 가 없습니다. 프로덕션 빌드는 백엔드 주소를 " +
@@ -76,7 +96,8 @@ function resolve(): string {
   const raw = process.env.NEXT_PUBLIC_API_BASE;
   if (raw === undefined) {
     if (IS_PRODUCTION_BUILD) throw new Error(MISSING_API_BASE_MESSAGE);
-    return DEV_FALLBACK_API_BASE;
+    /* ★개발에서도 **큰 소리로** 멈춘다 — 위 상수 머리의 그 까닭. */
+    throw new Error(DEV_FALLBACK_MESSAGE);
   }
   return normalizeApiBase(raw);
 }

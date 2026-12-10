@@ -1,0 +1,26 @@
+{
+ "generated": "2024-07-10",
+ "asof": "2025-09-19",
+ "keys": [
+  "rv",
+  "mr",
+  "momentum"
+ ],
+ "source": {
+  "daily": "견본 자라하타파카",
+  "vol": "연습 사자다라가사",
+  "rv": "표본 카자마사자차",
+  "momentum": "모형 다바사마사가"
+ },
+ "scale": {
+  "bookScale": 47.764517,
+  "marketSigmaBp": 1.769397,
+  "dv01Unit": {
+   "rv": 4272118.722643,
+   "mr": 610803.713019,
+   "momentum": 940189.881318
+  },
+  "note": "가짜 자자다다마타"
+ },
+ "mock": true
+}

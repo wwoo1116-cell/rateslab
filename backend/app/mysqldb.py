@@ -39,7 +39,9 @@ database at miraebond2.kro.kr:4004". 이 파일은 그 첫 조각이고, **읽�
 
 from __future__ import annotations
 
-import datetime as dt
+import datetime as dt
+
+from . import mock
 import logging
 import os
 from typing import Any, Sequence
@@ -104,7 +106,15 @@ _engine: Engine | None = None
 
 
 def engine() -> Engine:
-    """풀을 든 엔진 하나. 첫 호출에서 만들고 그다음부터 재사용한다."""
+    """풀을 든 엔진 하나. 첫 호출에서 만들고 그다음부터 재사용한다.
+
+    ★가짜 모드(`RATESLAB_MOCK=1`)에서는 **여기서 큰 소리로 터진다**
+    [OWNER 2026-12-10]. 가짜 백엔드(`app/mockapp.py`)는 이 모듈을 아예
+    가져오지 않으므로 구조상 올 수 없는 자리인데, 누가 미래에 가짜 모드에서
+    진짜 자료층을 부르면 **조용히 사내망에 나가는 대신** 그 자리에서 멈춘다.
+    까닭 전문은 `app/mock.py` 머리에.
+    """
+    mock.forbid("MySQL 연결")
     global _engine
     if _engine is None:
         host, port, user, password, database = _settings()

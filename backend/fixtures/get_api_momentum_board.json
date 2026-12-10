@@ -1,0 +1,257 @@
+{
+ "asof": "2026-09-03",
+ "signal": "Z86",
+ "lookbacks": [
+  95,
+  47,
+  20,
+  36,
+  91,
+  90,
+  41
+ ],
+ "targetBookVolKrw": 3517875.922798,
+ "costTicks": 5.948333,
+ "tstatCap": 3.483844,
+ "trend": [
+  {
+   "tenor": "Y55",
+   "price": 179.02075,
+   "asof": "2024-05-10",
+   "cells": [
+    {
+     "lookback": 43,
+     "signal": 2.69478,
+     "rate": 4.293287,
+     "tstat": 8.667011
+    },
+    {
+     "lookback": 5,
+     "signal": -8.703326,
+     "rate": 4.606506,
+     "tstat": 6.550857
+    },
+    {
+     "lookback": 67,
+     "signal": -7.350437,
+     "rate": 6.928829,
+     "tstat": 5.336503
+    },
+    {
+     "lookback": 74,
+     "signal": -4.369753,
+     "rate": 4.849008,
+     "tstat": 5.607565
+    },
+    {
+     "lookback": 24,
+     "signal": 0.95539,
+     "rate": 4.259699,
+     "tstat": 9.204081
+    },
+    {
+     "lookback": 93,
+     "signal": -1.959643,
+     "rate": 2.145607,
+     "tstat": 2.709182
+    },
+    {
+     "lookback": 9,
+     "signal": -3.665764,
+     "rate": 7.06299,
+     "tstat": 1.584327
+    }
+   ],
+   "composite": 7.459796,
+   "compositeRate": 8.752407,
+   "holdDays": 43,
+   "speedAgree": 9,
+   "speedOf": 0,
+   "notionalKrw": 985925047
+  },
+  {
+   "tenor": "Z36",
+   "price": 900.00407,
+   "asof": "2025-03-02",
+   "cells": [
+    {
+     "lookback": 79,
+     "signal": -5.10036,
+     "rate": 1.42276,
+     "tstat": 2.612586
+    },
+    {
+     "lookback": 92,
+     "signal": 8.755881,
+     "rate": 8.360955,
+     "tstat": 2.745462
+    },
+    {
+     "lookback": 19,
+     "signal": -2.802439,
+     "rate": 2.334538,
+     "tstat": 4.614012
+    },
+    {
+     "lookback": 1,
+     "signal": 1.189896,
+     "rate": 4.161874,
+     "tstat": 7.704795
+    },
+    {
+     "lookback": 86,
+     "signal": -0.533145,
+     "rate": 8.197574,
+     "tstat": 3.309148
+    },
+    {
+     "lookback": 63,
+     "signal": 9.962405,
+     "rate": 7.678758,
+     "tstat": 1.182713
+    },
+    {
+     "lookback": 86,
+     "signal": -9.768296,
+     "rate": 4.522275,
+     "tstat": 7.669895
+    }
+   ],
+   "composite": 7.763173,
+   "compositeRate": 3.879347,
+   "holdDays": 48,
+   "speedAgree": 2,
+   "speedOf": 4,
+   "notionalKrw": 127741946
+  },
+  {
+   "tenor": "Q44",
+   "price": 319.45123,
+   "asof": "2025-08-02",
+   "cells": [
+    {
+     "lookback": 94,
+     "signal": 8.503586,
+     "rate": 8.700764,
+     "tstat": 1.994286
+    },
+    {
+     "lookback": 80,
+     "signal": -9.329268,
+     "rate": 3.426561,
+     "tstat": 8.401048
+    },
+    {
+     "lookback": 58,
+     "signal": 1.517768,
+     "rate": 1.90461,
+     "tstat": 6.498293
+    },
+    {
+     "lookback": 54,
+     "signal": -2.349506,
+     "rate": 7.868872,
+     "tstat": 5.471009
+    },
+    {
+     "lookback": 11,
+     "signal": -9.561667,
+     "rate": 2.14779,
+     "tstat": 8.971041
+    },
+    {
+     "lookback": 67,
+     "signal": -2.88485,
+     "rate": 0.068978,
+     "tstat": 5.995584
+    },
+    {
+     "lookback": 64,
+     "signal": 7.255837,
+     "rate": 9.820735,
+     "tstat": 1.075218
+    }
+   ],
+   "composite": 9.787281,
+   "compositeRate": -4.500904,
+   "holdDays": 40,
+   "speedAgree": 8,
+   "speedOf": 1,
+   "notionalKrw": 279679121
+  }
+ ],
+ "macro": {
+  "asof": "2024-11-16",
+  "themes": [
+   {
+    "key": "X20",
+    "label": "연습 타",
+    "sign": 9.564179,
+    "rate": 1.320662
+   },
+   {
+    "key": "Z16",
+    "label": "시험 다",
+    "sign": 1.542496,
+    "rate": 4.327788
+   },
+   {
+    "key": "Y67",
+    "label": "시험 라",
+    "sign": 4.071642,
+    "rate": 4.403598
+   },
+   {
+    "key": "Y95",
+    "label": "시험 마",
+    "sign": 1.507413,
+    "rate": 0.120301
+   },
+   {
+    "key": "X78",
+    "label": "연습 바",
+    "sign": -8.530383,
+    "rate": 1.813374
+   },
+   {
+    "key": "X40",
+    "label": "모형 나",
+    "sign": -2.311701,
+    "rate": 4.289402
+   }
+  ],
+  "sign": 3.006119,
+  "rate": 8.461218,
+  "holdDays": 985,
+  "notionalKrw": {
+   "3Y": 385313078,
+   "10Y": 26830997
+  }
+ },
+ "macroNote": null,
+ "headline": {
+  "tenor": "Q22",
+  "rate": -9.05972,
+  "strength": 3.452192,
+  "speedAgree": 7,
+  "speedOf": 2,
+  "holdDays": 38,
+  "macroAgrees": true,
+  "macroRate": 6.526571
+ },
+ "blend": {
+  "weight": 4.775172,
+  "note": "가짜 다다나나가마"
+ },
+ "lock": {
+  "freeze": "2026-08-25",
+  "note": "견본 다하마차사가"
+ },
+ "registry": {
+  "freeze": "2025-04-07",
+  "instrument": "가짜 타",
+  "macroLeg": "모형 차마",
+  "note": "연습 하바나가타가"
+ },
+ "mock": true
+}

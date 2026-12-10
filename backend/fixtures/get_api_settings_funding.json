@@ -1,0 +1,28 @@
+{
+ "options": [
+  {
+   "id": "base",
+   "label": "표본 타"
+  },
+  {
+   "id": "base",
+   "label": "시험 차"
+  },
+  {
+   "id": "base",
+   "label": "시험 자"
+  }
+ ],
+ "default": {
+  "basis": "base",
+  "spreadBp": 38.666135
+ },
+ "basis": "base",
+ "basisLabel": "임시 자",
+ "spreadBp": 75.680205,
+ "label": "연습 하나",
+ "from": "2024-01-10",
+ "to": "2026-08-10",
+ "latest": 0.396803,
+ "mock": true
+}
