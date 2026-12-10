@@ -2,8 +2,9 @@
 
 ## 상태 한 줄
 
-**밀었다.** `mock-mode-2026-12-10` → `origin`, 마지막 푼 커밋 **`e7cc4869`**
-(그 뒤 커밋은 아래 §남은 것 참고 — 밀 때마다 이 줄을 고친다).
+**밀었다.** `mock-mode-2026-12-10` → `origin`, 마지막 푼 커밋 **`f51651aa`**.
+그 가지에서 `npm test` **151파일 2,624 통과 · 0 실패 · exit 0**, `tsc` 통과.
+맥북은 이 가지를 바로 받아 쓰면 된다.
 
 ## 맥북에서 처음 돌릴 명령 셋
 
@@ -66,8 +67,33 @@ pnpm dev -- -p 3100
 
 ### 내일 아침 프로모션 줄
 
-**지금은 프로모션하면 안 된다** — `test` 가 빨강이다. 그 회귀를 고쳐 `test` 가
-초록이 되고, `viewport911`·`measure` 가 기준과 **같은 빨강**임을 확인한 뒤에:
+★**회귀는 고쳤지만 그 고침이 «가짜 가지에»에 있다.** `honest-2026-12-09` 는
+아직 `test` 빨강이다 — 오너가 허락한 push 대상이 가짜 가지 하나뿐이라 그쪽에
+옮겨 담지 못했다. 고침은 커밋 `f51651aa` 안의 세 자리다:
+`guards/setup.ts`(matchMedia) · `src/lib/apiBase.ts`(test 환경) ·
+`src/ui/MockBadge.tsx`(URL 조립을 lib 으로).
+
+그래서 **아침에 할 일의 순서**는 이것이다:
+
+```sh
+# 1. 가짜 가지의 고침을 honest 로 가져온다 (셋 다 디자인과 무관한 하네스 수정이다)
+cd "C:/Users/infomax/Desktop/Assistant/Project/02_apps/_work/honest-wt"
+git checkout honest-2026-12-09
+git checkout mock-mode-2026-12-10 -- guards/setup.ts src/lib/apiBase.ts src/ui/MockBadge.tsx
+npm test                       # 2,624 통과를 확인한다
+
+# 2. 관문 다섯을 다시 돌려 test 가 초록이고 나머지가 기준과 같은지 본다
+export SAURON_URL=http://localhost:3100 CDP_PORT=9234 SAURON_API_PORT=8210
+npm run gate
+```
+
+⚠`src/ui/MockBadge.tsx` 는 `honest` 에 **없는 파일**이다 — 가져오면 거기도
+배지가 생긴다. 진짜 자료에서는 백엔드가 `mock` 을 안 주므로 **배지는 안 선다**
+(그 파일 머리의 「모르면 아무 말도 안 한다」 규율). 그래도 가져오고 싶지
+않으면 `guards/setup.ts` 와 `src/lib/apiBase.ts` 둘만 가져오면 된다 —
+`test` 빨강은 그 둘로 사라진다.
+
+`test` 가 초록이고 `viewport911`·`measure` 가 기준과 **같은 빨강**이면:
 
 ```
 ! git -C "C:/Users/infomax/Desktop/Assistant/Project/02_apps/_work/honest-wt" push origin honest-2026-12-09
@@ -200,6 +226,49 @@ vitest 는 같은 출처로 떨어진다(위 §맨 앞).
 값이 아니라 **주소**라 과거를 지울 가치가 낮다). 지금은 **아무것도 안 건드렸다.**
 
 ---
+
+## ★★오너 결정이 필요한 것 — **진짜 자료가 이미 리포에 커밋돼 있다**
+
+(h) 를 자격·주소만 보고 끝냈다가 늦게 깨달았다. **시장 자료 자체**가 추적되고
+있고, 이미 GitHub 에 올라가 있다(내 작업 전부터):
+
+| 파일 | 크기 | 무엇인가 |
+|---|---|---|
+| `src/data/portfolio-backtest.json` | 714 KB | **진짜 북 손익·낙폭·Calmar**, 창 2023-11-13~2026-12-08 |
+| `src/momentum/history.json` | 730 KB | **등록 슬리브의 집행 원장**(날짜·테너·DV01·체결금리) |
+| `backend/output/pfbook.json` | 745 KB | **진짜 결합 북** KPI 전부 |
+| `src/data/portfolio-sim.json` | 50 KB | 시뮬 시나리오 |
+| `src/lab/scenario/basis.json` | 77 KB | 시나리오 기저 |
+
+이것이 **두 가지**를 뜻한다:
+
+1. **이미 밖에 있다.** 공개 리포가 아니라면 피해는 없지만, 「자료는 이 기계를 안
+   떠난다」는 오늘의 목표와는 이미 어긋나 있다. 내 push 들도 이 파일을 함께
+   올렸다 — 새로 만든 것은 아니고 **있던 것을 그대로** 밀었다.
+2. **맥북의 Portfolio·모멘텀은 가짜 모드에서도 진짜 수를 그린다.** 그 화면들은
+   API 가 아니라 **빌드 시각에 박히는 이 JSON** 을 읽는다(`src/pm/trading/data.ts`
+   · `src/momentum/demoData.ts` · `src/pm/trading/panel/api.ts` ·
+   `SimInputPanel.tsx` — 넷뿐이다).
+
+### 왜 오늘 밤에 안 고쳤나
+
+고치는 길은 「가짜 쌍둥이 JSON 을 만들고 빌드 깃발로 고르기」인데, 그러면
+**빌드 깃발과 백엔드 스위치가 서로 다를 수 있다.** 어긋나는 쪽이 하필
+「백엔드는 가짜인데 빌드 자료는 진짜」면 화면이 **진짜 수를 가짜 표식과 함께**
+그린다 — 이 세션에서 제일 비싸게 배운 꼴(남의 백엔드를 내 결과라 적는 것)의
+재판이다. 반쯤 지은 자료 선택기는 **거짓말하는 화면**을 만들므로 손대지 않았다.
+
+### 제안 (오너 결정)
+
+- **지금 당장 맥북 일에는 지장이 없다**: Main·Simulation·평균회귀·Credit RV·
+  Setting 다섯 화면이 가짜 자료로 뜨고, 그 다섯이 남은 도움단추 42장 가운데
+  **아홉 장**을 들고 있다. 거기서 시작하면 된다.
+- **Portfolio·모멘텀까지 가짜로** 하려면: ①같은 생성기로 그 다섯 JSON 의 가짜
+  쌍둥이를 만들고 ②`NEXT_PUBLIC_RATESLAB_MOCK` 로 고르고 ③**배지가 둘의 불일치를
+  말하게** 한다(「백엔드는 가짜, 빌드 자료는 진짜」를 글자로). ③ 없이 ①②만 하면
+  안 된다.
+- **리포에서 진짜 자료를 빼려면** 이력 재작성이 필요하다(자격과 달리 **값**이라
+  과거에도 의미가 있다). 그건 오너 결정이고 나는 **아무것도 안 건드렸다.**
 
 ## 남은 것
 
