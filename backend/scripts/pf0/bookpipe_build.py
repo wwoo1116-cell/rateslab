@@ -44,7 +44,6 @@ BACKEND = os.path.join(REPO, "backend")
 #  빗나가 화면에 「BD 1Y」가 섰다(실측 2026-12-04). 한 줄로 못 박는다.
 sys.path.insert(0, BACKEND)
 
-from app import mr as mr_mod  # noqa: E402  (거래하는 종류 술어)
 from app.creditmatrix import TENOR_YEARS  # noqa: E402  (만기 천장 판정용)
 from pf0 import bookpipe as bp  # noqa: E402
 # 주 시작 색인은 **이미 있는 것**을 쓴다 — `allocate.week_starts` 는 ISO 주로 가르고
@@ -127,8 +126,7 @@ MARKET_SIGMA_BP = 5.0
 #:  RV 는 크레딧 쪽이라(편도 2bp) 따로 둔다 — 비용이 다르고 상쇄되지도 않는다.
 ORDER_INST = {"rv": "CREDIT", "mr": "IRS", "momentum": "IRS"}
 
-#: MR 계열의 오늘 밴드 상태(**25계열 전부** — 화면이 커브를 통째로 읽는다)와
-#: 단위명목 다리 DV01(**거래하는 아홉만** — `mr.TRADED_KINDS`). 한 번만 읽는다.
+#: MR 25계열의 오늘 밴드 상태와 단위명목 다리 — **한 번만** 읽는다(파일 25개).
 MR_BARS: list[dict] = []
 MR_UNIT_LEGS: dict[str, float] = {}
 MR_WHY: str | None = None
@@ -741,11 +739,7 @@ MR_PLAN_GLOB = ".cache/mr-plan-1y-*.json"
 
 
 def load_mr_series() -> tuple[list[dict], dict[str, float], str | None]:
-    """MR 의 **오늘 밴드 상태**와 그것이 함의하는 **다리별 DV01**.
-
-    ★상태는 **25계열 전부**, DV01 은 **거래하는 아홉만**이다 [OWNER 2026-12-09] —
-    거래도 북 손익도 없는 계열이 DV01 을 보태면 한도·여력이 거래하지 않는 자리를
-    재게 된다. 까닭은 `app/mr.py::TRADED_KINDS` 머리에.
+    """MR 25계열의 **오늘 밴드 상태**와 그것이 함의하는 **다리별 DV01**.
 
     ## MR 내부는 한 글자도 안 바꾼다 — **읽기만 한다**
 
@@ -788,13 +782,8 @@ def load_mr_series() -> tuple[list[dict], dict[str, float], str | None]:
         hold = 1.0 if st == "below" else (-1.0 if st == "above" else 0.0)
         state = ("held" if hold else
                  ("waiting" if str(st).startswith("reentry") else "none"))
-        #: ★`bars` 는 **스물다섯 전부**(화면이 커브를 통째로 읽는 자리다).
-        #:  `legs` 는 **거래하는 아홉만** — 거래도 북 손익도 없는 계열이 DV01 을
-        #:  보태면 한도·여력이 거래하지 않는 자리를 재게 된다 [OWNER 2026-12-09].
-        #:  근거는 `app/mr.py::TRADED_KINDS` 머리에.
-        bars.append({"series": sid, "z": float(pay.get("z") or 0.0), "state": state,
-                     "traded": mr_mod.is_traded(kind)})
-        if hold and mr_mod.is_traded(kind):
+        bars.append({"series": sid, "z": float(pay.get("z") or 0.0), "state": state})
+        if hold:
             for leg, v in mr_leg_dv01(sid, kind, hold).items():
                 legs[leg] = legs.get(leg, 0.0) + v
     bars.sort(key=lambda b: b["series"])
@@ -809,22 +798,6 @@ def mr_tenor_legs(unit_legs: dict[str, float], mr_dv01: float) -> list[dict]:
 
     척도: 스프레드는 순0 이라 한쪽 다리의 크기가 곧 그 블록의 DV01 이다.
     그래서 `Σ|다리| = 2 x (MR 이 쥔 DV01)` 이 되게 맞춘다.
-
-    ## ★바구니는 **총량(gross)** 으로 더한다 [OWNER 2026-12-10]
-
-    종전에는 테너 바구니를 **서명합**으로 모았다. 그런데 위 줄이 이미
-    `Σ|다리| = 2 x DV01` 이라 적고 있어서 **함수 안에 모순**이 있었고, 그
-    모순이 MR 을 BSS 로 좁히는 순간 드러났다: BSS 한 건의 다리는 **같은
-    테너의 반대 방향 둘**(`IRS:2Y −1e6` · `KTB:2Y +1e6`)이라 서명합이
-    **정확히 0** 이 되고, 다리가 **하나도 안 실렸다**. 그러면 테너 다리
-    한도가 원리상 영영 안 걸리고 그것을 지키던 검사가 공허해진다.
-
-    ⇒ **BSS 의 위험은 두 다리 «사이의 스프레드»** 이고, 아웃라이트 테너
-      순노출이 아니다 [OWNER]. 한도가 재야 하는 양은 **쥔 다리의 크기**다.
-      그래서 `abs(v)` 로 모은다 — 상쇄시키지 않는다.
-
-    한도 **값은 한 자도 안 바꿨다**(`bp.MR_LEG_DV01_LIMIT`). 바뀐 것은
-    「무엇을 그 한도에 견주나」 하나다.
     """
     gross_unit = sum(abs(v) for v in unit_legs.values())
     if gross_unit <= 0 or mr_dv01 <= 0:
@@ -833,7 +806,7 @@ def mr_tenor_legs(unit_legs: dict[str, float], mr_dv01: float) -> list[dict]:
     by_tenor: dict[str, float] = {}
     for leg, v in unit_legs.items():
         tenor = leg.split(":", 1)[1] if ":" in leg else leg
-        by_tenor[tenor] = by_tenor.get(tenor, 0.0) + abs(v) * f
+        by_tenor[tenor] = by_tenor.get(tenor, 0.0) + v * f
     # ★0 인 다리는 안 싣는다 — 한 칸을 먹으면서 말하는 것이 없다(실측: 3Y 가
     #  0.00억으로 서서 결합 북의 한도 패널이 59px 넘쳤다).
     return [{"tenor": t, "dv01": round(v, 0), "limit": bp.MR_LEG_DV01_LIMIT}
