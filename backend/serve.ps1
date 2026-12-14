@@ -41,7 +41,15 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 # 이 :8299 를 가리킨다).
 $logName = if ($Port -eq 8200) { "backend.log" } else { "backend-$Port.log" }
 $log = Join-Path (Split-Path -Parent $root) $logName
-$python = "C:\Users\infomax\Miniconda3\python.exe"
+# 파이썬은 **환경에서 찾는다** — 여기 글자로 박으면 그 PC 에서만 돈다.
+#   1) $env:SAURON_PYTHON 이 있으면 그것 (가상환경·특정 배포판을 쓰는 사람용)
+#   2) 없으면 PATH 의 python
+# 둘 다 없으면 **이름을 대며** 멈춘다 — 조용히 다른 파이썬으로 도는 것보다 낫다.
+$python = $env:SAURON_PYTHON
+if (-not $python) { $python = (Get-Command python -ErrorAction SilentlyContinue).Source }
+if (-not $python) {
+  throw "python 을 못 찾았습니다. PATH 에 넣거나 $env:SAURON_PYTHON 에 경로를 적으세요."
+}
 
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
   Write-Host ":$Port already serving — nothing to do"
