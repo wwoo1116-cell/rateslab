@@ -61,7 +61,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import momentum as mo                                  # noqa: E402
 
 PROJECTS = Path(r"C:\Users\infomax\Desktop\Assistant\Project")
-THEMES_CSV = Path(mo.THEMES_CSV).resolve()
+#: 테마 입력. **레인의 `out/` 을 읽는다 — `app/momentum.py` 의 리포 안 사본이 아니다**
+#: [OWNER 2026-12-02 · INPUT-FIX 1b].
+#:
+#: ★★★ **왜 바뀌었나.** 이름이 같은 파일이 **둘**이었고 서로를 못 보고 있었다:
+#:     읽던 것   `02_apps/sauron-v2/backend/data/macro_themes_daily.csv`  마지막 행 **2026-09-07**
+#:     갱신되던 것 `03_data/krw-macro-vintage/out/macro_themes_daily.csv`  2026-12-01
+#:   `dump_sleeve_inputs.py` 가 매일 뒤쪽을 채우고 `themesAsOf: 2026-12-01` 이라 적었고
+#:   `check_freshness` 도 뒤쪽을 보고 **current** 라 했다. 그런데 **등록 신호는 앞쪽을
+#:   읽었다** ⇒ `signals()` 의 IRS 달력 전일 이월이 **60봉(2026-09-08~12-01)** 을 덮어
+#:   화면에 매일 신호가 떴다. 리포 안 사본을 **쓰는 자는 어디에도 없다**(워크트리 20개 전수).
+#:
+#: ⚠ **과거를 다시 쓰지 않는다 — 재 봤다.** 겹치는 2,878일을 열마다 대사하면 레벨·z 에서
+#:   384칸이 갈리지만(최대 `ktb_10y` 1.8e-02, 2026-09-07 한 날에 몰린다), **등록 신호로
+#:   옮기면 네 테마 2,388봉에서 부호가 갈리는 날이 0일**이다
+#:   (`01_research/muninn-rx/compare_theme_signals.py`). 즉 이 한 줄은 **등록된 포지션을
+#:   한 칸도 바꾸지 않고**, 2026-09-08 뒤가 이월을 멈추고 실제 값을 받는 것만 달라진다.
+#:
+#: ⚠ `app/momentum.py::THEMES_CSV` 는 **안 건드렸다.** 그 면은 09-08 등록을 비추는
+#:   거울이라(그 파일 머리의 「여기 수치를 새 정의로 갈면 안 된다」) 동결 스냅샷을
+#:   그대로 읽는 쪽이 맞다. 슬리브만 신선한 원천으로 옮긴다.
+#:
+#: ⚠ 환경변수로 덮을 수 있게 둔 까닭은 **시험** 이다(`crs_evaluate.LANE` 과 같은 규율) —
+#:   두 원천을 나란히 돌려 부호를 대사하는 시험이 이 손잡이를 쓴다.
+THEMES_CSV = Path(os.environ.get(
+    "KRW_MACRO_THEMES_CSV",
+    PROJECTS / "data" / "krw-macro-vintage" / "out" / "macro_themes_daily.csv"))
+#: 09-08 등록 거울이 읽는 리포 안 사본 — **얼어 있는 것이 설계다**. 시험이 대사에 쓴다.
+THEMES_CSV_FROZEN = Path(mo.THEMES_CSV).resolve()
 RATES_CSV = PROJECTS / "data" / "ktb-supply" / "out" / "ecos_daily_rates.csv"
 #: 경기순환을 한은 **전망치**로 세운 계열 [2026-09-14].
 #: 만드는 곳은 `Projects\data\krw-macro-vintage\src\build_cycle_bok.py` 다.
