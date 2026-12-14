@@ -72,7 +72,25 @@ const GATES = [
 const SAURON_URL = process.env.SAURON_URL || 'http://localhost:3200';
 const CDP_PORT = String(process.env.CDP_PORT || 9222);
 const API_PORT = String(process.env.SAURON_API_PORT || 8200);
-const GATE_ENV = { ...process.env, SAURON_URL, CDP_PORT, SAURON_API_PORT: API_PORT };
+/* ★`playwright` 는 `SAURON_URL` 을 **안 본다** — `playwright.config.ts` 가 읽는
+   이름은 `SAURON_E2E_URL` 이고, 없으면 제 기본값 `http://127.0.0.1:3200` 으로
+   간다. 그래서 위 블록이 주소를 명시해 넘겨도 **e2e 만 딴 데를 쟀다**.
+
+   실측 2026-12-14: 그 포트에 아무도 없어서 e2e 가 **7건 실패**로 빨개졌는데,
+   그건 화면 결함이 아니라 「아무 데도 안 붙었다」였다. :3200 에 남의 서버가
+   떠 있었으면 **빨강 대신 남의 초록**을 받았을 것이다 — 이 파일 머리가 말하는
+   「가장 비싼 거짓말」이 e2e 에만 그대로 남아 있었다.
+
+   ⇒ 주소는 **한 번 고르고** 두 이름으로 같이 넘긴다. 셸에서 `SAURON_E2E_URL` 을
+     따로 준 사람이 있으면 그 뜻을 존중해 **그것이 이긴다**. */
+const E2E_URL = process.env.SAURON_E2E_URL || SAURON_URL;
+const GATE_ENV = {
+  ...process.env,
+  SAURON_URL,
+  SAURON_E2E_URL: E2E_URL,
+  CDP_PORT,
+  SAURON_API_PORT: API_PORT,
+};
 
 async function browserBuild() {
   try {
@@ -105,6 +123,9 @@ const rows = [];
 
 console.log(`${'='.repeat(72)}\n== 무엇을 재나\n${'='.repeat(72)}`);
 console.log(`  프런트   ${SAURON_URL}`);
+/* e2e 는 제 이름으로 주소를 받는다 — 머리에 **따로** 적는다. 한 줄로 합치면
+   둘이 갈린 날(그 날이 있었다) 화면에 그 사실이 안 남는다. */
+console.log(`  e2e      ${E2E_URL}${E2E_URL === SAURON_URL ? '' : '  ← 프런트와 다름'}`);
 console.log(`  백엔드   :${API_PORT}  ${await serverCommit()}`);
 console.log(`  브라우저 :${CDP_PORT}  ${await browserBuild()}`);
 console.log(`  관문     ${want.map((g) => g.id).join(', ')}`);

@@ -127,7 +127,12 @@ describe('설정', () => {
       && f !== '.env.development.local' && f !== '.env.production')).toEqual([]);
   });
 
-  it('.env.production 은 **생산 값만** 담는다 — 개발 출처가 없다', () => {
+  /* ★이 파일은 **공개 스냅샷에 안 담긴다** — 생산 Funnel 주소를 들고 있어서다.
+   * 전에는 그 트리에서 이 시험이 `ENOENT` 로 **빨개졌는데**, 그건 「검사가 뭘
+   * 잡았다」가 아니라 「잴 것이 없다」였다. 둘을 섞지 않는다: 파일이 없으면
+   * **까닭을 말하며 건너뛴다**. 데스크에는 파일이 있으므로 명제는 그대로 돈다. */
+  it.skipIf(!existsSync(path.join(ROOT, '.env.production')))(
+    '.env.production 은 **생산 값만** 담는다 — 개발 출처가 없다', () => {
     const text = read('.env.production');
     /* 이 파일이 있다면 깃발과 백엔드 주소를 **둘 다** 들고 있어야 한다.
        하나만 있으면 Preview 가 반쪽으로 선다(주소가 없으면 `apiBase` 가 던지고,

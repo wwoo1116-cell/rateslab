@@ -28,7 +28,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '@coinbase/cds-web';
 
-import live from './lab-credit-dts.live.json';
+import nodeFs from 'node:fs';
+import nodePath from 'node:path';
+
+/* ★ 이 픽스처는 **라이브 응답**이라 공개 트리에 안 담긴다(데스크 크레딧 자료).
+ * 정적 `import` 면 파일이 없을 때 **수집이 죽어** 이 파일의 시험 전부가 사라진다 —
+ * 「빨강」도 아니고 「없음」이 된다. 그래서 런타임에 읽고, 없으면 **까닭을 말하며
+ * 건너뛴다**. 있으면 명제는 한 자도 안 바뀐다. */
+const LIVE_PATH = nodePath.join(import.meta.dirname, 'lab-credit-dts.live.json');
+const LIVE_PRESENT = nodeFs.existsSync(LIVE_PATH);
+if (!LIVE_PRESENT) {
+  console.warn(
+    '[lab-credit-dts] guards/lab-credit-dts.live.json 이 없어 이 파일의 시험을 '
+    + '건너뜁니다. 그 픽스처는 **데스크 크레딧의 라이브 응답**이라 공개 트리에 '
+    + '담기지 않습니다 — 사내망에서 `GET /api/lab/creditdts` 의 응답을 그 이름으로 '
+    + '저장하면 그대로 돕니다.',
+  );
+}
+const describeLive = describe.skipIf(!LIVE_PRESENT);
+const live = (LIVE_PRESENT
+  ? JSON.parse(nodeFs.readFileSync(LIVE_PATH, 'utf8'))
+  : { items: [] }) as never;
 import { CreditDtsPage } from '../src/lab/creditdts/CreditDtsPage';
 import { sauronTheme } from '../src/theme/sauronTheme';
 
@@ -68,7 +88,7 @@ async function mount() {
   return u;
 }
 
-describe('산 응답으로 화면이 선다', () => {
+describeLive('산 응답으로 화면이 선다', () => {
   it('머리가 서버가 적어 준 말을 옮긴다 — 화면이 근거를 지어내지 않는다', async () => {
     await mount();
     expect(screen.getByText(new RegExp(`민평 ${live.asof}`))).toBeTruthy();
@@ -123,7 +143,7 @@ describe('산 응답으로 화면이 선다', () => {
   });
 });
 
-describe('화살표가 정말 커서를 옮긴다', () => {
+describeLive('화살표가 정말 커서를 옮긴다', () => {
   it('↓ 는 **순위**를 한 칸 내린다 — 1등에서 2등으로', async () => {
     const { container } = await mount();
     const plot = screen.getByRole('application');
@@ -196,7 +216,7 @@ describe('화살표가 정말 커서를 옮긴다', () => {
   });
 });
 
-describe('백엔드가 없으면 그 사실을 말한다', () => {
+describeLive('백엔드가 없으면 그 사실을 말한다', () => {
   it('404 는 「백엔드가 필요한 화면」으로 바뀐다 — 파싱 오류가 아니라', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })));
     rtl(<CreditDtsPage />);

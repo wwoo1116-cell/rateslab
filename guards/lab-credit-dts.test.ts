@@ -44,7 +44,27 @@ import {
   spearman,
   xScaleNote,
 } from '../src/lab/creditdts/quadrant';
-import LIVE from './lab-credit-dts.live.json';
+import nodeFs from 'node:fs';
+import nodePath from 'node:path';
+
+/* ★ 이 픽스처는 **라이브 응답**이라 공개 트리에 안 담긴다(데스크 크레딧 자료).
+ * 정적 `import` 면 파일이 없을 때 **수집이 죽어** 이 파일의 시험 전부가 사라진다 —
+ * 「빨강」도 아니고 「없음」이 된다. 그래서 런타임에 읽고, 없으면 **까닭을 말하며
+ * 건너뛴다**. 있으면 명제는 한 자도 안 바뀐다. */
+const LIVE_PATH = nodePath.join(import.meta.dirname, 'lab-credit-dts.live.json');
+const LIVE_PRESENT = nodeFs.existsSync(LIVE_PATH);
+if (!LIVE_PRESENT) {
+  console.warn(
+    '[lab-credit-dts] guards/lab-credit-dts.live.json 이 없어 이 파일의 시험을 '
+    + '건너뜁니다. 그 픽스처는 **데스크 크레딧의 라이브 응답**이라 공개 트리에 '
+    + '담기지 않습니다 — 사내망에서 `GET /api/lab/creditdts` 의 응답을 그 이름으로 '
+    + '저장하면 그대로 돕니다.',
+  );
+}
+const describeLive = describe.skipIf(!LIVE_PRESENT);
+const LIVE = (LIVE_PRESENT
+  ? JSON.parse(nodeFs.readFileSync(LIVE_PATH, 'utf8'))
+  : { items: [] }) as never;
 import type { CreditDtsItem } from '../src/lab/creditdts/api';
 import { DEFAULT_LAB, LAB_ITEMS, isLabId, resolveLab } from '../src/ui/nav';
 
@@ -69,7 +89,7 @@ function item(over: Partial<CreditDtsItem> & { seriesId: string }): CreditDtsIte
   };
 }
 
-describe('사분면 — 세로가 점수고 가로가 캐리다', () => {
+describeLive('사분면 — 세로가 점수고 가로가 캐리다', () => {
   it('z 가 큰 칸이 **위**에 선다 — 세로 위치가 곧 순위다', () => {
     const cheap = item({ seriesId: 'A', nowBp: 40, z: 0.30 });
     const rich = item({ seriesId: 'B', nowBp: 40, z: -0.20 });
@@ -120,7 +140,7 @@ describe('사분면 — 세로가 점수고 가로가 캐리다', () => {
   });
 });
 
-describe('경계선 둘 — 가로는 중앙값, 세로는 0', () => {
+describeLive('경계선 둘 — 가로는 중앙값, 세로는 0', () => {
   it('중앙값은 **짝수면 두 가운데의 평균**이다 — 제품 사분면과 같은 규약', () => {
     /* `sorted[floor(n/2)]` 로 적으면 30 이 나온다. 같은 일을 두 문법으로 하면
        셋째가 생기는 날 어느 쪽을 따를지가 취향 문제가 된다. */
@@ -206,7 +226,7 @@ describe('경계선 둘 — 가로는 중앙값, 세로는 0', () => {
   });
 });
 
-describe('네 구역 — 「좁은데 싸다」가 이 화면이 찾는 것이다', () => {
+describeLive('네 구역 — 「좁은데 싸다」가 이 화면이 찾는 것이다', () => {
   it('구역마다 하나씩 센다', () => {
     const its = [
       item({ seriesId: 'A', nowBp: 10, z: 0.3 }),   // 좁고 싸다 = 순수 RV
@@ -229,7 +249,7 @@ describe('네 구역 — 「좁은데 싸다」가 이 화면이 찾는 것이�
   });
 });
 
-describe('순위상관 — 이 수리의 증거를 화면이 직접 말한다', () => {
+describeLive('순위상관 — 이 수리의 증거를 화면이 직접 말한다', () => {
   it('완전 동순위와 완전 역순위를 제대로 낸다', () => {
     const asc = [1, 2, 3, 4, 5, 6, 7, 8];
     expect(spearman(asc, asc)).toBeCloseTo(1, 10);
@@ -264,7 +284,7 @@ describe('순위상관 — 이 수리의 증거를 화면이 직접 말한다', 
   });
 });
 
-describe('화면 — 산술을 다시 세지 않고 서식을 다시 적지 않는다', () => {
+describeLive('화면 — 산술을 다시 세지 않고 서식을 다시 적지 않는다', () => {
   const src = read(PAGE);
 
   it('검사할 소스를 실제로 찾았다', () => {
@@ -304,7 +324,7 @@ describe('화면 — 산술을 다시 세지 않고 서식을 다시 적지 않�
   });
 });
 
-describe('화면 — 그림 축은 키보드로 쓸 수 있다 (CLAUDE.md 1·6·7)', () => {
+describeLive('화면 — 그림 축은 키보드로 쓸 수 있다 (CLAUDE.md 1·6·7)', () => {
   const src = read(PAGE);
 
   it('네 개가 한 벌이다 — role · tabIndex · onKeyDown · 화살표 라벨', () => {
@@ -345,7 +365,7 @@ describe('화면 — 그림 축은 키보드로 쓸 수 있다 (CLAUDE.md 1·6·
   });
 });
 
-describe('세입자로 **등록돼** 있다 — 안 걸린 화면은 없는 화면이다', () => {
+describeLive('세입자로 **등록돼** 있다 — 안 걸린 화면은 없는 화면이다', () => {
   it('Lab 목록에 서고 라벨·설명·글리프를 다 든다', () => {
     const it_ = LAB_ITEMS.find((x) => x.id === 'creditdts');
     expect(it_, 'LAB_ITEMS 에 없어요 — 메가 패널에 안 뜹니다').toBeTruthy();
