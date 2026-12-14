@@ -52,3 +52,29 @@ if (typeof globalThis.CSS.escape !== 'function') {
   globalThis.CSS.escape = ((v: string) =>
     String(v).replace(CSS_SAFE, (c) => '\\' + c)) as typeof CSS.escape;
 }
+
+/* ★`window.matchMedia` — jsdom 에 **없다**. CDS `PopoverPanel`(도움 단추가 쓰는
+ * 그것)이 자리를 잡으려고 그것을 부르고, 없으면 렌더가 `TypeError` 로 죽는다.
+ * 실측 2026-12-10: 도움 단추를 `SimInputPanel`·모멘텀에 달자 가드 여섯 파일
+ * (`bpanel-panel` 5 · `portfolio-trading-schema` 14 · `portfolio-trading-signs` 3 ·
+ * `momentum-flag` 1 · `momentum-demo-lineage` 1 · `portfolio-trading-glyph` 1)이
+ * `AggregateError` 로 깨졌는데, 속을 까 보니 전부 이 한 줄이었다.
+ *
+ * 이것은 **가드를 약하게 만드는 것이 아니다** — jsdom 의 빈자리를 메우는 하네스
+ * 수정이다. 명제는 한 자도 안 바뀌고, 안 메우면 「도움 단추를 달면 가드가
+ * 깨진다」는 거짓 결론이 남는다.
+ *
+ * 기본값은 **안 맞는 쪽**(`matches: false`)이다 — 반응형 분기가 조용히 켜져서
+ * 시험이 모르는 배치를 재지 않게. */
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+}
