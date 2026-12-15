@@ -888,9 +888,18 @@ export function PreviewPane({
     return (
       <VStack gap={0} width="100%" flexGrow={fill ? 1 : undefined} minHeight={0}>
         <VStack gap={0.5} paddingX={2} paddingTop={2} paddingBottom={1.5}>
-          <TextLabel1 as="span" color="fgMuted" noWrap>
-            IRS 커브
-          </TextLabel1>
+          {/* ★줄을 고르기 **전**에도 이 카드는 선다(커브 한 장). 그때도 같은
+              카드이므로 도움 단추가 같이 선다 — 열쇠도 같다. 안 달면 「아직
+              아무 줄도 안 고른 사람」이 설명을 못 읽는데, 그 사람이야말로
+              설명이 필요한 사람이다. */}
+          <HStack gap={1} alignItems="center" width="100%" minWidth={0}>
+            <TextLabel1 as="span" color="fgMuted" noWrap>
+              IRS 커브
+            </TextLabel1>
+            <HStack gap={1} alignItems="center" style={{ marginInlineStart: 'auto' }}>
+              <CardHelp id="tab.preview" title="미리보기" />
+            </HStack>
+          </HStack>
           <TextCaption as="span" color="fgMuted" noWrap>
             {curve.asof}
             {curve.prevDate ? ` · 전일 ${curve.prevDate}` : ''}

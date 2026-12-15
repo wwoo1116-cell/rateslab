@@ -41,8 +41,14 @@ const SHORTHAND =
  *
  *  231 → **228** [디자인 감사 2026-10-21]. 히어로 셋이 `TextDisplay3` 에서
  *  `Text font="title1"` 로 바뀌면서 줄었다. 활자 위계 수리(40/400 → 28/600)가
- *  목적이었고 부채 상환은 부수 효과다 — 어느 쪽이든 래칫은 내려 적는다. */
-const CEILING = 228;
+ *  목적이었고 부채 상환은 부수 효과다 — 어느 쪽이든 래칫은 내려 적는다.
+ *
+ *  228 → **215** [2026-12-15]. `설명` 탭을 내리면서 `src/help/HelpPage.tsx`
+ *  가 사라졌고(그 파일이 shorthand 를 썼다), 카드 머리 여럿이 `TextLabel1`
+ *  에서 `ui/CardTitleRow`(= `Text font="label1"`)로 바뀌었다. 둘 다 부수
+ *  효과이지만 래칫은 **내려 적는다** — 안 내리면 그만큼 다시 늘 자리가
+ *  생기고, 그것이 이 자가 막는 것이다. */
+const CEILING = 215;
 
 
 function tsxFiles(dir: string, out: string[] = []): string[] {
