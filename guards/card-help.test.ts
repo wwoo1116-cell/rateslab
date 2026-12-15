@@ -41,21 +41,36 @@ describe('네 칸은 **구조**다 — 비어 있을 수 없다', () => {
     expect(ids.length).toBeGreaterThan(10);
   });
 
-  it.each(ids)('「%s」 의 네 칸이 다 차 있다', (id) => {
+  /* ★`사용 방법` 만 **선택 칸**이다 [OWNER 2026-12-15].
+   *
+   * 까닭: 손잡이가 없는 카드에서는 그 칸에 적을 수 있는 것이 「카드에 적힌
+   * 라벨을 보라」뿐이고, 그 줄은 읽는 사람에게 아무것도 안 주면서 칸만 채운다.
+   * 빈 칸은 패널이 안 그린다(`ui/CardHelp.tsx`).
+   *
+   * ⚠푼 것은 **그 하나뿐**이다 — 나머지 셋은 여전히 비면 빨개지고, `사용
+   * 방법` 도 **있으면** 아래 자가 여전히 동작 동사를 요구한다. 한 칸을 풀어
+   * 준 것이 네 칸 구조 전체를 푼 것으로 읽히지 않도록 여기 적어 둔다. */
+  it.each(ids)('「%s」 의 세 칸이 다 차 있다 — `사용 방법` 은 비워도 된다', (id) => {
     const h = CARD_HELP[id];
-    for (const key of ['what', 'read', 'use', 'note'] as const) {
+    for (const key of ['what', 'read', 'note'] as const) {
       expect(h[key], `${id} 의 \`${key}\` 가 비었어요`).toBeTruthy();
       expect((h[key] as string[]).length, `${id} 의 \`${key}\` 가 비었어요`).toBeGreaterThan(0);
-      for (const line of h[key] as string[]) {
+    }
+    for (const key of ['what', 'read', 'use', 'note'] as const) {
+      for (const line of (h[key] as string[] | undefined) ?? []) {
         expect(line.trim().length, `${id}.${key} 에 빈 줄이 있어요`).toBeGreaterThan(0);
       }
     }
   });
 
-  it.each(ids)('「%s」 의 `사용 방법` 이 **동작**을 적는다', (id) => {
+  it.each(ids)('「%s」 의 `사용 방법` 이 **동작**을 적는다 — 적었다면', (id) => {
     /* 「~하려면 ~하세요」가 지시의 글자다. 적어도 한 줄은 **셋 가운데 하나**로
-       끝나야 한다 — 그 셋이 이 화면에서 실제로 되는 동작 전부다. */
-    const use = CARD_HELP[id].use.join(' ');
+       끝나야 한다 — 그 셋이 이 화면에서 실제로 되는 동작 전부다.
+       ★빈 칸은 건너뛴다(위 절의 그 까닭) — 다만 **적었으면** 여전히 동작이어야
+        한다. 「적을 게 없으면 비워라」이지 「아무 말이나 적어도 된다」가 아니다. */
+    const lines = CARD_HELP[id].use ?? [];
+    if (lines.length === 0) { return; }
+    const use = lines.join(' ');
     expect(use, `${id}.use 에 동작이 없어요 — 「마우스를 올리세요 / 누르세요 / 선택하세요」`)
       .toMatch(/올리세요|누르세요|선택하세요|적으세요|찾으세요|보세요|굴리세요/);
   });
@@ -68,7 +83,7 @@ describe('말투 — 합니다체 하나', () => {
 
   it.each(ids)('「%s」 에 서술형 해요체가 없다', (id) => {
     const h = CARD_HELP[id];
-    const all = [...h.what, ...h.read, ...h.use, ...h.note, ...(h.unconfirmed ?? [])];
+    const all = [...h.what, ...h.read, ...(h.use ?? []), ...h.note, ...(h.unconfirmed ?? [])];
     const bad = all.filter((s) => HAEYO.test(s));
     expect(bad, `${id} 에 해요체가 섞였어요 — 합니다체로 적어 주세요`).toEqual([]);
   });
@@ -101,7 +116,7 @@ describe('개발자 내용은 설명에 **안** 들어간다', () => {
 
   it.each(ids)('「%s」 에 개발자 낱말이 없다', (id) => {
     const h = CARD_HELP[id];
-    const all = [...h.what, ...h.read, ...h.use, ...h.note, ...(h.unconfirmed ?? [])].join(' ');
+    const all = [...h.what, ...h.read, ...(h.use ?? []), ...h.note, ...(h.unconfirmed ?? [])].join(' ');
     const hit = DEV_WORDS.filter((w) => all.includes(w));
     expect(hit, `${id} 에 개발자 낱말이 들어갔어요 — 리뷰 문서로 보내 주세요`).toEqual([]);
   });
@@ -113,7 +128,7 @@ describe('개발자 내용은 설명에 **안** 들어간다', () => {
        이 파일의 글이 아니다). */
     for (const id of ids) {
       const h = CARD_HELP[id];
-      const all = [...h.what, ...h.read, ...h.use, ...h.note].join(' ');
+      const all = [...h.what, ...h.read, ...(h.use ?? []), ...h.note].join(' ');
       expect(all.includes('투자판단'), `${id} 에 고지를 베껴 적었어요`).toBe(false);
     }
   });
