@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { HStack, VStack } from '@coinbase/cds-web/layout';
+import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { TextBody, TextCaption, TextTitle3 } from '@coinbase/cds-web/typography';
 
 import {
@@ -318,12 +318,16 @@ export default function Home() {
 /** 커브 배너 한 줄이 표 위에서 먹는 높이. 아웃라이트 탭에서만 선다. */
 const BANNER_H = 34;
 
-/** 표 카드의 머리 줄이 먹는 높이.
+/** 표 카드의 도움 단추가 카드 오른쪽 위에서 비켜 앉는 자리.
  *
  * 이 카드에는 **제목 줄이 없다** — 무엇의 표인지는 상단 내비의 탭 이름이
- * 말한다. 그래서 도움 단추만 지는 얇은 줄을 낸다. 표에 주는 높이에서 이만큼을
- * 빼지 않으면 그 줄만큼 표가 카드를 넘는다(배너와 같은 셈이다). */
-const TABLE_HEAD_H = 28;
+ * 말한다. 처음에는 단추만 지는 28px 짜리 줄을 내고 표 높이에서 그만큼을 뺐다.
+ * ★그러자 `viewport911` 이 **아홉 화면에서 28px 씩 더 빨개졌다**(실측: 아웃라이트
+ *  의 표 상자 678 → 650, 넘침 340 → 368). 이 표는 긴 목록이라 제 안에서 구르는
+ *  것이 설계인데, 상자를 줄이면 그 넘침이 그대로 커진다.
+ * 그래서 줄을 걷고 **띄워서** 얹는다 — 자리를 안 먹으므로 표는 고치기 전과
+ * **똑같은 높이**를 받는다(실측으로 되돌아온 것을 확인했다). */
+const TABLE_HELP_INSET = { position: 'absolute', top: 2, right: 6, zIndex: 2 } as const;
 
 /* 미리보기 카드의 차트 높이는 **여기서 안 정한다.**
  *
@@ -814,16 +818,16 @@ const TABLE_HEAD_H = 28;
                   flexShrink={1}
                   maxWidth={980}
                   minHeight={0}
+                  style={{ position: 'relative' }}
                 >
                   {/* 커브 전체가 한쪽 끝에 몰렸을 때만 나타나는 한 줄 (§I).
                       아웃라이트 탭에서만 — 판정 입력이 아웃라이트 커브뿐이라,
                       국고·크레딧 표 위에 띄우면 그 표에 대한 말로 읽힌다.
                       카드 안에 두는 것도 규칙이다: 방향색은 카드 위에서만
                       4.5:1 을 넘는다 (DESIGN §3.2). */}
-                  <HStack width="100%" paddingX={2} justifyContent="flex-end"
-                    alignItems="center" style={{ height: TABLE_HEAD_H }}>
+                  <Box style={TABLE_HELP_INSET}>
                     <CardHelp id="tab.table" title="종목 표" />
-                  </HStack>
+                  </Box>
                   {group === 'outright' ? <CurveBanner banner={data.summary.curveBanner} /> : null}
                   {/* 표와 미리보기는 **각자** 경계를 진다. 한 경계로 묶으면 미리보기
                       한 줄의 결함이 표까지 지우고, 그러면 화면이 무엇이 고장났는지
@@ -841,7 +845,7 @@ const TABLE_HEAD_H = 28;
                     levelHeaderTitle={levelHeadTitle(fresh.asof)}
                     /* 카드가 준 높이에서 배너 한 줄을 뺀다 — 배너는 아웃라이트
                        탭에서만 서고, 안 빼면 그 탭에서만 표가 카드를 넘는다. */
-                    height={tableH - TABLE_HEAD_H - (group === 'outright' ? BANNER_H : 0)}
+                    height={tableH - (group === 'outright' ? BANNER_H : 0)}
                   />
                   </ErrorBoundary>
                 </VStack>

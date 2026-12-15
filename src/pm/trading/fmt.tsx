@@ -249,9 +249,15 @@ export function CardHead({
         <Text font="label1" as="h3" noWrap title={help || undefined}>{title}</Text>
         {aside ? <HStack gap={1} alignItems="center"
           style={{ marginInlineStart: 'auto' }}>{aside}</HStack> : null}
+        {/* ★세로 여백을 **음수로** 준다. 단추는 24px 이고 제목 줄은 20px 이라
+            그냥 두면 머리가 4px 자란다 — 실측으로 `Portfolio · 시뮬레이션` 의
+            바닥 여유가 11px → 7px 로 얇아져 문턱(8px)을 깼다. 단추는 투명
+            아이콘이라 2px 씩 넘쳐도 안 보이고, 머리는 제 높이를 지킨다. */}
         {helpId ? (
           <HStack gap={1} alignItems="center"
-            style={aside ? undefined : { marginInlineStart: 'auto' }}>
+            style={aside
+              ? { marginBlock: -2 }
+              : { marginInlineStart: 'auto', marginBlock: -2 }}>
             <CardHelp id={helpId} title={title} extra={helpExtra} />
           </HStack>
         ) : null}
