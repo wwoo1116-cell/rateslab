@@ -705,19 +705,19 @@ const MAIN_SCREEN: Record<string, CardExplain> = {
   'main.outright': {
     what: ['고정금리의 절대 수준을 주요 종목만 추려 보여줍니다.'],
     read: ['「수준」은 그 날짜의 종가이고 단위는 %입니다.'],
-    note: ['주요 종목만 섭니다 — 전체 목록은 `Backtest` 의 종목군에 있습니다.'],
+    note: ['주요 종목만 섭니다.'],
   },
 
   'main.spread': {
     what: ['두 만기의 금리 차를 주요 조합만 추려 보여줍니다.'],
     read: ['값은 두 만기의 차이고 단위는 bp 입니다.'],
-    note: ['주요 조합만 섭니다 — 전체 목록은 `Backtest` 의 종목군에 있습니다.'],
+    note: ['주요 조합만 섭니다.'],
   },
 
   'main.forward': {
     what: ['미래 시점에서 시작하는 금리를 주요 조합만 추려 보여줍니다.'],
     read: ['값은 금리이고 단위는 %입니다.'],
-    note: ['주요 조합만 섭니다 — 전체 목록은 `Backtest` 의 종목군에 있습니다.'],
+    note: ['주요 조합만 섭니다.'],
   },
 
   'tab.table': {
