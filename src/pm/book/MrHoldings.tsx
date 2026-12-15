@@ -196,7 +196,7 @@ function ZBarChart({ zBars, entryZ, height }: {
      Momentum 쪽과 달리 여기 25계열의 z 는 표에 없다(표는 보유 다섯 줄뿐) —
      그냥 숨기면 읽는 기계에게 그 자료가 **사라진다**. CLAUDE.md 규칙 7 의
      「그림의 변화는 소리가 안 난다 → `.sr-a11y-only` 가 진다」가 이 자리다. */
-  const summary = `MR 25계열 현재 z — 보유 ${zBars.filter((b) => b.state === 'held').length}건 · `
+  const summary = `MR 25계열 현재 z · 보유 ${zBars.filter((b) => b.state === 'held').length}건 · `
         + `대기 ${zBars.filter((b) => b.state === 'waiting').length}건 · `
         + `없음 ${zBars.filter((b) => b.state === 'none').length}건, 진입선 ±${signed(entryZ)}`;
 
@@ -297,7 +297,7 @@ export function MrHoldings({ mr, bodyH, decisionLine }: {
 
       <VStack gap={0.5} style={{ flexShrink: 0, height: chartH }}>
         <HStack alignItems="baseline" justifyContent="space-between" style={{ flexShrink: 0 }}>
-          <Text font="legal" as="span" color="fgMuted">{`현재 z — ${mr.zBars.length}계열`}</Text>
+          <Text font="legal" as="span" color="fgMuted">{`현재 z · ${mr.zBars.length}계열`}</Text>
           <Legend />
         </HStack>
         {/* 범례 줄·각주 줄(각 noteH)과 그 사이 gap 둘(`gap={0.5}`≈4px)을 빼고

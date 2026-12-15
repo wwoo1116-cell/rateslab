@@ -8,10 +8,11 @@
  * (`CombinedView`·`StrategyView`)은 순수하다 — 적재물을 프롭으로 받기만 한다.
  * 그 가름 덕분에 화면을 모형으로 먼저 세우고 엔진을 나중에 붙일 수 있었다.
  *
- * ## 시뮬레이션은 **오늘 것 그대로**다 [OWNER 2026-12-04]
+ * ## 시뮬레이션 칸은 **안내문 한 줄**이다 [OWNER 2026-12-15]
  *
- * 그 칸은 기존 `src/pm/trading/SimulationView` 를 **한 자도 안 고치고** 띄운다.
- * `/api/pf-sim/*` 도 그 엔진도 안 건드린다 — 범위에서 빠졌다(DECISIONS D-11).
+ * 탭은 탭 줄에 그대로 있고 몸통만 비었다. 앞 판은 `src/pm/trading/SimulationView`
+ * 를 한 자도 안 고치고 띄웠고(OWNER 2026-12-04), 그 파일도 `/api/pf-sim/*` 도
+ * 엔진도 **지금 그대로 있다**. 끈 자리는 아래 `tab === 'sim'` 갈래 하나뿐이다.
  *
  * ## 창이 안 구른다
  *
@@ -27,7 +28,9 @@ import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Text } from '@coinbase/cds-web/typography';
 
 import { SIM_READY } from '@/pm/trading/data';
-import { SimulationView } from '@/pm/trading/SimulationView';
+/* 시뮬 화면은 **안 부른다** [OWNER 2026-12-15]. 파일과 엔진은 그대로 있고,
+   되살릴 때 쓰는 줄은 이것이다:
+     import { SimulationView } from '@/pm/trading/SimulationView'; */
 /* 기다림과 실패는 **집 부품**이 진다 — `ui/DataState`. 새로 만들지 않는 까닭은
    그 파일 머리에 적혀 있다: 실패는 기다림과 다르게 생겨야 하고, 되돌림은
    「새로 고치세요」가 아니라 **버튼**이어야 한다. (CDS `Spinner` 는 deprecated 라
@@ -49,9 +52,9 @@ export type BookTab = 'combined' | StrategyKey | 'sim';
  *  머리, 잰 곳은 `guards/portfolio-trading-killswitch.test.tsx`). */
 const ALL_TABS: { value: BookTab; label: string; title: string }[] = [
   { value: 'combined', label: 'Backtest', title: '세 신호를 한 북으로 섞은 결과' },
-  { value: 'rv', label: 'RV', title: '상대가치 — 크레딧 싼 칸 매수 + IRS 헤지' },
-  { value: 'mr', label: 'MR', title: '평균회귀 — 25계열 (내부 규칙 불변)' },
-  { value: 'momentum', label: 'Momentum', title: '추세 + 매크로 — IRS 3Y/10Y' },
+  { value: 'rv', label: 'RV', title: '상대가치 · 크레딧 싼 칸 매수 + IRS 헤지' },
+  { value: 'mr', label: 'MR', title: '평균회귀 · 25계열 (내부 규칙 불변)' },
+  { value: 'momentum', label: 'Momentum', title: '추세 + 매크로 · IRS 3Y/10Y' },
   { value: 'sim', label: '시뮬레이션', title: '시나리오마다 경로 하나를 앞으로 돌린 결과' },
 ];
 
@@ -111,9 +114,18 @@ export function BookTabs() {
       </HStack>
       <div ref={bodyRef} style={{ width: '100%', minWidth: 0 }}>
         {height == null ? null : tab === 'sim' ? (
-          /* 기존 화면은 제 높이를 스스로 쓴다. 5px 쯤 넘칠 때가 있어
-             (실측 763 vs 768) `hidden` 으로 두면 그만큼 잘린다 — 구르게 둔다. */
-          <div style={{ height, overflowY: 'auto', overflowX: 'hidden' }}><SimulationView /></div>
+          /* 시뮬레이션 칸은 **안내문 한 줄**이다 [OWNER 2026-12-15]. 탭은 탭 줄에
+             그대로 두고 몸통만 비운다.
+             되살리는 자리는 **이 갈래 하나**다. 아래 Box 를
+             `<div style={{ height, overflowY: 'auto', overflowX: 'hidden' }}>`
+             `<SimulationView /></div>` 로 되돌리면 오늘의 화면이 그대로 돌아온다.
+             엔진도 `/api/pf-sim/*` 도 `src/pm/trading/` 도 한 자 안 건드렸다.
+             되살릴 때 같이 넣을 임포트 줄은 이 파일 머리에 적어 두었다. */
+          <Box style={{ height }} alignItems="center" justifyContent="center">
+            <Text as="p" font="body" color="fgMuted">
+              포트폴리오 시뮬레이션은 준비 중이에요.
+            </Text>
+          </Box>
         ) : tab === 'combined' ? (
           <CombinedPane height={height} cost={cost} onCost={setCost} onSpan={setSpan}
             range={range} />

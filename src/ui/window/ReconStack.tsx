@@ -450,8 +450,8 @@ export function ReconStack({
                   onClick={() => setOrder(order === 'asc' ? 'desc' : 'asc')}
                   title={
                     order === 'asc'
-                      ? '오래된 날짜부터 — 누르면 최신부터'
-                      : '최신 날짜부터 — 누르면 오래된 것부터'
+                      ? '오래된 날짜부터 · 누르면 최신부터'
+                      : '최신 날짜부터 · 누르면 오래된 것부터'
                   }
                 >
                   날짜{order === 'asc' ? ' ↑' : ' ↓'}

@@ -157,7 +157,7 @@ export function LiveIrsPage() {
       {rows.length === 0 ? (
         /* 라이브가 안 설 때 — 빈 그림을 그리지 않는다. 사유는 위 줄이 이미 말했다. */
         <Text font="body" as="p" color="fgMuted">
-          지금 값이 없어요 — 위 사유를 보세요.
+          지금 값이 없어요. 위 사유를 보세요.
         </Text>
       ) : (
         <HStack gap={2} alignItems="stretch" width="100%" flexGrow={1} minHeight={0}>
@@ -165,7 +165,7 @@ export function LiveIrsPage() {
           <VStack className="sr-card" flexGrow={1} flexShrink={1} minWidth={420} minHeight={0}>
             <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}>
               <Text font="label1" as="h2" noWrap>
-                IRS 커브 — 지금과 종가
+                IRS 커브 · 지금과 종가
               </Text>
               <Text font="legal" as="span" color="fgMuted" noWrap>
                 진한 선이 지금({board.liveAsof ?? '—'}) · 흐린 선이 종가(
@@ -200,7 +200,7 @@ export function LiveIrsPage() {
           >
             <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}>
               <Text font="label1" as="h2" noWrap>
-                만기별 — 일중 이동
+                만기별 · 일중 이동
               </Text>
               <Text font="legal" as="span" color="fgMuted" noWrap>
                 일중 = 지금 − 종가

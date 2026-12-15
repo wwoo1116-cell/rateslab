@@ -53,7 +53,7 @@ describe('채권 다리의 금리 칸은 읽기 전용이다 — 입력칸이면
   it('bond 다리는 NumField 대신 텍스트로 선다', () => {
     const s = read('src/sim/SimulationPage.tsx');
     expect(s).toMatch(/const bond = isBondLeg\(l\)/);
-    expect(s).toMatch(/민평 수익률 — 표면금리와 할인율이 같아 진입가가 par 예요/);
+    expect(s).toMatch(/민평 수익률 · 표면금리와 할인율이 같아 진입가가 par 예요/);
   });
 
   it('목록이 비면 이유를 적는다 — 민평은 SQL 에만 있다', () => {

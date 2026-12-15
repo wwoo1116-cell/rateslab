@@ -198,7 +198,7 @@ export function IssuanceFace({ span, controls }: { span: Span; controls: ReactNo
         <Text as="p" font="legal" color="fgMuted">
           {got.basis}
           {got.excluded.length > 0
-            ? ` (뺀 것 — ${got.excluded.map((e) => e.label).join(' · ')})`
+            ? ` (뺀 것 · ${got.excluded.map((e) => e.label).join(' · ')})`
             : ''}
         </Text>
       </VStack>
@@ -339,7 +339,7 @@ export function IssuanceFace({ span, controls }: { span: Span; controls: ReactNo
             <ChartReadoutStrip
               date={at.date}
               slots={slots}
-              ariaLabel="만기물별 누적 공급 — 커서가 짚은 날의 값"
+              ariaLabel="만기물별 누적 공급 · 커서가 짚은 날의 값"
             />
           </VStack>
           <VStack paddingX={2} paddingBottom={1} gap={0.5} flexGrow={1} minHeight={0}>
@@ -352,12 +352,12 @@ export function IssuanceFace({ span, controls }: { span: Span; controls: ReactNo
                 syncIndex={cursor?.src === 'day' ? cursor.i : null}
                 hoverLabel={(i) => `${win?.dates[i] ?? ''} · `
                   + (win?.cum ?? []).map((c) => `${c.label} ${jo(c.values[i] ?? 0)}조`).join(', ')}
-                accessibilityLabel={`만기물별 누적 공급 — ${got.series.cum.map((s) => s.label).join(', ')}`}
+                accessibilityLabel={`만기물별 누적 공급 · ${got.series.cum.map((s) => s.label).join(', ')}`}
                 {...stack}
               />
             </Box>
             <HStack alignItems="baseline" justifyContent="space-between" gap={1}>
-              <Text as="span" font="label2">일별 — 발행 합계 (억)</Text>
+              <Text as="span" font="label2">일별 · 발행 합계 (억)</Text>
               <Text as="span" font="legal" color="fgMuted">
                 빨강이 발행, 파랑이 매입이에요
               </Text>

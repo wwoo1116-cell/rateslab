@@ -78,7 +78,7 @@ const PANELS: Panel[] = [
     title: '원/달러',
     unit: '%',
     lines: [{ key: 's', label: '원/달러', color: INK }],
-    note: '논문 칸은 원화 금액이고 이 칸은 퍼센트예요. 같은 것을 다른 자로 재요.',
+    note: '논문 칸은 원화 금액이고 이 칸은 퍼센트예요. 같은 것을 다른 자로 구해요.',
   },
   { id: 'gap', title: 'GDP 갭', unit: '%p', lines: [{ key: 'y_gap', label: 'GDP 갭', color: INK }] },
   {
@@ -121,7 +121,7 @@ const BASIS_TABS = [
 ];
 
 const BASIS_BLURB: Record<string, string> = {
-  policy_q1: '그 분기에만 기준금리를 +25bp 얹고, 그 뒤로는 준칙에 맡겨요 — 논문 Figure 18 의 실험 그대로예요.',
+  policy_q1: '그 분기에만 기준금리를 +25bp 얹고, 그 뒤로는 준칙에 맡겨요. 논문 Figure 18 의 실험 그대로예요.',
   oil: '유가를 +10% 올려요. 유가는 해외 블록마다 산출갭에 음으로 들어가서(식 5), 세계 수요충격처럼 움직여요.',
   us_2q: '미 정책금리를 +100bp 로 두 분기 유지해요. **논문의 미국 실험(+25bp 한 분기)과 다른 실험**이라 참조선을 안 그어요.',
   cpi: 'CPI 를 네 분기 +0.5pp 로 조건 걸어요(필립스 잔차).',
@@ -331,7 +331,7 @@ export function BasisIrf() {
     <VStack gap={1.5} width="100%" {...anchorProps(ANCHORS.model.basisIrf)}>
       <VStack gap={0.5}>
         <Text as="h3" font="label1">
-          기저 충격반응 — 손잡이를 안 거친 날것
+          기저 충격반응 · 설정을 안 거친 날것
         </Text>
         <Text as="p" font="legal" color="fgMuted">
           시나리오를 조립하기 전의 단위 충격 그 자체예요. 세로축은 전부{' '}
@@ -396,9 +396,7 @@ export function BasisIrf() {
           <Text as="h4" font="label2" color="fgMuted" noWrap>
             명목 가계부채
           </Text>
-          <Text as="p" font="legal" color="fgMuted">
-            논문에는 조원 단위로 있는 칸이에요. 여기서는 못 그려요 — 이 모형이 푸는 건
-            <b> 부채와 GDP 의 비율</b>이라(식 44), 잔액 자체는 편차로 존재하지 않아요.
+          <Text as="p" font="legal" color="fgMuted">논문에는 조원 단위로 있는 칸이에요. 이 화면에서는 못 그려요. 이 모형이 푸는 건<b> 부채와 GDP 의 비율</b>이라(식 44), 잔액 자체는 편차로 존재하지 않아요.
             레벨을 지어내는 대신 비워 둬요.
           </Text>
         </VStack>

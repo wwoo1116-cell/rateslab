@@ -44,7 +44,7 @@ export const SECTIONS: Section[] = [
   /* **세입자를 두는 섹션이 됐다** [OWNER 2026-08-24] — 곧 둘째 전략이 들어온다.
      blurb 는 이제 «이 섹션이 무엇을 하는 곳인가» 이고, 지금 보고 있는 전략의
      이름은 `STRATEGY_ITEMS` 가 진다(Lab 이 세입자 이름을 h1 으로 쓰는 그 규칙). */
-  { id: 'strategy', label: 'Strategy', blurb: '상대가치를 재는 화면들.', tab: 'strategy' },
+  { id: 'strategy', label: 'Strategy', blurb: '상대가치를 구하는 화면들.', tab: 'strategy' },
   /* Portfolio — **Strategy 와 같은 위계** [OWNER 2026-09-21 — "Strategy와 동일
    * 위계로 존재하는 Portfolio Management tab을 만들어서 … 매일 PnL을 확인할 수
    * 있게"]. 밑에 두지 않는 이유가 그 지시의 요점이다: Strategy 는 «재는» 자리고
@@ -96,7 +96,7 @@ export const BACKTEST_CATEGORIES: {
   {
     id: 'swap',
     label: '스왑',
-    desc: 'IRS 아웃라이트와 거기서 나오는 스프레드·플라이·포워드',
+    desc: 'IRS 아웃라이트와 그 금리에서 나오는 스프레드·플라이·포워드',
     groups: ['outright', 'spread', 'fly', 'forward', 'vol'],
   },
   /* 항목 둘이 **별개 표 탭**인 것이 v1 규칙이다(v1 tabs.ts — 현금채권과
@@ -141,14 +141,14 @@ const GROUP_GLYPH: Record<Group, string> = {
 
 const GROUP_DESC: Record<Group, string> = {
   outright: '고정금리의 절대 수준',
-  spread: '두 만기의 차 — 커브가 서는지 눕는지',
+  spread: '두 만기의 차 · 커브가 표시되는지 눕는지',
   fly: '가운데 만기가 양 날개 대비 비싼지',
   forward: '미래 시점에서 시작하는 금리',
   vol: '만기별 상대 변동성',
   govt: '국고채 수익률',
   bss: '국고 대비 스왑의 차',
   credit: '국고 대비 신용 스프레드',
-  futures: '3년·10년 선물 — 가격 · 내재금리 · 저평가',
+  futures: '3년·10년 선물 · 가격 · 내재금리 · 저평가',
   futuresswap: 'IRS − 선물 내재금리 · 같은 만기',
   cashbond: '민평 수익률 · 3개월 이표채로 가정',
   asw: 'IRS − 민평 · 같은 만기 · 같은 명목',
@@ -270,7 +270,7 @@ export const STRATEGY_ITEMS: {
   {
     id: 'credit-rv',
     label: 'Credit RV',
-    desc: '평소 대비 얼마나 벌어졌고 버퍼가 얼마나 남는지 — 8섹터 랭킹',
+    desc: '평소 대비 얼마나 벌어졌고 버퍼가 얼마나 남는지 · 8섹터 랭킹',
     /* 글리프는 v1 이 크레딧에 쓰던 것 그대로(`GROUP_GLYPH.credit`). 같은 것을
        두 그림으로 부르지 않는다. */
     glyph: '◈',
@@ -286,7 +286,7 @@ export const STRATEGY_ITEMS: {
     /* 유니버스 = 본드스왑 전 테너 + 국채선물 내재금리 + 퓨처스왑 [OWNER
        2026-08-25 — "일단 본드스왑만" → 같은 날 "선물 들어왔는데 … 퓨처스왑
        롱숏도 반영하기"]. 근거는 backend/app/mr.py 머리. */
-    desc: '본드스왑·선물내재·퓨처스왑이 평소 밴드 대비 얼마나 늘어났는지 — 랭킹',
+    desc: '본드스왑·선물내재·퓨처스왑이 평소 밴드 대비 얼마나 늘어났는지 · 랭킹',
     /* 진동 곡선 — 기존 글리프 계열(도형·화살)에 같은 뜻의 그림이 없어 새로
        골랐다. vol 의 '〜'(상대 변동성)와는 딴 것이라 같은 그림을 안 쓴다. */
     glyph: '∿',
@@ -314,7 +314,7 @@ export const STRATEGY_ITEMS: {
   {
     id: 'momentum',
     label: 'Momentum',
-    desc: '등록된 IRS 50/50 이 오늘 세울 북과 어제와의 차이 — 신호·배율·채점 상태',
+    desc: '등록된 IRS 50/50 이 오늘 만들 북과 어제와의 차이 · 신호·배율·채점 상태',
     /* 오름 화살 [OWNER 2026-09-09 확인] — 자리의 주인이 바뀌어도 그림은 같다.
        변화 셀의 `directionGlyph`(↗↘)와 겹치지만 거기서는 «그 값의 부호»이고
        여기서는 «추세»라 뜻이 이어진다. */
@@ -334,7 +334,7 @@ export const STRATEGY_ITEMS: {
   {
     id: 'flow',
     label: 'Flow',
-    desc: '국채선물·현물에서 오늘 누가 받고 누가 냈나 — 주체별 순매수와 평소 대비',
+    desc: '국채선물·현물에서 오늘 누가 받고 누가 냈나 · 주체별 순매수와 평소 대비',
     /* 위아래 화살 — 받는 쪽과 내는 쪽이 한 그림에 있는 면이다. 1 UTF-16 단위고
        기존 글리프 스물과 안 겹친다(`⇆` 퓨처스왑 · `⇄` 자산스왑과 계열은 같되
        모양이 다르다 — 그 둘은 Backtest 그룹이라 한 목록에 안 선다). */

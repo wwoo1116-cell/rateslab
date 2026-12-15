@@ -85,8 +85,8 @@ export function FlowCellWindow({
         {/* ★이 창이 무엇인지 **먼저** 적는다 — 「재료」와 「판단」의 경계가
             흐려지면 이 면 전체가 예측 화면으로 읽힌다. */}
         <Text as="p" font="legal" color="fgMuted">
-          이 칸에 대해 화면이 아는 것을 한자리에 모은 거예요 — 판단이 아니에요.
-          수급으로 금리 방향을 맞추는 것은 재서 안 되는 것으로 나왔어요(2026-10-20).
+          이 칸에 대해 화면이 아는 것을 한자리에 모은 거예요. 판단이 아니에요.
+          수급으로 금리 방향을 맞추는 것은 구해서 안 되는 것으로 나왔어요(2026-10-20).
         </Text>
 
         {/* ── ① 고른 구간 — 행렬이 말하는 것 ────────────────────────────── */}
@@ -103,7 +103,7 @@ export function FlowCellWindow({
 
         {/* ── ② 오늘 — 순위표가 말하는 것(다른 창이다) ──────────────────── */}
         <HStack className="sr-stats" width="100%" flexWrap="wrap">
-          <StatColumn title="오늘과 최근 — 만기물 전체">
+          <StatColumn title="오늘과 최근 · 만기물 전체">
             <Stat label="오늘" value={eok(sub.d1)} tone={tone(sub.d1)} note="억" />
             <Stat label="5일" value={eok(sub.d5)} tone={tone(sub.d5)} note="억" />
             <Stat label="20일" value={eok(sub.d20)} tone={tone(sub.d20)} note="억" />
@@ -117,13 +117,13 @@ export function FlowCellWindow({
               value={sub.pct == null ? '—' : `${Math.round(sub.pct)}`}
               note="100이 가장 큰 순매수 · 꼬리는 못 가려요" />
             <Stat label="1년 일평균" value={`${eok(sub.avgAbs).replace('+', '')}억`}
-              note={sub.ranked ? '순위 안' : '순위 밖 — 하한 아래예요'} />
+              note={sub.ranked ? '순위 안' : '순위 밖 · 하한 아래예요'} />
           </StatColumn>
         </HStack>
 
         {/* ── ③ 들고 있는 양 — **거래가 아니다** ────────────────────────── */}
         <HStack className="sr-stats" width="100%" flexWrap="wrap">
-          <StatColumn title="들고 있는 양 — 거래가 아니에요">
+          <StatColumn title="들고 있는 양 · 거래가 아니에요">
             {hold ? (
               <>
                 <Stat label="보유" value={`${fmtJo(hold.face).replace('+', '')}조`}
@@ -140,7 +140,7 @@ export function FlowCellWindow({
               /* ★`null` 은 **0 이 아니다** — 잔고표에 그 주체가 없다는 뜻이다.
                  0 으로 적으면 「안 들고 있다」가 되어 거짓이 된다. */
               <Stat label="보유" value="—"
-                note="잔고표에 이 주체의 짝이 없어요 — 0 이라는 뜻이 아니에요" />
+                note="잔고표에 이 주체의 짝이 없어요. 0 이라는 뜻이 아니에요" />
             )}
             {/* ★COT index — **잔고의 정규화판**이고 이 칸의 제 자리다.
                 위 「보유」는 액면 조라 주체끼리 못 견주고, 이 수는 0~100 이라
@@ -157,7 +157,7 @@ export function FlowCellWindow({
               <Stat label="COT index" value="—"
                 note={sub.cot == null
                   ? '3년(156주) 창이 아직 안 찼어요'
-                  : '이 주체는 포지션을 되돌리지 않아 수준으로는 못 재요 — 왼쪽 분포 자리를 보세요'} />
+                  : '이 주체는 포지션을 되돌리지 않아 수준으로는 못 구해요. 왼쪽 분포 자리를 보세요'} />
             )}
           </StatColumn>
         </HStack>
@@ -181,8 +181,8 @@ export function FlowCellWindow({
             읽히는 자리가 거기였다(`FlowPage` 의 순위 창 부제와 같은 말). */}
         <Box>
           <Text as="p" font="legal" color="fgMuted">
-            ①은 고른 구간의 합이고 ②는 오늘과 최근이에요 — 창이 다르니 같은 주체가
-            두 수로 서는 게 맞아요. ②·③은 <b>만기물 전체</b>라 ①의 한 칸보다 넓어요.
+            ①은 고른 구간의 합이고 ②는 오늘과 최근이에요. 창이 다르니 같은 주체가
+            두 수로 표시되는 게 맞아요. ②·③은 <b>만기물 전체</b>라 ①의 한 칸보다 넓어요.
           </Text>
         </Box>
       </VStack>

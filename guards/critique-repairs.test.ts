@@ -56,9 +56,9 @@ describe('critique repairs, 2026-08-19', () => {
     // 글리프는 장식 — 이름 계산에서 빠진다
     expect(table).toContain('end={<span aria-hidden="true">{end}</span>}');
     // 사람 말은 버튼의 자식이라 이름이 된다
-    expect(table).toMatch(/<span className="sr-a11y-only">\s*변화 — 눌러서 정렬<\/span>/);
+    expect(table).toMatch(/<span className="sr-a11y-only">\s*변화 · 눌러서 정렬<\/span>/);
     // 라벨을 다시 <th> 로 올리지 않는다 — 그러면 버튼 이름이 또 글리프가 된다
-    expect(table).not.toContain('aria-label={`${BASIS_LABEL[b]} 변화 — 눌러서 정렬`}');
+    expect(table).not.toContain('aria-label={`${BASIS_LABEL[b]} 변화 · 눌러서 정렬`}');
   });
 
   /* 2026-09-15 에 IRS 북이 따로 동결되어 등록 북이 **둘**이 됐고, 09-21 에 이 면이

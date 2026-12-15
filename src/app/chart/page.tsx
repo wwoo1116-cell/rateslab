@@ -61,9 +61,9 @@ export default function ChartBenchPage() {
   return (
     <VStack gap={3} padding={3}>
       <VStack gap={0.5}>
-        <TextTitle3 as="h1">이관 벤치 — 커브 축</TextTitle3>
+        <TextTitle3 as="h1">이관 벤치 · 커브 축</TextTitle3>
         <TextCaption as="p" color="fgMuted">
-          가로축은 날짜가 아니라 만기 월수예요. 눈금이 3M·1Y·10Y·30Y 로 서고, 자리는 월수에
+          가로축은 날짜가 아니라 만기 월수예요. 눈금이 3M·1Y·10Y·30Y 로 표시되고, 자리는 월수에
           비례해요. 값은 합성이에요.
         </TextCaption>
       </VStack>
@@ -72,7 +72,7 @@ export default function ChartBenchPage() {
         <SchemeToggle />
         <TextCaption as="p" color="fgMuted">
           누르면 선·면·눈금 색이 **그 자리에서** 바뀌어야 해요. 안 바뀌면 색 다리가 마운트
-          때 한 번 읽고 얼어붙은 거예요 — 종전 후보 B 의 그 고장이에요.
+          때 한 번 읽고 얼어붙은 거예요. 종전 후보 B 의 그 고장이에요.
         </TextCaption>
       </HStack>
     </VStack>

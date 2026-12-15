@@ -327,7 +327,7 @@ export function SimInputPanel({
     <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
       <CardHead
         title="시뮬레이션 입력"
-        detail="프리셋 넷은 구워져 있어서 바로 보여요 — 입력을 고치면 그 경로를 그때 돌려요."
+        detail="프리셋 넷은 구워져 있어서 바로 보여요. 입력을 고치면 그 경로를 그때 돌려요."
         helpId="ptsim.input"
         helpExtra={[help]} />
 
@@ -430,7 +430,7 @@ export function SimInputPanel({
                 /* 손잡이 둘이 같은 것을 정하면 안 된다 — 경유점이 있으면 이 격자는
                    **안 그린다**(비활성이 아니라 부재다, 캐논의 그 규율). */
                 <Text as="span" font="legal" color="fgMuted">
-                  경유점을 뒀으니 이 격자는 안 써요 — 아래 「경유점」이 경로를 정해요.
+                  경유점을 뒀으니 이 격자는 안 써요. 아래 '경유점'이 경로를 정해요.
                 </Text>
               ) : grid.length === 0 ? (
                 <Text as="span" font="legal" color="fgMuted">
@@ -521,7 +521,7 @@ export function SimInputPanel({
               summary={cur.spread1y === 0 && cur.spread10y === 0 ? '평행'
                 : `1Y ${cur.spread1y} · 10Y ${cur.spread10y}`}>
               <Text as="span" font="legal" color="fgMuted">
-                3Y 대비 얼마나 더(덜) 움직이는지예요 — 둘 다 0이면 나란히 움직여요.
+                3Y 대비 얼마나 더(덜) 움직이는지예요. 둘 다 0이면 나란히 움직여요.
               </Text>
               <HStack gap={1.5} alignItems="flex-end">
                 <Field label="1Y (bp)">
@@ -539,7 +539,7 @@ export function SimInputPanel({
               summary={cur.events.length ? `${cur.events.length}건` : '없음'}>
               <Text as="span" font="legal" color="fgMuted">
                 기준금리가 얼마나 움직이는지, CD는 기준금리 대비 얼마나 움직이는지 알려주세요.
-                없으면 지평 내내 그대로예요 — 그때는 짧은 끝도 안 움직여요.
+                없으면 지평 내내 그대로예요. 그때는 짧은 끝도 안 움직여요.
               </Text>
               {cur.events.map((ev) => (
                 <HStack key={ev.key} gap={1} alignItems="flex-end" flexWrap="wrap">
@@ -594,9 +594,9 @@ export function SimInputPanel({
             {running
               ? `${prog?.secs ?? 0}초 · ${prog?.label ?? '경로를 세우는 중'}`
               : bad ? '앵커 환산을 먼저 고쳐 주세요.'
-                : pristine ? '지금은 구워진 프리셋 그대로예요 — 돌릴 것이 없어요.'
+                : pristine ? '지금은 구워진 프리셋 그대로예요. 돌릴 것이 없어요.'
                   : result ? `돌렸어요 · ${(result.wallMs / 1000).toFixed(1)}초 · 열쇠 ${result.hash.slice(0, 8)}`
-                    : '입력을 고쳤어요 — 실행을 눌러 주세요.'}
+                    : '입력을 고쳤어요. 실행을 눌러 주세요.'}
           </Text>
         </HStack>
         {error ? (

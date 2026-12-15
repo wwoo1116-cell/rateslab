@@ -362,19 +362,19 @@ function DrillWindow({
              높이는 밴드 차트 하나 몫(180)이다 — 둘인 척하지 않는다. */
           <ChartBlank minHeight={180} note="이력을 불러오는 중이에요." />
         ) : data.points.length < 2 ? (
-          <ChartBlank minHeight={180} note="그릴 이력이 없어요 — 점이 둘보다 적어요." />
+          <ChartBlank minHeight={180} note="그릴 이력이 없어요. 점이 둘보다 적어요." />
         ) : (
           <>
             <BandChart
               helpId="rvhist.spread"
-              title={`스프레드 — ${data.baseLabel} 대비`}
+              title={`스프레드 · ${data.baseLabel} 대비`}
               dates={data.points.map((p) => p.t)}
               values={data.points.map((p) => p.s)}
               stats={data.spread}
             />
             <BandChart
               helpId="rvhist.rel"
-              title={`섹터 상대 — ${data.baseLabel} 대비인 ${data.peers}개 평균 대비`}
+              title={`섹터 상대 · ${data.baseLabel} 대비인 ${data.peers}개 평균 대비`}
               dates={data.points.map((p) => p.t)}
               values={data.points.map((p) => p.rel)}
               stats={data.rel}
@@ -388,7 +388,7 @@ function DrillWindow({
           {point.relRv != null
             ? `상대 RV = 절대 z ${point.zAbs ?? '—'} · 섹터 z ${point.zSector ?? '—'} · 커브 z ${
                 point.zCurve ?? '—'
-              } (가중 40/40/20) — `
+              } (가중 40/40/20) · `
             : ''}
           Score 는 변동성 대비 백분위와 상대 RV 를 반반 섞은 값이에요.
           차트의 가는 선은 창 평균과 ±1σ예요.
@@ -688,14 +688,14 @@ export function RvPage() {
                 size="s"
                 font="legal"
                 styles={DROPDOWN_STYLES}
-                accessibilityLabel="종목 지정 — 섹터"
+                accessibilityLabel="종목 지정 · 섹터"
                 value={pickSector || PICK_NONE}
                 onChange={(v) => setPickSector(v && v !== PICK_NONE ? v : '')}
                 options={pickOptions}
               />
             </Box>
             <NumField
-              label="종목 지정 — 잔존(년)"
+              label="종목 지정 · 잔존(년)"
               value={pickTtm}
               suffix="년"
               width={PICK_TTM_W}
@@ -711,7 +711,7 @@ export function RvPage() {
                 입력이 곧 답이라 **산술이 없다**(§16 과 다툴 자리가 아니다).
                 빈칸은 `null` 로 둔다 — 0 은 「민평 그대로」라는 진술이다. */}
             <NumField
-              label="종목 지정 — 민평 대비(bp)"
+              label="종목 지정 · 민평 대비(bp)"
               value={pickQuote ?? 0}
               suffix="bp"
               width={PICK_QUOTE_W}
@@ -754,7 +754,7 @@ export function RvPage() {
           /* 차단 사항이라 이 문구만은 sticky 에 남는다 — 갈라진 날의 숫자를
              각주 없이 읽게 두면 안 된다(rv1 B-2). */
           <TextLegal as="span" color="fgMuted">
-            두 소스의 종가 날짜가 달라요 — 스프레드·자산스왑 숫자는 민평 날짜
+            두 소스의 종가 날짜가 달라요. 스프레드·자산스왑 숫자는 민평 날짜
             기준이에요.
           </TextLegal>
         ) : null}
@@ -1009,7 +1009,7 @@ export function RvPage() {
                같지만 렌더는 동일하다. */
             <VStack flexShrink={0} gap={0}>
               <Text font="label1" as="span" color="fgMuted" noWrap>
-                지정 종목 — 지금 매력도
+                지정 종목 · 지금 매력도
               </Text>
               {pick.kind === 'hit' ? (
                 <>
@@ -1106,7 +1106,7 @@ export function RvPage() {
             paddingBottom={0.5}
           >
             <TextLabel1 as="h2" noWrap>
-              크레딧 RV — 랭킹
+              크레딧 RV · 랭킹
             </TextLabel1>
             {/* 카드 머리의 컨트롤은 Main pill 크기(32px)다 — CDS Button(s,
                 36px)은 14px 제목 옆에서 위계를 눌렀다. */}
@@ -1119,7 +1119,7 @@ export function RvPage() {
             >
               상세 분석
             </button>
-            <CardHelp id="rv.rank" title="크레딧 RV — 랭킹" />
+            <CardHelp id="rv.rank" title="크레딧 RV · 랭킹" />
           </HStack>
           <RankingTable
             items={data.credit.items}
@@ -1135,7 +1135,7 @@ export function RvPage() {
         {/* 미리보기 — 사분면이 표의 hover 를 따라온다(PreviewPane 문법). */}
         <VStack className="sr-card" flexGrow={1} flexShrink={1} minWidth={420} minHeight={0}>
           <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}>
-            <CardTitleRow title="크레딧 RV — 사분면" helpId="rv.quad" as="h2" />
+            <CardTitleRow title="크레딧 RV · 사분면" helpId="rv.quad" as="h2" />
             <TextLegal as="span" color="fgMuted" noWrap>
               민평 {data.asof.creditMatrix} · {window === '52w' ? '52주' : '전체 이력'} 창
             </TextLegal>
@@ -1170,7 +1170,7 @@ export function RvPage() {
               paddingX={2}
               paddingTop={0.5}
             >
-              <CardTitleRow title="같은 섹터끼리 — 만기 × Δy 총수익" helpId="rvdrill.sector" />
+              <CardTitleRow title="같은 섹터끼리 · 만기 × Δy 총수익" helpId="rvdrill.sector" />
               {/* 폭은 **섹터 라벨 집합**에서 나온다 [2026-09-23] — 160 은 손으로
                   적은 수였고 섹터가 늘어도 다시 안 셌다. 폴백으로만 남는다. */}
               <Box width={sectorW}>
@@ -1195,12 +1195,12 @@ export function RvPage() {
             />
 
             <VStack paddingX={2} paddingTop={0.5}>
-              <CardTitleRow title="같은 만기끼리 — 스프레드 백분위" helpId="rvdrill.tenor" />
+              <CardTitleRow title="같은 만기끼리 · 스프레드 백분위" helpId="rvdrill.tenor" />
             </VStack>
             <TenorHeat heat={data.heat} window={window} items={data.credit.items} onSelect={setDrill} />
 
             <VStack paddingX={2} paddingTop={0.5}>
-              <CardTitleRow title="크레딧 RV — Score 히트맵" helpId="rvdrill.score" />
+              <CardTitleRow title="크레딧 RV · Score 히트맵" helpId="rvdrill.score" />
             </VStack>
             <ScoreHeat items={data.credit.items} onSelect={setDrill} />
           </VStack>

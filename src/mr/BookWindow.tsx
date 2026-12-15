@@ -512,7 +512,7 @@ export function BookWindow({
       /* 창 머리 부제는 caption — Backtest 「{asOf} 종가까지」와 같은 급이다. */
       aside={
         <Text font="caption" as="span" color="fgMuted" noWrap>
-          아홉 만기를 같은 규칙으로 동시에 — 재현 도구예요, 투자판단이 아니에요.
+          아홉 만기를 같은 규칙으로 동시에 · 재현 도구예요, 투자판단이 아니에요.
         </Text>
       }
       onClose={onClose}
@@ -532,13 +532,13 @@ export function BookWindow({
           /* 서버가 실제로 채점한 구간을 적는다 — 화면이 달력을 다시 세지
              않는다(두 자가 갈리면 카드와 곡선이 다른 구간을 말한다). */
           spanNote={!perf || span === 'all' ? undefined
-            : `${perf.from ?? '—'} 부터 ${perf.days.toLocaleString()}봉 — 성과·만기별·최적화가 이 구간에서 채점돼요.`}
+            : `${perf.from ?? '—'} 부터 ${perf.days.toLocaleString()}봉 · 성과·만기별·최적화가 이 구간에서 채점돼요.`}
         />
         {/* 상태 문구의 활자는 Backtest 와 한 벌 — 안내는 `body` 뮤트, 오류는
             `body` + `.sr-up`(앱 공통 오류 문법). 낱개 창도 같다. */}
         {stale ? (
           <Text font="body" as="p" color="fgMuted">
-            설정이 실행과 달라요 — 「다시 돌리기」를 눌러야 아래 숫자에 반영돼요.
+            설정이 실행과 달라요. '다시 돌리기'를 눌러야 아래 숫자에 반영돼요.
           </Text>
         ) : null}
         {error ? (
@@ -559,7 +559,7 @@ export function BookWindow({
             {/* 자동 흐름이라 «누르면» 이 아니다 — 창을 열면 격자부터 돈다
                 [OWNER 2026-09-09]. 통합은 격자가 만기 아홉을 다시 도므로 이
                 기다림이 수십 초다: 무엇을 기다리는지 화면이 말해야 한다. */}
-            {optRunning ? '격자를 도는 중이에요 — 162칸마다 만기 아홉을 다시 재요(수십 초).'
+            {optRunning ? '격자를 도는 중이에요. 162칸마다 만기 아홉을 다시 구해요(수십 초).'
               : running ? '아홉 만기를 돌리는 중이에요…'
               : '창을 열면 최적화 격자부터 돌아요.'}
           </Text>
@@ -569,7 +569,7 @@ export function BookWindow({
               /* 구 백엔드 — 조용히 전체 기간(`summary`)으로 떨어지지 않는다.
                  그러면 화면이 전체 기간의 수를 이 구간의 수인 것처럼 말한다. */
               <Text font="body" as="p" color="fgMuted">
-                구간별 성과는 새 백엔드가 필요해요 — 지금 백엔드는 전체 기간
+                구간별 성과는 새 백엔드가 필요해요. 지금 백엔드는 전체 기간
                 하나만 보내고 있어요.
               </Text>
             ) : (
@@ -601,7 +601,7 @@ export function BookWindow({
                      승률이고, 미청산 다리는 원본 규약대로 여기 안 든다. */
                   note={
                     run.summary.openLegs === 0
-                      ? `${perf.numTrades}거래를 한 통에`
+                      ? `${perf.numTrades}거래를 한 장부에`
                       : run.params.countOpen
                         ? `미청산 ${run.summary.openLegs}다리 포함`
                         : `미청산 ${run.summary.openLegs}다리 제외`
@@ -721,7 +721,7 @@ export function BookWindow({
                         ].filter(Boolean).join(' · ')}
                   />
                 ) : (
-                  <Stat label="회계" value="모름" note="이 백엔드는 회계를 안 말해요" />
+                  <Stat label="회계" value="모름" note="이 백엔드는 회계 방식을 알려 주지 않아요" />
                 )}
                 <Stat label="방향" value={only ? only.legs : '양방향'} />
                 {run.dirs.why ? (
@@ -752,7 +752,7 @@ export function BookWindow({
                   묶어서 나아졌나
                 </Text>
                 <Text font="legal" as="span" color="fgMuted">
-                  낙폭 대비로 재요 — 유효 독립은 「왜 그만큼인지」의 사정이에요
+                  낙폭 대비로 구해요. 유효 독립은 '왜 그만큼인지'의 사정이에요
                 </Text>
                 <CardHelp id="bss.better" title="묶어서 나아졌나" />
               </HStack>
@@ -784,7 +784,7 @@ export function BookWindow({
                        서서 중앙값을 끌어내린다. */
                     note={perf.legCalmar.n === perf.legCalmar.of
                       ? 'Calmar 기준'
-                      : `Calmar 기준 · ${perf.legCalmar.of}개 중 ${perf.legCalmar.n}개만 잴 수 있어요`}
+                      : `Calmar 기준 · ${perf.legCalmar.of}개 중 ${perf.legCalmar.n}개만 구할 수 있어요`}
                   />
                 </StatColumn>
                 <StatColumn title="분산">
@@ -864,9 +864,9 @@ export function BookWindow({
               {run.diag.periods.length ? (
                 <Text font="legal" as="p" color="fgMuted">
                   표본 삼분할은 고른 구간과 무관하게 전체 표본을 셋으로 나눈
-                  것이에요 — 시대가 바뀌어도 사는지를 재는 자리라, 짧은 구간을
+                  것이에요. 시대가 바뀌어도 사는지를 구하는 자리라, 짧은 구간을
                   다시 쪼개면 한 조각이 열흘이 돼요. 축이 SR 인 것도 그 때문이에요
-                  (위 「통합 대 개별」은 낙폭 대비라 다른 질문이에요).
+                  (위 '통합 대 개별'은 낙폭 대비라 다른 질문이에요).
                 </Text>
               ) : null}
             </VStack>
@@ -944,8 +944,8 @@ export function BookWindow({
                     ? onPickLeg
                       /* 누르면 창이 바뀐다 — 그 사실을 안 적으면 눌러 보고 나서야
                          안다(랭킹 표의 «줄을 누르면 이력이 열려요» 와 같은 규율). */
-                      ? '만기 순이에요 — 줄을 누르면 그 만기의 낱개 창으로 바뀌어요'
-                      : '만기 순이에요 — 커브의 어디가 벌었는지가 순위로는 안 보여요'
+                      ? '만기 순이에요. 줄을 누르면 그 테너 하나의 창으로 바뀌어요'
+                      : '만기 순이에요. 커브의 어디가 벌었는지가 순위로는 안 보여요'
                     : `${run.summary.numTrades}건을 한 통에${only ? ` · ${only.legs}` : ''}`
                 }
                 /* 둘 중 하나를 고르는 **배타 선택**이라 캐논 `Segmented` 다
@@ -978,7 +978,7 @@ export function BookWindow({
                       ? <LegTable legs={perf.legs} onPick={onPickLeg} />
                       : (
                         <Text font="body" as="p" color="fgMuted">
-                          만기별 성적은 새 백엔드가 필요해요 — 지금 백엔드는 전체
+                          만기별 성적은 새 백엔드가 필요해요. 지금 백엔드는 전체
                           기간 하나만 보내고 있어요.
                         </Text>
                       ))
@@ -999,12 +999,12 @@ export function BookWindow({
               onRun={runAuto}
               onAdopt={adopt}
               currentParams={run.params}
-              intro={'격자를 아직 못 돌렸어요 — 룩백 3 × 진입 3 × 청산 3 × 손절 3 × 진입 규칙 2 = 162칸을 '
-                + `만기 ${run.legs.length}개에 동시에 걸어 이 구간에서 채점해요 — 칸마다 `
-                + '아홉을 더한 장부를 재요 — 다리별 값의 평균이 아니에요(Calmar·'
-                + '낙폭은 비선형이라 더한 뒤에 재야 「묶어서 나아졌나」가 답이 돼요). '
+              intro={'격자를 아직 못 돌렸어요. 룩백 3 × 진입 3 × 청산 3 × 손절 3 × 진입 규칙 2 = 162칸을 '
+                + `만기 ${run.legs.length}개에 동시에 걸어 이 구간에서 채점해요. 칸마다 `
+                + '아홉을 더한 장부를 구해요. 다리별 값의 평균이 아니에요(Calmar·'
+                + '낙폭은 비선형이라 더한 뒤에 구해야 \'묶어서 나아졌나\'가 답이 돼요). '
                 + '한 칸이 아홉 배라 몇 초 걸려요. 비용·Delta 와 실전 규칙은 안 흔들어요.'}
-              extraNote={`한 칸이 만기 ${run.legs.length}개를 같이 흔들어요 — 표본내 격자라 `
+              extraNote={`한 칸이 만기 ${run.legs.length}개를 같이 흔들어요. 표본내 격자라 `
                 + '1등 칸을 그대로 믿으면 과적합이 그만큼 배로 붙어요.'}
             />
 

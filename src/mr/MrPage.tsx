@@ -167,14 +167,14 @@ function ExitPanel({ rows, on, onPick }: {
             같은 내용이 도움에도 있다 — 한 사실이 두 곳에 있는 것이 한 곳에서
             사라지는 것보다 낫다. 걷으려면 그 검사를 오너가 먼저 풀어야 한다. */}
         <Text font="legal" as="span" color="fgMuted">
-          규칙대로 했다면 지금 들고 있을 다리예요 — 두 선은 오늘 밴드라 매일 바뀝니다.
+          규칙대로 했다면 지금 들고 있을 다리예요. 두 선은 오늘 밴드라 매일 바뀝니다.
         </Text>
         <CardHelp id="mr.exit" title="청산 · 손절" />
       </HStack>
       {rows.length === 0 ? (
         <Box paddingX={2} paddingBottom={2}>
           <Text font="legal" as="span" color="fgMuted">
-            들고 있을 다리가 없어요 — 위 순위표의 조건으로는 지금 전부 비어 있어요.
+            들고 있을 다리가 없어요. 위 순위표의 조건으로는 지금 전부 비어 있어요.
           </Text>
         </Box>
       ) : (
@@ -196,7 +196,7 @@ function ExitPanel({ rows, on, onPick }: {
               <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
                 <ThHelp
                   label="평가손익"
-                  help="편도 0.5bp 비용까지 반영한 미실현 손익이에요. 보유일이 밑에 서요."
+                  help="편도 0.5bp 비용까지 반영한 미실현 손익이에요. 보유일이 밑에 표시돼요."
                 />
               </TableCell>
               <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
@@ -439,7 +439,7 @@ function CarryRollColumn({ r, sg }: { r: MrPlanRow; sg: (v: number | null | unde
        선물·퓨처스왑은 `carryroll.KINDS` 밖이라 영영 안 선다. */
     return (
       <StatColumn title="3M 캐리·롤">
-        <Stat label="앞을 보는 캐리" value={MINUS} note="이 계열은 안 서요 — 선물·퓨처스왑" />
+        <Stat label="앞을 보는 캐리" value={MINUS} note="이 계열은 안 표시돼요. 선물·퓨처스왑" />
       </StatColumn>
     );
   }
@@ -495,7 +495,7 @@ function PlanStats({ r, place }: { r: MrPlanRow; place: 'strip' | 'card' }) {
           <Stat
             label="고른 기준"
             value={`${rankLabel(r.cond.basis)} · ${r.cond.cells}칸`}
-            note={r.cond.fallback ?? '성과를 잰 그 1년에서 골랐어요'}
+            note={r.cond.fallback ?? '성과를 구한 그 1년에서 골랐어요'}
           />
           <Stat
             label="회계"
@@ -525,7 +525,7 @@ function PlanStats({ r, place }: { r: MrPlanRow; place: 'strip' | 'card' }) {
             label="채택 기준 (Calmar)"
             value={r.perf1y.calmar == null ? MINUS : r.perf1y.calmar.toFixed(2)}
             note={r.perf1y.calmar == null
-              ? '낙폭이 없어 비가 안 서요'
+              ? '낙폭이 없어 Calmar 를 구하지 못했어요'
               : `연환산 ÷ MDD · 낙폭 사건 ${r.perf1y.ddEpisodes ?? '—'}개 중 최악 하나`
                 + ((r.perf1y.ddEpisodes ?? 0) <= 1 ? ' ⚠' : '')}
           />
@@ -552,7 +552,7 @@ function PlanStats({ r, place }: { r: MrPlanRow; place: 'strip' | 'card' }) {
           />
         ))}
         {r.levels.length === 0 ? (
-          <Stat label="문턱" value="—" note="밴드가 아직 못 서요" />
+          <Stat label="문턱" value="—" note="밴드를 아직 구하지 못했어요" />
         ) : null}
         {r.triggerBlocked ? (
           <Stat label="반대 방향" value="안 해요" note={r.triggerBlocked} />
@@ -578,12 +578,12 @@ function PlanStats({ r, place }: { r: MrPlanRow; place: 'strip' | 'card' }) {
             <Stat
               label="청산"
               value={p.exit == null ? '—' : lv(p.exit)}
-              note={p.exitGap == null ? '밴드가 못 서요' : `${gp(p.exitGap)} 좁혀지면`}
+              note={p.exitGap == null ? '밴드를 구하지 못했어요' : `${gp(p.exitGap)} 좁혀지면`}
             />
             <Stat
               label="손절"
               value={p.stop == null ? '—' : lv(p.stop)}
-              note={p.stopGap == null ? '밴드가 못 서요' : `${gp(p.stopGap)} 더 벌어지면`}
+              note={p.stopGap == null ? '밴드를 구하지 못했어요' : `${gp(p.stopGap)} 더 벌어지면`}
             />
             {/* 중심선을 넘어가 있으면 청산선이 **진입한 쪽이 아니다** — 안 적으면
                 화면이 「이미 지난 선」을 가리키는 것처럼 읽힌다. */}
@@ -768,7 +768,7 @@ export function MrPage() {
           <Box style={{ marginInlineStart: 'auto' }}>
             {/* 명구 의무 — Credit RV 와 같은 문법. */}
             <Text font="legal" as="span" color="fgMuted" noWrap>
-              백테스트가 말하는 자리예요 — 투자판단이 아니에요.
+              백테스트가 말하는 자리예요. 투자판단이 아니에요.
             </Text>
           </Box>
         </HStack>
@@ -776,15 +776,15 @@ export function MrPage() {
         {new Set([plan.asof.bss, plan.asof.fut,
                   ...(plan.asof.irs ? [plan.asof.irs] : [])]).size > 1 ? (
           <Text font="legal" as="span" color="fgMuted">
-            소스마다 종가 날짜가 달라요 — 각 행은 자기 소스의 날짜 기준이에요.
+            소스마다 종가 날짜가 달라요. 각 행은 자기 소스의 날짜 기준이에요.
           </Text>
         ) : null}
         {/* 무엇을 보고 있는지 **화면이 말한다** [OWNER 2026-09-21]. 안 적으면
             읽는 사람이 이 레벨을 「추천 진입가」로 읽는데, 그것은 격자가 표본
             안에서 고른 조건의 밴드 경계일 뿐이다. 명구 의무와 한 몸이다. */}
         <Text font="legal" as="span" color="fgMuted">
-          트리거는 계열마다 격자가 고른 조건의 밴드 경계예요 — 조건을 고른 창과 성과를
-          잰 창이 같아서(둘 다 지난 1년) 표본내 과적합이 붙어요. 옆의 1년 손익은 162칸
+          트리거는 계열마다 격자가 고른 조건의 밴드 경계예요. 조건을 고른 창과 성과를
+          구한 창이 같아서(둘 다 지난 1년) 표본내 과적합이 붙어요. 옆의 1년 손익은 162칸
           중 1등의 값이라 성과가 아니라 고른 결과예요. 진입·청산·손절 레벨은 오늘
           밴드라 매일 바뀌고, 명목은 안 말해요.
         </Text>
@@ -1256,8 +1256,8 @@ export function MrPage() {
               <ChartBlank
                 note={
                   plan.excluded.length === plan.total
-                    ? '계열을 하나도 못 구웠어요 — 위의 사유를 보세요.'
-                    : '산출이 끝나는 대로 계열이 여기 서요.'
+                    ? '계열을 하나도 못 구웠어요. 위의 사유를 보세요.'
+                    : '산출이 끝나는 대로 계열이 이 그림에 그려져요.'
                 }
               />
             )}

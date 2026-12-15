@@ -101,7 +101,7 @@ function buildColumns(holdings: readonly RvHolding[], totals: NonNullable<Strate
       cell: (h) => <Num>{h.yieldPct == null ? '—' : plain(h.yieldPct, 3)}</Num>, total: blank,
     },
     {
-      key: 'z', show: hasZ, th: <Th num title="미보정 — 순위용">싸다(σ)</Th>,
+      key: 'z', show: hasZ, th: <Th num title="미보정 · 순위용">싸다(σ)</Th>,
       cell: (h) => <Num>{h.zScore == null ? '—' : `${signed(h.zScore, 1)}σ`}</Num>, total: blank,
     },
     {

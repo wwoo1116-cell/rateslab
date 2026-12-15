@@ -196,7 +196,7 @@ describe('§백분위 — 자는 하나다', () => {
   });
 
   it('서버가 **전구간에서 색을 안 준다**는 것을 화면이 말한다', () => {
-    expect(MATRIX).toContain('백분위를 못 재요');
+    expect(MATRIX).toContain('백분위를 못 구해요');
     expect(DEMO).toContain('비교할 창이 하나뿐');
   });
 

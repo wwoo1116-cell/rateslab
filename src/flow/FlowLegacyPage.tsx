@@ -785,7 +785,7 @@ export function FlowLegacyPage() {
         <Text as="p" font="legal" color="fgMuted">
           {got.basis}
           {got.excluded.length > 0
-            ? ` (뺀 것 — ${got.excluded.map((e) => e.label).join(' · ')})`
+            ? ` (뺀 것 · ${got.excluded.map((e) => e.label).join(' · ')})`
             : ''}
         </Text>
         {/* ★눈금의 한계 — 서버가 쥔 문장(`unitNote`)을 그대로 세운다(§16).
@@ -803,12 +803,12 @@ export function FlowLegacyPage() {
             서버가 쥔 문장(`priceNote`)을 그대로 세운다(§16). */}
         {oi && oi.counted > 0 ? (
           <Text as="p" font="legal" color="fgMuted">
-            {`구간 ${oi.counted.toLocaleString('ko-KR')}일 — `}
+            {`구간 ${oi.counted.toLocaleString('ko-KR')}일 · `}
             {OI_ORDER.filter((n) => oi.tally[n] != null)
               .map((n) => `${n} ${oi.tally[n]}`)
               .join(' · ')}
-            {`. 가격이 오르면 미결제가 늘었나 줄었나가 「새로 샀나」와 「숏을
-              되돌렸나」를 가려요. `}
+            {`. 가격이 오르면 미결제가 늘었나 줄었나가 '새로 샀나'와 '숏을
+              되돌렸나'를 가려요. `}
             {oi.priceNote}
           </Text>
         ) : null}
@@ -1064,7 +1064,7 @@ export function FlowLegacyPage() {
               <ChartReadoutStrip
                 date={at.date}
                 slots={[...slots, ...priceSlot]}
-                ariaLabel={`${FACE[face].label} 누적 순매수 — 커서가 짚은 날의 값`}
+                ariaLabel={`${FACE[face].label} 누적 순매수 · 커서가 짚은 날의 값`}
               />
             </VStack>
             <Box className="sr-plot" flexGrow={1} flexBasis={0} minHeight={120}>
@@ -1079,7 +1079,7 @@ export function FlowLegacyPage() {
                 syncIndex={cursor?.src === 'day' ? cursor.i : null}
                 hoverLabel={(i) => `${win?.dates[i] ?? ''} · `
                   + (win?.cum ?? []).map((c) => `${c.label} ${fmtCum(c.values[i] ?? 0)}${cumWord}`).join(', ')}
-                accessibilityLabel={`${FACE[face].label} 누적 순매수 — ${got.series.cum.map((s) => s.label).join(', ')}`}
+                accessibilityLabel={`${FACE[face].label} 누적 순매수 · ${got.series.cum.map((s) => s.label).join(', ')}`}
                 {...stack}
               />
             </Box>

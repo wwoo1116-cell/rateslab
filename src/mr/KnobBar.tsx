@@ -141,7 +141,7 @@ export function MrKnobBar({
           선택은 데이터 부호가 아니므로 `.sr-tabs-neutral` 이다. */}
       {span && onSpanChange ? (
         <HStack gap={1.5} alignItems="flex-end" flexWrap="wrap">
-          <Field label="구간" help="이 구간 안의 봉만 더하고, 이 구간에서 청산된 거래만 세요. 규칙은 늘 전체 표본에서 돌아요.">
+          <Field label="구간" help="이 구간 안의 봉만 더하고, 이 구간에서 청산된 거래만 셉니다. 규칙은 늘 전체 표본에서 돌아요.">
             <HStack gap={1.5} alignItems="center" height={CONTROL_H}>
               <Box className="sr-tabs-neutral">
                 <PeriodSelector

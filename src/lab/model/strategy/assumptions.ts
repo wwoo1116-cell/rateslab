@@ -43,13 +43,13 @@ export type EffectGroup = {
 /** `effect` 별 한 문장. **P1 이 문구까지 정했다** — 여기서 다시 쓰지 않는다. */
 const HEADLINE: Record<AssumptionEffect, string> = {
   delta: '이 값들이 화면의 bp 를 실제로 움직여요.',
-  level_only: 'r* 가정은 이 화면의 bp 를 안 바꿔요 — 레벨 전망을 낼 때만 걸려요.',
-  not_in_basis: '미국·유가·해외수요는 안 움직인다고 봤어요 — 움직이면 이 숫자는 달라져요.',
+  level_only: 'r* 가정은 이 화면의 bp 를 안 바꿔요. 레벨 전망을 낼 때만 걸려요.',
+  not_in_basis: '미국·유가·해외수요는 안 움직인다고 봤어요. 움직이면 이 숫자는 달라져요.',
 };
 
 /** `delta` 묶음이 비었을 때 그 자리에 서는 문장. 빈칸으로 두지 않는다. */
 export const NO_DELTA_ITEMS =
-  '이 화면의 bp 를 움직이는 가정은 하나도 없어요 — 움직이는 건 정책 경로 하나예요.';
+  '이 화면의 bp 를 움직이는 가정은 하나도 없어요. 움직이는 건 정책 경로 하나예요.';
 
 /** 조건부라는 사실을 띠가 스스로 말한다. */
 export const CONDITIONAL_NOTE =
@@ -65,7 +65,7 @@ export const EFFECT_ORDER: AssumptionEffect[] = ['delta', 'level_only', 'not_in_
 export function effectGroups(doc: Assumptions = ASSUMPTIONS): EffectGroup[] {
   for (const it of doc.items) {
     if (!String(it.source ?? '').trim()) {
-      throw new Error(`가정 «${it.key}» 에 출처가 없어요 — 빈칸으로 그리지 않아요`);
+      throw new Error(`가정 «${it.key}» 에 출처가 없어요. 빈칸으로 그리지 않아요`);
     }
     if (!String(it.effect_note ?? '').trim()) {
       throw new Error(`가정 «${it.key}» 에 effect 설명이 없어요`);

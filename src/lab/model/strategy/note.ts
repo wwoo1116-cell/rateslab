@@ -40,14 +40,14 @@ export const HORIZONS: readonly { id: HorizonId; label: string; h: number | null
 export const DEFAULT_HORIZON: HorizonId = 'q4';
 
 export const MPC_NO_CURVE =
-  '분기 모형이라 커브 반응은 한 분기(3개월)부터 말할 수 있어요 — 그 사이를 보간하면 우리가 만든 숫자예요.';
+  '분기 모형이라 커브 반응은 한 분기(3개월)부터 말할 수 있어요. 그 사이를 보간하면 우리가 만든 숫자예요.';
 
 /** 금통위 칸의 「논거」 자리. 같은 문장을 세 번 찍으면 화면이 고장 난 것처럼
  *  읽힌다 — 세 줄이 각자 그 자리에서 말할 수 있는 것을 말한다. */
 export const MPC_NO_TERMS = '커브 성분은 3개월 자리부터 갈라져요.';
 
 /** 12개월이 아닌 자리의 「트레이드」. 캐리를 비례로 잘라 쓰지 않는 이유다. */
-export const NO_CARRY_HERE = '시장 대비는 12개월 자리에만 있어요 — 포워드 시작점이 1년이거든요.';
+export const NO_CARRY_HERE = '시장 대비는 12개월 자리에만 있어요. 포워드 시작점이 1년이거든요.';
 
 const TENOR_LABEL: Record<Tenor, string> = {
   '1y': '1년',
@@ -109,7 +109,7 @@ function implicationLine(
   if (!g || g.vsMarketBp === null || g.marketPct === null) return NO_CARRY_HERE;
   const rich = g.vsMarketBp < 0;
   return (
-    `${TENOR_LABEL[g.tenor]} · 모형 ${g.modelPct.toFixed(2)}% vs 시장 ${g.marketPct.toFixed(2)}% — ` +
+    `${TENOR_LABEL[g.tenor]} · 모형 ${g.modelPct.toFixed(2)}% vs 시장 ${g.marketPct.toFixed(2)}% · ` +
     `${bp1(g.vsMarketBp)}bp ${rich ? '리치' : '치퍼'} (${provenance})`
   );
 }

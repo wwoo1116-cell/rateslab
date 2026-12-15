@@ -303,7 +303,7 @@ export function StrategySurface() {
       await navigator.clipboard.writeText(exportText);
       setCopied('클립보드에 담았어요');
     } catch {
-      setCopied('클립보드를 못 썼어요 — 아래 글을 직접 복사하세요');
+      setCopied('클립보드를 못 썼어요. 아래 글을 직접 복사하세요');
     }
   };
 
@@ -317,7 +317,7 @@ export function StrategySurface() {
       <VStack className="sr-strat-controls" gap={1}>
         <ControlCard title="정책금리 경로">
           <Text as="p" font="legal" color="fgMuted">
-            회의마다 무엇을 할지만 고르면 돼요 — 안 건드린 회의는 동결이에요.
+            회의마다 무엇을 할지만 고르면 돼요. 안 건드린 회의는 동결이에요.
           </Text>
 
           {/* **시장이 보는 것**을 먼저 말한다 [OWNER 2026-08-24].
@@ -342,7 +342,7 @@ export function StrategySurface() {
                 </Text>
               </HStack>
               <Text as="span" font="caption" color="fgMuted">
-                12개월 정책 이동이에요 — 시장 쪽은 1Y1Y 포워드에서 나온 값이고,
+                12개월 정책 이동이에요. 시장 쪽은 1Y1Y 포워드에서 나온 값이고,
                 그걸 회의로 나눈 건 우리 배분이에요.
               </Text>
             </VStack>
@@ -439,13 +439,10 @@ export function StrategySurface() {
               );
             })}
           </VStack>
-          <Text as="p" font="caption" color="fgMuted">
-            날짜가 적힌 회의는 한은이 낸 일정이고, 달만 적힌 회의는 아직 안 냈어요
-            — 연 8회 규칙(1·2·4·5·7·8·10·11월)으로 달까지만 세웠어요.
-          </Text>
+          <Text as="p" font="caption" color="fgMuted">날짜가 적힌 회의는 한은이 낸 일정이고, 달만 적힌 회의는 아직 안 냈어요. 연 8회 규칙(1·2·4·5·7·8·10·11월)으로 달까지만 정했어요.</Text>
           {outside ? (
             <HStack gap={1} alignItems="center" flexWrap="wrap">
-              <Chip size="xs" accessibilityLabel="검증 영역 밖 — 여기부터는 선형 외삽이에요">
+              <Chip size="xs" accessibilityLabel="검증 영역 밖 · 이 지점부터는 선형 외삽이에요">
                 검증 영역 밖
               </Chip>
             </HStack>
@@ -544,7 +541,7 @@ export function StrategySurface() {
           {/* 논거 */}
           <VStack gap={0.5} {...anchorProps(ANCHORS.strategy.argument)}>
             <Text as="span" font="legal" color="fgMuted">
-              논거 — 이 bp 가 무엇으로 이루어져 있나
+              논거 · 이 bp 가 무엇으로 이루어져 있나
             </Text>
             {/* **동결은 표 위에서 말한다** [OWNER 2026-08-24]. 기본 경로가 동결
                 이라 처음 여는 사람이 보는 것은 다섯 테너 × 여섯 항 = 서른 칸의
@@ -554,8 +551,8 @@ export function StrategySurface() {
                 물건의 정직한 출발점이고, 그 말을 화면이 하면 된다. */}
             {frozen ? (
               <Text as="p" font="body" color="fgMuted">
-                아직 아무것도 가정하지 않았어요 — 왼쪽에 점을 하나라도 놓으면 이
-                표에 숫자가 서요. 지금 0 인 건 계산이 안 된 게 아니라 편차가 0
+                아직 아무것도 가정하지 않았어요. 왼쪽에 점을 하나라도 놓으면 이
+                표에 숫자가 표시돼요. 지금 0 인 건 계산이 안 된 게 아니라 편차가 0
                 이라서예요.
               </Text>
             ) : null}
@@ -639,12 +636,12 @@ export function StrategySurface() {
                   <>
                     <Text as="p" font="legal" color="fgMuted">
                       다섯 항의 합이 합계와 정확히 같아요. 기간프리미엄과 스왑 스프레드가 0 인
-                      건 안 잰 게 아니라 이 다리에 안 오기 때문이에요 — 열을 지우면 그 사실이
+                      건 안 구한 게 아니라 이 다리에 안 오기 때문이에요. 열을 지우면 그 사실이
                       같이 지워져요.
                     </Text>
                     <Text as="p" font="legal" color="fgMuted">
-                      다섯 테너뿐이에요 — 기저가 1Y·2Y·3Y·5Y·10Y 만 담아요. 나머지 만기는
-                      보간해서 세우지 않아요.
+                      다섯 테너뿐이에요. 기저가 1Y·2Y·3Y·5Y·10Y 만 담아요. 나머지 만기는
+                      보간해서 만들지 않아요.
                     </Text>
                   </>
                 ) : null}
@@ -655,7 +652,7 @@ export function StrategySurface() {
           {/* 트레이드 */}
           <VStack gap={0.5} {...anchorProps(ANCHORS.strategy.trade)}>
             <Text as="span" font="legal" color="fgMuted">
-              트레이드 — 모형 Δ − 시장 캐리
+              트레이드 · 모형 Δ − 시장 캐리
             </Text>
             {h === null ? (
               <Text as="p" font="body" color="fgMuted">
@@ -663,7 +660,7 @@ export function StrategySurface() {
               </Text>
             ) : !gaps ? (
               <Text as="p" font="body" color="fgMuted">
-                오늘의 커브가 있어야 시장 대비를 재요.
+                오늘의 커브가 있어야 시장 대비를 구해요.
               </Text>
             ) : cands.length === 0 ? (
               <Text as="p" font="body" color="fgMuted">
@@ -685,7 +682,7 @@ export function StrategySurface() {
                         마지막 분기에 있으면 그건 수렴한 자리가 아니라 지평 끝이다. */}
                     <Text as="span" font="legal" color="fgMuted">
                       {c.convergenceAtEdge
-                        ? `${c.convergenceQ}분기까지 계속 벌어져요 — 기저가 거기서 끝나요`
+                        ? `${c.convergenceQ}분기까지 계속 벌어져요. 기저가 그 분기에서 끝나요`
                         : `수렴 지평 ${c.convergenceQ}분기`}
                     </Text>
                     {c.interpolatedLeg ? (
@@ -703,10 +700,10 @@ export function StrategySurface() {
                       </Text>
                     ))}
                     <Text as="p" font="legal" color="fgMuted">
-                      진입·목표·손절은 안 적어요 — 그건 트레이더 몫이에요.
+                      진입·목표·손절은 안 적어요. 그건 트레이더 몫이에요.
                     </Text>
                     <Text as="p" font="legal" color="fgMuted">
-                      캐리는 커브가 함의하는 이동이지 정책 기대가 아니에요 —
+                      캐리는 커브가 함의하는 이동이지 정책 기대가 아니에요. 
                       기간프리미엄이 섞여 있어요.
                     </Text>
                   </>

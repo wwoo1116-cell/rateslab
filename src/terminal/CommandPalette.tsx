@@ -160,7 +160,7 @@ export function CommandPalette({
           ref={inputRef}
           className="sr-term-palette-input"
           value={q}
-          placeholder="객체 이름이나 id — 국고 10Y · BSS · CRD-BD"
+          placeholder="객체 이름이나 id · 국고 10Y · BSS · CRD-BD"
           onChange={(e) => {
             setQ(e.target.value);
             setCursor(0);
@@ -185,7 +185,7 @@ export function CommandPalette({
           {shown.length === 0 ? (
             <li className="sr-term-palette-empty">
               <Text font="legal" color="fgMuted">
-                {`「${q}」 로 찾은 객체가 없어요`}
+                {`'${q}' 로 찾은 객체가 없어요`}
               </Text>
             </li>
           ) : (
@@ -230,7 +230,7 @@ export function CommandPalette({
         <div className="sr-term-palette-foot">
           <Text font="legal" color="fgMuted">
             {hits.length > MAX_HITS
-              ? `${shown.length} / ${hits.length}건 — 더 좁혀 보세요`
+              ? `${shown.length} / ${hits.length}건 · 더 좁혀 보세요`
               : `${hits.length}건`}
           </Text>
           <Text font="legal" color="fgMuted">

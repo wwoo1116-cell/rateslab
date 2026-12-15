@@ -109,8 +109,8 @@ export function FlowMatrix({
                     type="button"
                     className="sr-rv-linkbtn sr-rv-stack"
                     aria-label={c.pd
-                      ? `${c.label} 전체 만기물을 그림에 세우기 — PD 인수 가정이 더해진 열이에요`
-                      : `${c.label} 전체 만기물을 그림에 세우기`}
+                      ? `${c.label} 전체 만기물을 그림에 표시하기 · PD 인수 가정이 더해진 열이에요`
+                      : `${c.label} 전체 만기물을 그림에 표시하기`}
                     aria-pressed={picked === c.key && tenor === 'ALL'}
                     onFocus={() => onHover?.(c.key)}
                     onBlur={() => onHover?.(null)}
@@ -151,7 +151,7 @@ export function FlowMatrix({
                       <button
                         type="button"
                         className="sr-rv-linkbtn"
-                        aria-label={`${r.label} ${c.label} 일별 그림에 세우기`}
+                        aria-label={`${r.label} ${c.label} 일별 그림에 표시하기`}
                         aria-pressed={on}
                         onFocus={() => onHover?.(r.key)}
                         onBlur={() => onHover?.(null)}
@@ -179,7 +179,7 @@ export function FlowMatrix({
                     <button
                       type="button"
                       className="sr-rv-linkbtn"
-                      aria-label={`전체 만기물 ${c.label} 일별 그림에 세우기`}
+                      aria-label={`전체 만기물 ${c.label} 일별 그림에 표시하기`}
                       aria-pressed={on}
                       onFocus={() => onHover?.(c.key)}
                       onBlur={() => onHover?.(null)}

@@ -59,16 +59,16 @@ const ROW = { height: DENSE_ROW_H } as const;
  *  글자까지 못 박았다]. 각주도 툴팁도 아니다: 이 화면의 모든 수가 이 성질에
  *  기대고 있어서, 읽는 사람이 찾아가야 하는 자리에 두면 안 된다. */
 /** C 가 없는 까닭 — 화면에 서는 한 줄 [OWNER 2026-12-03 밤]. */
-const COMBO_NOTE = '시뮬레이션은 시작일 변동성을 고정하므로 C는 A의 상수배 — A·C 비교는 백테스트에서 보세요.';
+const COMBO_NOTE = '시뮬레이션은 시작일 변동성을 고정하므로 C는 A의 상수배 · A·C 비교는 백테스트에서 보세요.';
 
-const RAMP_NOTE = '시나리오 경로는 매끄러운 램프예요 — 추세 추종에 유리하고 평균회귀에 불리해요.';
+const RAMP_NOTE = '시나리오 경로는 매끄러운 램프예요. 추세 추종에 유리하고 평균회귀에 불리해요.';
 
 /** 결과 카드 제목의 **뜻풀이 첫 줄** — 지시가 글자까지 못 박았다 [2026-12-03].
  *
  *  이 화면의 모든 수가 이 한 가지 성질에 기대고 있다: σ 를 시작일에 얼렸다는 것.
  *  「가상 경로로 재지 않아요」가 빠지면 「백테스트와 같은 방법으로 쟀다」로 읽히고
  *  그건 다른 말이다(결정적 램프에는 실현변동성이 없어서 안 얼리면 배율이 터진다). */
-const VOL_FROZEN_NOTE = '변동성은 시작일 기준 과거 60영업일로 고정 — 가상 경로로 재지 않아요';
+const VOL_FROZEN_NOTE = '변동성은 시작일 기준 과거 60영업일로 고정 · 가상 경로로 구하지 않아요';
 
 /** **가장 깊은 낙폭**의 시나리오 — 낙폭이 음수이므로 깊은 것은 **최솟값**이다.
  *
@@ -133,9 +133,7 @@ export function SimulationView() {
     return (
       <VStack gap={1} width="100%" minWidth={0} paddingY={3}>
         <Text font="title3" as="p">이 조합은 아직 안 구워졌어요.</Text>
-        <Text font="legal" as="p" color="fgMuted">
-          빈 카드를 띄우는 대신 이 문장을 세워요 — 없는 수를 그린 그림이 제일 나쁜 실패예요.
-        </Text>
+        <Text font="legal" as="p" color="fgMuted">빈 카드를 띄우는 대신 이 문장을 표시해요. 없는 수를 그린 그림이 제일 나쁜 실패예요.</Text>
       </VStack>
     );
   }
@@ -222,7 +220,7 @@ export function SimulationView() {
         <VStack className="sr-card" flexGrow={1} minWidth={0} minHeight={0}>
           <CardHead
             title="시나리오 결과"
-            detail="손익과 최대낙폭은 그 경로의 값이에요 — 낙폭은 손실이라 늘 음수예요."
+            detail="손익과 최대낙폭은 그 경로의 값이에요. 낙폭은 손실이라 늘 음수예요."
             /* ★`titleHelp` 를 **안 걷는다**. `fmt.tsx::CardHead` 의 규칙은
                「도움 단추가 오면 titleHelp 는 걷는다」지만, 이 카드 둘은
                `guards/portfolio-trading-schema.test.tsx:401` 이 **제목의
@@ -244,7 +242,7 @@ ${ASSUME_HELP}`} />
                       1회**(지평 첫 주에 북을 세우는 그 한 번)다 — 한 번도 안
                       변하는 열은 자료가 아니라 잡음이고, 가로폭만 먹는다.
                       그 수는 그림 밑의 꼬리말이 아직 적는다. */}
-                  <Th num title="낙폭 스톱이 걸린 날. 안 걸렸으면 「없음」이에요">스톱 발동</Th>
+                  <Th num title="낙폭 스톱이 걸린 날. 안 걸렸으면 '없음'이에요">스톱 발동</Th>
                   {/* 슬리브 손익 — 어느 다리에서 난 손익인지를 표에서도 읽는다. */}
                   {SIM.keys.map((k) => (
                     <Th key={k} num>{KEY_LABEL[k] ?? k}</Th>
@@ -284,7 +282,7 @@ ${ASSUME_HELP}`} />
 
           <CardHead
             title="경로 위 누적 손익"
-            detail="주 끝까지의 누적이에요 — 짙은 선이 결합 북이고, 신호 색은 범례의 그 색이에요."
+            detail="주 끝까지의 누적이에요. 짙은 선이 결합 북이고, 신호 색은 범례의 그 색이에요."
             /* ★`titleHelp` 를 **안 걷는다**. `fmt.tsx::CardHead` 의 규칙은
                「도움 단추가 오면 titleHelp 는 걷는다」지만, 이 카드 둘은
                `guards/portfolio-trading-schema.test.tsx:401` 이 **제목의
@@ -321,8 +319,8 @@ function SimCum({ sc }: { sc: SimScenario }) {
       <AreaNote
         /* 「<이름> 는」으로 쓰면 받침에 따라 은/는 이 갈린다 — 이름이 자료에서
            오므로 조사를 **고정 낱말 뒤로** 옮긴다(「시나리오」는 받침이 없다). */
-        title={`${sc.label} 시나리오는 끝값만 있어요.`}
-        detail="주간 경로가 없어서 누적 손익 선을 그릴 자리가 없어요 — 그릴 수 없는 것을 0 으로 깔면 「그 주에 아무 일도 없었다」가 되는데 그건 다른 말이에요." />
+        title={`${sc.label} 시나리오는 목표값만 있어요.`}
+        detail="주간 경로가 없어서 누적 손익 선을 그릴 자리가 없어요. 그릴 수 없는 것을 0 으로 깔면 '그 주에 아무 일도 없었다'가 되는데 그건 다른 말이에요." />
     );
   }
   /* 스톱이 걸린 마디 — **경로의 꼬리표에서 읽는다.** 굽는 쪽이 그 주의

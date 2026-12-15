@@ -154,7 +154,7 @@ export function ModelChart({ rows, asof }: { rows: ScenarioRow[]; asof: string }
      보는데 **빈 배열도 참**이라 거기서 안 걸린다). 커브 자리가 말없이
      사라지면 「이 전략엔 커브가 없다」로 읽힌다. */
   if (!head) {
-    return <ChartBlank note="그릴 커브가 없어요 — 만기 행이 비었어요." />;
+    return <ChartBlank note="그릴 커브가 없어요. 만기 행이 비었어요." />;
   }
 
   return (

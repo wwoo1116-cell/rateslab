@@ -62,10 +62,10 @@ import { ROUTE_MISSING_DETAIL } from '@/lib/apiBase';
 type AppId = 'graph' | 'timeline' | 'table' | 'chart';
 
 const APPS: { id: AppId; label: string; hint: string }[] = [
-  { id: 'graph', label: 'Graph', hint: '관계 — 이것과 닿아 있는 것' },
-  { id: 'timeline', label: 'Timeline', hint: '시간 — 언제 일어났나' },
-  { id: 'table', label: 'Table', hint: '표 — 지금 결과를 줄로' },
-  { id: 'chart', label: 'Chart', hint: '값 — 그 계열의 실제 시계열' },
+  { id: 'graph', label: 'Graph', hint: '관계 · 이것과 닿아 있는 것' },
+  { id: 'timeline', label: 'Timeline', hint: '시간 · 언제 일어났나' },
+  { id: 'table', label: 'Table', hint: '표 · 지금 결과를 줄로' },
+  { id: 'chart', label: 'Chart', hint: '값 · 그 계열의 실제 시계열' },
 ];
 
 /** 한 글자 단축키를 쓸지. **저장한다** — 끄는 사람은 매번 끄고 싶은 게 아니라

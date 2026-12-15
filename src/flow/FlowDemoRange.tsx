@@ -69,7 +69,7 @@ export function FlowDemoRange({
         const rng = row.d20Range!;
         const pos = rangePosition(rng.now, rng.lo, rng.hi)!;
         const ink = directionClass(rng.now);
-        const title = `${row.label} — 20일 누적 ${fmt(rng.now)}${unitWord} · `
+        const title = `${row.label} · 20일 누적 ${fmt(rng.now)}${unitWord} · `
           + `52주 범위 ${fmt(rng.lo)} ~ ${fmt(rng.hi)}${unitWord} · `
           + `범위의 ${Math.round(pos)}% 자리`;
         return (

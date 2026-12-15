@@ -358,7 +358,7 @@ export function TimelineApp({
       className="sr-term-plot"
       ref={setBox}
       role="application"
-      aria-label="시간축 — 화살표로 사건을 짚고, Enter 로 그리로 갑니다. 더하기·빼기로 구간을 좁히고 넓히며, Shift+화살표로 창을 옮깁니다."
+      aria-label="시간축 · 화살표로 사건을 짚고, Enter 로 그리로 갑니다. 더하기·빼기로 구간을 좁히고 넓히며, Shift+화살표로 창을 옮깁니다."
       tabIndex={0}
       onKeyDown={onKeyDown}
       onMouseMove={onMove}
@@ -547,7 +547,7 @@ export function TimelineApp({
           <Text font="label2" color="fgMuted">
             지금 필터에는 시간이 있는 객체가 없습니다
           </Text>
-          <span className="sr-term-eyebrow">발행 · 입찰 · 일정만 시간축에 섭니다</span>
+          <span className="sr-term-eyebrow">발행 · 입찰 · 일정만 시간축에 표시됩니다</span>
         </div>
       ) : null}
     </div>

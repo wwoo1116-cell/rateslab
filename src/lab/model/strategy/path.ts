@@ -113,7 +113,7 @@ export type PathSolution = {
 /** 여덟 점 → 편차 경로. 이 면의 계산은 전부 여기서 시작한다. */
 export function solvePath(dots: number[]): PathSolution {
   if (dots.length !== PINNED_Q) {
-    throw new Error(`정책 경로는 ${PINNED_Q}개 점이에요 — ${dots.length}개를 받았어요`);
+    throw new Error(`정책 경로는 ${PINNED_Q}개 점이에요. ${dots.length}개를 받았어요`);
   }
   const c = forwardSub(
     BASIS.M_policy,

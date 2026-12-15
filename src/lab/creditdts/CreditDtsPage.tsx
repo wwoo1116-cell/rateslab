@@ -189,7 +189,7 @@ function Quadrant({ items, hover, onHover }: {
           date={`${at.sectorLabel} ${at.tenor}`}
           slots={[
             { key: 'now', label: '국고 대비', value: bp(at.nowBp), chars: nowCh },
-            { key: 'mean', label: '자기평소', value: bp(at.meanBp), chars: meanCh, drop: 1 },
+            { key: 'mean', label: '자기 평소', value: bp(at.meanBp), chars: meanCh, drop: 1 },
             { key: 'rank', label: '순위', value: `${at.rank}위`, drop: 2 },
           ]}
           change={{ label: 'z', text: fmtDelta(at.z, 'ratio'), v: at.z }}
@@ -208,7 +208,7 @@ function Quadrant({ items, hover, onHover }: {
           /* 라벨이 **화살표가 무엇을 하는지**를 적는다 — 규칙을 안 적으면 눌러 볼
              이유가 없다(터미널 그림 축들이 같은 문장을 든다). */
           aria-label={
-            `크레딧 RV 사분면 — 위아래 화살표로 순위를, 좌우 화살표로 스프레드 폭을 `
+            `크레딧 RV 사분면 · 위아래 화살표로 순위를, 좌우 화살표로 스프레드 폭을 `
             + `짚습니다. Home 으로 1등, Esc 로 놓습니다. `
             + `후보 ${items.length}개 중 좁은데 싼 칸(순수 RV)이 ${counts.pureRv}개, `
             + `넓은데 비싼 칸(캐리만)이 ${counts.carryOnly}개예요`
@@ -310,8 +310,8 @@ function Quadrant({ items, hover, onHover }: {
             스트립은 `aria-hidden` 이라(제 머리에 그 근거가 있다) 두 번 읽히지 않는다. */}
         <span className="sr-a11y-only" aria-live="polite">
           {hover && at
-            ? `${at.sectorLabel} ${at.tenor} — 국고 대비 ${bp(at.nowBp)}bp, `
-              + `자기평소 ${bp(at.meanBp)}bp, z ${fmtDelta(at.z, 'ratio')}, ${at.rank}위`
+            ? `${at.sectorLabel} ${at.tenor} · 국고 대비 ${bp(at.nowBp)}bp, `
+              + `자기 평소 ${bp(at.meanBp)}bp, z ${fmtDelta(at.z, 'ratio')}, ${at.rank}위`
             : ''}
         </span>
       </Box>
@@ -383,15 +383,15 @@ export function CreditDtsPage() {
       <HStack gap={1} paddingX={2} width="100%" minHeight={0} flexGrow={1} flexWrap="wrap">
         <VStack className="sr-card" flexGrow={1} flexShrink={1} minWidth={420} minHeight={300}>
           <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}>
-            <Text font="label1" as="h3" noWrap>사분면 — 싼 것과 넓은 것을 가른다</Text>
+            <Text font="label1" as="h3" noWrap>사분면 · 싼 것과 넓은 것을 가른다</Text>
             <Text font="legal" as="span" color="fgMuted">
               {orth == null
                 ? '세로가 점수고, 가로는 점수에서 일부러 뺀 것이에요.'
-                : `세로가 점수고 가로는 점수에서 일부러 뺀 거예요 — 지금 둘의 순위상관은 ${fmtDelta(orth, 'ratio')} 예요.`}
+                : `세로가 점수고 가로는 점수에서 일부러 뺀 거예요. 지금 둘의 순위상관은 ${fmtDelta(orth, 'ratio')} 예요.`}
             </Text>
             <Text font="legal" as="span" color="fgMuted">
-              {`왼쪽 위가 「좁은데 싸다」 = 순수 RV ${counts.pureRv}개 · `
-                + `오른쪽 아래가 「넓은데 비싸다」 = 캐리만 ${counts.carryOnly}개예요.`}
+              {`왼쪽 위가 '좁은데 싸다' = 순수 RV ${counts.pureRv}개 · `
+                + `오른쪽 아래가 '넓은데 비싸다' = 캐리만 ${counts.carryOnly}개예요.`}
             </Text>
           </VStack>
           {got.items.length > 0 ? (
@@ -403,7 +403,7 @@ export function CreditDtsPage() {
           <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}>
             <Text font="label1" as="h3" noWrap>랭킹</Text>
             <Text font="legal" as="span" color="fgMuted">
-              z 가 큰 순 — 제 평소보다 벌어진 칸이 위예요. 투자판단이 아니라 RV 랭킹이에요.
+              z 가 큰 순 · 제 평소보다 벌어진 칸이 위예요. 투자판단이 아니라 RV 랭킹이에요.
             </Text>
           </VStack>
           <Box paddingX={0} overflow="auto" maxHeight={420}>
@@ -413,7 +413,7 @@ export function CreditDtsPage() {
                   <th className="sr-rv-th">순위</th>
                   <th className="sr-rv-th sr-rv-left">종목</th>
                   <th className="sr-rv-th">국고 대비</th>
-                  <th className="sr-rv-th">자기평소</th>
+                  <th className="sr-rv-th">자기 평소</th>
                   <th className="sr-rv-th">z</th>
                 </tr>
               </thead>
@@ -460,13 +460,13 @@ export function CreditDtsPage() {
 
       <VStack gap={0.25} paddingX={2} paddingBottom={2}>
         <Text font="legal" as="p" color="fgMuted" maxWidth={900}>
-          ⚠ 느린 회전에서만 살아요 — 손익분기 왕복비용이 21일 0.63bp · 63일 0.99bp ·
+          느린 회전에서만 살아요. 손익분기 왕복비용이 21일 0.63bp · 63일 0.99bp ·
           126일 1.63bp 예요. 이 데스크 가정(1bp 왕복)에서 21일 회전은 죽어요.
           표본밖은 2025-01 이후 한 번 돌린 것이고 겹침이 심해서 t 를 액면대로 믿으면 안 돼요.
         </Text>
         {got.excluded.length > 0 ? (
           <Text font="legal" as="p" color="fgMuted">
-            {`못 세운 칸 ${got.excluded.length}개 — `
+            {`표시하지 못한 칸 ${got.excluded.length}개 · `
               + got.excluded.slice(0, 3).map((e) => `${e.label}: ${e.why}`).join(' · ')}
           </Text>
         ) : null}

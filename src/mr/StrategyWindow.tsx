@@ -249,7 +249,7 @@ function RollMark({ n }: { n: number }) {
     <Tooltip
       content={
         <Text font="legal" as="span">
-          {`보유 중 선물 계약이 ${n}번 갈렸어요. 그날의 수준 변화는 거래할 수 없어서 Δ 에 안 실려요 — 그래서 청산 − 진입 과 Δ 가 달라요.`}
+          {`보유 중 선물 계약이 ${n}번 갈렸어요. 그날의 수준 변화는 거래할 수 없어서 Δ 에 안 실려요. 그래서 청산 − 진입 과 Δ 가 달라요.`}
         </Text>
       }
       maxWidth={280}
@@ -425,7 +425,7 @@ function bridgeText(t: MrStrategyTrade, r: Extract<MrRecon, { available: true }>
   const head =
     `표 세로합 ${fmtKrwFromMan(uTot)} · 비용 ${fmtKrwFromMan(uCost)}`
     + ` → 거래 손익 ${fmtKrwFromMan(uTot + uCost)}`
-    + ` — ${reconBlocks(r).length > 1 ? '이 표들이' : '이 표가'} 곧 이 거래의 장부예요`;
+    + ` · ${reconBlocks(r).length > 1 ? '이 표들이' : '이 표가'} 곧 이 거래의 장부예요`;
   if (!('blocks' in r)) {
     return (
       `${head}(평가·캐리·롤다운·조달).`
@@ -449,7 +449,7 @@ function bridgeText(t: MrStrategyTrade, r: Extract<MrRecon, { available: true }>
   const hasIrsLeg = r.blocks.some((b) => (b.legTenors?.length ?? 0) > 1);
   return (
     `${head}.`
-    + ` 액면 ${fmtEok(r.principal.krw)} 로 실제로 가격했어요 —`
+    + ` 액면 ${fmtEok(r.principal.krw)} 로 실제로 가격했어요.`
     + ` 선물 다리는 평가뿐이고(현금결제·연결 계열이라 캐리·롤다운·조달이`
     + ` 존재하지 않는 성분이에요)${hasIrsLeg ? ', IRS 다리가 캐리·롤다운을 져요' : ''}.`
     + roll
@@ -479,8 +479,8 @@ function rollMarked(
     on.has(d.date)
       ? {
           ...d,
-          title: `${d.title ?? d.date} · 계약이 갈리는 날 — Δbp 가 계약 교체라 튀고,`
-            + ' 추정이 그 위에 서요. 그날의 돈(평가)은 조정가에서 나와요.',
+          title: `${d.title ?? d.date} · 계약이 갈리는 날 · Δbp 가 계약 교체라 튀고,`
+            + ' 추정이 그 위에 표시돼요. 그날의 돈(평가)은 조정가에서 나와요.',
         }
       : d,
   );
@@ -494,7 +494,7 @@ function rollNote(
   if (name !== '선물' || !('roll' in r) || !r.roll.dates.length) return '';
   const ds = r.roll.dates.map((d) => d.slice(5)).join('·');
   return (
-    ` 계약이 갈리는 날(${ds})은 Δbp 가 교체라 튀어요 — 그 줄의 추정과 잔차는`
+    ` 계약이 갈리는 날(${ds})은 Δbp 가 교체라 튀어요. 그 줄의 추정과 잔차는`
     + ' 그 위에 선 값이고, 그날의 돈은 조정가에서 나오니 평가는 멀쩡해요.'
     + ' 갈아타기 비용은 표 밖 비용 칸에 들어 있어요.'
   );
@@ -666,7 +666,7 @@ function reconSub(t: MrStrategyTrade, run: MrStrategyRun): string {
      바로 옆의 «액면 약 35.0억» 과 한 줄에 서 있었다 — 그 충돌이 애초에 이름을
      바꾼 이유다(`KnobBar` 의 그 주석). */
   const size = ` · Delta ${run.params.notional.toLocaleString()}원/bp` +
-    (run.principal ? `(액면 약 ${fmtEok(run.principal.krw)} — 지금 커브)` : '');
+    (run.principal ? `(액면 약 ${fmtEok(run.principal.krw)} · 지금 커브)` : '');
   return `${t.entryT} → ${t.exitT} · ${t.bars}봉 · ${legs}${out} · ${WHY_WORD[t.why]}${size}`;
 }
 
@@ -1330,7 +1330,7 @@ export function StrategyWindow({
           있어야 하고, 그게 이 줄의 존재 이유다. */}
       <Text font="legal" as="p" color="fgMuted">
         {reconBlocks(recon).some((b) => b.truncated)
-          ? `엔진 근사 ${fmtKrw(sel.pnl)} · 실가격은 창이 잘려 합을 못 내요 — 아래 각주를 보세요.`
+          ? `엔진 근사 ${fmtKrw(sel.pnl)} · 실가격은 창이 잘려 합을 못 내요. 아래 각주를 보세요.`
           : bridgeText(sel, recon)}
       </Text>
       {/* 표는 **자기 달력 위에** 선다 — 백테스트 창과 같은 문법이다
@@ -1345,7 +1345,7 @@ export function StrategyWindow({
         <VStack key={b.name ?? i} gap={0.5} width="100%">
           {b.name ? (
             <Text font="caption" as="span" color="fgMuted">
-              {`${b.name} 대사 — ${b.name} 달력`}
+              {`${b.name} 대사 · ${b.name} 달력`}
             </Text>
           ) : null}
           <ReconStack
@@ -1472,7 +1472,7 @@ export function StrategyWindow({
      다른 구간을 말한다). 전체 구간은 안 적는다 — 「전체」가 이미 그 뜻이다. */
   const spanNote = !perf || span === 'all'
     ? undefined
-    : `${perf.from ?? '—'} 부터 ${perf.days.toLocaleString()}봉 — 성과·최적화가 이 구간에서 채점돼요.`;
+    : `${perf.from ?? '—'} 부터 ${perf.days.toLocaleString()}봉 · 성과·최적화가 이 구간에서 채점돼요.`;
 
   /* ── 근사 최적화 절 [OWNER 2026-09-04 — "전략 실험시에 근사 최적화 세트를
      바탕으로 결과를 보여주고, 그 밑에 TOP 5 조건을 매트릭스로"] ─────────────
@@ -1504,7 +1504,7 @@ export function StrategyWindow({
       onRun={runAuto}
       onAdopt={adopt}
       currentParams={run.params}
-      intro={'격자를 아직 못 돌렸어요 — 룩백 3 × 진입 3 × 청산 3 × 손절 3 × 진입 '
+      intro={'격자를 아직 못 돌렸어요. 룩백 3 × 진입 3 × 청산 3 × 손절 3 × 진입 '
         + '규칙 2 = 162칸을 이 구간에서 채점해요. 비용·Delta 와 실전 규칙은 안 '
         + '흔들어요: 그 둘은 통상값이 아니라 그날의 호가폭이고 이 데스크의 포지션 '
         + '크기예요.'}
@@ -1512,11 +1512,11 @@ export function StrategyWindow({
   );
 
   const reconWhy = !run
-    ? '재현이 끝나면 거래가 서고, 거래 줄을 누르면 하루씩 대사가 열려요.'
+    ? '재현이 끝나면 거래가 표시되고, 거래 줄을 누르면 하루씩 대사가 열려요.'
     : !sel
-      ? '거래 줄을 누르면 하루씩 대사가 서요 — 실제 가격기로 다시 세워서 재요.'
+      ? '거래 줄을 누르면 하루씩 대사가 표시돼요. 실제 가격 계열로 다시 돌려서 구해요.'
       : run.real && recon === null
-        ? '대사를 재는 중이에요 — 실제 가격기로 다시 세우고 있어요.'
+        ? '대사를 구하는 중이에요. 실제 가격 계열로 다시 돌리고 있어요.'
         : run.real && recon && !recon.available
           ? recon.why
           : undefined;
@@ -1524,7 +1524,7 @@ export function StrategyWindow({
 
 
   return (
-    <FloatingWindow
+      <FloatingWindow
       windowKey="mrstrategy"
       title="전략 실험"
       width={1120}
@@ -1533,7 +1533,7 @@ export function StrategyWindow({
          자리의 같은 성격 문장이 다른 굵기로 섰다. */
       aside={
         <Text font="caption" as="span" color="fgMuted" noWrap>
-          첫 PMS 의 z-스코어 규칙 재현이에요 — 투자판단이 아니에요.
+          첫 PMS 의 z-스코어 규칙 재현이에요. 투자판단이 아니에요.
         </Text>
       }
       onClose={onClose}
@@ -1556,8 +1556,8 @@ export function StrategyWindow({
           label: '일별 레벨',
           content: levelPane,
           unavailable: run
-            ? '거래 줄을 누르면 그 구간의 레벨·z·다리 레벨이 하루씩 서요.'
-            : '재현이 끝나면 거래가 서고, 거래 줄을 누르면 레벨이 하루씩 열려요.',
+            ? '거래 줄을 누르면 그 구간의 레벨·z·다리 레벨이 하루씩 표시돼요.'
+            : '재현이 끝나면 거래가 표시되고, 거래 줄을 누르면 레벨이 하루씩 열려요.',
         },
       ]}
     >
@@ -1587,7 +1587,7 @@ export function StrategyWindow({
         {stale ? (
           /* 조용한 재계산 금지 — 원본의 stale 배너 + 마커 숨김 규율 그대로. */
           <Text font="body" as="p" color="fgMuted">
-            설정이 실행과 달라요 — 「다시 돌리기」를 눌러야 아래 숫자에 반영돼요. 진입 마커는 숨겼어요.
+            설정이 실행과 달라요. '다시 돌리기'를 눌러야 아래 숫자에 반영돼요. 진입 마커는 숨겼어요.
           </Text>
         ) : null}
         {error ? (
@@ -1632,7 +1632,7 @@ export function StrategyWindow({
               /* 구 백엔드 — 조용히 `summary`(전체 기간)로 떨어지지 않는다.
                  그러면 화면이 전체 기간의 수를 이 구간의 수인 것처럼 말한다. */
               <Text font="body" as="p" color="fgMuted">
-                구간별 성과는 새 백엔드가 필요해요 — 지금 백엔드는 전체 기간
+                구간별 성과는 새 백엔드가 필요해요. 지금 백엔드는 전체 기간
                 하나만 보내고 있어요.
               </Text>
             ) : (
@@ -1983,7 +1983,7 @@ export function StrategyWindow({
                         <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
                           <ThHelp
                             label="순Δ (bp)"
-                            help="체결비용을 bp 로 되돌려 Δ 에 실은 값이에요 — 감도(방향 × Delta) × 순Δ = 평가 + 비용 이에요. Δ 는 시장이 움직인 것이고, 이 열은 비용을 문 뒤에 남은 것이에요."
+                            help="체결비용을 bp 로 되돌려 Δ 에 실은 값이에요. 감도(방향 × Delta) × 순Δ = 평가 + 비용 이에요. Δ 는 시장이 움직인 것이고, 이 열은 비용을 문 뒤에 남은 것이에요."
                           />
                         </TableCell>
                         <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
@@ -2112,8 +2112,8 @@ export function StrategyWindow({
               {fmtLevel(run.points.at(-1)?.v ?? null, unit)}
               {unitSuffix(unit)} 기준 ·{' '}
               {run.params.entryMode === 'touch'
-                ? '밖에 있다가 밴드 선으로 돌아오는 봉에 들어가요 — 방향은 나갔던 쪽이 정해요.'
-                : '|z|가 진입σ를 넘는 봉에 들어가요 — 밴드를 뚫는 그 봉이에요.'}{' '}
+                ? '밖에 있다가 밴드 선으로 돌아오는 봉에 들어가요. 방향은 나갔던 쪽이 정해요.'
+                : '|z|가 진입σ를 넘는 봉에 들어가요. 밴드를 뚫는 그 봉이에요.'}{' '}
               거래 줄을 누르면 일별 대사가 열려요 — 하루가 다리마다 세 줄(KRD·Δbp·
               손익)이고 마지막이 종합이에요. 줄마다 −KRD × Δ = 손익 · 다리 손익을 더하면
               평가 · 세로합 = 거래 손익이에요. 표본 끝의 미청산 포지션은 **표의
@@ -2130,25 +2130,25 @@ export function StrategyWindow({
                   없으면 읽는 사람이 자기 방향으로 읽는다. 원본 PMS 산술에는 이
                   항이 없었다는 사실도 같이 적는다(재현 도구의 명구 의무). */}
               {run.carry.on && run.carry.defn
-                ? ` 캐리는 ${run.carry.defn}${run.carry.funding ? `이고 조달은 ${run.carry.funding} 이에요` : ' 이에요'} — 원본 PMS 산술에는 없던 항이에요.`
+                ? ` 캐리는 ${run.carry.defn}${run.carry.funding ? `이고 조달은 ${run.carry.funding} 이에요` : ' 이에요'} · 원본 PMS 산술에는 없던 항이에요.`
                 : ''}
               {/* 액면이 한 숫자가 아닌 계열(커브·플라이)은 **왜 없는지**를 적는다 —
                   빈칸으로 두면 화면이 「이 거래엔 액면이 없다」고 말한다. */}
               {run.principalNote ? ` ${run.principalNote}` : ''}
               {run.principal
-                ? ` 액면은 거래마다 진입일 커브로 환산해요 — 그래야 「Delta ${run.params.notional.toLocaleString()}원/bp」가 모든 거래에서 같은 뜻이에요. 머리의 ${fmtEok(run.principal.krw)}${eun(fmtEok(run.principal.krw))} 「지금 세우면」이고, 거래마다의 액면은 그 거래의 대사표가 적어요(표본 안에서 ${run.real ? '5~16%' : ''} 움직여요).`
+                ? ` 액면은 거래마다 진입일 커브로 환산해요. 그래야 'Delta ${run.params.notional.toLocaleString()}원/bp'가 모든 거래에서 같은 뜻이에요. 제목의 ${fmtEok(run.principal.krw)}${eun(fmtEok(run.principal.krw))} '지금 세우면'이고, 거래마다의 액면은 그 거래의 대사표가 적어요(표본 안에서 ${run.real ? '5~16%' : ''} 움직여요).`
                 : ''}
               {/* 다리 레벨의 출처와 항등 — 안 적으면 이 세 열이 어디서 온
                   값인지, 스프레드와 무슨 관계인지 화면만 보고는 알 수 없다. */}
               {hasLegLevels
-                ? ' 다리 레벨(IRS 파·국고 커브·CD 91일)은 캐리와 같은 출처예요 — (IRS − 국고) × 100 = 레벨(bp)이 줄마다 그대로 닫혀요.'
+                ? ' 다리 레벨(IRS 파·국고 커브·CD 91일)은 캐리와 같은 출처예요. (IRS − 국고) × 100 = 레벨(bp)이 줄마다 그대로 닫혀요.'
                 : ''}
               {/* 이 각주는 **국고 다리가 있는 계열**의 것이다 — 종전에는 창이
                   계열 종류를 몰라서 선물·커브에도 그대로 섰다(거짓). 구
                   백엔드(`kind` 없음)에서는 종전대로 적는다: 그때 유니버스는
                   BSS·선물뿐이고, 안 적는 쪽이 더 나쁜 거짓이다. */}
               {run.kind == null || run.kind === 'bss'
-                ? ' 국고 다리는 민평(평가사 고시) 기준이에요 — 체결가로 재면 성과가 낮아질 수 있어요.'
+                ? ' 국고 다리는 민평(평가사 고시) 기준이에요. 체결가로 구하면 성과가 낮아질 수 있어요.'
                 : ''}
             </Text>
           </>

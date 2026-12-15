@@ -111,7 +111,7 @@ export function reconTenors(recon: BacktestRecon): string[] {
  * 없어졌다 [OWNER, 2026-08-25].) */
 export function reconNote(recon: BacktestRecon): string | undefined {
   return recon.truncated
-    ? '긴 백테스트라 최근 영업일만 실었어요 — 기간 전체 분해는 위에 있어요.'
+    ? '긴 백테스트라 최근 영업일만 실었어요. 기간 전체 분해는 위에 있어요.'
     : undefined;
 }
 
@@ -121,7 +121,7 @@ export function reconNote(recon: BacktestRecon): string | undefined {
  * [OWNER, 2026-08-14]. 화면만 보는 사람이 그 결정을 알 수 없으면 안 되므로
  * 여기서 말한다. */
 export function bondReconNote(recon: BacktestRecon): string {
-  const carry = '캐리는 조달 차감 전 금액이에요 — 조달은 자기 열에 음수로 서요.';
+  const carry = '캐리는 조달 차감 전 금액이에요. 조달은 자기 열에 음수로 표시돼요.';
   /* ★자산스왑 표에서는 **합계의 추정이 두 다리의 합**이다 [OWNER 2026-09-29].
      합계 줄의 KRD·Δbp 는 스프레드 축(국고 KRD · 민평−IRS Δ)이라 그 둘을
      곱하면 추정 칸이 안 나온다 — 종전에는 그 곱을 추정으로 적었고, 두 다리의
@@ -130,7 +130,7 @@ export function bondReconNote(recon: BacktestRecon): string {
      만들고 있었다). 화면만 보는 사람은 그 규약을 알 길이 없으므로 여기서
      말한다 — 곱셈이 닫히는 곳은 **다리 줄**이다. */
   const legSum = recon.legTenors?.length
-    ? ' 합계 줄의 추정은 두 다리의 추정을 더한 값이에요 — KRD×Δbp 가 닫히는 곳은 다리 줄이에요(합계의 KRD·Δbp 는 스프레드 축이라 곱해지지 않아요).'
+    ? ' 합계 줄의 추정은 두 다리의 추정을 더한 값이에요. KRD×Δbp 가 닫히는 곳은 다리 줄이에요(합계의 KRD·Δbp 는 스프레드 축이라 곱해지지 않아요).'
     : '';
   const trunc = reconNote(recon);
   return (trunc ? `${trunc} ${carry}` : carry) + legSum;
@@ -153,12 +153,12 @@ export function futuresReconNote(recon: BacktestRecon): string {
     '잔차는 선형 추정(KRD×Δbp) 대비 실제 가격 변화의 차, 곧 컨벡시티예요.';
   /* 다리가 없는 표(FUT 아웃라이트)의 문장. 「전부 평가」가 **표 전체**에 대해
      참이다. */
-  const outright = `선물은 손익이 전부 평가예요 — 합성채는 만기가 고정이라 캐리·롤다운이 없어요. ${convexity}`;
+  const outright = `선물은 손익이 전부 평가예요. 합성채는 만기가 고정이라 캐리·롤다운이 없어요. ${convexity}`;
   /* 다리가 있는 표(FSW)에서는 그 문장을 **선물 다리로 좁힌다.** 그대로 두면
      바로 다음 문장(「캐리·롤다운은 IRS 다리에서 와요」)과 앞뒤가 어긋나 화면이
      자기 표에 서 있는 열을 「없다」고 말하게 된다 [실측 2026-09-04]. */
   const legs =
-    `퓨처스왑은 하루가 일곱 줄이에요 — 선물 다리와 IRS 다리가 각자 KRD·Δbp·손익을 지고 합계가 닫아요. 선물 다리는 손익이 전부 평가예요(합성채는 만기가 고정이라 캐리·롤다운이 없어요) — 캐리·롤다운은 IRS 다리에서 와요. ${convexity} IRS 다리는 자기 달력에서 값매겨져 선물 행마다 «지난 행 이후» 의 밤을 담으니, IRS 가 쉰 날은 0 이고 다음 행이 두 밤을 한 번에 져요.`;
+    `퓨처스왑은 하루가 일곱 줄이에요. 선물 다리와 IRS 다리가 각자 KRD·Δbp·손익을 지고 합계가 닫아요. 선물 다리는 손익이 전부 평가예요(합성채는 만기가 고정이라 캐리·롤다운이 없어요). 캐리·롤다운은 IRS 다리에서 와요. ${convexity} IRS 다리는 자기 달력에서 값매겨져 선물 행마다 «지난 행 이후» 의 밤을 담으니, IRS 가 쉰 날은 0 이고 다음 행이 두 밤을 한 번에 져요.`;
   const body = recon.legTenors?.length ? legs : outright;
   const trunc = reconNote(recon);
   return trunc ? `${trunc} ${body}` : body;
@@ -171,10 +171,10 @@ export function calendarNote(result: BacktestResult): string | undefined {
   if (!cal) return undefined;
   const parts = [
     cal.dropped
-      ? `차트는 ${cal.basis} 달력 위에서 그려요 — 한쪽 달력에만 있던 ${cal.dropped}일은 점이 없어요.`
+      ? `차트는 ${cal.basis} 달력 위에서 그려요. 한쪽 달력에만 있던 ${cal.dropped}일은 점이 없어요.`
       : '',
     cal.clippedFrom
-      ? `가장 이른 진입(${cal.clippedFrom})은 공통 달력보다 앞이라 선이 중간부터 시작해요 — 총액은 그대로예요.`
+      ? `가장 이른 진입(${cal.clippedFrom})은 공통 달력보다 앞이라 선이 중간부터 시작해요. 총액은 그대로예요.`
       : '',
   ].filter(Boolean);
   return parts.length ? parts.join(' ') : undefined;

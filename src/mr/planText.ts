@@ -159,7 +159,7 @@ export function entryLines(r: MrPlanRow): PlanLines {
       lead: '산출 불가',
       /* z 가 없는 이유는 둘이다 — 창 미달 **또는 σ=0**(값이 창 안에서 한 번도
          안 움직인 계열). 창 탓으로만 적으면 평평한 계열에서 거짓이 된다. */
-      sub: `표본 부족 — ${r.cond.lookback}일 창`,
+      sub: `표본 부족 · ${r.cond.lookback}일 창`,
     };
   }
   const l = pickLevel(r);

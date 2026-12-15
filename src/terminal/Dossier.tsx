@@ -73,7 +73,7 @@ export function Dossier({
         <div className="sr-term-body">
           <div className="sr-term-empty">
             <Text font="label2" color="fgMuted">
-              객체를 고르면 그 객체가 무엇이고 무엇과 닿아 있는지가 섭니다
+              객체를 고르면 그 객체가 무엇이고 무엇과 닿아 있는지가 표시됩니다
             </Text>
             <span className="sr-term-eyebrow">속성 · 링크 · 출처</span>
           </div>

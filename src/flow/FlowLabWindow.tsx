@@ -236,7 +236,7 @@ export function FlowLabWindow({
               `align-canon` 가드가 손으로 적은 32 를 잡는다(실제로 잡혔다). */}
           <Box width={96} height={CONTROL_H}>
             <Button size="xs" className="sr-ctlfont" onClick={run} disabled={busy} block>
-              {busy ? '재는 중…' : '실행'}
+              {busy ? '구하는 중…' : '실행'}
             </Button>
           </Box>
         </HStack>
@@ -256,8 +256,8 @@ export function FlowLabWindow({
                 className={verdict ? 'sr-up' : undefined}
                 color={verdict ? undefined : 'fgMuted'}>
                 {verdict
-                  ? `같은 크기 탐색의 우연을 넘었어요 — 가짜가 이긴 몫 ${(beat! * 100).toFixed(0)}%`
-                  : `우연 안이에요 — 같은 크기 탐색의 가짜 1등이 ${((beat ?? 1) * 100).toFixed(0)}% 확률로 이겨요`}
+                  ? `같은 크기 탐색의 우연을 넘었어요. 가짜가 이긴 몫 ${(beat! * 100).toFixed(0)}%`
+                  : `우연 안이에요. 같은 크기 탐색의 가짜 1등이 ${((beat ?? 1) * 100).toFixed(0)}% 확률로 이겨요`}
               </Text>
               <Text as="p" font="legal" color="fgMuted">{got.warn}</Text>
             </VStack>
@@ -315,7 +315,7 @@ export function FlowLabWindow({
                 <ChartReadoutStrip
                   date={got.dates[at] ?? got.to}
                   slots={slots}
-                  ariaLabel="누적 손익 — 커서가 짚은 날의 값"
+                  ariaLabel="누적 손익 · 커서가 짚은 날의 값"
                 />
               </VStack>
               <Box className="sr-plot" height={260} width="100%">
@@ -341,7 +341,7 @@ export function FlowLabWindow({
                       /* 한 해가 절반을 넘으면 **그 해의 거래**라는 뜻이다 — 앞
                          레인이 죽은 자리가 정확히 그것이었다(2022 한 해에 51~85%). */
                       note={y.share == null ? '—'
-                        : `${(y.share * 100).toFixed(0)}%${Math.abs(y.share) > 0.5 ? ' ★한 해가 절반 넘음' : ''}`} />
+                        : `${(y.share * 100).toFixed(0)}%${Math.abs(y.share) > 0.5 ? ' 한 해가 절반 넘음' : ''}`} />
                   ))}
                 </StatColumn>
               </HStack>

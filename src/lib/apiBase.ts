@@ -41,7 +41,7 @@ const IS_PRODUCTION_BUILD = process.env.NODE_ENV === "production";
  * 백엔드 없이 보려면 **빈 문자열을 명시**한다(`NEXT_PUBLIC_API_BASE=`) —
  * 그건 「같은 출처」라는 뜻이고, 조용한 기본값과 달리 **고른 것**이다. */
 export const DEV_FALLBACK_MESSAGE =
-  "NEXT_PUBLIC_API_BASE 가 없습니다. 개발에서도 기본값으로 떨어지지 않습니다 — " +
+  "NEXT_PUBLIC_API_BASE 가 없습니다. 개발에서도 기본값으로 떨어지지 않습니다. " +
   "그 기본값(:8200)이 남의 세션 백엔드일 수 있고, 그러면 화면이 남의 수를 " +
   "그립니다. 작업트리의 `.env.development.local` 에 자기 백엔드를 적으세요" +
   "(예: NEXT_PUBLIC_API_BASE=http://localhost:8210). 백엔드 없이 보려면 " +
@@ -49,7 +49,7 @@ export const DEV_FALLBACK_MESSAGE =
 
 export const MISSING_API_BASE_MESSAGE =
   "NEXT_PUBLIC_API_BASE 가 없습니다. 프로덕션 빌드는 백엔드 주소를 " +
-  "빌드 시각에 박아야 하고, 없으면 localhost 로 조용히 떨어지는 대신 여기서 " +
+  "빌드 시각에 박아야 하고, 없으면 localhost 로 조용히 떨어지는 대신 빌드가 " +
   "멈춥니다. Funnel 주소를 넣거나(예: https://<host>.ts.net), 백엔드 없이 " +
   "굽겠다면 빈 문자열을 명시하세요(NEXT_PUBLIC_API_BASE=).";
 

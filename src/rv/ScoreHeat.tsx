@@ -78,7 +78,7 @@ export function ScoreHeat({
                           type="button"
                           className="sr-rv-cellbtn"
                           tabIndex={-1}
-                          title={`${p.sectorLabel} ${p.tenor} — 버퍼 ${bp1(p.bufferBp)}bp, 상대 RV ${
+                          title={`${p.sectorLabel} ${p.tenor} · 버퍼 ${bp1(p.bufferBp)}bp, 상대 RV ${
                             p.relRv != null ? p.relRv.toFixed(2) : '—'
                           }σ`}
                           aria-label={`${p.sectorLabel} ${p.tenor} 이력 단면 열기`}
@@ -97,7 +97,7 @@ export function ScoreHeat({
       </div>
       <VStack paddingX={2} paddingBottom={1.5}>
         <TextLegal as="span" color="fgMuted">
-          투자판단이 아니라 RV 랭킹이에요 — 100에 가까울수록 평소보다 벌어져 있고
+          투자판단이 아니라 RV 랭킹이에요. 100에 가까울수록 평소보다 벌어져 있고
           버틸 힘도 있다는 뜻이에요.
         </TextLegal>
       </VStack>

@@ -225,9 +225,9 @@ export function bondDays(rows: SimBondReconRow[]): ReconStackDay[] {
  * 화면만 보는 사람이 그 결정을 알 수 있어야 한다. 롤 레인이 꺼진 채 나온
  * 응답(커브 공급자 부재)은 그 사실도 말한다 — 조용한 0 금지. */
 export function bondReconNote(recon: SimBondRecon): string {
-  const carry = '캐리는 조달 차감 전 금액이에요 — 조달은 자기 열에 음수로 서요.';
+  const carry = '캐리는 조달 차감 전 금액이에요. 조달은 자기 열에 음수로 표시돼요.';
   if (!recon.rollBasis.applied) {
-    return `${carry} 이 실행은 민평 커브에 닿지 못해 롤다운이 0으로 나왔어요 — 백엔드 데이터 연결을 확인해 주세요.`;
+    return `${carry} 이 실행은 민평 커브에 닿지 못해 롤다운이 0으로 나왔어요. 백엔드 데이터 연결을 확인해 주세요.`;
   }
   if (recon.rollBasis.missing.length) {
     return `${carry} ${recon.rollBasis.missing.join('·')} 섹터는 민평 커브가 없어 롤다운이 0이에요.`;
@@ -636,14 +636,14 @@ export function ResultsWindow({
             <Waterfall parts={p} />
             {p.hasBond ? (
               <TextLegal as="span" color="fgMuted">
-                채권평가·채권캐리·채권롤다운·조달비용은 북의 채권 다리 몫이에요 — 채권캐리는
+                채권평가·채권캐리·채권롤다운·조달비용은 북의 채권 다리 몫이에요. 채권캐리는
                 조달 차감 전 금액이고(조달은 자기 막대), 채권롤다운은 커브가 멈춰도 잔존만기가
                 줄며 생기는 몫이에요.
               </TextLegal>
             ) : null}
             {p.hasFut ? (
               <TextLegal as="span" color="fgMuted">
-                선물평가는 국채선물 다리의 전부예요 — 합성채는 만기가 고정이라 캐리·롤다운
+                선물평가는 국채선물 다리의 전부예요. 합성채는 만기가 고정이라 캐리·롤다운
                 막대가 없고, 증거금 조달은 세지 않아요.
               </TextLegal>
             ) : null}
@@ -658,7 +658,7 @@ export function ResultsWindow({
         <VStack gap={0.5} width="100%">
           <CardTitleRow title="일별 대사" helpId="simres.daily" as="span" />
           <TextLegal as="span" color="fgMuted">
-            하루가 세 줄이에요 — KRD(전일 종가 감도), Δbp(그날 변화), 손익(KRD × Δbp 추정).
+            하루가 세 줄이에요. KRD(전일 종가 감도), Δbp(그날 변화), 손익(KRD × Δbp 추정).
             같은 블록의 KRD와 Δbp를 곱하면 손익 줄이 나와요. 평가와 추정 합계의 차(평가 − 추정)가 선형화
             잔차이고, 평가·캐리·롤다운(채권은 +조달)을 더하면 그날 손익이에요. 마지막 블록은
             다음 영업일로 들고 가는 이월 리스크예요.
@@ -667,7 +667,7 @@ export function ResultsWindow({
             <VStack gap={0.5} width="100%">
               {reconStacks > 1 ? (
                 <TextLegal as="span" color="fgMuted">
-                  스왑 대사 — 일별 KRD 재계산
+                  스왑 대사 · 일별 KRD 재계산
                 </TextLegal>
               ) : null}
               <ReconStack
@@ -679,14 +679,14 @@ export function ResultsWindow({
             </VStack>
           ) : (
             <TextLegal as="span" color="fgMuted">
-              스왑 일별 KRD가 없어요 — 스왑이 없거나 제외됐거나 par 커브가 없는 실행이에요.
+              스왑 일별 KRD가 없어요. 스왑이 없거나 제외됐거나 par 커브가 없는 실행이에요.
             </TextLegal>
           )}
           {bondRecon ? (
             <VStack gap={0.5} width="100%">
               {reconStacks > 1 ? (
                 <TextLegal as="span" color="fgMuted">
-                  채권 대사 — 시나리오 충격 테너에 배분한 감쇠 pvbp
+                  채권 대사 · 시나리오 충격 테너에 배분한 감쇠 pvbp
                 </TextLegal>
               ) : null}
               <ReconStack
@@ -707,7 +707,7 @@ export function ResultsWindow({
             <VStack gap={0.5} width="100%">
               {reconStacks > 1 ? (
                 <TextLegal as="span" color="fgMuted">
-                  선물 대사 — 상장 만기 고정 지평의 KRD
+                  선물 대사 · 상장 만기 고정 지평의 KRD
                 </TextLegal>
               ) : null}
               <ReconStack
@@ -716,7 +716,7 @@ export function ResultsWindow({
                 groups={futRecon.groups}
                 defaultOrder="asc"
                 maxHeight={reconCap}
-                note="선물은 손익이 전부 평가예요 — 합성채는 만기가 고정이라 캐리·롤다운이 없어요. 잔차는 선형 추정 대비 폐형 재값매김의 차, 곧 컨벡시티예요."
+                note="선물은 손익이 전부 평가예요. 합성채는 만기가 고정이라 캐리·롤다운이 없어요. 잔차는 선형 추정 대비 폐형 재값매김의 차, 곧 컨벡시티예요."
               />
             </VStack>
           ) : null}

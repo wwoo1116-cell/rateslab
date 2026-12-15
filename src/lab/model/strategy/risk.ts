@@ -138,16 +138,16 @@ export function riskLines(sol: PathSolution, headline: TenorDecomposition | null
       key: 'horizon-exit',
       text:
         Math.abs(exit) < 0.05
-          ? '경로가 끝나도 룰이 되돌릴 것이 없어요 — 이 경로는 베이스라인과 같은 자리예요.'
-          : `경로가 끝나면 룰이 다시 움직여요 — 9~12분기에 ${fix1(Math.abs(exit))}bp 되돌려요.${share}`,
+          ? '경로가 끝나도 룰이 되돌릴 것이 없어요. 이 경로는 베이스라인과 같은 자리예요.'
+          : `경로가 끝나면 룰이 다시 움직여요. 9~12분기에 ${fix1(Math.abs(exit))}bp 되돌려요.${share}`,
       badges: ['논문에 없는 해석이에요', `잔차 처리: ${RESIDUAL_TREATMENT}`],
-      source: `부록 B 각주 31 은 조건 변수마다 조정할 충격을 손으로 고른다고 해요. 정책금리에 조건을 걸면 eq (35) 의 준칙 잔차를 미는 셈인데, 논문은 그 예를 안 들어요. 경로가 끝나도 그 잔차는 0 으로 안 떨어지고 AR(1) ${RULE_RESIDUAL_AR1}(표준오차 ${RULE_RESIDUAL_AR1_SE}) 로 잦아들어요 — 부록 C 쪽이고, 과거 잔차를 다시 재서 고른 값이라 논문이 박은 값은 아니에요.`,
+      source: `부록 B 각주 31 은 조건 변수마다 조정할 충격을 손으로 고른다고 해요. 정책금리에 조건을 걸면 eq (35) 의 준칙 잔차를 미는 셈인데, 논문은 그 예를 안 들어요. 경로가 끝나도 그 잔차는 0 으로 안 떨어지고 AR(1) ${RULE_RESIDUAL_AR1}(표준오차 ${RULE_RESIDUAL_AR1_SE}) 로 잦아들어요. 부록 C 쪽이고, 과거 잔차를 다시 구해서 고른 값이라 논문이 박은 값은 아니에요.`,
     },
     {
       key: 'rule-deviation',
       text:
         sigma.rms < 0.005
-          ? '이 경로는 준칙이 하려는 것과 같아요 — 룰 이탈이 0 이에요.'
+          ? '이 경로는 준칙이 하려는 것과 같아요. 룰 이탈이 0 이에요.'
           : `이 경로는 과거 룰 이탈의 ${sigma.rms.toFixed(1)}σ예요.`,
       badges: [RULE_SIGMA_SAMPLE],
       source: `준칙 잔차 u_i 의 표준편차 ${(RULE_SIGMA_PP * 100).toFixed(1)}bp 로 나눈 값이에요(8분기 RMS · 가장 큰 분기는 ${sigma.max.toFixed(1)}σ). 출처는 residual_moments.json 의 policy_rule 이에요.`,

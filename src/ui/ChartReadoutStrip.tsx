@@ -334,7 +334,7 @@ export function ChartReadoutStrip({
         <Tooltip
           content={(
             <Text font="legal" as="span">
-              {`자리가 없어 접은 계열 ${hidden.length}개 — ${hidden.map((h) => h.label).join(' · ')}`}
+              {`자리가 없어 접은 계열 ${hidden.length}개 · ${hidden.map((h) => h.label).join(' · ')}`}
             </Text>
           )}
           maxWidth={280}
@@ -342,7 +342,7 @@ export function ChartReadoutStrip({
         >
           <Pressable
             className="sr-strip-slot sr-strip-more"
-            accessibilityLabel={`접은 계열 ${hidden.length}개 모두 펴기 — ${hidden.map((h) => h.label).join(', ')}`}
+            accessibilityLabel={`접은 계열 ${hidden.length}개 모두 펴기 · ${hidden.map((h) => h.label).join(', ')}`}
             onClick={() => setForceOpen(true)}
             noScaleOnPress
           >

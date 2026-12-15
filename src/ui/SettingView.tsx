@@ -153,9 +153,7 @@ export function SettingView() {
           <CardHelp id="set.funding" title="조달금리" />
         </HStack>
       </HStack>
-        <TextBody as="p" color="fgMuted">
-          현금채권은 원금을 빌려서 사요. 그 이자를 빼야 손익이 실제로 번 돈이
-          돼요. 여기서 정한 값은 <b>Cash Bond 백테스트</b>와 <b>Strategy</b>가
+        <TextBody as="p" color="fgMuted">현금채권은 원금을 빌려서 사요. 그 이자를 빼야 손익이 실제로 번 돈이 돼요. 이 카드에서 정한 값은<b>Cash Bond 백테스트</b>와 <b>Strategy</b>가
           같이 써요. IRS 백테스트는 안 써요.
         </TextBody>
 
@@ -233,7 +231,7 @@ export function SettingView() {
                 <TextCaption as="span" color="fgMuted">
                   구간 밖
                 </TextCaption>
-                <TextLabel2 as="span">가장 가까운 끝값을 그대로 이어써요.</TextLabel2>
+                <TextLabel2 as="span">가장 가까운 목표값을 그대로 이어써요.</TextLabel2>
               </HStack>
             </>
           )}
@@ -242,7 +240,7 @@ export function SettingView() {
 
       <TextCaption as="p" color="fgMuted">
         조달비용은 <b>초기 투자금액</b>에 실경과일수 ÷ 365 로 붙어요. 이표를
-        받아도 줄지 않아요 — 매수금액을 텀 레포로 통째로 조달한다고 봐요. 매도
+        받아도 줄지 않아요. 매수금액을 텀 레포로 통째로 조달한다고 봐요. 매도
         포지션에는 붙지 않아요: 공매도는 돈이 아니라 채권을 빌리는 것이고, 그
         비용은 이 화면이 아는 값이 아니에요.
       </TextCaption>
@@ -296,9 +294,7 @@ function OverlayCard() {
         </HStack>
       </HStack>
       <TextBody as="p" color="fgMuted">
-        종목 차트 위에 같이 그릴 것들이에요. <b>차트 범례의 칩을 눌러도</b> 켜고
-        꺼져요 — 여기와 같은 값을 봐요.
-      </TextBody>
+        종목 차트 위에 같이 그릴 것들이에요. <b>차트 범례의 칩을 눌러도</b>켜지고 꺼져요. 이 설정과 같은 값을 봐요.</TextBody>
 
       {/* 기준선 — **색은 없다.** 두 색은 오너가 확정한 값이라 고르는 대상이
           아니고, 여기서 정하는 것은 «그릴까» 하나다. 그래서 색 열이 없는
@@ -344,7 +340,7 @@ function OverlayCard() {
         </HStack>
         <TextCaption as="span" color="fgMuted">
           %-단위 차트에서는 종목과 같은 축에, bp·가격 차트에서는 왼쪽에 자기 %축을
-          달고 서요. 둘 다 끄면 그 축도 내려가요.
+          달고 표시돼요. 둘 다 끄면 그 축도 내려가요.
         </TextCaption>
       </VStack>
 
@@ -352,7 +348,7 @@ function OverlayCard() {
         이동평균
       </Text>
       <TextCaption as="span" color="fgMuted">
-        창은 증권사 HTS 기본값과 같아요 — <b>5일=1주 · 10일=2주 · 20일=1개월 ·
+        창은 증권사 HTS 기본값과 같아요. <b>5일=1주 · 10일=2주 · 20일=1개월 ·
         60일=1분기 · 120일=반기</b>.
       </TextCaption>
 

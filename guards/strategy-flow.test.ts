@@ -152,7 +152,7 @@ describe('⑤ 리드아웃 스트립이 범례를 흡수한다', () => {
        순매수」로, 일별 쪽은 「일별 순매수와 이동평균」으로 시작한다. 그 문구는
        읽어 주는 말이라 리팩터로 안 바뀐다. */
     const strip = FLOW_PAGE.indexOf('<ChartReadoutStrip');
-    const cum = FLOW_PAGE.indexOf('누적 순매수 —');
+    const cum = FLOW_PAGE.indexOf('누적 순매수 ·');
     expect(strip).toBeGreaterThan(0);
     expect(cum, '누적 그림을 못 찾았어요 — 읽어 주는 말이 바뀌었나요?')
       .toBeGreaterThan(0);
@@ -394,7 +394,7 @@ describe('⑦ 만기물 · PD 인수 · 이동평균 · 발행 면 [OWNER 2026-1
        `lines={lines}` 로 집었더니 가격 선이 들어와 `cumLines` 가 되는 순간 샜다.
        위 ⑤ 의 같은 자리에 그 경위가 적혀 있다. */
     const daily = card.indexOf('일별 순매수와 이동평균');
-    const cum = card.indexOf('누적 순매수 —');
+    const cum = card.indexOf('누적 순매수 ·');
     expect(gamma, '판정이 없어요').toBeGreaterThan(0);
     expect(gamma, '판정이 그림들 **뒤**에 있어요 — 머리말이어야 해요')
       .toBeLessThan(daily);

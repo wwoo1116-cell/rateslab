@@ -139,8 +139,8 @@ export function CotPanel({ rows }: { rows: readonly FlowRow[] }) {
       {level.length > 0 ? (
         <VStack gap={0.75} width="100%">
           <ThHelp
-            label="수준 — COT index"
-            help="지금 들고 있는 양이 지난 3년(156주) 안에서 어디쯤인지예요. 0 이 3년 최저, 100 이 3년 최고이고, CFTC COT index 의 셈법(최저↔최고 min-max)을 그대로 따라요. 발행시장 인수분(PD)은 빼고 재요 — 배정받은 물량은 시장에서 잡은 포지션이 아니고, 늘 양수라 더하면 지수가 천장에 붙어요."
+            label="수준 · COT index"
+            help="지금 들고 있는 양이 지난 3년(156주) 안에서 어디쯤인지예요. 0 이 3년 최저, 100 이 3년 최고이고, CFTC COT index 의 셈법(최저↔최고 min-max)을 그대로 따라요. 발행시장 인수분(PD)은 빼고 구해요. 배정받은 물량은 시장에서 잡은 포지션이 아니고, 늘 양수라 더하면 지수가 천장에 붙어요."
           />
           {level.map((r) => (
             <Row
@@ -148,7 +148,7 @@ export function CotPanel({ rows }: { rows: readonly FlowRow[] }) {
               label={r.label}
               value={r.cot}
               ranked={r.ranked}
-              title={`${r.label} — 3년 순포지션 범위의 ${Math.round(r.cot ?? 0)}% 지점`}
+              title={`${r.label} · 3년 순포지션 범위의 ${Math.round(r.cot ?? 0)}% 지점`}
             />
           ))}
         </VStack>
@@ -157,8 +157,8 @@ export function CotPanel({ rows }: { rows: readonly FlowRow[] }) {
       {flow.length > 0 ? (
         <VStack gap={0.75} width="100%">
           <ThHelp
-            label="변화량 — 1년 분포 자리"
-            help="이 주체들은 포지션을 되돌리지 않고 단조로 쌓아요(부채 만기 매칭이 그래요). 그래서 수준으로 재면 전부 100 에 붙어 변별이 안 돼요 — 대신 「오늘 얼마나 샀나」를 지난 1년 분포에서 재요. 50 이 평소, 100 이 1년 중 가장 큰 순매수, 0 이 가장 큰 순매도예요."
+            label="변화량 · 1년 분포 자리"
+            help="이 주체들은 포지션을 되돌리지 않고 단조로 쌓아요(부채 만기 매칭이 그래요). 그래서 수준으로 구하면 전부 100 에 붙어 변별이 안 돼요. 대신 '오늘 얼마나 샀나'를 지난 1년 분포에서 구해요. 50 이 평소, 100 이 1년 중 가장 큰 순매수, 0 이 가장 큰 순매도예요."
           />
           {flow.map((r) => (
             <Row
@@ -166,7 +166,7 @@ export function CotPanel({ rows }: { rows: readonly FlowRow[] }) {
               label={r.label}
               value={r.pct}
               ranked={r.ranked}
-              title={`${r.label} — 지난 1년 순매수 분포의 ${Math.round(r.pct ?? 0)} 백분위`}
+              title={`${r.label} · 지난 1년 순매수 분포의 ${Math.round(r.pct ?? 0)} 백분위`}
               /* 「왜 수준이 아닌가」를 줄마다 적는다 — 머리말에만 적으면 어느
                  주체가 얼마나 단조인지는 안 보인다. */
               note={r.retrace == null
@@ -180,9 +180,9 @@ export function CotPanel({ rows }: { rows: readonly FlowRow[] }) {
       <Text as="p" font="legal" color="fgMuted">
         띠의 푸른 쪽({LOW} 이하)이 순매도 극단, 붉은 쪽({HIGH} 이상)이 순매수
         극단이에요 — COT 관례의 그 문턱이에요. 두 덩이는 <b>다른 자</b>예요:
-        위는 「지금 얼마나 들고 있나」, 아래는 「오늘 얼마나 샀나」라서 수를
-        서로 견주면 안 돼요. 어느 자로 잴지는 그 주체가 창 안에서 포지션을
-        되돌린 적이 있나로 갈라요. 흐린 줄은 순위 하한 밖이에요 — 평소에 아주
+        위는 '지금 얼마나 들고 있나', 아래는 '오늘 얼마나 샀나'라서 수를
+        서로 견주면 안 돼요. 어느 자로 구할지는 그 주체가 창 안에서 포지션을
+        되돌린 적이 있나로 갈라요. 흐린 줄은 순위 하한 밖이에요. 평소에 아주
         작게 움직이는 주체라 분포 자리가 쉽게 극단으로 가요.
       </Text>
     </VStack>
@@ -210,8 +210,8 @@ export function CotLine({ row }: { row: FlowRow }) {
       <CotBar
         v={v}
         title={useLevel
-          ? `${row.label} — 3년 순포지션 범위의 ${Math.round(v)}% 지점 (COT index)`
-          : `${row.label} — 지난 1년 순매수 분포의 ${Math.round(v)} 백분위`}
+          ? `${row.label} · 3년 순포지션 범위의 ${Math.round(v)}% 지점 (COT index)`
+          : `${row.label} · 지난 1년 순매수 분포의 ${Math.round(v)} 백분위`}
       />
       <Text as="span" font="label2" className="sr-num">{Math.round(v)}</Text>
       <Text as="span" font="legal" color="fgMuted">

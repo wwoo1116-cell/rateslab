@@ -99,8 +99,8 @@ export function PickCompare({
       <VStack gap={1} width="100%">
         {candidates.length === 0 ? (
           <Text font="body" as="p" color="fgMuted">
-            담은 후보가 없어요 — 위 바에서 섹터·잔존(그리고 민평 대비 호가)을 넣고 「담기」를
-            누르면 여기 쌓여요.
+            담은 후보가 없어요. 위 바에서 섹터·잔존(그리고 민평 대비 호가)을 넣고 '담기'를
+            누르면 이 표에 쌓여요.
           </Text>
         ) : (
           <table className="sr-rv-table sr-rv-divided">
@@ -148,8 +148,8 @@ export function PickCompare({
                               out.gapYears > 0 ? ` (${yr(out.gapYears)}년 차이)` : ' (딱 맞아요)'
                             }`
                           : out?.side === 'below'
-                            ? `H ${bounds.hMonths}개월 안에 만기 — 채점은 ${yr(out.edgeYears)}년 초과부터예요`
-                            : `${out ? yr(out.edgeYears) : ''}년 초과 — 이 화면의 범위 밖이에요`}
+                            ? `H ${bounds.hMonths}개월 안에 만기 · 채점은 ${yr(out.edgeYears)}년 초과부터예요`
+                            : `${out ? yr(out.edgeYears) : ''}년 초과 · 이 화면의 범위 밖이에요`}
                       </Text>
                     </div>
                   </td>
@@ -199,8 +199,8 @@ export function PickCompare({
         {/* 문장은 토스체 — 짧고 쉬운 말. 명구는 의무(위 머리 주석). */}
         <HStack paddingX={2} paddingBottom={1}>
           <Text font="legal" as="p" color="fgMuted">
-            투자판단이 아니라 RV 랭킹이에요 — 왼쪽 여섯 칸은 그 버킷이 평소보다 얼마나
-            벌어졌는지고, 「내 호가」는 제가 받은 호가가 민평에서 얼마 떨어졌는지예요(매수
+            투자판단이 아니라 RV 랭킹이에요. 왼쪽 여섯 칸은 그 버킷이 평소보다 얼마나
+            벌어졌는지고, '내 호가'는 제가 받은 호가가 민평에서 얼마 떨어졌는지예요(매수
             기준 · + 면 그만큼 싸게 사는 거예요). 둘은 다른 질문이라 한 수로 합치지 않아요.
           </Text>
         </HStack>

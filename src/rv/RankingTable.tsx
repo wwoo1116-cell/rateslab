@@ -159,7 +159,7 @@ export function RankingTable({
                 <ThHelp
                   font="inherit"
                   label="상대 RV"
-                  help="평소 대비 이탈을 σ로 잰 값이에요. +면 평소보다 넓은 쪽이에요."
+                  help="평소 대비 이탈을 σ로 구한 값이에요. +면 평소보다 넓은 쪽이에요."
                 />
               </th>
               <th className="sr-rv-th">Score</th>
@@ -236,7 +236,7 @@ export function RankingTable({
         {/* 문장은 토스체 — 짧고 쉬운 말 [OWNER 2026-08-19]. 명구("투자판단이
             아니라 RV 랭킹이에요")는 트레이더 의무 문구라 그대로 남는다. */}
         <TextLegal as="span" color="fgMuted">
-          투자판단이 아니라 RV 랭킹이에요 — 평소보다 얼마나 벌어졌는지로 줄을
+          투자판단이 아니라 RV 랭킹이에요. 평소보다 얼마나 벌어졌는지로 줄을
           세워요. ▲▼는 어제와 비교한 순위예요. 줄을 누르면 이력이 열려요.
         </TextLegal>
         {/* 제외는 이유를 진다 — 계약(exclusions)에만 있고 화면에 없던 것의

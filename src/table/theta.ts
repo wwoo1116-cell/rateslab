@@ -34,7 +34,7 @@ export const THETA_TITLE =
   "커브가 그대로일 때 하루 손익이에요 (캐리 + 롤다운). " +
   "아웃라이트는 페이, 스프레드는 스티프너, 플라이는 벨리 페이 기준이라 " +
   "마이너스면 그 방향을 잡았을 때 시간이 돈을 가져가요. " +
-  "DV01 백만원당이라 종목끼리 바로 비교돼요 — 스프레드·플라이는 다리 하나의 DV01이에요.";
+  "DV01 백만원당이라 종목끼리 바로 비교돼요. 스프레드·플라이는 다리 하나의 DV01이에요.";
 
 /**
  * 셀 툴팁: 열에 자리가 없던 100억 기준 금액과 본전.
@@ -50,7 +50,7 @@ export function thetaTitle(t: NonNullable<Row["theta"]>): string {
   const uCarry = uCash - uRoll;
   return (
     `100억 기준 ${fmtKrwFromMan(uCash)}` +
-    ` — 캐리 ${fmtKrwFromMan(uCarry)} + 롤다운 ${fmtKrwFromMan(uRoll)}. ` +
+    ` · 캐리 ${fmtKrwFromMan(uCarry)} + 롤다운 ${fmtKrwFromMan(uRoll)}. ` +
     `이 100억의 DV01 은 ${fmtKrw(t.dv01)}/bp 예요. ` +
     // 본전은 bp 움직임이라 변화 열이 쓰는 문법으로 찍는다 — 여기서 toFixed 를
     // 부르지 않는 이유이자, 이 파일이 반올림을 소유하지 않는다는 규칙의 실행

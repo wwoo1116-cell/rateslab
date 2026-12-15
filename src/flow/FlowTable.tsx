@@ -89,7 +89,7 @@ export function FlowTable({
                 <ThHelp
                   font="inherit"
                   label="주체"
-                  help="이름을 누르면 그 주체가 오른쪽 일별 그림(과 이동평균)에 서요."
+                  help="이름을 누르면 그 주체가 오른쪽 일별 그림(과 이동평균)에 표시돼요."
                 />
               </th>
               <th className="sr-rv-th">오늘 ({unitOf(side, 'day', unit)})</th>
@@ -97,7 +97,7 @@ export function FlowTable({
                 <ThHelp
                   font="inherit"
                   label="분포 자리"
-                  help="그 주체의 지난 1년 분포에서 오늘이 몇 번째 백분위인지예요 — 50 이 평소, 100 이 가장 큰 순매수, 0 이 가장 큰 순매도예요. 창에서 오늘은 빼고 재요(오늘이 제 잣대를 키우면 안 되니까요). 꼬리의 크기는 이 수로 안 갈려요 — 같은 줄의 「오늘」과 「일평균」을 보세요."
+                  help="그 주체의 지난 1년 분포에서 오늘이 몇 번째 백분위인지예요. 50 이 평소, 100 이 가장 큰 순매수, 0 이 가장 큰 순매도예요. 창에서 오늘은 빼고 구해요(오늘이 제 잣대를 키우면 안 되니까요). 꼬리의 크기는 이 수로 안 갈려요. 같은 줄의 '오늘'과 '일평균'을 보세요."
                 />
               </th>
               <th className="sr-rv-th">5일 ({unitOf(side, 'day', unit)})</th>
@@ -110,7 +110,7 @@ export function FlowTable({
                   <ThHelp
                     font="inherit"
                     label="보유 (조)"
-                    help="지금 들고 있는 국고채 액면이에요 — 거래가 아니라 보유라서 누적 순매수와 다른 측정이고, 서로를 판정하지 않아요. 괄호는 그 만기물 보유 합 대비 몫이에요. 딜러(금융투자)와 기금공제는 잔고표에 짝이 없어서 비어 있어요."
+                    help="지금 들고 있는 국고채 액면이에요. 거래가 아니라 보유라서 누적 순매수와 다른 측정이고, 서로를 판정하지 않아요. 괄호는 그 만기물 보유 합 대비 몫이에요. 딜러(금융투자)와 기금공제는 잔고표에 짝이 없어서 비어 있어요."
                   />
                 </th>
               ) : null}
@@ -136,7 +136,7 @@ export function FlowTable({
                   <button
                     type="button"
                     className="sr-rv-linkbtn sr-rv-stack"
-                    aria-label={`${r.label} 일별 그림에 세우기`}
+                    aria-label={`${r.label} 일별 그림에 표시하기`}
                     aria-pressed={r.key === picked}
                     onFocus={() => onHover?.(r.key)}
                     onBlur={() => onHover?.(null)}

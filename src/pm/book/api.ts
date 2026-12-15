@@ -44,7 +44,7 @@ async function get<T>(url: string): Promise<T> {
     } catch {
       detail = '';
     }
-    throw new BookUnavailable(detail || `적재물을 못 읽었어요 (HTTP ${res.status}).`);
+    throw new BookUnavailable(detail || `데이터를 못 읽었어요 (HTTP ${res.status}).`);
   }
   return (await res.json()) as T;
 }

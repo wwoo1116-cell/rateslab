@@ -123,4 +123,19 @@ skills-lock.json
 !.claude/commands/
 !.claude/commands/**
 !.claude/hooks/
+
+# ★글 규약 패스가 더한 셋도 **리포의 것**이다 [2026-12-15]. 위 무시의 까닭은
+# 「남의 자료」와 「기계마다 다른 `settings.local.json`」 둘인데, 화면 글 규칙과
+# 리뷰어와 글 검사기 훅은 그 둘이 아니다. 리포에 없으면 다음 세션이 글 규약을
+# 모른 채 짓는다 — 이 패스가 고친 것이 바로 그 사고다.
+# (`settings.local.json` 은 그대로 무시한다.)
+!.claude/rules/
+!.claude/rules/**
+!.claude/agents/
+!.claude/agents/**
+!.claude/settings.json
 !.claude/hooks/**
+
+# 관문을 돌릴 때 생기는 것 — 세션마다 다르다
+.cdp-profile/
+dev-*.log

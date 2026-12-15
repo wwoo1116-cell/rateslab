@@ -240,9 +240,7 @@ export function OptimizePane({
       ) : !opt ? (
         <Text font="body" as="p" color="fgMuted">{intro}</Text>
       ) : !best ? (
-        <Text font="body" as="p" color="fgMuted">
-          이 구간에서 설 수 있는 칸이 없어요 — 이력이 룩백보다 짧아요.
-        </Text>
+        <Text font="body" as="p" color="fgMuted">이 구간에서 표시할 수 있는 칸이 없어요. 이력이 룩백보다 짧아요.</Text>
       ) : (
         <VStack gap={1} width="100%">
           {/* 1등 한 벌 — 「근사 최적화 세트의 결과」. 지금 칸과 나란히 적어야
@@ -380,7 +378,7 @@ export function OptimizePane({
           {/* 이 표가 무엇이 아닌지 — 각주가 진다. 안 적으면 화면이 「이 칸이
               최적이다」라고만 말하게 된다. */}
           <Text font="legal" as="p" color="fgMuted">
-            {`격자는 엔진 근사예요${headReal ? ' — 머리 카드는 실가격이라 같은 조건이라도 수가 달라요' : ''}.`}
+            {`격자는 엔진 근사예요${headReal ? ' · 제목 카드는 실가격이라 같은 조건이라도 수가 달라요' : ''}.`}
             {' '}비율은 원/원이라 수익률 기반 문헌값과 크기를 직접 비교하면 안 돼요.
             {' '}같은 구간·같은 표본을 {opt.cells.length}번 잰 값이라 1등은 뽑기의
             결과이기도 해요 — 2등과의 거리가 그 칸의 신뢰도예요.

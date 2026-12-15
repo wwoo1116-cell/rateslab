@@ -172,7 +172,7 @@ export function BacktestView() {
       .filter((v): v is NonNullable<typeof v> => v !== undefined)
       .map((v) => ({
         kind: 'variant', id: v.id, name: `${METHOD_LABEL[v.method]} ${cost}x`,
-        phrase: v.sub, help: `${METHOD_LABEL[v.method]} · 비용 ${cost}x — ${v.sub}`,
+        phrase: v.sub, help: `${METHOD_LABEL[v.method]} · 비용 ${cost}x · ${v.sub}`,
         m: v.metrics, turnover: v.turnover, sleeveIndex: null,
       }));
     const ss: Row[] = BT.sleeves.map((s, i): Row => ({
@@ -366,7 +366,7 @@ export function BacktestView() {
               onChange={(v) => setMethod(v as 'A' | 'C')}
               options={[
                 { value: 'A', label: METHOD_LABEL.A, title: '신호를 주간 사전 변동성 동일로' },
-                { value: 'C', label: METHOD_LABEL.C, title: '거기에 북 전체 총위험을 목표에 맞춤' },
+                { value: 'C', label: METHOD_LABEL.C, title: '주간 사전 변동성 동일에 더해 북 전체 총위험을 목표에 맞춤' },
               ]} />
           </Box>
           {/* 184px — **실측**이다 [2026-12-03 · 1920×911]. 168 에서는 「0.5x
@@ -384,7 +384,7 @@ export function BacktestView() {
       {/* ── 머리 한 줄 ──────────────────────────────────────────────────── */}
       <Headline
         label="지금 결합 북은"
-        statement={`${METHOD_LABEL[sel.method]} · 비용 ${cost}x — Calmar ${plain(sel.metrics.calmar, calDigits)}`}
+        statement={`${METHOD_LABEL[sel.method]} · 비용 ${cost}x · Calmar ${plain(sel.metrics.calmar, calDigits)}`}
         detail={
           `연손익 ${eok(sel.metrics.annPnl)} · 최대낙폭 ${eok(sel.metrics.maxDrawdown)}`
           /* 「회복」을 라벨로 붙이면 「회복 회복 안 됨」이 된다(실측) — 값이 이미
@@ -406,7 +406,7 @@ export function BacktestView() {
         <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
           <CardHead
             title="Calmar 순위"
-            detail={`결합 방식 둘이 위, 신호 단독이 구분선 아래예요 — 비용 ${cost}x 안에서만 견줘요.`}
+            detail={`결합 방식 둘이 위, 신호 단독이 구분선 아래예요. 비용 ${cost}x 안에서만 견줘요.`}
             helpId="ptbt.calmar"
             helpExtra={[BT.honesty.calmarDefn, ...BT.assumptions]} />
 
@@ -420,9 +420,9 @@ export function BacktestView() {
                 <TableRow>
                   <Th>방식</Th>
                   <Th num>연손익</Th>
-                  <Th num title="고점 대비 최대 낙폭 — 손실이라 늘 음수예요.">최대낙폭</Th>
+                  <Th num title="고점 대비 최대 낙폭 · 손실이라 늘 음수예요.">최대낙폭</Th>
                   <Th num>회복</Th>
-                  <Th num title="연환산 변동성 — 방향이 없어서 부호를 안 붙여요.">변동성</Th>
+                  <Th num title="연환산 변동성 · 방향이 없어서 부호를 안 붙여요.">변동성</Th>
                   <Th num>회전율</Th>
                   <Th num title={BT.honesty.calmarDefn}>Calmar</Th>
                 </TableRow>
@@ -488,7 +488,7 @@ export function BacktestView() {
               움직이는 것은 몫이 아니라 **크기**(DV01)다. */}
           <CardHead
             title="트레이딩 신호 DV01"
-            detail="같은 위험을 지려고 신호마다 얹는 크기예요 — 색은 범례의 그 색이에요."
+            detail="같은 위험을 지려고 신호마다 얹는 크기예요. 색은 범례의 그 색이에요."
             helpId="ptbt.dv01" />
           <Dv01Area
             keys={BT.keys}
@@ -526,7 +526,7 @@ export function BacktestView() {
             minHeight={220} flexGrow={1} paddingX={2}>
             <TimeChart
               height={plotH}
-              accessibilityLabel={`누적 손익 — ${METHOD_LABEL[sel.method]} 비용 ${cost}x`}
+              accessibilityLabel={`누적 손익 · ${METHOD_LABEL[sel.method]} 비용 ${cost}x`}
               dates={BT.dates}
               lines={lines}
               priceLines={zero}
@@ -544,7 +544,7 @@ export function BacktestView() {
                 실측 2026-12-03]: 같은 화면에 합계 +1.10억(744일 누적)과 연손익
                 +0.37억(연환산)이 같이 서 있는데 어느 쪽이 어느 자인지 화면에
                 안 적혀 있었다. 둘 다 맞는 수라서 더 위험하다. */
-            detail={`전 기간 누적 합 ${eokOf(bars.shownSum)} — 표의 「연손익」은 연환산이라 다른 자예요. 막대에 커서를 두면 그 칸의 날값이 나와요.`}
+            detail={`전 기간 누적 합 ${eokOf(bars.shownSum)} · 표의 '연손익'은 연환산이라 다른 자예요. 막대에 커서를 두면 그 칸의 날값이 나와요.`}
             helpId="ptbt.source"
             helpExtra={[wf.note]} />
           <Box paddingX={2} paddingBottom={1.5} width="100%" minWidth={0}>
@@ -577,7 +577,7 @@ export function BacktestView() {
                 </div>
               ))}
               <div className="sr-wf-col" style={COL_MIN}
-                title={`앞 칸들을 더한 값이에요 · 정확히 ${won(bars.sum)} — `
+                title={`앞 칸들을 더한 값이에요 · 정확히 ${won(bars.sum)} · `
                   + BT.honesty.noDenominator}>
                 <div style={{ ...CONNECT, top: y(bars.sum) }} />
                 <div className="sr-wf-bar" style={{

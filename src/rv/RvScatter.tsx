@@ -177,7 +177,7 @@ export function RvScatter({
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`크레딧 RV 사분면 — ${pts.length}개 중 ${favorable}개가 중앙값보다 많이 벌고 평소보다 넓은 구역이에요. 평소보다 넓은 종목은 ${wide}개예요`}
+          aria-label={`크레딧 RV 사분면 · ${pts.length}개 중 ${favorable}개가 중앙값보다 많이 벌고 평소보다 넓은 구역이에요. 평소보다 넓은 종목은 ${wide}개예요`}
         >
           {/* 유망 사분면(오른쪽·위)만 옅은 스크림. */}
           <rect
@@ -223,7 +223,7 @@ export function RvScatter({
             </text>
           ))}
           <text x={PAD.left + plotW / 2} y={H - 6} textAnchor="middle" className="sr-rv-tick">
-            한 달에 버는 돈 (bp) — 가운데 선이 후보 중앙값이에요
+            한 달에 버는 돈 (bp) · 가운데 선이 후보 중앙값이에요
           </text>
           {[0, PCT_LINE, 100].map((v) => (
             <text key={v} x={PAD.left - 8} y={Y(v) + 4} textAnchor="end" className="sr-rv-tick">
@@ -231,7 +231,7 @@ export function RvScatter({
             </text>
           ))}
           <text x={PAD.left} y={14} className="sr-rv-tick">
-            지난주 스프레드 백분위 (%) — 위쪽이 평소보다 넓어요
+            지난주 스프레드 백분위 (%) · 위쪽이 평소보다 넓어요
           </text>
 
           {pts.map((p) => {

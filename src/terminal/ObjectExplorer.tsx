@@ -178,7 +178,7 @@ export function ObjectExplorer({
         <span className="sr-term-eyebrow">Filters</span>
         {active.length === 0 && !range ? (
           <Text font="legal" color="fgMuted">
-            없음 — 전체를 보고 있습니다
+            없음 · 전체를 보고 있습니다
           </Text>
         ) : (
           <>

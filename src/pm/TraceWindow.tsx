@@ -85,7 +85,7 @@ function PathChart({ path }: { path: PaperTrace['path'] }) {
   return (
     <VStack gap={0.5} width="100%">
       <HStack gap={1} alignItems="baseline" flexWrap="wrap">
-        <Text font="label1" as="span" noWrap>{`계열 경로 — ${path.series ?? ''}`}</Text>
+        <Text font="label1" as="span" noWrap>{`계열 경로 · ${path.series ?? ''}`}</Text>
         <Text font="legal" as="span" color="fgMuted" noWrap>
           잉크 = 계열 값 · 흐린 점선 = 중심선 · 상승색 점선 = 청산선 · 하락색 점선 = 손절선
         </Text>
@@ -97,7 +97,7 @@ function PathChart({ path }: { path: PaperTrace['path'] }) {
           markLines={markLines}
           height={220}
           precision={unit === '%' ? 3 : 2}
-          accessibilityLabel={`${path.series ?? '계열'} 경로 — 값·중심선·청산선·손절선`}
+          accessibilityLabel={`${path.series ?? '계열'} 경로 · 값·중심선·청산선·손절선`}
           hoverLabel={(i) => {
             const v = path.values?.[i];
             const e = path.exit?.[i];
@@ -186,7 +186,7 @@ export function TraceWindow({ ns, title, onClose }: {
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
         setErr(e instanceof BacktestUnavailable
-          ? '백엔드가 이 라우트를 몰라요 — 새 판으로 재기동해야 해요.'
+          ? '백엔드가 이 화면의 자료를 아직 몰라요. 백엔드를 새 판으로 다시 띄워야 해요.'
           : e instanceof Error ? e.message : String(e));
       });
     return () => ctl.abort();
@@ -226,7 +226,7 @@ export function TraceWindow({ ns, title, onClose }: {
   return (
     <FloatingWindow
       windowKey="papertrace"
-      title={`트레이드 추적 — ${title}`}
+      title={`트레이드 추적 · ${title}`}
       /* 대조 표가 열셋이라 1120 에서는 「차이」 열이 가로 스크롤 뒤로 숨는다(실측
          2026-09-28). 1240 이면 1440 뷰포트에도 든다. */
       width={1240}
@@ -255,7 +255,7 @@ export function TraceWindow({ ns, title, onClose }: {
               <Cond k="다리" v={`${data.rows.length}개`} />
               <Cond k="장부 손익"
                 v={data.total.paper == null ? MINUS : fmtKrw(data.total.paper)} strong />
-              <Cond k="기준" v={data.basis?.head === 'live' ? '머리띠·그림 장중 · 표 종가' : '종가'} />
+              <Cond k="기준" v={data.basis?.head === 'live' ? '요약 띠와 그림은 장중, 표는 종가' : '종가'} />
             </HStack>
 
             {/* ── 머리띠 ② 묶음의 계열 시선(내 레벨 · 지금 · Δ · 밴드 · 계열 선) ──
@@ -402,7 +402,7 @@ export function TraceWindow({ ns, title, onClose }: {
             {pair?.swap ? (
               <VStack gap={0.5} width="100%">
                 {blocks > 1 ? (
-                  <Text font="caption" as="span" color="fgMuted">스왑 대사 — IRS 달력</Text>
+                  <Text font="caption" as="span" color="fgMuted">스왑 대사 · IRS 달력</Text>
                 ) : null}
                 <ReconStack days={backtestDays(pair.swap)} tenors={reconTenors(pair.swap)}
                   defaultOrder="desc" note={reconNote(pair.swap)} maxHeight="32vh" />
@@ -411,7 +411,7 @@ export function TraceWindow({ ns, title, onClose }: {
             {pair?.bond ? (
               <VStack gap={0.5} width="100%">
                 {blocks > 1 ? (
-                  <Text font="caption" as="span" color="fgMuted">채권 대사 — 민평 달력</Text>
+                  <Text font="caption" as="span" color="fgMuted">채권 대사 · 민평 달력</Text>
                 ) : null}
                 <ReconStack days={backtestDays(pair.bond)} tenors={reconTenors(pair.bond)}
                   defaultOrder="desc" note={bondReconNote(pair.bond)} maxHeight="32vh" />
@@ -420,7 +420,7 @@ export function TraceWindow({ ns, title, onClose }: {
             {pair?.futures ? (
               <VStack gap={0.5} width="100%">
                 {blocks > 1 ? (
-                  <Text font="caption" as="span" color="fgMuted">선물 대사 — 선물 달력</Text>
+                  <Text font="caption" as="span" color="fgMuted">선물 대사 · 선물 달력</Text>
                 ) : null}
                 <ReconStack days={backtestDays(pair.futures)} tenors={reconTenors(pair.futures)}
                   defaultOrder="desc" note={futuresReconNote(pair.futures)} maxHeight="32vh" />

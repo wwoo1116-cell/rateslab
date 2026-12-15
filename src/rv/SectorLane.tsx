@@ -170,7 +170,7 @@ export function SectorLane({
              천장을 지킨다(CLAUDE.md). */
           <Text font="legal" as="span" color="fgMuted">
             경로 열은 테너마다 다르게 움직이는 경우예요. 작은 숫자는 그 경로가 이
-            만기의 남은 기간에서 실제로 움직인 폭이에요 — 만기마다 달라요.
+            만기의 남은 기간에서 실제로 움직인 폭이에요. 만기마다 달라요.
           </Text>
         ) : null}
       </VStack>

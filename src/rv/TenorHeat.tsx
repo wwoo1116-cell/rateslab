@@ -85,14 +85,14 @@ export function TenorHeat({
                           type="button"
                           className="sr-rv-cellbtn"
                           tabIndex={-1}
-                          title={`${s.label} ${c.tenor} — ${s.baseLabel} 대비 ${bp1(c.nowBp)}bp, 관측 ${c.obs}일`}
+                          title={`${s.label} ${c.tenor} · ${s.baseLabel} 대비 ${bp1(c.nowBp)}bp, 관측 ${c.obs}일`}
                           aria-label={`${s.label} ${c.tenor} 이력 단면 열기`}
                           onClick={() => onSelect(item)}
                         >
                           {pctOf(c).toFixed(0)}
                         </button>
                       ) : c ? (
-                        <span title={`${s.label} ${c.tenor} — ${s.baseLabel} 대비 ${bp1(c.nowBp)}bp, 관측 ${c.obs}일`}>
+                        <span title={`${s.label} ${c.tenor} · ${s.baseLabel} 대비 ${bp1(c.nowBp)}bp, 관측 ${c.obs}일`}>
                           {pctOf(c).toFixed(0)}
                         </span>
                       ) : (
@@ -114,7 +114,7 @@ export function TenorHeat({
         {/* 앵커가 두 벌이라는 사실 자체를 한 줄로 — 행마다 붙은 라벨이
             무엇인지 처음 보는 사람이 알아야 한다. */}
         <Text font="legal" as="span" color="fgMuted">
-          은행·회사·카드·캐피탈은 산금채(특은) 대비로 재요. 같은 등급 안에서
+          은행·회사·카드·캐피탈은 산금채(특은) 대비로 구해요. 같은 등급 안에서
           붙었는지 벌어졌는지가 보이도록요.
         </Text>
       </VStack>

@@ -392,13 +392,13 @@ export function MomentumDemoPage() {
             label="ⓘ 규칙 설명"
             help={
               `왼쪽 그림의 원천은 구간마다 달라요. ${REREG_FROM} 재등록 후(실선 구간)의 `
-              + `보유와 거래는 **원장**이에요 — 실제로 친 것만 적혀 있어요. 그 전(점선 구간)은 `
+              + `보유와 거래는 **원장**이에요. 실제로 친 것만 적혀 있어요. 그 전(점선 구간)은 `
               + `등록된 집행 규칙을 되돌려 세운 **재현**이에요(표본내). `
-              + `— ${sheet.freeze} 동결은 ${REREG_FROM} 에 규칙이 바뀜 때 **무효가 됐고 영영 채점되지 `
+              + `${sheet.freeze} 동결은 ${REREG_FROM} 에 규칙이 바뀔 때 **무효가 됐고 영영 채점되지 `
               + `않아요**. 그때까지의 원장 ${HIST.ledger.filter((r) => !r.scored).length}줄은 무효가 된 등록의 `
               + `이력으로 남고, 이 화면은 그걸 라이브 거래로 세지 않아요. `
-              + `— 등록된 규칙이 낸 값이에요, 새 판단이 아니에요. 「주문」은 목표가 아니라 `
-              + `어제와의 차이예요: 매일 크기가 바뀜는 연속 북이라 진입이라는 사건이 없어요. `
+              + `등록된 규칙이 낸 값이에요, 새 판단이 아니에요. '주문'은 목표가 아니라 `
+              + `어제와의 차이예요: 매일 크기가 바뀌는 연속 북이라 진입이라는 사건이 없어요. `
               + `차이가 무거래 밴드(평균 목표 액면의 ${(HIST.bandFrac * 100).toFixed(2)}% · ${HIST.bandFrom} 부터) `
               + `안이거나 최소 티켓 ${uk(sheet.minTicket)} 미만이면 안 쳐요. 자본을 북들 사이에 나누는 것은 `
               + `Portfolio 탭의 일이에요.`
@@ -509,7 +509,7 @@ export function MomentumDemoPage() {
                 />
               </Box>
               <Text font="legal" as="span" color="fgMuted" paddingX={2} noWrap>
-                보유 순 DV01 (만원/bp) — 위가 리시브, 아래가 페이
+                보유 순 DV01 (만원/bp) · 위가 리시브, 아래가 페이
               </Text>
               {/* ⓑ 일별 보유 순 DV01 */}
               <Box className="sr-plot" width="100%" flexGrow={1} minHeight={0}>
@@ -526,7 +526,7 @@ export function MomentumDemoPage() {
                 />
               </Box>
               <Text font="legal" as="span" color="fgMuted" paddingX={2} noWrap>
-                {`누적 손익 — 점선은 재등록 전 표본내, 실선은 ${REREG_FROM} 부터`}
+                {`누적 손익 · 점선은 재등록 전 표본내, 실선은 ${REREG_FROM} 부터`}
               </Text>
               {/* ⓒ 누적 손익 */}
               <Box className="sr-plot" width="100%" flexGrow={1.2} minHeight={0}>
@@ -671,7 +671,7 @@ export function MomentumDemoPage() {
                   <TableRow>
                     <Th>날짜</Th>
                     <Th>테너</Th>
-                    <Th title="친 방향 — 리시브를 더했나 페이를 더했나">방향</Th>
+                    <Th title="친 방향 · 리시브를 더했나 페이를 더했나">방향</Th>
                     <Th num title="보유 순 DV01, 만원/bp">DV01 변화</Th>
                     <Th num>체결 금리</Th>
                     <Th title="부호가 바뀌면 방향 전환, 같으면 크기 조정">계기</Th>
@@ -696,8 +696,8 @@ export function MomentumDemoPage() {
                            서므로 줄 단위로 말할 수 있어야 한다(ⓘ 가 구간을 말하고
                            이 자리가 그 줄을 말한다). */
                         title={t.source === 'ledger'
-                          ? `원장 — ${REREG_FROM} 재등록 뒤 실제로 친 것`
-                          : `재현 — 재등록 전, 등록된 집행 규칙을 되돌려 세운 것`}
+                          ? `원장 · ${REREG_FROM} 재등록 뒤 실제로 친 것`
+                          : `재현 · 재등록 전, 등록된 집행 규칙을 되돌려 만든 것`}
                         style={{ ...ROW, cursor: 'pointer' }}
                         onClick={pick}
                         onKeyDown={(e: React.KeyboardEvent) => {
@@ -786,7 +786,7 @@ export function MomentumDemoPage() {
                       {r.s.days < MIN_LIVE_BARS ? (
                         <TableCell className="sr-num" justifyContent="flex-end">
                           <Text font="legal" as="span" color="fgMuted" noWrap
-                            title={`연환산은 ${MIN_LIVE_BARS} 영업일부터 세워요 — 지금 창은 ${r.s.days}일이에요. 누적 ${cumWord(r.s.total)}.`}>
+                            title={`연환산은 ${MIN_LIVE_BARS} 영업일부터 구해요. 지금 창은 ${r.s.days}일이에요. 누적 ${cumWord(r.s.total)}.`}>
                             표본 부족
                           </Text>
                         </TableCell>
@@ -809,7 +809,7 @@ export function MomentumDemoPage() {
                       {r.s.days < MIN_LIVE_BARS ? (
                         <TableCell className="sr-num" justifyContent="flex-end">
                           <Text font="legal" as="span" color="fgMuted" noWrap
-                            title={`낙폭은 ${MIN_LIVE_BARS} 영업일부터 세워요 — 지금 창은 ${r.s.days}일이에요. 이 창의 낙폭은 ${cumWord(r.s.maxDrawdown)} 이에요.`}>
+                            title={`낙폭은 ${MIN_LIVE_BARS} 영업일부터 구해요. 지금 창은 ${r.s.days}일이에요. 이 창의 낙폭은 ${cumWord(r.s.maxDrawdown)} 이에요.`}>
                             표본 부족
                           </Text>
                         </TableCell>
@@ -824,7 +824,7 @@ export function MomentumDemoPage() {
                       {r.s.days < MIN_LIVE_BARS ? (
                         <TableCell className="sr-num" justifyContent="flex-end">
                           <Text font="label2" as="span" noWrap color="fgMuted"
-                            title={`칼마는 ${MIN_LIVE_BARS} 영업일부터 세워요 — 지금 창은 ${r.s.days}일이에요.`}>
+                            title={`칼마는 ${MIN_LIVE_BARS} 영업일부터 구해요. 지금 창은 ${r.s.days}일이에요.`}>
                             표본 부족
                           </Text>
                         </TableCell>

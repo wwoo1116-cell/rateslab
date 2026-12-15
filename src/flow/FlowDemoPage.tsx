@@ -425,17 +425,17 @@ export function FlowDemoPage() {
   const explain = [
     got.basis,
     got.excluded.length > 0
-      ? `뺀 것 — ${got.excluded.map((e) => e.label).join(' · ')}.`
+      ? `뺀 것 · ${got.excluded.map((e) => e.label).join(' · ')}.`
       : '',
     got.unitNote ?? '',
     matrix.check.say,
     matrix.check.breaks.length > 0
-      ? `원천이 안 닫히는 날 ${matrix.check.breaks.length}일 — ${matrix.check.breaks.map((b) => b.date).join(' · ')}.`
+      ? `원천이 안 닫히는 날 ${matrix.check.breaks.length}일 · ${matrix.check.breaks.map((b) => b.date).join(' · ')}.`
       : '',
     matrix.pending > 0
       ? `입찰 ${matrix.pending}건은 현물 자료가 그 날에 아직 안 닿아 발행 열에 못 얹었어요.`
       : '',
-    '칸 색은 그 칸의 구간 합이 같은 길이 창을 전체 기간에서 굴린 분포의 몇 번째인지예요 — 50 이 평소, 빨강이 많이 산 쪽, 파랑이 많이 판 쪽이에요. 창을 직전 1년으로 자르지 않는 까닭은 길이가 같은 창들이 하루씩 밀린 것이라 서로 겹치기 때문이에요 — 자르면 표의 네 칸 중 하나가 0 이나 100 에 붙어 색이 뜻을 잃어요(실측 2026-12-03). 칸마다 역사의 길이가 달라서(2년물은 2021년, 50년물은 2020년에 처음 섰어요) 칸에 손을 올리면 그 칸이 언제부터 몇 영업일인지 적어 드려요. ▲ 는 그 기간 내 최고, ▼ 는 최저예요 — 진짜 기록이라 색 말고 글리프로도 적어요. 제 역사가 250영업일이 안 되는 칸은 수 대신 「표본 부족」이라고 적어요. 구간 「전체」에서는 비교할 창이 하나뿐이라 색이 없어요.',
+    '칸 색은 그 칸의 구간 합이 같은 길이 창을 전체 기간에서 굴린 분포의 몇 번째인지예요. 50 이 평소, 빨강이 많이 산 쪽, 파랑이 많이 판 쪽이에요. 창을 직전 1년으로 자르지 않는 까닭은 길이가 같은 창들이 하루씩 밀린 것이라 서로 겹치기 때문이에요. 자르면 표의 네 칸 중 하나가 0 이나 100 에 붙어 색이 뜻을 잃어요(실측 2026-12-03). 칸마다 역사의 길이가 달라서(2년물은 2021년, 50년물은 2020년에 처음 섰어요) 칸에 손을 올리면 그 칸이 언제부터 몇 영업일인지 적어 드려요. ▲ 는 그 기간 내 최고, ▼ 는 최저예요. 진짜 기록이라 색 말고 글리프로도 적어요. 제 역사가 250영업일이 안 되는 칸은 수 대신 \'표본 부족\'이라고 적어요. 구간 \'전체\'에서는 비교할 창이 하나뿐이라 색이 없어요.',
   ].filter(Boolean).join(' ');
 
   return (
@@ -520,9 +520,9 @@ export function FlowDemoPage() {
               ? `${odd.col}${eun(odd.col)} ${odd.row} ${fmtAmt(odd.v)}${AMT_WORD}로 `
                 + `전체 기간 대비 ${Math.round(odd.pct)} 백분위 자리`
                 + (odd.from ? ` (${odd.from}부터)` : '')
-                + (odd.rank === 'hi' ? ' — 기간 내 최고'
-                  : odd.rank === 'lo' ? ' — 기간 내 최저' : '')
-              : '구간이 「전체」라 백분위를 못 재요'}
+                + (odd.rank === 'hi' ? ' · 기간 내 최고'
+                  : odd.rank === 'lo' ? ' · 기간 내 최저' : '')
+              : '구간이 \'전체\'라 백분위를 못 구해요'}
             {seller && seller.v < 0 ? ` · 가장 많이 판 쪽은 ${seller.label} ${fmtAmt(seller.v)}${AMT_WORD}` : ''}
           </Text>
         </VStack>

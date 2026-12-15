@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 제목과 본문을 검사한다. 켜는 줄은 README 에 있다:
+#   git config core.hooksPath .githooks
+exec python tools/ko_check.py commit-msg "$1"

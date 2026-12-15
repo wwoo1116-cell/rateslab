@@ -811,7 +811,7 @@ export function BacktestWindow({
                   <VStack gap={0.5} width="100%">
                     {many ? (
                       <TextCaption as="span" color="fgMuted">
-                        스왑 대사 — IRS 달력
+                        스왑 대사 · IRS 달력
                       </TextCaption>
                     ) : null}
                     <ReconStack
@@ -831,7 +831,7 @@ export function BacktestWindow({
                   <VStack gap={0.5} width="100%">
                     {many ? (
                       <TextCaption as="span" color="fgMuted">
-                        채권 대사 — 민평 달력
+                        채권 대사 · 민평 달력
                       </TextCaption>
                     ) : null}
                     <ReconStack
@@ -865,7 +865,7 @@ export function BacktestWindow({
                   <VStack gap={0.5} width="100%">
                     {many ? (
                       <TextCaption as="span" color="fgMuted">
-                        선물 대사 — 선물 달력
+                        선물 대사 · 선물 달력
                       </TextCaption>
                     ) : null}
                     <ReconStack
@@ -881,8 +881,8 @@ export function BacktestWindow({
             );
           })(),
           unavailable: result
-            ? '이 실행에는 대사가 없어요 — 예전 세션에서 복원한 결과예요.'
-            : '실행하면 하루씩 대사가 서요 — 시작 KRD, 그날 Δbp, 그 곱(추정), 그리고 실제 손익의 평가/롤다운/캐리 분해예요.',
+            ? '이 실행에는 대사가 없어요. 예전 세션에서 복원한 결과예요.'
+            : '실행하면 하루씩 대사가 표시돼요. 시작 KRD, 그날 Δbp, 그 곱(추정), 그리고 실제 손익의 평가/롤다운/캐리 분해예요.',
         },
       ]}
     >
@@ -1325,7 +1325,7 @@ export function BacktestWindow({
                    점이 둘보다 적은 것은 자료의 사실이므로 그렇게 적는다. */
                 <ChartBlank
                   minHeight={200}
-                  note="그릴 점이 둘보다 적어요 — 구간이 너무 짧아요."
+                  note="그릴 점이 둘보다 적어요. 구간이 너무 짧아요."
                 />
               );
             })()}

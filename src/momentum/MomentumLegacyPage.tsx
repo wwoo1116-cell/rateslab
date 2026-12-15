@@ -188,7 +188,7 @@ function SignalPanel({ sig }: { sig: SleeveSignals }) {
               <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
                 <ThHelp
                   label="부호 유지"
-                  help="합성 신호가 지금 방향을 며칠째 유지하고 있는지예요. 「유지」 하나로는 무엇이 유지되는지가 안 읽혀서 부호를 적어요."
+                  help="합성 신호가 지금 방향을 며칠째 유지하고 있는지예요. '유지' 하나로는 무엇이 유지되는지가 안 읽혀서 부호를 적어요."
                 />
               </TableCell>
             </TableRow>
@@ -302,7 +302,7 @@ function PerfPanel({ perf }: { perf: SleevePerf }) {
             <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
               <ThHelp
                 label="위험맞춤 낙폭"
-                help="구성마다 실제로 건 위험이 달라요. 추세 구성의 변동성에 맞춘 뒤의 낙폭이에요 — Sharpe·Martin 은 비율이라 안 변하지만 낙폭은 변해요."
+                help="구성마다 실제로 건 위험이 달라요. 추세 구성의 변동성에 맞춘 뒤의 낙폭이에요. Sharpe·Martin 은 비율이라 안 변하지만 낙폭은 변해요."
               />
             </TableCell>
             <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
@@ -314,7 +314,7 @@ function PerfPanel({ perf }: { perf: SleevePerf }) {
             <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
               <ThHelp
                 label="위험맞춤 Ulcer"
-                help="추세 구성의 변동성에 맞춘 뒤의 Ulcer 예요. 원화 열은 짝이 있어야 읽혀요 — 맞추지 않으면 덜 걸어서 덜 아팠던 구성이 이겨요."
+                help="추세 구성의 변동성에 맞춘 뒤의 Ulcer 예요. 원화 열은 짝이 있어야 읽혀요. 맞추지 않으면 덜 걸어서 덜 아팠던 구성이 이겨요."
               />
             </TableCell>
             <TableCell as="th" scope="col" className="sr-num" justifyContent="flex-end">
@@ -492,7 +492,7 @@ export function MomentumLegacyPage() {
             {/* 명구 의무 — 이웃 셋과 같은 문법. 이 면은 집행면이라 문장이 다르다:
                 크기를 «권하는» 것이 아니라 등록된 규칙이 낸 값을 옮겨 적는다. */}
             <Text font="legal" as="span" color="fgMuted" noWrap>
-              등록된 규칙이 낸 값이에요 — 새 판단이 아니에요.
+              등록된 규칙이 낸 값이에요. 새 판단이 아니에요.
             </Text>
           </Box>
         </HStack>
@@ -501,7 +501,7 @@ export function MomentumLegacyPage() {
             정하지 않는다). 낱말은 하나도 안 줄인다 — 접을 뿐이다. */}
         <Text font="legal" as="span" color="fgMuted" maxWidth={760}>
           {sheet.registry?.note.replace(/\*\*/g, '') ?? ''} 「주문」은 목표가 아니라{' '}
-          <b>어제와의 차이</b>예요 — 매일 크기가 바뀌는 연속 북이라 진입이라는 사건이
+          <b>어제와의 차이</b>예요. 매일 크기가 바뀌는 연속 북이라 진입이라는 사건이
           없고, 데스크가 실제로 치는 것은 그 차이예요. <b>단독 전략이 아니에요</b>:
           크기는 등록된 규칙이 내고 이 화면은 옮겨 적어요.
         </Text>

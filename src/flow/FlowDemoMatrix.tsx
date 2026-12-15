@@ -86,11 +86,11 @@ const RANK_WORD = { hi: '기간 내 최고', lo: '기간 내 최저' } as const;
  *  `from`·`bars` 를 늘 적는다 [조건 첫째]: 칸마다 역사 길이가 달라서, 그것 없이는
  *  「100 백분위」가 열 해 기록인지 두 해 기록인지 알 수 없다. */
 function pctSay(p: FlowCellPct | undefined): string {
-  if (!p) return '백분위를 못 재요';
+  if (!p) return '백분위를 못 구해요';
   const basis = p.from
     ? ` (${p.from}부터 ${p.bars.toLocaleString('ko-KR')}영업일)`
     : '';
-  if (p.v == null) return `${p.why ?? '백분위를 못 재요'}${basis}`;
+  if (p.v == null) return `${p.why ?? '백분위를 못 구해요'}${basis}`;
   return `전체 기간 대비 ${Math.round(p.v)} 백분위${basis}`
     + (p.rank ? ` · ${RANK_WORD[p.rank]}` : '');
 }

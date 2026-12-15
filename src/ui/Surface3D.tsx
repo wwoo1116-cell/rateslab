@@ -341,7 +341,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLSha
   gl.shaderSource(sh, src);
   gl.compileShader(sh);
   if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    throw new Error(`커브 표면: 셰이더 컴파일 실패 — ${gl.getShaderInfoLog(sh) ?? ''}`);
+    throw new Error(`커브 표면: 셰이더 컴파일 실패 · ${gl.getShaderInfoLog(sh) ?? ''}`);
   }
   return sh;
 }
@@ -367,7 +367,7 @@ function initGl(canvas: HTMLCanvasElement): Omit<
   gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    throw new Error(`커브 표면: GL 링크 실패 — ${gl.getProgramInfoLog(prog) ?? ''}`);
+    throw new Error(`커브 표면: GL 링크 실패 · ${gl.getProgramInfoLog(prog) ?? ''}`);
   }
   gl.useProgram(prog);
   const u: Record<string, WebGLUniformLocation | null> = {};
@@ -1882,7 +1882,7 @@ function SurfaceBody({ payload, policy }: { payload: Surface3DPayload; policy?: 
         </VStack>
         <VStack gap={0.5} paddingX={2} paddingY={2} className="sr-surface-host">
           <TextBody as="p" color="fgMuted">
-            이 풀의 데이터가 없어요 — 다른 풀을 골라 보세요.
+            이 풀의 데이터가 없어요. 다른 풀을 골라 보세요.
           </TextBody>
         </VStack>
       </VStack>
@@ -1970,7 +1970,7 @@ function SurfaceBody({ payload, policy }: { payload: Surface3DPayload; policy?: 
               onKeyDown={onKeyDown}
               tabIndex={0}
               role="application"
-              aria-label={`커브 표면 — ${scene.pool.label}, ${scene.pool.dates[0]}부터 ${scene.pool.asof}까지. 드래그로 회전, 휠로 확대, 화살표로 날짜·테너 이동, Enter 로 고스트 지정`}
+              aria-label={`커브 표면 · ${scene.pool.label}, ${scene.pool.dates[0]}부터 ${scene.pool.asof}까지. 드래그로 회전, 휠로 확대, 화살표로 날짜·테너 이동, Enter 로 고스트 지정`}
             />
             {/* 리드아웃의 텍스트 판 — 스크린리더가 캔버스 안을 못 보므로 같은
                 사실을 **전부** 여기서 말한다(시각 카드보다 빈약하면 두 번째

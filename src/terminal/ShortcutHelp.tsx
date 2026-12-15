@@ -28,11 +28,11 @@ import { Text } from '@coinbase/cds-web/typography';
 export type Shortcut = { keys: string; what: string };
 
 export const SHORTCUTS: Shortcut[] = [
-  { keys: 'Ctrl / ⌘ + K', what: '객체 찾기 — 이름이나 id 로 바로 간다' },
+  { keys: 'Ctrl / ⌘ + K', what: '객체 찾기 · 이름이나 id 로 바로 간다' },
   { keys: '/', what: '객체 찾기 (한 글자 단축키)' },
   { keys: '?', what: '이 목록 (한 글자 단축키)' },
   { keys: 'Alt + ← / →', what: '탐색 이력 뒤로 · 앞으로' },
-  { keys: 'Alt + 1 … 4', what: '축 바꾸기 — 관계 · 시간 · 표 · 값' },
+  { keys: 'Alt + 1 … 4', what: '축 바꾸기 · 관계 · 시간 · 표 · 값' },
   { keys: '↑ ↓', what: '표에서 행 옮기기 · 팔레트에서 고르기' },
   { keys: '← → ↑ ↓', what: '그래프에서 이웃 옮기기 (초점은 바뀌지 않는다)' },
   { keys: 'Enter · Space', what: '지금 짚은 것으로 이동' },
@@ -119,7 +119,7 @@ export function ShortcutHelp({
               onChange={(e) => onSingleKeys(e.target.checked)}
             />
             <Text font="legal">
-              한 글자 단축키(/ 와 ?)를 씁니다 — 끄면 조합키만 들어요 (WCAG 2.1.4)
+              한 글자 단축키(/ 와 ?)를 씁니다. 끄면 조합키만 들어요 (WCAG 2.1.4)
             </Text>
           </label>
         </div>

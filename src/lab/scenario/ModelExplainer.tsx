@@ -106,7 +106,7 @@ const DRIVERS: { key: string; label: string; note: string; bases: string[] }[] =
   {
     key: 'cpi',
     label: '물가',
-    note: '필립스 eq.23·24 로 들어가요 — 논문에 인쇄된 배치 그대로예요',
+    note: '필립스 eq.23·24 로 들어가요. 논문에 인쇄된 배치 그대로예요',
     bases: ['cpi'],
   },
   { key: 'gap', label: 'GDP 갭', note: '소비·투자 PAC 의 수요 충격이에요', bases: ['gap'] },
@@ -200,11 +200,11 @@ function Decomposition({
      거짓이 아니라 그 자체로 사실이다. */
   const silent = rows.length > 0 && rows.every((r) => Math.abs(r.deltaBp) < 0.05);
   const sums: { label: string; note: string; cells: (number | null)[]; tint?: boolean; strong?: boolean }[] = [
-    { label: '모형이 말하는', note: silent ? '손잡이가 0 이라 아무 말도 안 해요' : '위 다섯의 합', cells: rows.map((r) => r.deltaBp) },
+    { label: '모형이 말하는', note: silent ? '설정이 0 이라 아무 말도 안 해요' : '위 다섯의 합', cells: rows.map((r) => r.deltaBp) },
     { label: '시장이 프라이싱한', note: '1Y 시작 포워드 − 스팟', cells: rows.map((r) => r.marketCarryBp) },
     {
       label: silent ? '차이 = 시장 캐리 전액' : '차이 = 트레이드',
-      note: silent ? '모형의 의견이 아니에요 · 손잡이를 놓아야 트레이드가 돼요' : '음수면 리시브 · 양수면 페이',
+      note: silent ? '모형의 의견이 아니에요 · 설정을 놓아야 트레이드가 돼요' : '음수면 리시브 · 양수면 페이',
       cells: rows.map((r) => r.vsMarketBp),
       tint: !silent,
       strong: true,
@@ -233,7 +233,7 @@ function Decomposition({
             <TableRow>
               <TableCell as="th" scope="col" className="sr-label">
                 <Text as="span" font="legal" color="fgMuted">
-                  손잡이
+                  설정
                 </Text>
               </TableCell>
               {cols.map((c) => (

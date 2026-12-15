@@ -723,7 +723,7 @@ export function InstrumentTable({
                   end={<span aria-hidden="true">{end}</span>}
                 >
                   <TextCaption as="span" color="fgMuted">{BASIS_LABEL[b]}</TextCaption>
-                  <span className="sr-a11y-only"> 변화 — 눌러서 정렬</span>
+                  <span className="sr-a11y-only"> 변화 · 눌러서 정렬</span>
                 </TableCell>
               );
             })}

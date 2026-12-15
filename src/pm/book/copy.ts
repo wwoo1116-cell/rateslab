@@ -105,7 +105,7 @@ export const INFO_RV_CALIBRATION =
 /** MR 「보유」 패널 ⓘ 본문 — 백엔드 `unchangedNote` 를 대신한다. 화면에는
  *  "블록 배율 N" 헤드라인만 남는다. */
 export const INFO_MR_UNCHANGED =
-  'MR 내부 신호·사이징 규칙은 바뀌지 않는다 — 북은 MR 배수만 조정한다.';
+  'MR 내부 신호·사이징 규칙은 바뀌지 않는다. 북은 MR 배수만 조정한다.';
 
 // ══════════════════════════════════════════════════════════════════════
 // Momentum — MomHoldings 「목표 · 방」 패널
@@ -154,4 +154,4 @@ export function bridgeAddends(parts: readonly { label: string; eok: string }[]):
 /** 「성과」 패널 ⓘ 본문 — 대사가 말하는 것과 「연손익」 칸이 다른 수인 까닭. */
 export const INFO_BRIDGE =
   '신호 셋의 기여 합에서 북 되맞춤 비용을 빼면 결합 북 손익이다. '
-  + '전략 탭의 「연손익」은 신호 혼자의 크기라 여기 기여와 달라요.';
+  + '전략 탭의 \'연손익\'은 신호 혼자의 크기라 이 탭의 기여와 달라요.';

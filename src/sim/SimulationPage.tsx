@@ -397,7 +397,7 @@ export function SimulationPage({
       return;
     }
     if (legs.length === 0) {
-      setError('실행할 포지션이 없어요 — 줄을 추가해 주세요.');
+      setError('실행할 포지션이 없어요. 줄을 추가해 주세요.');
       return;
     }
     for (const c of SIM_CASES) {
@@ -574,9 +574,9 @@ export function SimulationPage({
             <TextLegal as="span" color="fgMuted">
               {KIND_LABEL[emptyKind]}에 고를 수 있는 상품이 없어요.
               {isBondKind(emptyKind)
-                ? ' 민평 수익률을 못 읽었어요 — 백엔드가 SQL에 닿는지 확인해 주세요.'
+                ? ' 민평 수익률을 못 읽었어요. 백엔드가 SQL에 닿는지 확인해 주세요.'
                 : isFuturesKind(emptyKind)
-                  ? ' 선물 종가를 못 읽었어요 — 백엔드가 SQL에 닿는지 확인해 주세요.'
+                  ? ' 선물 종가를 못 읽었어요. 백엔드가 SQL에 닿는지 확인해 주세요.'
                   : ''}
             </TextLegal>
           ) : null}
@@ -731,7 +731,7 @@ export function SimulationPage({
                               color="fgMuted"
                               tabularNumbers
                               noWrap
-                              title="민평 수익률 — 표면금리와 할인율이 같아 진입가가 par 예요"
+                              title="민평 수익률 · 표면금리와 할인율이 같아 진입가가 par 예요"
                             >
                               {rate.toFixed(4)}
                             </TextLegal>
@@ -820,10 +820,7 @@ export function SimulationPage({
             options={SIM_CASES.map((c) => ({ value: c.id, label: c.label }))}
             onChange={(v) => setScenario({ ...scenario, activeCase: v })}
           />
-          <TextLegal as="span" color="fgMuted">
-            네 케이스가 한 번에 돌아요. 여기서 고른 케이스가 결과 창에 먼저 보여요.
-            불은 금리 하락, 베어는 상승이에요(주식과 반대예요).
-          </TextLegal>
+          <TextLegal as="span" color="fgMuted">네 케이스가 한 번에 돌아요. 이 카드에서 고른 케이스가 결과 창에 먼저 보여요. 불은 금리 하락, 베어는 상승이에요(주식과 반대예요).</TextLegal>
         </Card>
 
         <Card title="목표 금리" helpId="sim.target"

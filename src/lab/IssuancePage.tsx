@@ -932,7 +932,7 @@ function DayDetail({
             {/* 등급이 잣대와 갈린 종목이 있으면 **레인에 한 번** 말한다.
                 줄마다 적었더니 8/13 하루에 같은 35자가 다섯 번 찍혔다. */}
             {rows.some((r) => r.mp?.match === false) ? (
-              <LaneNote text="등급이 잣대와 다른 종목은 «오버·언더» 대신 «민평 대비» 로만 적었어요 — 그 차이엔 가격이 아니라 등급 몫이 섞여 있어요." />
+              <LaneNote text="등급이 잣대와 다른 종목은 «오버·언더» 대신 «민평 대비» 로만 적었어요. 그 차이엔 가격이 아니라 등급 몫이 섞여 있어요." />
             ) : null}
             <LaneNote text={day.gloss.iss.note} />
             <SrcLine s={day.src.iss} />

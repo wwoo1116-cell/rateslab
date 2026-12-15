@@ -149,7 +149,7 @@ const VERDICT_LABEL: Record<string, string> = {
   miss: '벗어남',
   shape_pass: '모양 통과',
   shape_miss: '모양 벗어남',
-  pinned: '핀 — 시험 아님',
+  pinned: '핀 · 검증 아님',
   no_band: '밴드 없음',
   not_comparable: '대조 불가',
 };
@@ -249,8 +249,8 @@ function Seams() {
       </HStack>
       <Text as="p" font="legal" color="fgMuted">
         제일 새 분기는 {st.data_edge.newest_quarter ?? '몰라요'} 인데 구속하는 것은{' '}
-        <b>{st.data_edge.binding_quarter ?? '몰라요'}</b> 예요 — 모형은 제일 이른 쪽에
-        맞춰 서요.
+        <b>{st.data_edge.binding_quarter ?? '몰라요'}</b> 예요. 모형은 제일 이른 쪽에
+        맞춰 표시돼요.
       </Text>
 
       {/* 논문의 신원. 이 면은 「논문은 …」 을 수십 번 말하는데 **어느 논문인지**
@@ -264,7 +264,7 @@ function Seams() {
           <Stat label="사는 곳" value={st.engine.home} />
           <Stat label="옮긴 날" value={st.engine.moved_on} />
           <Stat
-            label="지고 있는 시험"
+            label="지고 있는 검증"
             value={t.collected === null ? '못 셌어요' : `${t.collected}개`}
           />
         </StatColumn>
@@ -284,7 +284,7 @@ function Ledger() {
     <VStack gap={1.5} width="100%" {...anchorProps(ANCHORS.method.ledger)}>
       <VStack gap={0.5}>
         <Text as="h3" font="label1">
-          해석 원장 — 논문이 말한 것과 우리가 한 것
+          해석 원장 · 논문이 말한 것과 우리가 한 것
         </Text>
         <Text as="p" font="legal" color="fgMuted">
           행 {M.ledger.length}개예요. 행마다 <b>논문 인용과 코드 자리를 둘 다</b>{' '}
@@ -364,7 +364,7 @@ function Limitations() {
         </Text>
         {l.no_effect.length === 0 ? (
           <Text as="p" font="legal" color="fgMuted">
-            지금은 없어요 — 아래 것들이 전부 레벨 쪽이에요.
+            지금은 없어요. 아래 것들이 전부 레벨 쪽이에요.
           </Text>
         ) : (
           l.no_effect.map((x) => (
@@ -552,10 +552,10 @@ function Scorecard() {
             <Text key={`n-${r.anchor_id}`} as="p" font="legal" color="fgMuted">
               <b><Emph t={r.panel} /></b>
               {r.verdict === 'pinned'
-                ? ' — 이 칸은 자유모수를 맞춘 표적이에요. 「맞았다」로 읽으면 안 돼요.'
+                ? ' · 이 칸은 자유모수를 맞춘 표적이에요. \'맞았다\'로 읽으면 안 돼요'
                 : ''}
               {r.tail
-                ? ` — 극값이 q${r.measured_q} 에서 나왔어요. 논문 그림은 12분기 근처까지라 12분기 안의 값(${r.measured_12q})을 같이 봐 주세요.`
+                ? ` · 극값이 q${r.measured_q} 에서 나왔어요. 논문 그림은 12분기 근처까지라 12분기 안의 값(${r.measured_12q})을 같이 봐 주세요`
                 : ''}
               {r.note ? <> <Emph t={r.note} /></> : null}
             </Text>
@@ -585,7 +585,7 @@ function FreeParams() {
     >
       <VStack gap={0.5}>
         <Text as="h3" font="label1">
-          맞춘 값과 시험한 값
+          맞춘 값과 검증한 값
         </Text>
         <Text as="p" font="legal">
           <Emph t={M.free_params_headline} />
@@ -681,7 +681,7 @@ function Backtest() {
               </>
             ) : null}
             <Text as="p" font="legal" color="fgMuted">
-              필요한 것 — <Emph t={b.needs} />
+              필요한 것 · <Emph t={b.needs} />
             </Text>
           </VStack>
         ))}
@@ -799,7 +799,7 @@ const TOC: TocItem[] = [
   { id: ANCHORS.method.ledger, label: '해석 원장' },
   { id: ANCHORS.method.limitations, label: '«자동» 이 아닌 자리' },
   { id: ANCHORS.method.scorecard, label: '스코어카드' },
-  { id: ANCHORS.method.freeParams, label: '맞춘 값과 시험한 값' },
+  { id: ANCHORS.method.freeParams, label: '맞춘 값과 검증한 값' },
   { id: ANCHORS.method.backtest, label: '백테스트' },
 ];
 

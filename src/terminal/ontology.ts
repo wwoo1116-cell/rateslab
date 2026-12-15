@@ -292,8 +292,8 @@ export function buildOntology(input: OntologyInput): Ontology {
   }
   if (rv && rv.credit.exclusions.length > 0) {
     notes.push(
-      `RV 후보에서 서버가 뺀 ${rv.credit.exclusions.length}건은 Score 가 없어요 — ` +
-        `사유는 「${rv.credit.exclusions[0].reason}」 같은 것들이에요.`,
+      `RV 후보에서 서버가 뺀 ${rv.credit.exclusions.length}건은 Score 가 없어요. ` +
+        `사유는 '${rv.credit.exclusions[0].reason}' 같은 것들이에요.`,
     );
   }
 
@@ -418,7 +418,7 @@ export function buildOntology(input: OntologyInput): Ontology {
       derived += 1;
     }
   }
-  notes.push(`구성 링크 ${derived}개는 id 가 담은 정의에서 유도했어요 — 지어낸 관계는 없어요.`);
+  notes.push(`구성 링크 ${derived}개는 id 가 담은 정의에서 유도했어요. 지어낸 관계는 없어요.`);
 
   /* ── 2b) 스프레드 기준 — **RV 가 말해 준 관계** ─────────────────────────────
      크레딧 항목마다 `base` 가 있다: 앞단(통안·특은·공사)은 국고, 확산(은행·회사
@@ -463,7 +463,7 @@ export function buildOntology(input: OntologyInput): Ontology {
     }
     const noCurve = calendar.sectors.filter((s) => !ensure.has(`ISSUER-${s.k}`)).map((s) => s.k);
     if (noCurve.length > 0) {
-      notes.push(`${noCurve.join('·')} 섹터는 유니버스에 같은 이름의 커브가 없어 안 이었어요.`);
+      notes.push(`${noCurve.join('·')} 섹터는 유니버스에 같은 이름의 커브가 없어 안 이어졌어요.`);
     }
 
     for (const ym of calendar.order) {
@@ -480,7 +480,7 @@ export function buildOntology(input: OntologyInput): Ontology {
               { k: '레인', v: e.lane },
               /* `dir` 은 **재료가 미는 쪽**이지 시장의 반응이 아니다 — 백엔드가
                  그렇게 적어 두었고(`BIAS_IS_THE_MATERIAL`), 화면도 그 문장을 진다. */
-              { k: '재료 방향', v: e.dir ?? '잰 것 없음' },
+              { k: '재료 방향', v: e.dir ?? '구한 것 없음' },
             ],
             source: laneSource(e.lane),
             sourceUrl: laneUrl(e.lane),
@@ -613,7 +613,7 @@ export function buildOntology(input: OntologyInput): Ontology {
   }
 
   if (days.length > 0) {
-    notes.push(`원문(발행 건·입찰 결과)은 최근 ${days.length}영업일치만 읽었어요 — 그 앞은 캘린더의 집계만 있어요.`);
+    notes.push(`원문(발행 건·입찰 결과)은 최근 ${days.length}영업일치만 읽었어요. 그 앞은 캘린더의 집계만 있어요.`);
   }
 
   const byId = new Map(objects.map((o) => [o.id, o]));
@@ -668,7 +668,7 @@ function bandLabel(m: MrRow): string {
 
 /** 레인의 출처. 백엔드 `src` 가 날짜별로 같은 값을 주므로 여기 한 벌만 둔다. */
 function laneSource(lane: string): string {
-  if (lane === 'ktb') return '기획재정부 국채시장 — 국고채 입찰결과 공고';
+  if (lane === 'ktb') return '기획재정부 국채시장 · 국고채 입찰결과 공고';
   if (lane === 'omo') return '한국은행 공개시장운영 공지';
   if (lane === 'mpc') return '한국은행 통화정책방향 의결문';
   if (lane === 'res') return '한국은행 지준 적립기간 공표';

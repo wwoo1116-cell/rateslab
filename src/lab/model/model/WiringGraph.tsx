@@ -217,7 +217,7 @@ export function WiringGraph() {
     <VStack gap={1.5} width="100%" {...anchorProps(ANCHORS.model.wiring)}>
       <VStack gap={0.5}>
         <Text as="h3" font="label1">
-          배선 — 무엇이 무엇을 미나
+          배선 · 무엇이 무엇을 미나
         </Text>
         <Text as="p" font="legal" color="fgMuted">
           손으로 그린 그림이 아니에요. 엔진의 풀이 루프를 읽어서 만들어요, 그래서{' '}
@@ -244,7 +244,7 @@ export function WiringGraph() {
               className="sr-chip-toggle"
               aria-pressed={channel === c.id}
               onClick={() => setChannel(channel === c.id ? null : c.id)}
-              accessibilityLabel={`${c.label} 경로 — ${c.figure}`}
+              accessibilityLabel={`${c.label} 경로 · ${c.figure}`}
             >
               {c.label}
             </Chip>
@@ -293,7 +293,7 @@ export function WiringGraph() {
           /* 라벨이 **화살표가 무엇을 하는지**를 적는다 — 규칙을 안 적으면 눌러 볼
              이유가 없다(캐논의 다른 그림 축들이 같은 문장을 든다). */
           aria-label={
-            `배선 그래프 — 좌우 화살표로 층을, 위아래 화살표로 같은 층의 줄을 `
+            `배선 그래프 · 좌우 화살표로 층을, 위아래 화살표로 같은 층의 줄을 `
             + `짚습니다. Enter 로 고르고 Esc 로 놓습니다. `
             + `노드 ${GRAPH.nodes.length}개, 화살표 ${GRAPH.edges.length}개. `
             + `해외 블록으로 들어가는 화살표는 0개예요`
@@ -443,8 +443,8 @@ export function WiringGraph() {
       {/* ── 블록외생: 이건 렌더링 사고가 아니라 모형의 성질이다 ─────────────── */}
       <Text as="p" font="legal" color="fgMuted">
         <b>해외 블록으로 들어가는 화살표는 0개예요.</b> 해외 여건과 유가는 한국에
-        일방으로 작용하고, 한국은 되먹이지 않아요 — 그림이 그렇게 생긴 게 아니라
-        모형이 그래요. 이 0 은 시험으로 잠가 뒀어요.
+        일방으로 작용하고, 한국은 되먹이지 않아요. 그림이 그렇게 생긴 게 아니라
+        모형이 그래요. 이 0 은 테스트로 잠가 뒀어요.
       </Text>
 
       {/* ── 고른 노드 ──────────────────────────────────────────────────────── */}
@@ -529,7 +529,7 @@ export function WiringGraph() {
         <Text as="p" font="legal" color="fgMuted">
           못 푼 식:{' '}
           {GRAPH.unsupported_expressions.length === 0
-            ? '없어요 — 스캔한 대입문을 전부 미분했어요.'
+            ? '없어요. 스캔한 대입문을 전부 미분했어요.'
             : GRAPH.unsupported_expressions.join(' · ')}
         </Text>
         <Text as="p" font="legal" color="fgMuted">

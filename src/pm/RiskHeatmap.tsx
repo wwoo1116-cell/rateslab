@@ -107,11 +107,11 @@ export function RiskHeatmap() {
       <HStack alignItems="baseline" justifyContent="space-between" gap={1}
         paddingX={2} paddingTop={1.5} paddingBottom={0.5} flexWrap="wrap">
         <HStack alignItems="baseline" gap={1} flexWrap="wrap">
-          <Text font="label1" as="h2" noWrap>Risk Management — 거래 간 상관</Text>
+          <Text font="label1" as="h2" noWrap>Risk Management · 거래 간 상관</Text>
           <Text font="legal" as="span" color="fgMuted">
             {got
               ? `${got.basis} · n=${got.n}${got.to ? ` · ${got.since} ~ ${got.to}` : ''}`
-              : busy ? '재는 중…' : ''}
+              : busy ? '구하는 중…' : ''}
           </Text>
         </HStack>
         <HStack gap={0.5} alignItems="center">
@@ -138,8 +138,8 @@ export function RiskHeatmap() {
         <Box paddingX={2} paddingBottom={2}>
           <Text font="body" as="p" color="fgMuted">
             {busy
-              ? '재는 중이에요…'
-              : '상관은 거래가 둘 이상이어야 말할 수 있어요 — 지금은 '
+              ? '구하는 중이에요…'
+              : '상관은 거래가 둘 이상이어야 말할 수 있어요. 지금은 '
                 + `${trades.length}개예요.`}
           </Text>
         </Box>
@@ -180,7 +180,7 @@ export function RiskHeatmap() {
                           className="sr-rv-td"
                           style={self ? undefined : { background: tintFor(v ?? 0, 1) }}
                           title={self
-                            ? `${row.label} — 자기 자신`
+                            ? `${row.label} · 자기 자신`
                             : `${row.label} ↔ ${col.label} · ρ ${rho(v)}`
                               + (got ? ` · n=${got.n} · ${got.basis}` : '')}
                         >
@@ -199,12 +199,12 @@ export function RiskHeatmap() {
           <VStack gap={0.5} paddingX={2} paddingTop={1} paddingBottom={2}>
             {thin ? (
               <Text font="legal" as="p" color="fgMuted">
-                {`공통 영업일이 ${got?.n}일뿐이라 상관을 안 매겼어요 — ${got?.minN}일은 있어야 해요.`}
+                {`공통 영업일이 ${got?.n}일뿐이라 상관을 안 매겼어요. ${got?.minN}일은 있어야 해요.`}
                 {' '}표본이 적은 상관은 점추정이 그럴듯해도 구간이 거의 전구간이에요.
               </Text>
             ) : null}
             <Text font="legal" as="p" color="fgMuted" maxWidth={860}>
-              + 면 같이 움직이는 거래예요 — 분산이 아니라 같은 베팅을 두 번 들고 있는
+              + 면 같이 움직이는 거래예요. 분산이 아니라 같은 베팅을 두 번 들고 있는
               거예요. 창을 바꿔도 수가 안 변하면 그건 우연이 아니라 구조고, 다리를 보면
               왜인지 보여요(같은 테너를 공유하면 높게 나와요).
             </Text>

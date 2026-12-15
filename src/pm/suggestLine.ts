@@ -23,7 +23,7 @@ import { knobWord } from './words';
 
 /** 1등 옆에 **늘** 서는 문장. 빠지면 「1등」이 지시가 된다. */
 export const SUGGEST_CAVEAT =
-  '⚠ 고른 창에서 잰 순위라 성과가 아니라 선택의 산물이에요(표본내) — 담기는 것은 위에 친 조건이에요.';
+  '고른 창에서 구한 순위라 성과가 아니라 선택의 산물이에요(표본내). 담기는 것은 위에 친 조건이에요.';
 
 /** 격자 창의 우리말 — 서버 `mrmetrics.SPANS` 의 열쇠. 모르는 열쇠는 그대로 적는다. */
 const SPAN_WORD: Record<string, string> = {
@@ -44,14 +44,14 @@ export function suggestLine(a: {
   /** 위 칸에 친 조건 — 다 찼을 때만 등수를 찾는다. */
   knobs: KnobDraft | undefined;
 }): string {
-  if (!a.entryReady) return '체결일을 다 치면 그날 1등을 재요 (YYYY-MM-DD).';
+  if (!a.entryReady) return '체결일을 다 치면 그날 1등을 구해요 (YYYY-MM-DD).';
   if (a.busy) {
-    return `그날 1등을 재는 중… — ${a.label}${eul(a.label)} 체결일까지의 자료로 격자에 돌려요.`;
+    return `그날 1등을 구하는 중… · ${a.label}${eul(a.label)} 체결일까지의 자료로 격자에 돌려요.`;
   }
-  if (a.failed) return `그날 1등을 못 냈어요 — ${a.failed}`;
+  if (a.failed) return `그날 1등을 못 냈어요. ${a.failed}`;
   const g = a.got;
   if (!g) return '';
-  if (!g.top) return `그날 1등 — ${g.why ?? '못 냈어요'}`;
+  if (!g.top) return `그날 1등 · ${g.why ?? '못 냈어요'}`;
 
   const rankLabel = MR_RANK_KEYS.find((k) => k.v === g.rankKey)?.label ?? g.rankKey;
   const span = SPAN_WORD[g.span] ?? g.span;
@@ -66,6 +66,6 @@ export function suggestLine(a: {
       ? ` · 내 조건은 ${cell.rank}등`
       : ' · 내 조건은 프리셋 밖이라 격자에 없어요';
   }
-  return `그날 1등 ${knobWord(g.top)} — ${g.asof ?? g.entry}까지의 자료 · ${span} · `
+  return `그날 1등 ${knobWord(g.top)} · ${g.asof ?? g.entry}까지의 자료 · ${span} · `
     + `${rankLabel} 기준 ${g.ranked}칸 중${trades}${mine}. ${SUGGEST_CAVEAT}`;
 }

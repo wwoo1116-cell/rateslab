@@ -190,13 +190,13 @@ export function EquationRegister() {
           `map` 만 하면 «없다» 와 «안 봤다» 가 화면에서 같아진다. */}
       {S.eq_no_corrections.length === 0 ? (
         <Text as="p" font="legal" color="fgMuted">
-          <b>번호 라벨 어긋남</b> — 지금은 갈리는 자리가 없어요. 코드가 스스로를
+          <b>번호 라벨 어긋남</b> · 지금은 갈리는 자리가 없어요. 코드가 스스로를
           부르는 번호와 인쇄 번호가 44개 식에서 다 같아요.
         </Text>
       ) : null}
       {S.eq_no_corrections.map((c) => (
         <Text key={c.where} as="p" font="legal" color="fgMuted">
-          <b>번호 라벨 어긋남</b> — 코드의 <code>{c.where}</code> 가 스스로를 식 (
+          <b>번호 라벨 어긋남</b> · 코드의 <code>{c.where}</code> 가 스스로를 식 (
           {c.code}) 이라 부르는데 인쇄 번호는 ({c.paper}) 이에요. <Emph t={c.why} /> 배선은
           맞고 라벨만 틀렸어요.
         </Text>
@@ -229,7 +229,7 @@ export function CoefficientTable() {
           </Text>
         </HStack>
         <Text as="p" font="legal" color="fgMuted">
-          값 하나하나가 어디서 왔는지 「출처」 열이 말해요.
+          값 하나하나가 어디서 왔는지 '출처' 열이 말해요.
         </Text>
       </VStack>
 
@@ -337,7 +337,7 @@ export function CoefficientTable() {
 
       <VStack gap={0.5} width="100%">
         <Text as="h4" font="label2">
-          부록 D 에 아예 없는 것 — 빈칸이 아니라 이름으로
+          부록 D 에 아예 없는 것 · 빈칸이 아니라 이름으로
         </Text>
         {S.unpublished.map(([name, why]) => (
           <Text key={name} as="p" font="legal" color="fgMuted">

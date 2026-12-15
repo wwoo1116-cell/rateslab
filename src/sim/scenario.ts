@@ -417,13 +417,13 @@ export const ANCHOR_FLOOR_BP = 0.5;
 export function anchorError(c: ScenarioCase, anchor: AnchorTenor): string | null {
   if (anchor === "3Y") return null;
   if (c.shockBp === 0) {
-    return `목표 변동 0bp에서는 ${anchor} 앵커 환산이 정의되지 않아요 — 앵커를 3Y로 두거나 목표를 지정해 주세요.`;
+    return `목표 변동 0bp에서는 ${anchor} 앵커 환산이 정의되지 않아요. 앵커를 3Y로 두거나 목표를 지정해 주세요.`;
   }
   const wire = toWireBp(c, anchor);
   if (Math.abs(wire) < ANCHOR_FLOOR_BP) {
     return (
       `앵커 ${anchor} 목표(${c.shockBp}bp)가 그 테너 스프레드와 상쇄돼 3Y 환산이 ` +
-      `${wire.toFixed(2)}bp (< ${ANCHOR_FLOOR_BP}bp)예요 — 목표나 스프레드를 조정해 주세요.`
+      `${wire.toFixed(2)}bp (< ${ANCHOR_FLOOR_BP}bp)예요. 목표나 스프레드를 조정해 주세요.`
     );
   }
   return null;
@@ -565,10 +565,10 @@ export function preRunErrors(
   for (const c of caseLabels) {
     for (const e of scenario.cases[c.id].events) {
       if (!e.date) {
-        return `${c.label} 케이스: 날짜를 아직 안 고른 기준금리 이벤트가 있어요 — 날짜를 고르거나 지워 주세요.`;
+        return `${c.label} 케이스: 날짜를 아직 안 고른 기준금리 이벤트가 있어요. 날짜를 고르거나 지워 주세요.`;
       }
       if (inWindow([e], baseDate, scenario.days).length === 0) {
-        return `${c.label} 케이스: 기준금리 이벤트(${e.date})가 시뮬 구간 밖이라 반영되지 않아요 — 날짜를 옮기거나 지워 주세요.`;
+        return `${c.label} 케이스: 기준금리 이벤트(${e.date})가 시뮬 구간 밖이라 반영되지 않아요. 날짜를 옮기거나 지워 주세요.`;
       }
     }
   }

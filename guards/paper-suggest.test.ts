@@ -90,9 +90,9 @@ describe('suggestLine — 1등 옆에는 늘 경고가 선다', () => {
       why: '격자가 순위를 못 매겼어요(낙폭이 없어 CDaR 비가 안 서는 칸뿐)' }) });
     expect(s).toContain('순위를 못 매겼어요');
     expect(s).not.toContain('σ');
-    expect(suggestLine({ ...base, failed: '모르는 계열이에요: X' })).toContain('못 냈어요 — 모르는 계열');
+    expect(suggestLine({ ...base, failed: '모르는 계열이에요: X' })).toContain('못 냈어요. 모르는 계열');
     expect(suggestLine({ ...base, entryReady: false })).toContain('체결일을 다 치면');
-    expect(suggestLine({ ...base, busy: true })).toContain('재는 중');
+    expect(suggestLine({ ...base, busy: true })).toContain('구하는 중');
     expect(suggestLine({ ...base })).toBe('');
   });
 });

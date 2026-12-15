@@ -31,7 +31,7 @@ export const SURFACE_LABEL: Record<Surface, string> = {
 /** 한 줄 설명. 세 면이 왜 갈라져 있는지가 여기 있어야 한다. */
 export const SURFACE_BLURB: Record<Surface, string> = {
   strategy: '경로 하나를 놓으면 나오는 데스크 노트예요',
-  model: '이 숫자가 어디서 왔는지 — 배선·전달경로·방정식이에요',
+  model: '이 숫자가 어디서 왔는지 · 배선·전달경로·방정식이에요',
   method: '논문을 어디까지 따랐고 어디서 해석했는지예요',
 };
 

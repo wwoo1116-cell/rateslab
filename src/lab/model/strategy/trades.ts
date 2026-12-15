@@ -124,8 +124,8 @@ export function gapVector(sol: PathSolution, anchors: StrategyAnchors, h: number
       tenor: g.tenor,
       why:
         h === H_12M
-          ? '12개월 포워드가 커브 밖이에요 — IRS 커브가 10년에서 끝나거든요.'
-          : '시장 캐리는 12개월 자리에만 있어요 — 포워드 시작점이 1년이거든요.',
+          ? '12개월 포워드가 커브 밖이에요. IRS 커브가 10년에서 끝나거든요.'
+          : '시장 캐리는 12개월 자리에만 있어요. 포워드 시작점이 1년이거든요.',
     }));
 
   return { h, gaps, tradable, excluded };
@@ -174,7 +174,7 @@ function combo(
   let interp = false;
   legs.forEach((t, i) => {
     const g = gaps.find((x) => x.tenor === t);
-    if (!g || g.vsMarketBp === null) throw new Error(`${LABEL[t]} 는 시장 대비를 못 재요`);
+    if (!g || g.vsMarketBp === null) throw new Error(`${LABEL[t]} 는 시장 대비를 못 구해요`);
     bp += weights[i] * g.vsMarketBp;
     conv = Math.max(conv, g.convergenceQ);
     if (!g.live) interp = true;

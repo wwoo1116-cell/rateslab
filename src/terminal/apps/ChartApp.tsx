@@ -390,7 +390,7 @@ export function ChartApp({
           ref={plotRef}
           data-on="false"
           role="application"
-          aria-label="시계열 — 화살표로 점을 짚고(Shift 로 열 칸씩), 끌어서 그 구간으로 확대합니다. 0 으로 되돌립니다."
+          aria-label="시계열 · 화살표로 점을 짚고(Shift 로 열 칸씩), 끌어서 그 구간으로 확대합니다. 0 으로 되돌립니다."
           tabIndex={0}
           onKeyDown={onKeyDown}
           onMouseDown={onDown}
@@ -403,7 +403,7 @@ export function ChartApp({
           {!id ? (
             <div className="sr-term-empty">
               <Text font="label2" color="fgMuted">
-                계열을 고르면 그 계열의 실제 시계열이 섭니다
+                계열을 고르면 그 계열의 실제 시계열이 표시됩니다
               </Text>
               <span className="sr-term-eyebrow">/api/universe/series</span>
             </div>

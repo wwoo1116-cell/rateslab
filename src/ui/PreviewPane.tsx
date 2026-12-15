@@ -871,7 +871,7 @@ export function PreviewPane({
       return (
         <VStack gap={0.5} paddingY={2}>
           <TextLabel2 as="span" color="fgMuted">
-            행을 고르면 그 종목의 history 가 여기 그려져요.
+            행을 고르면 그 종목의 history 가 이 칸에 그려져요.
           </TextLabel2>
         </VStack>
       );
@@ -1148,7 +1148,7 @@ export function PreviewPane({
           <ChartBlank
             minHeight={chartH}
             note={data
-              ? '고른 구간에 점이 없어요 — 기간을 넓혀 보세요.'
+              ? '고른 구간에 점이 없어요. 기간을 넓혀 보세요.'
               : '추이를 불러오는 중이에요.'}
           />
         )}

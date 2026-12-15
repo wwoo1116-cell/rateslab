@@ -309,7 +309,7 @@ export function GraphApp({
         ring: 1,
         angle: angleOf.get(`cluster:${c.kind}`) ?? 0,
         label: `${LINK_LABEL[c.kind]} ${c.n}개 더`,
-        what: '펼치면 이 부채꼴에 더 섭니다',
+        what: '펼치면 이 부채꼴에 더 표시됩니다',
       })),
       ...nodes
         .filter((n) => n.ring === 2)
@@ -521,9 +521,7 @@ export function GraphApp({
       <div className="sr-term-plot" ref={setBox}>
         <div className="sr-term-dotgrid" />
         <div className="sr-term-empty">
-          <Text font="label2" color="fgMuted">
-            객체를 하나 고르면 거기서 뻗어 나갑니다
-          </Text>
+          <Text font="label2" color="fgMuted">객체를 하나 고르면 그 객체에서 뻗어 나갑니다</Text>
           <span className="sr-term-eyebrow">Search-around · 1촌 · 2촌</span>
         </div>
       </div>
@@ -538,7 +536,7 @@ export function GraphApp({
          보조기술에 알리는 역할이다. 라벨이 그 문법을 한 줄로 적는다 — 규칙을
          안 적으면 화살표를 눌러 볼 이유가 없다. */
       role="application"
-      aria-label="관계 그래프 — 화살표로 이웃을 짚고, Enter 로 그리로 갑니다. 더하기·빼기로 확대, 0 으로 되돌립니다."
+      aria-label="관계 그래프 · 화살표로 이웃을 짚고, Enter 로 그리로 갑니다. 더하기·빼기로 확대, 0 으로 되돌립니다."
       tabIndex={0}
       onKeyDown={onKeyDown}
       onMouseMove={onPanMove}

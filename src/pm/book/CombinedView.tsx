@@ -302,7 +302,7 @@ function PnlPanel({ data, bodyH, range }: {
       <HStack alignItems="flex-start" style={{ gap: 0, flexShrink: 0 }}>
         <div style={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
           <TimeChart height={cumH} dates={dates} lines={cumLines} priceLines={zero}
-            accessibilityLabel="누적 손익 — 결합 북과 신호 셋" />
+            accessibilityLabel="누적 손익 · 결합 북과 신호 셋" />
         </div>
         <div style={{ position: 'relative', width: GUTTER_W, height: cumH, flexShrink: 0 }}
           aria-hidden="true">
@@ -707,14 +707,14 @@ function BookSummaryStrip({ data }: {
       key: 'vol', label: '변동성 목표화', grow: 2.2,
       value: `${Math.round(data.marketVol.statePct)}분위 → ${plain(data.marketVol.mult, 2)}배`,
     },
-    { key: 'alloc', label: '배분', grow: 1.6, value: '위험 균등 + Calmar 기울임' },
+    { key: 'alloc', label: '배분', grow: 1.6, value: '위험 균등 + Calmar 가중' },
     /* ★비용 근거는 **적재물이 짠다** [OWNER 2026-12-08]. 종전 「0.5bp · 크레딧
        2bp」는 글자로 박힌 수였고 그 「2bp」는 D-28 이 폐기한 **왕복 자리값**
        (실측 편도 1.40~2.34bp 의 절반)이었다. 띠가 좁아 근거 한 줄은 요약하고,
        전체 문장과 「미검증」은 아래 비용 줄이 세운다. */
     {
       key: 'cost', label: '비용', grow: 1.6,
-      value: data.costs ? data.costs.basis.split(' — ')[0] : '적재물에 비용 근거가 없어요',
+      value: data.costs ? data.costs.basis.split(' — ')[0] : '데이터에 비용 근거가 없어요',
     },
   ];
   return (
