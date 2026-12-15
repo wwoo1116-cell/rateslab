@@ -55,6 +55,7 @@ import { eun } from '@/lib/josa';
 import { Cond } from '@/ui/Cond';
 import { Field, NumField, Segmented } from '@/ui/ControlCard';
 import { ErrorState, LoadingState } from '@/ui/DataState';
+import { CardHelp } from '@/ui/CardHelp';
 import { ThHelp } from '@/ui/ThHelp';
 
 import {
@@ -490,9 +491,16 @@ export function FlowDemoPage() {
       {/* ── ③ 히어로 ─────────────────────────────────────────────────────── */}
       <VStack className="sr-card" width="100%" flexShrink={0}>
         <VStack gap={0} paddingX={2} paddingY={1} width="100%">
-          <Text as="span" font="legal" color="fgMuted">
-            이번 {spanWord} 가장 많이 산 쪽
-          </Text>
+          {/* ★이 카드에는 제목 줄이 없다 — 「이번 … 가장 많이 산 쪽」이 제목
+              노릇을 하므로 도움 단추를 그 줄의 오른끝에 둔다. */}
+          <HStack gap={1} alignItems="center" width="100%" minWidth={0}>
+            <Text as="span" font="legal" color="fgMuted">
+              이번 {spanWord} 가장 많이 산 쪽
+            </Text>
+            <HStack gap={1} alignItems="center" style={{ marginInlineStart: 'auto' }}>
+              <CardHelp id="flow.hero" title="가장 많이 산 쪽" />
+            </HStack>
+          </HStack>
           <Text as="p" font="title3">
             {buyers.length > 0
               ? buyers.map((b) => `${b.label} ${fmtAmt(b.v)}${AMT_WORD}`).join(' · ')
@@ -528,6 +536,7 @@ export function FlowDemoPage() {
           <VStack paddingX={2} paddingTop={1.5} paddingBottom={0.5} gap={0.25} width="100%">
             <HStack gap={1} alignItems="baseline" justifyContent="space-between" width="100%">
               <Text as="h3" font="label1">만기물 × 주체 순매수</Text>
+              <CardHelp id="flow.matrix" title="만기물 × 주체 순매수" />
               {/* ★자의 이름을 **카드에** 적는다 [OWNER 2026-12-03, 조건 첫째] —
                   툴팁에만 두면 「무엇에 견준 수인가」가 묻힌다. 글리프 뜻풀이도
                   여기 선다 [조건 둘째]: 기록을 색으로만 말하지 않는다는 약속은
@@ -559,6 +568,7 @@ export function FlowDemoPage() {
           <VStack paddingX={2} paddingTop={1.5} paddingBottom={0.5} gap={0.25} width="100%">
             <HStack gap={1} alignItems="baseline" justifyContent="space-between" width="100%">
               <Text as="h3" font="label1">주체별 지금 자리</Text>
+              <CardHelp id="flow.seat" title="주체별 지금 자리" />
               <ThHelp
                 label="20일 누적 · 52주 범위"
                 help="주체마다 최근 20일 누적 순매수가 그 주체의 52주 최저↔최고 사이 어디인지예요. 띠가 범위이고 표식이 지금, 오른쪽 수가 범위의 몇 % 자리인지예요. 수준(얼마 들고 있나)이 아니라 사는 속도예요."
@@ -578,6 +588,7 @@ export function FlowDemoPage() {
               <Text as="h3" font="label1">
                 {TENOR_LABEL[tenor] ?? tenor} · {win?.label ?? ''} ({isDv01 ? unitWord : '조원'})
               </Text>
+              <CardHelp id="flow.series" title="만기별 흐름" />
               <Text as="span" font="legal" color="fgMuted">
                 막대 = 일별 · 선 = 20일 누적 · 음영 = 1년 상·하위 10% ·{' '}
                 {tickTooMany

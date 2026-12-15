@@ -25,6 +25,8 @@ import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@coinbase/cds-web/tables';
 import { TextLabel1, TextLabel2, TextLegal } from '@coinbase/cds-web/typography';
 
+import { CardTitleRow } from '@/ui/CardTitleRow';
+
 import { fmtKrw, fmtKrwFromMan, manUnits } from '@/lib/krw';
 /* 방향 **글자**는 클래스(`sr-up`/`sr-down` — Backtest·Main 과 같은 기제),
    방향 **배경**은 토큰 var(색을 섞어야 하므로 클래스로는 안 된다). 한 뜻에 두
@@ -466,7 +468,7 @@ export function ResultsWindow({
 
         {/* ── 3. 케이스 비교 ───────────────────────────────────────────────── */}
         <VStack gap={0.5} width="100%">
-          <TextLabel1 as="span">케이스 비교</TextLabel1>
+          <CardTitleRow title="케이스 비교" helpId="simres.cases" as="span" />
           <TextLegal as="span" color="fgMuted">
             같은 포지션이 네 경로에서 각각 어디에 도착하는지예요.
           </TextLegal>
@@ -557,7 +559,7 @@ export function ResultsWindow({
         {/* ── 4. 성분 누적 경로 ────────────────────────────────────────────── */}
         {paths ? (
           <VStack gap={0.5} width="100%">
-            <TextLabel1 as="span">성분 누적 경로</TextLabel1>
+            <CardTitleRow title="성분 누적 경로" helpId="simres.parts" as="span" />
             <TextLegal as="span" color="fgMuted">
               설계한 금리 경로대로 갔을 때 손익이 어떻게 쌓이는지예요. 평가는 커브가 움직여
               생기는 몫, 캐리는 실제 주고받는 이자의 몫, 롤다운은 커브가 멈춰도 잔존만기가
@@ -627,7 +629,7 @@ export function ResultsWindow({
         {/* ── 5. 워터폴 ───────────────────────────────────────────────────── */}
         {p ? (
           <VStack gap={0.5} width="100%">
-            <TextLabel1 as="span">Total Return</TextLabel1>
+            <CardTitleRow title="Total Return" helpId="simres.total" as="span" />
             <TextLegal as="span" color="fgMuted">
               기간이 끝났을 때의 도착점이에요. 위 커브의 마지막 값과 같은 숫자예요.
             </TextLegal>
@@ -654,7 +656,7 @@ export function ResultsWindow({
             성분을 스왑 열에 합산하며 흐려졌던 그 구분이다. 각 표는 자기
             항등식으로 닫힌다(스왑: 평가+캐리+롤다운 · 채권: +조달). */}
         <VStack gap={0.5} width="100%">
-          <TextLabel1 as="span">일별 대사</TextLabel1>
+          <CardTitleRow title="일별 대사" helpId="simres.daily" as="span" />
           <TextLegal as="span" color="fgMuted">
             하루가 세 줄이에요 — KRD(전일 종가 감도), Δbp(그날 변화), 손익(KRD × Δbp 추정).
             같은 블록의 KRD와 Δbp를 곱하면 손익 줄이 나와요. 추정 합계와 평가의 차가 선형화

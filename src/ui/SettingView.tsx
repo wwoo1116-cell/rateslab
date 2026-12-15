@@ -19,6 +19,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { CardHelp } from '@/ui/CardHelp';
 
 import { Button } from '@coinbase/cds-web/buttons';
 import { Chip } from '@coinbase/cds-web/chips';
@@ -145,7 +146,13 @@ export function SettingView() {
     <HStack gap={2} paddingY={1} width="100%" alignItems="flex-start" flexWrap="wrap">
       <VStack gap={2} flexGrow={1} minWidth={0} flexBasis={560} maxWidth={760}>
       <VStack className="sr-card" gap={1.5} padding={3}>
+        <HStack gap={1} alignItems="center" width="100%" minWidth={0}>
         <TextTitle3 as="h2">조달금리</TextTitle3>
+        <HStack gap={1} alignItems="center"
+          style={{ marginInlineStart: 'auto' }}>
+          <CardHelp id="set.funding" title="조달금리" />
+        </HStack>
+      </HStack>
         <TextBody as="p" color="fgMuted">
           현금채권은 원금을 빌려서 사요. 그 이자를 빼야 손익이 실제로 번 돈이
           돼요. 여기서 정한 값은 <b>Cash Bond 백테스트</b>와 <b>Strategy</b>가
@@ -281,7 +288,13 @@ function OverlayCard() {
 
   return (
     <VStack className="sr-card" gap={1.5} padding={3}>
-      <TextTitle3 as="h2">차트에 겹쳐 그리기</TextTitle3>
+      <HStack gap={1} alignItems="center" width="100%" minWidth={0}>
+        <TextTitle3 as="h2">차트에 겹쳐 그리기</TextTitle3>
+        <HStack gap={1} alignItems="center"
+          style={{ marginInlineStart: 'auto' }}>
+          <CardHelp id="set.overlay" title="차트에 겹쳐 그리기" />
+        </HStack>
+      </HStack>
       <TextBody as="p" color="fgMuted">
         종목 차트 위에 같이 그릴 것들이에요. <b>차트 범례의 칩을 눌러도</b> 켜고
         꺼져요 — 여기와 같은 값을 봐요.

@@ -407,7 +407,8 @@ export function BacktestView() {
           <CardHead
             title="Calmar 순위"
             detail={`결합 방식 둘이 위, 신호 단독이 구분선 아래예요 — 비용 ${cost}x 안에서만 견줘요.`}
-            titleHelp={[BT.honesty.calmarDefn, ...BT.assumptions].join('\n')} />
+            helpId="ptbt.calmar"
+            helpExtra={[BT.honesty.calmarDefn, ...BT.assumptions]} />
 
           {/* `flexGrow` 를 **뗐고** `flexShrink={0}` 을 걸었다 — 표는 제 다섯 줄을
               다 쓰고, 남는 높이는 아래 DV01 그림이 받는다(빈 띠 금지).
@@ -488,7 +489,7 @@ export function BacktestView() {
           <CardHead
             title="트레이딩 신호 DV01"
             detail="같은 위험을 지려고 신호마다 얹는 크기예요 — 색은 범례의 그 색이에요."
-            titleHelp={BT.sameScale} />
+            helpId="ptbt.dv01" />
           <Dv01Area
             keys={BT.keys}
             /* `?? {}`·`?? null` 은 **통합 전**의 보호대다 — `src/data` 의 JSON 이
@@ -510,6 +511,7 @@ export function BacktestView() {
           <CardHead
             title="누적 손익"
             detail="짙은 실선이 고른 방식, 점선이 같은 비용의 다른 방식이에요. 옅은 띠가 최대낙폭 구간이에요."
+            helpId="ptbt.pnl"
             aside={BT.sleeves.map((s) => (
               <label key={s.key}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -543,7 +545,8 @@ export function BacktestView() {
                 +0.37억(연환산)이 같이 서 있는데 어느 쪽이 어느 자인지 화면에
                 안 적혀 있었다. 둘 다 맞는 수라서 더 위험하다. */
             detail={`전 기간 누적 합 ${eokOf(bars.shownSum)} — 표의 「연손익」은 연환산이라 다른 자예요. 막대에 커서를 두면 그 칸의 날값이 나와요.`}
-            titleHelp={wf.note} />
+            helpId="ptbt.source"
+            helpExtra={[wf.note]} />
           <Box paddingX={2} paddingBottom={1.5} width="100%" minWidth={0}>
             <Box className="sr-waterfall" height={H + 44} width="100%">
               {/* 칸의 뜻풀이는 **이름표와 값**이다. 엔진의 각주(`note`)는 카드

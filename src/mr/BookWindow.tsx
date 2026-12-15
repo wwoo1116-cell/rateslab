@@ -76,6 +76,7 @@ import {
 } from './api';
 import { MrKnobBar, mrKnobsStale } from './KnobBar';
 import { OptimizePane } from './OptimizePane';
+import { CardHelp } from '@/ui/CardHelp';
 import { Panel, RiskAdjusted, SplitColumn, WHY_WORD, fmtRatio, ym } from './parts';
 
 /* 차트 높이 두 급·표 높이 — **낱개 창과 같은 값**(`StrategyWindow` 그 상수:
@@ -753,6 +754,7 @@ export function BookWindow({
                 <Text font="legal" as="span" color="fgMuted">
                   낙폭 대비로 재요 — 유효 독립은 「왜 그만큼인지」의 사정이에요
                 </Text>
+                <CardHelp id="bss.better" title="묶어서 나아졌나" />
               </HStack>
               <HStack className="sr-stats" width="100%" flexWrap="wrap">
                 {/* 축이 **Calmar** 다 [OWNER 2026-09-07] — 샤프에서 갈렸다.
@@ -877,6 +879,7 @@ export function BookWindow({
                 `syncIndex` 로 반대쪽에 건넨다. */}
             <VStack gap={2} width="100%">
               <Panel
+                helpId="bss.pnl"
                 title="누적 손익"
                 sub={`${run.summary.numTrades} 거래 · 순 ${fmtKrw(run.summary.totalPnl)}`}
               >
@@ -906,6 +909,7 @@ export function BookWindow({
               </Panel>
 
               <Panel
+                helpId="bss.legs"
                 title="동시 보유 다리"
                 sub={`최대 ${run.book.maxLegs} · 평균 ${run.book.meanLegs?.toFixed(2) ?? '—'} · 무포지션 ${
                   run.book.idleShare == null ? '—' : pct(run.book.idleShare)
@@ -933,6 +937,7 @@ export function BookWindow({
               </Panel>
 
               <Panel
+                helpId="bss.detail"
                 title={tab === 'legs' ? '만기별 성적' : '거래'}
                 sub={
                   tab === 'legs'

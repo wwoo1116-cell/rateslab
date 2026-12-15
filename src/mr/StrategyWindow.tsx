@@ -1802,7 +1802,7 @@ export function StrategyWindow({
                    십자선은 `syncIndex` 로 반대쪽 차트에 건네, 한 차트를 짚으면
                    나머지 둘의 같은 날에 선이 선다(Backtest 의 그 문법). */}
             <VStack gap={2} width="100%">
-              <Panel title="가격 · SMA · 밴드" sub={`밴드 = 평균 ±${run.params.entryZ}σ`}>
+              <Panel helpId="strat.band" title="가격 · SMA · 밴드" sub={`밴드 = 평균 ±${run.params.entryZ}σ`}>
                 <ChartReadoutStrip date={winAt?.t ?? ''} slots={priceSlots} />
                 <Box
                   className="sr-plot"
@@ -1828,6 +1828,7 @@ export function StrategyWindow({
               </Panel>
 
               <Panel
+                helpId="strat.z"
                 title="z 오실레이터"
                 sub={
                   stale
@@ -1860,6 +1861,7 @@ export function StrategyWindow({
               </Panel>
 
               <Panel
+                helpId="strat.pnl"
                 title="누적 손익"
                 /* 구간 표시면 머리도 구간을 말한다 — 곡선이 구간 시작 0 재기준
                    인데 머리가 12년 합을 적으면 둘이 딴 그림이 된다. 「걸친」은
@@ -1899,7 +1901,7 @@ export function StrategyWindow({
                   `drawer` — Backtest 창의 그 문법). 종전에는 거래 줄을 누르면
                   이 패널의 내용이 대사표로 «바뀌었고», 그래서 목록과 대사를
                   동시에 볼 수 없었다. */}
-              <Panel title="거래" sub={tradeSub}>
+              <Panel helpId="strat.trades" title="거래" sub={tradeSub}>
                 {/* 표 높이는 차트 둘을 합친 값 — 풀폭이 된 뒤에도 200 이면 38거래에서
                     세 줄만 보인다. ⚠ 여기 있던 「`overflow`·`position` 은 Box prop 이 없다」는
                     주석은 **틀렸다**(2026-09-15 확인). CDS 9.22 의

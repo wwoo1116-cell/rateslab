@@ -69,7 +69,7 @@ export function Dossier({
   if (!obj) {
     return (
       <section className="sr-term-col" aria-label="Dossier">
-        <PanelHead label="Dossier" note="선택 없음" />
+        <PanelHead helpId="term.dossier" label="Dossier" note="선택 없음" />
         <div className="sr-term-body">
           <div className="sr-term-empty">
             <Text font="label2" color="fgMuted">
@@ -84,7 +84,7 @@ export function Dossier({
 
   return (
     <section className="sr-term-col" aria-label="Dossier">
-      <PanelHead label="Dossier" note={OBJ_LABEL[obj.type]} />
+      <PanelHead helpId="term.dossier" label="Dossier" note={OBJ_LABEL[obj.type]} />
       <div className="sr-term-body">
         {/* 제목 — 종류 글리프가 색과 모양 둘 다로 종류를 말한다. */}
         <div className="sr-term-dossier-title">

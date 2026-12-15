@@ -223,6 +223,13 @@ export function SimulationView() {
           <CardHead
             title="시나리오 결과"
             detail="손익과 최대낙폭은 그 경로의 값이에요 — 낙폭은 손실이라 늘 음수예요."
+            /* ★`titleHelp` 를 **안 걷는다**. `fmt.tsx::CardHead` 의 규칙은
+               「도움 단추가 오면 titleHelp 는 걷는다」지만, 이 카드 둘은
+               `guards/portfolio-trading-schema.test.tsx:401` 이 **제목의
+               title 속성에** σ 동결 한 줄이 있을 것을 요구한다(그 자가
+               그린 DOM 을 읽는다). 하드라인이 가드를 못 약하게 하므로 둘 다
+               남긴다 — 같은 사실이 풍선과 도움 패널 양쪽에 선다. */
+            helpId="ptsim.result"
             titleHelp={`${VOL_FROZEN_NOTE}
 ${ASSUME_HELP}`} />
           <Box overflow="auto" minHeight={0}>
@@ -278,6 +285,13 @@ ${ASSUME_HELP}`} />
           <CardHead
             title="경로 위 누적 손익"
             detail="주 끝까지의 누적이에요 — 짙은 선이 결합 북이고, 신호 색은 범례의 그 색이에요."
+            /* ★`titleHelp` 를 **안 걷는다**. `fmt.tsx::CardHead` 의 규칙은
+               「도움 단추가 오면 titleHelp 는 걷는다」지만, 이 카드 둘은
+               `guards/portfolio-trading-schema.test.tsx:401` 이 **제목의
+               title 속성에** σ 동결 한 줄이 있을 것을 요구한다(그 자가
+               그린 DOM 을 읽는다). 하드라인이 가드를 못 약하게 하므로 둘 다
+               남긴다 — 같은 사실이 풍선과 도움 패널 양쪽에 선다. */
+            helpId="ptsim.path"
             titleHelp={`${VOL_FROZEN_NOTE}
 ${ASSUME_HELP}`} />
           {/* ★시나리오 스위치는 **제 줄**이다. 카드 머리 오른쪽에 붙였더니 여섯

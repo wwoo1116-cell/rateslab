@@ -26,6 +26,7 @@ import { filterByType, toCashBondRows } from '@/table/cashbondRows';
 import { fetchUniverse, toRows, type UniversePayload } from '@/table/universeRows';
 import { BottomStrip, useStripCollapsed } from '@/ui/BottomStrip';
 import { ChangeLog } from '@/ui/ChangeLog';
+import { CardHelp } from '@/ui/CardHelp';
 import { CurveBanner } from '@/ui/CurveBanner';
 import { withDeadline } from '@/lib/apiBase';
 import { ErrorState, FreshnessChip, LoadingState } from '@/ui/DataState';
@@ -310,6 +311,13 @@ export default function Home() {
 
 /** 커브 배너 한 줄이 표 위에서 먹는 높이. 아웃라이트 탭에서만 선다. */
 const BANNER_H = 34;
+
+/** 표 카드의 머리 줄이 먹는 높이.
+ *
+ * 이 카드에는 **제목 줄이 없다** — 무엇의 표인지는 상단 내비의 탭 이름이
+ * 말한다. 그래서 도움 단추만 지는 얇은 줄을 낸다. 표에 주는 높이에서 이만큼을
+ * 빼지 않으면 그 줄만큼 표가 카드를 넘는다(배너와 같은 셈이다). */
+const TABLE_HEAD_H = 28;
 
 /* 미리보기 카드의 차트 높이는 **여기서 안 정한다.**
  *
@@ -814,6 +822,10 @@ const BANNER_H = 34;
                       국고·크레딧 표 위에 띄우면 그 표에 대한 말로 읽힌다.
                       카드 안에 두는 것도 규칙이다: 방향색은 카드 위에서만
                       4.5:1 을 넘는다 (DESIGN §3.2). */}
+                  <HStack width="100%" paddingX={2} justifyContent="flex-end"
+                    alignItems="center" style={{ height: TABLE_HEAD_H }}>
+                    <CardHelp id="tab.table" title="종목 표" />
+                  </HStack>
                   {group === 'outright' ? <CurveBanner banner={data.summary.curveBanner} /> : null}
                   {/* 표와 미리보기는 **각자** 경계를 진다. 한 경계로 묶으면 미리보기
                       한 줄의 결함이 표까지 지우고, 그러면 화면이 무엇이 고장났는지
@@ -831,7 +843,7 @@ const BANNER_H = 34;
                     levelHeaderTitle={levelHeadTitle(fresh.asof)}
                     /* 카드가 준 높이에서 배너 한 줄을 뺀다 — 배너는 아웃라이트
                        탭에서만 서고, 안 빼면 그 탭에서만 표가 카드를 넘는다. */
-                    height={tableH - (group === 'outright' ? BANNER_H : 0)}
+                    height={tableH - TABLE_HEAD_H - (group === 'outright' ? BANNER_H : 0)}
                   />
                   </ErrorBoundary>
                 </VStack>

@@ -328,7 +328,8 @@ export function SimInputPanel({
       <CardHead
         title="시뮬레이션 입력"
         detail="프리셋 넷은 구워져 있어서 바로 보여요 — 입력을 고치면 그 경로를 그때 돌려요."
-        titleHelp={help} />
+        helpId="ptsim.input"
+        helpExtra={[help]} />
 
       {/* ★간격이 1 이다(다른 카드는 1.5) — 1920×911 에서 **창이 안 구르는** 것이
           이 면의 계약이고, 1.5 에서는 패널 안쪽이 84px 넘쳤다(실측 2026-12-03).

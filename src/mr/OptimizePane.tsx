@@ -191,6 +191,7 @@ export function OptimizePane({
 
   return (
     <Panel
+      helpId="strat.opt"
       title="근사 최적화"
       sub={opt
         ? `${opt.cells.length}칸 · ${MR_SPAN_LABEL[span]} 채점 · 엔진 근사`

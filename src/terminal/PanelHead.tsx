@@ -1,5 +1,7 @@
 import { Text } from '@coinbase/cds-web/typography';
 
+import { CardHelp } from '@/ui/CardHelp';
+
 /**
  * 패널 한 장의 머리. 세 칸이 **같은 머리**를 쓴다 — 캐논 규칙 1(«새로 만들기
  * 전에 찾는다»)의 이 화면 판이고, 「얼라인」 5(같은 위계의 카드 머리는 같은
@@ -18,10 +20,15 @@ export function PanelHead({
   label,
   note,
   brace = false,
+  helpId,
 }: {
   label: string;
   note?: string;
   brace?: boolean;
+  /** 주면 머리 **오른끝**에 도움 단추가 선다 — 다른 카드와 같은 부품이다.
+   *  컨트롤은 안 오지만(32px 머리라 등고가 깨진다) 도움 단추는 24px 이라
+   *  그 높이에 든다. */
+  helpId?: string;
 }) {
   return (
     <div className="sr-term-head">
@@ -33,6 +40,7 @@ export function PanelHead({
           {note}
         </Text>
       ) : null}
+      {helpId ? <CardHelp id={helpId} title={label} /> : null}
     </div>
   );
 }

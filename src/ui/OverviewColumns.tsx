@@ -36,10 +36,19 @@ import { TextLabel1 } from '@coinbase/cds-web/typography';
 import type { PolicyStep } from '@/lib/api';
 import { InstrumentTable } from '@/table/InstrumentTable';
 import { cmpKey, GROUP_LABEL, type Group, type Row } from '@/table/rows';
+import { CardTitleRow } from '@/ui/CardTitleRow';
 import { PreviewPane } from '@/ui/PreviewPane';
 
 /** 세 열, 이 순서. 넷째는 없다 — 모듈 주석 참조. */
 export const OVERVIEW_GROUPS: Group[] = ['outright', 'spread', 'forward'];
+
+/** 열마다 제 도움 열쇠. `OVERVIEW_GROUPS` 와 **같은 셋**이라야 한다 —
+ *  `cardHelp()` 는 없는 열쇠에 던지므로, 열을 더하면 여기도 같이 더한다. */
+const HELP_OF: Partial<Record<Group, string>> = {
+  outright: 'main.outright',
+  spread: 'main.spread',
+  forward: 'main.forward',
+};
 
 /** 고정 차트 높이 [v1 OWNER]. 숫자가 주인공이고 커브는 각주다. */
 const CHART_H = 200;
@@ -87,9 +96,10 @@ function Column({
   return (
     <VStack className="sr-card" flexGrow={1} flexBasis={0} minWidth={0} minHeight={0}>
       <VStack paddingX={2} paddingTop={1.5} paddingBottom={0.5}>
-        <TextLabel1 as="h2" noWrap>
-          주요 {GROUP_LABEL[group]}
-        </TextLabel1>
+        <CardTitleRow
+          title={`주요 ${GROUP_LABEL[group]}`}
+          helpId={HELP_OF[group] ?? 'main.outright'}
+          as="h2" />
       </VStack>
       <InstrumentTable
         rows={shown}

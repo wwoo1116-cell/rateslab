@@ -93,6 +93,7 @@ export function ObjectExplorer({
        이동» 이 «영역 1·2·3» 이 되고, 그건 세 칸짜리 화면에서 아무 도움이 안 된다. */
     <section className="sr-term-col" aria-label="Object Explorer">
       <PanelHead
+        helpId="term.explorer"
         label="Object Explorer"
         note={`${result.length.toLocaleString('ko-KR')} / ${all.length.toLocaleString('ko-KR')}`}
       />

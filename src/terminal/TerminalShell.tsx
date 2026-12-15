@@ -397,6 +397,7 @@ function Loaded({ ontology, partial }: { ontology: Ontology; partial: string[] }
 
       <main className="sr-term-col" data-viewport="true" id="sr-term-viewport" aria-label="뷰포트">
         <PanelHead
+          helpId="term.viewport"
           label={APPS.find((a) => a.id === app)!.label}
           brace
           note={`${result.length.toLocaleString('ko-KR')}개 객체${range ? ' · 구간 한정' : ''}`}

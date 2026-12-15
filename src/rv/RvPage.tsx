@@ -60,6 +60,8 @@ import { TimeChart, type TimeLine } from '@/chart/TimeChart';
 import type { ScalePriceLine } from '@/chart/ScaleChart';
 import { BacktestUnavailable } from '@/lib/api';
 import { useFunding } from '@/state/funding';
+import { CardHelp } from '@/ui/CardHelp';
+import { CardTitleRow } from '@/ui/CardTitleRow';
 import { Cond } from '@/ui/Cond';
 import { NumField } from '@/ui/ControlCard';
 import { fitWidth, useControlFont } from '@/ui/fit';
@@ -194,11 +196,14 @@ function SetRow({
  * 봉을 읽으므로 **같은 세 수를 두 번 적던 자리**였다. */
 function BandChart({
   title,
+  helpId,
   dates,
   values,
   stats,
 }: {
   title: string;
+  /** 도움 단추의 열쇠. 이 그림은 창 안의 **절**이라 제목이 `label2` 다. */
+  helpId: string;
   dates: string[];
   values: (number | null)[];
   stats: { now: number | null; mean: number | null; sd: number | null };
@@ -240,7 +245,12 @@ function BandChart({
 
   return (
     <VStack gap={0.25} width="100%" onMouseLeave={() => setIdx(null)}>
-      <TextLabel2 as="span">{title}</TextLabel2>
+      <HStack gap={1} alignItems="center" width="100%" minWidth={0}>
+        <TextLabel2 as="span">{title}</TextLabel2>
+        <HStack gap={1} alignItems="center" style={{ marginInlineStart: 'auto' }}>
+          <CardHelp id={helpId} title={title} />
+        </HStack>
+      </HStack>
       <ChartReadoutStrip date={dates[at] ?? ''} slots={slots} />
       <Box className="sr-plot" width="100%">
         <TimeChart
@@ -356,12 +366,14 @@ function DrillWindow({
         ) : (
           <>
             <BandChart
+              helpId="rvhist.spread"
               title={`스프레드 — ${data.baseLabel} 대비`}
               dates={data.points.map((p) => p.t)}
               values={data.points.map((p) => p.s)}
               stats={data.spread}
             />
             <BandChart
+              helpId="rvhist.rel"
               title={`섹터 상대 — ${data.baseLabel} 대비인 ${data.peers}개 평균 대비`}
               dates={data.points.map((p) => p.t)}
               values={data.points.map((p) => p.rel)}
@@ -1107,6 +1119,7 @@ export function RvPage() {
             >
               상세 분석
             </button>
+            <CardHelp id="rv.rank" title="크레딧 RV — 랭킹" />
           </HStack>
           <RankingTable
             items={data.credit.items}
@@ -1122,9 +1135,7 @@ export function RvPage() {
         {/* 미리보기 — 사분면이 표의 hover 를 따라온다(PreviewPane 문법). */}
         <VStack className="sr-card" flexGrow={1} flexShrink={1} minWidth={420} minHeight={0}>
           <VStack gap={0.25} paddingX={2} paddingTop={1.5} paddingBottom={0.5}>
-            <TextLabel1 as="h2" noWrap>
-              크레딧 RV — 사분면
-            </TextLabel1>
+            <CardTitleRow title="크레딧 RV — 사분면" helpId="rv.quad" as="h2" />
             <TextLegal as="span" color="fgMuted" noWrap>
               민평 {data.asof.creditMatrix} · {window === '52w' ? '52주' : '전체 이력'} 창
             </TextLegal>
@@ -1159,9 +1170,7 @@ export function RvPage() {
               paddingX={2}
               paddingTop={0.5}
             >
-              <TextLabel1 as="h3" noWrap>
-                같은 섹터끼리 — 만기 × Δy 총수익
-              </TextLabel1>
+              <CardTitleRow title="같은 섹터끼리 — 만기 × Δy 총수익" helpId="rvdrill.sector" />
               {/* 폭은 **섹터 라벨 집합**에서 나온다 [2026-09-23] — 160 은 손으로
                   적은 수였고 섹터가 늘어도 다시 안 셌다. 폴백으로만 남는다. */}
               <Box width={sectorW}>
@@ -1186,16 +1195,12 @@ export function RvPage() {
             />
 
             <VStack paddingX={2} paddingTop={0.5}>
-              <TextLabel1 as="h3" noWrap>
-                같은 만기끼리 — 스프레드 백분위
-              </TextLabel1>
+              <CardTitleRow title="같은 만기끼리 — 스프레드 백분위" helpId="rvdrill.tenor" />
             </VStack>
             <TenorHeat heat={data.heat} window={window} items={data.credit.items} onSelect={setDrill} />
 
             <VStack paddingX={2} paddingTop={0.5}>
-              <TextLabel1 as="h3" noWrap>
-                크레딧 RV — Score 히트맵
-              </TextLabel1>
+              <CardTitleRow title="크레딧 RV — Score 히트맵" helpId="rvdrill.score" />
             </VStack>
             <ScoreHeat items={data.credit.items} onSelect={setDrill} />
           </VStack>

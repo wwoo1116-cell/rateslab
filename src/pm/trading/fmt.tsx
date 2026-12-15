@@ -223,7 +223,7 @@ export function CalmarCell({ v, on, digits = 2 }: {
  *   프롭 이름을 그대로 둔 까닭: 호출부 여섯이 「이 카드가 무엇인가」를 적는
  *   자리라는 뜻은 안 바뀌었고, 바뀐 것은 **어디에 서느냐**뿐이다. */
 export function CardHead({
-  title, detail, titleHelp, aside, helpId,
+  title, detail, titleHelp, aside, helpId, helpExtra,
 }: {
   title: string;
   detail?: string;
@@ -237,6 +237,9 @@ export function CardHead({
    *   받으면 `titleHelp` 는 걷어야 한다 — 한 카드에 설명이 둘 있으면
    *   어느 것이 최신인지 아무도 모른다. */
   helpId?: string;
+  /** 적재물이 그날 짜는 문장들 — 상수에 못 적으므로 **넘겨서** 도움 패널의
+   *  「이 수의 전제」 칸에 세운다. `shell.tsx::Panel` 이 쓰는 그 길이다. */
+  helpExtra?: readonly (string | null | undefined)[];
 }) {
   const help = [detail, titleHelp].filter(Boolean).join('\n');
   return (
@@ -249,7 +252,7 @@ export function CardHead({
         {helpId ? (
           <HStack gap={1} alignItems="center"
             style={aside ? undefined : { marginInlineStart: 'auto' }}>
-            <CardHelp id={helpId} title={title} />
+            <CardHelp id={helpId} title={title} extra={helpExtra} />
           </HStack>
         ) : null}
       </HStack>

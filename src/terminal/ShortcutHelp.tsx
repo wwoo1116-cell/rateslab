@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { CardHelp } from '@/ui/CardHelp';
 
 import { Text } from '@coinbase/cds-web/typography';
 
@@ -91,6 +92,7 @@ export function ShortcutHelp({
           <button type="button" className="sr-term-seg-btn sr-term-clear" onClick={close}>
             닫기 Esc
           </button>
+          <CardHelp id="term.shortcuts" title="Shortcuts" />
         </div>
 
         <div className="sr-term-body">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CardHelp } from '@/ui/CardHelp';
 
 import { Box, HStack, VStack } from '@coinbase/cds-web/layout';
 import {
@@ -978,6 +979,7 @@ export function PreviewPane({
                 onChange={(t) => t && setSpan(t.id as SpanKey)}
               />
             </Box>
+            <CardHelp id="tab.preview" title="미리보기" />
             {/* 확대 — 떠 있는 창(레인 3)의 **첫 세입자**. 기구만 만들고 아무도
                 안 살면 브라우저에서 검증할 방법이 없고, 그러면 레인 4·5 가 그
                 위에 올라앉는 날 처음으로 시험받는다. 이 창은 그 자체로도 쓸모가
