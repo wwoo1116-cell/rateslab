@@ -800,8 +800,13 @@ const TABLE_HELP_INSET = { position: 'absolute', top: 2, right: 6, zIndex: 2 } a
                     container borders + the vertical scrollbar). 940 left it
                     4px short — which does not clip a number, it silently turns
                     the last column off, exactly as the 760 cap did to 위치.
-                    Below this width the ladder drops from the tail (세타 → 위치
-                    → 52주), visibly and by rule.
+                    Below this width the ladder drops from the tail (위치 → 세타
+                    → 52주), visibly and by rule. ★The order was 세타 → 위치 until
+                    [OWNER 2026-08-14] made 위치 yield instead — it is a PICTURE of
+                    the three numbers beside it, so dropping it loses nothing that
+                    is not still on the row in ink. `src/table/columns.ts` is the
+                    authority; this comment went stale behind it and was corrected
+                    2026-12-15.
 
                     ── 그리고 `maxWidth` 만으로는 안 됐다 (실측 2026-08-14) ──
                     두 카드가 `width: 100%` 로 나란히 서 있으면 flex 가 남는

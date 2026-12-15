@@ -322,8 +322,12 @@ export function OptimizePane({
                         {isNow(c) ? `${cellWord(c)} · 지금` : cellWord(c)}
                       </Text>
                     </TableCell>
-                    <NumCell v={c.cdarRatio ?? null} />
+                    {/* ★차례는 `OPT_COLS` 가 정한다 — 2026-10-15 에 머리의
+                        첫 지표가 CDaR 비 → Calmar 로 **돌아왔는데** 이 몸통이
+                        안 따라와서 두 열의 값이 서로 바꿔 서 있었다. 머리와
+                        몸통이 갈리는 것을 `guards/mr-optimize` 가 이제 잰다. */}
                     <NumCell v={c.calmar} />
+                    <NumCell v={c.cdarRatio ?? null} />
                     <NumCell v={c.sortino} />
                     <NumCell v={c.martin} />
                     <NumCell v={c.gpr} />

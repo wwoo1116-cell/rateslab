@@ -659,7 +659,7 @@ export function ResultsWindow({
           <CardTitleRow title="일별 대사" helpId="simres.daily" as="span" />
           <TextLegal as="span" color="fgMuted">
             하루가 세 줄이에요 — KRD(전일 종가 감도), Δbp(그날 변화), 손익(KRD × Δbp 추정).
-            같은 블록의 KRD와 Δbp를 곱하면 손익 줄이 나와요. 추정 합계와 평가의 차가 선형화
+            같은 블록의 KRD와 Δbp를 곱하면 손익 줄이 나와요. 평가와 추정 합계의 차(평가 − 추정)가 선형화
             잔차이고, 평가·캐리·롤다운(채권은 +조달)을 더하면 그날 손익이에요. 마지막 블록은
             다음 영업일로 들고 가는 이월 리스크예요.
           </TextLegal>

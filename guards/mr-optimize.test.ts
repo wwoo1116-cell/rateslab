@@ -430,6 +430,46 @@ describe('자동 채택 기준은 **Calmar** 다 [OWNER 2026-10-15 — PnL·MDD]
     expect(cols.indexOf("k: 'calmar'")).toBeLessThan(cols.indexOf("k: 'cdarRatio'"));
   });
 
+  it('표의 **몸통이 머리와 같은 차례**로 선다 [회귀 2026-12-15]', () => {
+    /* ★이 자가 없어서 2026-10-15 의 되돌림이 **머리에만** 적용됐다. 그때
+       `OPT_COLS` 의 첫 지표가 CDaR 비 → Calmar 로 돌아왔는데 몸통의
+       `<NumCell>` 차례는 옛 그대로라, 두 달 동안 **Calmar 머리 밑에 CDaR 비
+       값이**, CDaR 비 머리 밑에 Calmar 값이 서 있었다.
+
+       위 자는 `OPT_COLS` **안**의 차례만 봤다 — 머리끼리는 맞았으니 초록이다.
+       한쪽만 재는 자는 그 한쪽이 옳다는 것만 말한다. 그래서 여기서는 **머리와
+       몸통을 맞대어** 잰다: `NumCell` 로 서는 지표 열이 `OPT_COLS` 의 같은
+       자리와 같은 열쇠인가.
+
+       `총손익`·`최대 낙폭`·`거래` 셋은 `NumCell` 이 아니라 제 칸을 손으로
+       그린다(서식과 방향색이 달라서다) — 그래서 이 자는 `NumCell` 로 서는
+       구간까지만 맞댄다. 그 셋은 아래 자가 따로 잰다. */
+    const body = win.slice(win.indexOf('<TableBody>'), win.indexOf('</TableBody>'));
+    const drawn = [...body.matchAll(/<NumCell v=\{c\.([A-Za-z]+)/g)].map((m) => m[1]);
+
+    const head = win.slice(win.indexOf('OPT_COLS'), win.indexOf('];', win.indexOf('OPT_COLS')));
+    const keys = [...head.matchAll(/k: '([A-Za-z]+)'/g)].map((m) => m[1]);
+    /* 머리에서 `NumCell` 이 지는 구간만 — `rank`·`cond` 는 그 앞, 손으로 그리는
+       셋은 그 뒤다. 적재물의 이름이 열쇠와 다른 둘은 여기서 맞춰 읽는다. */
+    const ALIAS: Record<string, string> = { pf: 'profitFactor' };
+    const want = keys
+      .slice(keys.indexOf('calmar'), keys.indexOf('pnl'))
+      .map((k) => ALIAS[k] ?? k);
+
+    expect(drawn.length, 'NumCell 로 서는 지표 열의 수').toBe(want.length);
+    expect(drawn, '머리와 몸통의 열 차례가 갈렸어요 — `OPT_COLS` 가 정한 차례로 그려 주세요').toEqual(want);
+  });
+
+  it('손으로 그리는 세 칸도 머리의 그 차례다 — 총손익 · 최대 낙폭 · 거래', () => {
+    const body = win.slice(win.indexOf('<TableBody>'), win.indexOf('</TableBody>'));
+    const tail = body.slice(body.lastIndexOf('<NumCell'));
+    const order = ['totalPnl', 'maxDrawdown', 'numTrades']
+      .map((k) => tail.indexOf(k));
+    expect(order.every((i) => i >= 0), '세 칸이 다 그려지고 있어요').toBe(true);
+    expect(order, '총손익 → 최대 낙폭 → 거래 차례여야 해요')
+      .toEqual([...order].sort((a, b) => a - b));
+  });
+
   it('CDaR 비는 **안 지운다** — 둘이 갈리는 자리를 보려면 나란히 있어야 한다', () => {
     expect(api2).toMatch(/v: 'cdarRatio'/);
     expect(win).toMatch(/k: 'cdarRatio'/);
