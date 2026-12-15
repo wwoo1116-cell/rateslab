@@ -239,7 +239,11 @@ SKIP_DIRS = {'node_modules', '.next', '.git', 'dist', 'coverage', '__pycache__',
              'backup', 'cleanroom', 'staging'}
 
 #   화면 소스만 본다. 가드와 검사기는 규칙을 설명하는 글이라 안 본다.
-SCREEN_ROOTS = ('src', 'apps/web-astryx/src', 'apps/web-astryx/app')
+#   내보낸 나무에서는 앱 이름이 한 겹 앞에 붙는다. 그 꼴도 넣지 않으면
+#   관문이 화면 0파일을 세고 조용히 통과한다(실측 2026-12-15).
+SCREEN_ROOTS = ('src', 'apps/web-astryx/src', 'apps/web-astryx/app',
+                'rateslab/src', 'raven/apps/web-astryx/src',
+                'raven/apps/web-astryx/app')
 SCREEN_SKIP = ('guards/', 'measure/', 'e2e/', 'tools/', 'scripts/',
                '.test.', '.spec.')
 #   다음 사람이 **처음 읽는 글**만 본다. 지나간 세션의 기록은 고치면 기록이
@@ -256,7 +260,12 @@ def walk(root: Path, exts):
 
 
 def rel(root: Path, p: Path) -> str:
-    return os.path.relpath(p, root).replace(chr(92), '/')
+    #   드라이브가 다르면 상대경로가 없다. 훅에서 터지면 안 되므로
+    #   그때는 경로를 그대로 쓴다.
+    try:
+        return os.path.relpath(p, root).replace(chr(92), '/')
+    except ValueError:
+        return str(p).replace(chr(92), '/')
 
 
 def wanted_doc(r: str) -> bool:
