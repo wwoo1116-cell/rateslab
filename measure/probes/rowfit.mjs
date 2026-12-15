@@ -11,8 +11,13 @@ import { Session, newTab, sleep } from '../cdp.mjs';
 
 const BASE = process.env.SAURON_URL || 'http://localhost:3200';
 
+/* ★`querySelector` 는 **첫** 줄자 표를 준다 — 그것은 행1 의 「배분」이고
+   (실측 2026-12-15: 126/126, 잘림 0), 그래서 이 탐침은 오너가 지적한 잘림을
+   **못 보고 있었다**. 재야 할 것은 `aria-label="성과"` 인 표다. */
 const JS = `return (() => {
-  const tbl = document.querySelector('div[class*="tableVariantRuledCss"]');
+  const t = Array.from(document.querySelectorAll('table'))
+    .find((x) => (x.getAttribute('aria-label') || '') === '성과');
+  const tbl = t && t.closest('div[class*="tableVariantRuledCss"]');
   if (!tbl) return { err: '성과 표를 못 찾았어요' };
   const need = tbl.scrollHeight;
   const got = tbl.clientHeight;
