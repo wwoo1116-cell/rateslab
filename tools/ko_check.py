@@ -54,8 +54,15 @@ EMDASH_QUOTED = re.compile(_BS + _Q + r'\s*' + EMDASH + r'\s*' + _BS + _Q)
 STYLE_REL = 'docs/STYLE.md'
 
 
-def load_glossary(style_md: Path) -> list[tuple[str, str, str]]:
-    """STYLE.md 의 용어집 표를 읽는다. (쓰지 않는 말, 쓰는 말, 뜻) 로 낸다."""
+def load_glossary(style_md: Path, scope: str | None = None
+                  ) -> list[tuple[str, str, str]]:
+    """STYLE.md 의 용어집 표를 읽는다. (쓰지 않는 말, 쓰는 말, 뜻) 로 낸다.
+
+    `scope='screens'` 면 표의 '어디' 열이 `글` 인 줄은 뺀다. 그 줄들은 화면에서
+    뜻이 거의 늘 다르거나(색 이름 `빨강`, 단위 명사 `두 가지`), UI 문자열을
+    아직 안 고친 자리다. 어느 쪽인지는 STYLE.md 가 적는다. 네 번째 열이 없는
+    표는 예전 형식이므로 전부 둘 다에 건다.
+    """
     rows: list[tuple[str, str, str]] = []
     if not style_md.is_file():
         return rows
@@ -73,6 +80,9 @@ def load_glossary(style_md: Path) -> list[tuple[str, str, str]]:
         if len(cells) < 3 or set(cells[0]) <= {'-', ' ', ':'}:
             continue
         meaning, good, bad = cells[0], cells[1], cells[2]
+        where = cells[3] if len(cells) > 3 else ''
+        if scope == 'screens' and where == '글':
+            continue
         for b in bad.split(','):
             b = b.strip().strip('`')
             if b and b != '-':
@@ -156,6 +166,17 @@ def md_lines(path: Path):
 SHADER = re.compile(r'precision\s+(?:high|medium|low)p|uniform\s+\w+\s+u|gl_')
 
 
+#:  줄 단위 예외. 용어집이 가르지 못하는 **다른 뜻**을 쓸 때만 붙인다.
+#:
+#:      상승은 빨강(--sr-up)입니다.  <!-- ko_check-ok: 빨강 = 색 이름 -->
+#:
+#:  뜻을 적어야 빠진다. 낱말만 적고 뜻을 안 적으면 안 빠진다. 전역으로 규칙을
+#:  끄는 길은 두지 않는다 — 그러면 다음 사람이 규칙째 지운다.
+#:  2026-12-16 에 생겼다. 그날 `빨강`(색 이름)과 `가지`(단위 명사)가 용어집에
+#:  올라가면서, 뜻이 다른 바른 문장 둘이 실패로 나왔다.
+EXEMPT_RE = re.compile(r'ko_check-ok:\s*([^=\->]+?)\s*=')
+
+
 def check_text(text: str, glossary):
     """한 토막의 글을 본다. 어긋난 것을 (까닭, 무엇) 으로 낸다."""
     if SHADER.search(text):
@@ -169,12 +190,117 @@ def check_text(text: str, glossary):
     if not EMDASH_OK.search(text) and EMDASH in EMDASH_QUOTED.sub(' ', probe):
         bad.append(('금지 기호',
                     EMDASH + ' 를 문장부호로 썼다. 마침표나 쉼표나 가운뎃점을 쓴다'))
+    exempt = {w.strip() for w in EXEMPT_RE.findall(text)}
     for banned, good, meaning in glossary:
+        if banned in exempt:
+            continue
         #   앞에 한글이 붙어 있으면 다른 낱말이다. 원자재는, 앞선다, 들머리.
         if re.search(r'(?<![가-힣])' + re.escape(banned), probe):
             bad.append(('용어집', f'{banned} 대신 {good} 를 쓴다 ({meaning})'))
     return bad
 
+
+
+# ── 글 전용 규칙 셋 [2026-12-16] ────────────────────────────────────────────
+#   왜 생겼나. 용어집은 **이미 걸린 말**의 명단이라 새로 지어낸 말은 그냥
+#   지나갔다. 그리고 조사를 라틴 낱말 뒤에 띄어 쓴 자리가 300군데 가까이
+#   있었는데 아무 규칙도 그것을 안 봤다. 아래 셋은 글에만 건다. 화면 글의
+#   규칙은 한 글자도 안 바뀐다.
+
+PARTICLES = ('은', '는', '이', '가', '을', '를', '의', '와', '과',
+             '에', '에서', '로', '으로', '도', '만', '부터', '까지')
+
+#:  조사를 띄어 쓴 자리. 앞이 라틴 낱말이거나 코드 스팬이거나 경로이거나 숫자다.
+#:  코드 스팬 **안**은 손대지 않는다(자리표시자로 바꿔 두고 그 뒤만 본다).
+CODE_SPAN = re.compile(r'`[^`]*`')
+SPAN_MARK = chr(1)
+#   ⚠ 숫자 토막이 쉼표나 마침표로 끝나면 조사 자리가 아니다. `2026-12-14, 이
+#     커밋` 의 `이` 는 관형사이지 조사가 아니다(실측 2026-12-16 에 그 한 줄이
+#     거짓 실패로 나왔다). 라틴 낱말도 같은 이유로 끝의 마침표를 뺀다.
+SPACED_PARTICLE = re.compile(
+    r'(' + SPAN_MARK + r'|[A-Za-z][A-Za-z0-9_:/+-]*[A-Za-z0-9]|[A-Za-z]'
+    r'|[0-9]+(?:[.,][0-9]+)*)'
+    r' (' + '|'.join(sorted(PARTICLES, key=len, reverse=True)) + r')'
+    r'(?![가-힣A-Za-z0-9])')
+
+#:  열한 개가 넘는 개수를 고유어 수사로 적은 자리.
+#   열(10)은 그대로 둔다. 열한 개부터가 과녁이다. 뒤에 한글이 이어지면
+#   수사가 아니라 다른 낱말이다(쉰다, 열쇠) ⇒ 뒤를 막는다.
+_NATIVE_ONES = r'(하나|한|둘|두|셋|세|넷|네|다섯|여섯|일곱|여덟|아홉)'
+NATIVE_COUNT = re.compile(
+    r'(?<![가-힣])('
+    r'열' + _NATIVE_ONES
+    + r'|(스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)' + _NATIVE_ONES + r'?'
+    r')(?![가-힣])')
+
+#:  받침이 있는 숫자 읽기. 0 영, 1 일, 3 삼, 6 육, 7 칠, 8 팔, 10 십.
+DIGIT_HAS_BATCHIM = {'0': True, '1': True, '2': False, '3': True, '4': False,
+                     '5': False, '6': True, '7': True, '8': True, '9': False}
+
+#:  앞말에 안 맞는 조사. 라틴 낱말은 읽는 법이 조사를 정하므로(`Raven은`,
+#:  `API는`) 이 규칙에서 뺀다.
+#:
+#:  shortcut: **숫자 뒤만 본다.** 한글 음절 뒤는 형태소 분석 없이 가를 수 없다.
+#:  `없는`·`있는`·`굽는` 의 `는` 은 조사가 아니라 관형사형 어미이고, `사이`·`트이`
+#:  의 `이` 도 조사가 아니다. 실측 2026-12-16 에 한글까지 보게 두었더니 88건이
+#:  전부 그런 거짓 실패였다. 거짓 실패를 내는 규칙은 바른 한국어를 고치게 만들어
+#:  검사기를 못 믿게 한다. 형태소 분석기를 들이면 그때 한글 뒤까지 넓힌다.
+PARTICLE_PAIRS = (('은', '는'), ('이', '가'), ('을', '를'), ('과', '와'))
+AFTER_BATCHIM = {p[0] for p in PARTICLE_PAIRS}
+AFTER_VOWEL = {p[1] for p in PARTICLE_PAIRS}
+MISMATCH = re.compile(r'([0-9])(은|는|이|가|을|를|과|와|으로|로)'
+                      r'(?![가-힣A-Za-z0-9])')
+
+
+def _batchim(ch: str) -> bool | None:
+    """그 글자에 받침이 있나. 한글도 숫자도 아니면 None."""
+    if '0' <= ch <= '9':
+        return DIGIT_HAS_BATCHIM[ch]
+    if '가' <= ch <= '힣':
+        return (ord(ch) - 0xAC00) % 28 != 0
+    return None
+
+
+def _jong(ch: str) -> int:
+    return (ord(ch) - 0xAC00) % 28 if '가' <= ch <= '힣' else -1
+
+
+def check_doc_particles(text: str):
+    """글 한 줄의 조사와 수. (까닭, 무엇) 목록을 낸다."""
+    bad: list[tuple[str, str]] = []
+    marked = CODE_SPAN.sub(SPAN_MARK, text)
+
+    for m in SPACED_PARTICLE.finditer(marked):
+        what = '코드 스팬' if m.group(1) == SPAN_MARK else repr(m.group(1))
+        bad.append(('조사 띄어쓰기',
+                    f'{what} 뒤의 조사 {m.group(2)} 를 붙여 쓴다'))
+
+    for m in NATIVE_COUNT.finditer(marked):
+        bad.append(('개수 표기',
+                    f'{m.group(0)} 대신 아라비아 숫자와 단위 명사를 쓴다'))
+
+    for m in MISMATCH.finditer(marked):
+        head, par = m.group(1), m.group(2)
+        has = _batchim(head)
+        if has is None:
+            continue
+        if par in ('으로', '로'):
+            #   ㄹ 받침은 로 를 쓴다. 서울로, 1로.
+            ok = '로' if (not has or _jong(head) == 8) else '으로'
+        elif par in AFTER_BATCHIM:
+            ok = par if has else dict(PARTICLE_PAIRS)[par]
+        else:
+            inv = {v: k for k, v in PARTICLE_PAIRS}
+            ok = par if not has else inv[par]
+        if ok != par:
+            bad.append(('조사 짝',
+                        f'{head}{par} 가 아니라 {head}{ok} 다'))
+    return bad
+
+
+def check_doc_text(text: str, glossary):
+    """글 한 줄. 용어집과 금지 기호에 더해 위 셋을 같이 본다."""
+    return check_text(text, glossary) + check_doc_particles(text)
 
 #   조사가 붙어도 주어가 없는 것은 같다. 여기저기만 뺀다.
 SUBJ = re.compile(r'(?<![가-힣])(그 경우|그것만|이것만)'
@@ -268,15 +394,43 @@ def rel(root: Path, p: Path) -> str:
         return str(p).replace(chr(92), '/')
 
 
+#:  글 과녁을 넓혔다 [2026-12-16]. `docs/HANDOVER.md` 와 복원 꾸러미가 밖에
+#:  있어서, 받는 사람이 **처음 읽는 글** 가운데 검사를 안 받는 것이 있었다.
+DOC_EXTRA = ('docs/HANDOVER.md', 'docs/VOICE_PASS_MAP.md',
+             'restore/RESTORE.md')
+#:  열쇠 서식은 주석 줄만 본다. 등호 오른쪽은 값이 들어갈 자리다.
+DOC_COMMENT_ONLY = ('restore/KEYS.template.env',)
+
+
 def wanted_doc(r: str) -> bool:
     #   용어집을 담은 파일 자신은 안 본다. 금지어 목록이 금지어로 잡힌다.
     if r == STYLE_REL or r.endswith('/' + STYLE_REL):
         return False
+    if r in DOC_EXTRA or r in DOC_COMMENT_ONLY:
+        return True
+    if r.startswith('restore/') and r.endswith('.md'):
+        return True
     #   뿌리의 것과, 공개 트리의 앱 폴더 한 겹까지만. 하위 폴더의 README 는
     #   그 폴더를 열어 본 사람이 읽는 글이라 과녁이 아니다.
     return (r in DOC_KEEP
             or any(r == f'{app}/{k}' for k in DOC_KEEP
                    for app in ('rateslab', 'raven')))
+
+
+def doc_lines(root: Path, p: Path):
+    """그 글의 볼 줄. 열쇠 서식은 주석 줄만 낸다."""
+    r = rel(root, p)
+    if r in DOC_COMMENT_ONLY or r.endswith('/KEYS.template.env'):
+        try:
+            body = p.read_bytes().decode('utf-8')
+        except (OSError, UnicodeDecodeError):
+            return
+        for i, line in enumerate(body.replace(chr(13), '').split(chr(10)), 1):
+            s = line.lstrip()
+            if s.startswith('#'):
+                yield i, s.lstrip('#').strip()
+        return
+    yield from md_lines(p)
 
 
 def wanted_screen(r: str) -> bool:
@@ -313,25 +467,26 @@ def find_root(first: Path) -> Path:
 
 def run(mode: str, targets: list[Path], root: Path) -> int:
     style = find_style(root)
-    glossary = load_glossary(style)
+    glossary = load_glossary(style, 'docs' if mode == 'docs' else 'screens')
     if not glossary:
         print(f'STOP 용어집을 못 읽었다: {style}')
         return 2
     bad: list[str] = []
     seen = 0
     for t in targets:
+        #   열쇠 서식은 `.md` 가 아니므로 확장자 목록에 같이 넣는다.
         files = [t] if t.is_file() else list(
-            walk(t, ('.md',) if mode == 'docs' else ('.ts', '.tsx')))
+            walk(t, ('.md', '.env') if mode == 'docs' else ('.ts', '.tsx')))
         for f in files:
             r = rel(root, f)
             if mode == 'docs':
                 if not wanted_doc(r):
                     continue
                 seen += 1
-                for line, text in md_lines(f):
+                for line, text in doc_lines(root, f):
                     if not HANGUL.search(text):
                         continue
-                    for why, what in check_text(text, glossary):
+                    for why, what in check_doc_text(text, glossary):
                         bad.append(f'{r}:{line}  [{why}] {what}')
             else:
                 if not wanted_screen(r):
@@ -360,6 +515,50 @@ RED_CASES = [
     ('말풍선이 수를 적는다', '용어집'),
     ('적재물을 못 읽었어요', '용어집'),
 ]
+#:  글 전용 규칙 셋의 자가 시험 [2026-12-16].
+DOC_RED_CASES = [
+    ('`pnpm gate` 를 돌립니다', '조사 띄어쓰기'),
+    ('Raven 의 화면입니다', '조사 띄어쓰기'),
+    (':8200 을 씁니다', '조사 띄어쓰기'),
+    ('2026 은 지난해입니다', '조사 띄어쓰기'),
+    ('3 은 홀수입니다', '조사 띄어쓰기'),
+    ('1,000 을 더합니다', '조사 띄어쓰기'),
+    ('열두 개를 고쳤습니다', '개수 표기'),
+    ('스물여섯 자리입니다', '개수 표기'),
+    ('37가 실패입니다', '조사 짝'),
+    ('8를 더합니다', '조사 짝'),
+    ('3는 홀수입니다', '조사 짝'),
+    #   낱말만 적고 뜻을 안 적은 예외는 안 통한다.
+    ('상승은 빨강입니다  <!-- ko_check-ok: 빨강 -->', '용어집'),
+]
+DOC_GREEN_CASES = [
+    '`pnpm gate`를 돌립니다',
+    'Raven의 화면입니다',
+    ':8200을 씁니다',
+    '37개를 봅니다',
+    '파일 54개 중 7개가 실패입니다',
+    '37이 실패입니다',
+    '8을 더합니다',
+    '3은 홀수입니다',
+    '2는 짝수입니다',
+    '값이 없는 화면입니다',
+    '스냅샷을 만드는 작업입니다',
+    '사이에 빈 줄을 둡니다',
+    '실측 2026-12-14, 이 커밋에서 구했습니다',
+    '파일은 `a.md`, `b.md`, 이 둘입니다',
+    '1. 이 파일을 복사합니다',
+    '값은 1.43 이고 비는 그대로입니다',
+    #   ↓ 2026-12-16 에 거짓 실패로 나왔던 셋. 다시 나면 검사기를 고친다.
+    '실측 2026-12-14, 이 커밋(`fa538661`)에서 구했습니다',
+    '#    1. 이 파일을 저장소 바깥 한 자리로 복사합니다.',
+    '값 하나의 정의는 한 곳입니다. 오너 결정 2026-12-10.',
+    '값이 없습니다',
+    '파일이 없습니다',
+    '서울로 갑니다',
+    '세 자리를 고쳤습니다',
+    '두 앱이 뜹니다',
+    '```',
+]
 GREEN_CASES = [
     '내재 ' + EMDASH,
     EMDASH,
@@ -368,6 +567,18 @@ GREEN_CASES = [
     '기준일이 화면의 기준일보다 앞선다',
     '테너 1Y 3Y 10Y 의 DV01 과 bp',
     '캐리와 롤다운은 그대로 씁니다',
+]
+#:  화면 과녁에서 뺀 낱말. 2026-12-16 에 화면 글 전수를 읽어 보니 색 이름과
+#:  단위 명사뿐이었다. 다시 걸리면 STYLE.md 의 '어디' 열이 틀어진 것이다.
+SCREEN_SCOPE_GREEN = [
+    '금리가 오르면 빨강이다',
+    '손실(빨강)',
+    '초록이 Cheap · 빨강이 Rich 다',
+    '두 가지로 볼 수 있습니다',
+    '아무 신호에도 가지 않은 몫입니다',
+    '값매겨지지 않은 자산 갈래',
+    #   뜻을 적은 줄 단위 예외는 빠진다.
+    '상승은 빨강(--sr-up)입니다.  <!-- ko_check-ok: 빨강 = 색 이름 -->',
 ]
 MSG_RED = [
     '오너가 가른 셋 ' + EMDASH + ' 뒤바뀐 두 열',
@@ -386,24 +597,40 @@ MSG_GREEN = [
 
 def selftest(root: Path) -> int:
     style = find_style(root)
-    glossary = load_glossary(style)
+    glossary = load_glossary(style, 'docs')
+    screen_glossary = load_glossary(style, 'screens')
     if not glossary:
         print(f'STOP 용어집을 못 읽었다: {style}')
         return 2
     bad = 0
     for text, why in RED_CASES:
-        hits = check_screen_text(text, glossary)
+        hits = check_screen_text(text, screen_glossary)
         if not any(w == why for w, _ in hits):
             print(f'STOP 안 빨개졌다 [{why}]: {text!r}')
             bad += 1
     for text in GREEN_CASES:
-        hits = check_screen_text(text, glossary)
+        hits = check_screen_text(text, screen_glossary)
         if hits:
             print(f'STOP 거짓 빨강: {text!r} -> {hits}')
             bad += 1
     for m in MSG_RED:
         if not check_commit_msg(m):
             print(f'STOP 커밋 메시지가 통과했다: {m!r}')
+            bad += 1
+    for text in SCREEN_SCOPE_GREEN:
+        hits = check_screen_text(text, screen_glossary)
+        if hits:
+            print(f'STOP 화면 과녁에서 뺐어야 할 낱말이 걸렸다: {text!r} -> {hits}')
+            bad += 1
+    for text, why in DOC_RED_CASES:
+        hits = check_doc_text(text, glossary)
+        if not any(w == why for w, _ in hits):
+            print(f'STOP 글 규칙이 안 걸렸다 [{why}]: {text!r}')
+            bad += 1
+    for text in DOC_GREEN_CASES:
+        hits = check_doc_text(text, glossary)
+        if hits:
+            print(f'STOP 글 규칙 거짓 실패: {text!r} -> {hits}')
             bad += 1
     for m in MSG_GREEN:
         r = check_commit_msg(m)
