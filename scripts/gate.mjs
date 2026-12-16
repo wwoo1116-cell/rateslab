@@ -1,7 +1,7 @@
 /**
- * **출하 관문 — 다섯을 출구 코드로만 읽는다** [OWNER 2026-12-08].
+ * **출하 관문 — 여섯을 출구 코드로만 읽는다** [OWNER 2026-12-08].
  *
- *   npm run gate            다섯 전부
+ *   npm run gate            여섯 전부
  *   npm run gate -- test,measure   이름 조각으로 추려서
  *
  * ## 왜 이 파일이 생겼나
@@ -26,6 +26,25 @@ import { spawnSync } from 'node:child_process';
 
 const GATES = [
   { id: 'test', what: '단위·가드', cmd: 'npm', args: ['test'] },
+  /**
+   * ## 출하 빌드 — **Vercel 이 돌리는 그 명령 그대로** [OWNER 2026-12-16]
+   *
+   * 왜 생겼나. 2026-12-16 에 `rateslab.vercel.app` 의 Preview 가 **사흘째
+   * Error** 였는데 관문 다섯이 전부 초록이었다. 까닭은 하나다 — **아무 관문도
+   * 빌드를 안 했다.** `npm test`(vitest)도 `tsc`도 `release_check`(백엔드를
+   * 잰다)도 `next build` 를 안 부르고, `next build` 만이 ESLint 를 돌린다.
+   * 그래서 글 패스가 JSX 글의 「」를 작은따옴표로 바꾸며 들여온
+   * `react/no-unescaped-entities` **스무 건**을 아무도 못 봤다.
+   *
+   * ⇒ **초록인데 배포가 안 되는 상태**가 이 리포에서 가능했다. 그것을 막는
+   *   자가 이 한 줄이다. Vercel 의 Build Command 가 `pnpm run build` 이므로
+   *   **같은 명령**을 부른다. 다른 명령을 쓰면 또 갈린다.
+   *
+   * ⚠ 이 자는 린트 오류에서 **반드시 빨개진다** — `next build` 가 ESLint 오류를
+   *   비영 출구 코드로 올린다. 규칙을 끄거나 `--no-lint` 를 붙이면 이 자는
+   *   아무것도 안 재게 된다. 그러지 마라.
+   */
+  { id: 'build', what: '출하 빌드(Vercel 과 같은 명령)', cmd: 'pnpm', args: ['run', 'build'] },
   {
     id: 'release',
     what: '검사 버튼',

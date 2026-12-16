@@ -538,7 +538,7 @@ export function BookWindow({
             `body` + `.sr-up`(앱 공통 오류 문법). 낱개 창도 같다. */}
         {stale ? (
           <Text font="body" as="p" color="fgMuted">
-            설정이 실행과 달라요. '다시 돌리기'를 눌러야 아래 숫자에 반영돼요.
+            설정이 실행과 달라요. &apos;다시 돌리기&apos;를 눌러야 아래 숫자에 반영돼요.
           </Text>
         ) : null}
         {error ? (
@@ -752,7 +752,7 @@ export function BookWindow({
                   묶어서 나아졌나
                 </Text>
                 <Text font="legal" as="span" color="fgMuted">
-                  낙폭 대비로 구해요. 유효 독립은 '왜 그만큼인지'의 사정이에요
+                  낙폭 대비로 구해요. 유효 독립은 &apos;왜 그만큼인지&apos;의 사정이에요
                 </Text>
                 <CardHelp id="bss.better" title="묶어서 나아졌나" />
               </HStack>
@@ -866,7 +866,7 @@ export function BookWindow({
                   표본 삼분할은 고른 구간과 무관하게 전체 표본을 셋으로 나눈
                   것이에요. 시대가 바뀌어도 사는지를 구하는 자리라, 짧은 구간을
                   다시 쪼개면 한 조각이 열흘이 돼요. 축이 SR 인 것도 그 때문이에요
-                  (위 '통합 대 개별'은 낙폭 대비라 다른 질문이에요).
+                  (위 &apos;통합 대 개별&apos;은 낙폭 대비라 다른 질문이에요).
                 </Text>
               ) : null}
             </VStack>

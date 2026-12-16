@@ -1587,7 +1587,7 @@ export function StrategyWindow({
         {stale ? (
           /* 조용한 재계산 금지 — 원본의 stale 배너 + 마커 숨김 규율 그대로. */
           <Text font="body" as="p" color="fgMuted">
-            설정이 실행과 달라요. '다시 돌리기'를 눌러야 아래 숫자에 반영돼요. 진입 마커는 숨겼어요.
+            설정이 실행과 달라요. &apos;다시 돌리기&apos;를 눌러야 아래 숫자에 반영돼요. 진입 마커는 숨겼어요.
           </Text>
         ) : null}
         {error ? (

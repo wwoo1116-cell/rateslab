@@ -430,7 +430,7 @@ export function SimInputPanel({
                 /* 손잡이 둘이 같은 것을 정하면 안 된다 — 경유점이 있으면 이 격자는
                    **안 그린다**(비활성이 아니라 부재다, 캐논의 그 규율). */
                 <Text as="span" font="legal" color="fgMuted">
-                  경유점을 뒀으니 이 격자는 안 써요. 아래 '경유점'이 경로를 정해요.
+                  경유점을 뒀으니 이 격자는 안 써요. 아래 &apos;경유점&apos;이 경로를 정해요.
                 </Text>
               ) : grid.length === 0 ? (
                 <Text as="span" font="legal" color="fgMuted">

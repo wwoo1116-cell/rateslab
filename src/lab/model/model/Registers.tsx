@@ -229,7 +229,7 @@ export function CoefficientTable() {
           </Text>
         </HStack>
         <Text as="p" font="legal" color="fgMuted">
-          값 하나하나가 어디서 왔는지 '출처' 열이 말해요.
+          값 하나하나가 어디서 왔는지 &apos;출처&apos; 열이 말해요.
         </Text>
       </VStack>
 
