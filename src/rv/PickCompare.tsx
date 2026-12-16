@@ -200,7 +200,7 @@ export function PickCompare({
         <HStack paddingX={2} paddingBottom={1}>
           <Text font="legal" as="p" color="fgMuted">
             투자판단이 아니라 RV 랭킹이에요. 왼쪽 여섯 칸은 그 버킷이 평소보다 얼마나
-            벌어졌는지고, &apos;내 호가&apos;는 제가 받은 호가가 민평에서 얼마 떨어졌는지예요(매수
+            벌어졌는지를 말하고, &apos;내 호가&apos;는 제가 받은 호가가 민평에서 얼마나 떨어졌는지를 말해요(매수
             기준 · + 면 그만큼 싸게 사는 거예요). 둘은 다른 질문이라 한 수로 합치지 않아요.
           </Text>
         </HStack>

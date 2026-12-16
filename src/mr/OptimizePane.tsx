@@ -248,7 +248,7 @@ export function OptimizePane({
           <HStack className="sr-stats" width="100%" flexWrap="wrap">
             <StatColumn title={`최적 세트 · ${rank.label} 1등`}>
               <Stat label="조건" value={cellWord(best)}
-                note={isNow(best) ? '지금 이 조건으로 돌고 있어요' : '아직 안 돌린 조건이에요'} />
+                note={isNow(best) ? '지금 이 조건으로 실행되고 있어요' : '아직 실행하지 않은 조건이에요'} />
               <Stat
                 label={rank.label}
                 /* 구 백엔드는 새 기준(CDaR 비)을 안 실어 보낸다 — `fmtRatio` 가

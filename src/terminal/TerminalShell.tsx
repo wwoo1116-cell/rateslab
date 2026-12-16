@@ -104,7 +104,7 @@ export function TerminalShell() {
           onRetry={() => window.location.reload()}
         />
         <Text font="legal" color="fgMuted">
-          이 화면은 `/api/universe` 가 첫 관문이에요. {ROUTE_MISSING_DETAIL}
+          이 화면이 가장 먼저 읽는 것은 `/api/universe` 예요. {ROUTE_MISSING_DETAIL}
         </Text>
       </div>
     );

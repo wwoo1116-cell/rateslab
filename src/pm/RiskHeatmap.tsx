@@ -83,7 +83,7 @@ export function RiskHeatmap() {
       .catch((e: unknown) => {
         if (signal?.aborted) return;
         setErr(e instanceof BacktestUnavailable
-          ? `${ROUTE_MISSING_DETAIL} 엔진을 창만큼 다시 돌려야 해서 구워 둘 수 없어요.`
+          ? `${ROUTE_MISSING_DETAIL} 엔진을 창만큼 다시 실행해야 해서 미리 생성할 수 없어요.`
           : e instanceof Error ? e.message : String(e));
       })
       .finally(() => {

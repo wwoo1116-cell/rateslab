@@ -139,7 +139,7 @@ describe('B 패널 — 죽은 손잡이가 없다', () => {
     const btn = screen.getByText('시뮬레이션 실행').closest('button');
     expect(btn).toBeTruthy();
     expect(btn?.disabled, '프리셋 그대로인데 실행이 눌려요').toBe(true);
-    expect(screen.getByText(/돌릴 것이 없어요/)).toBeTruthy();
+    expect(screen.getByText(/실행할 것이 없어요/)).toBeTruthy();
 
     // 기간을 고친다 — blur 로 커밋하는 규율(`NumField`)
     const days = screen.getByLabelText('기간(일)') as HTMLInputElement;

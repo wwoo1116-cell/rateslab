@@ -1192,7 +1192,7 @@ export function BacktestWindow({
         {unavailable ? (
           <TextBody as="p" color="fgMuted">
             {ROUTE_MISSING_DETAIL} 다른 화면과 달리 이 답은 읽는 사람이 고른 입력에 달려
-            있어서 미리 구워둘 수가 없어요.
+            있어서 미리 생성할 수가 없어요.
           </TextBody>
         ) : error ? (
           <TextBody as="p" className="sr-up">

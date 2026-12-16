@@ -132,7 +132,7 @@ export function SimulationView() {
   if (scenarios.length === 0 || !lead || !deepest || !wSc) {
     return (
       <VStack gap={1} width="100%" minWidth={0} paddingY={3}>
-        <Text font="title3" as="p">이 조합은 아직 안 구워졌어요.</Text>
+        <Text font="title3" as="p">이 조합은 아직 생성되지 않았어요.</Text>
         <Text font="legal" as="p" color="fgMuted">빈 카드를 띄우는 대신 이 문장을 표시해요. 없는 수를 그린 그림이 제일 나쁜 실패예요.</Text>
       </VStack>
     );
@@ -164,7 +164,7 @@ export function SimulationView() {
            종전 판은 최고·최저를 큰 글자로 세웠는데, 그러면 화면이 「얼마나 벌 수
            있나/잃을 수 있나」로 읽힌다. 기준 경로가 먼저다. */}
       <Headline
-        label="시나리오마다 경로 하나를 돌리면"
+        label="시나리오마다 경로 하나를 실행하면"
         statement={`${lead.label} 손익 ${eok(lead.total)}`}
         detail={
           rest.map((s) => `${s.label} ${eok(s.total)}`).join(' · ')
@@ -352,7 +352,7 @@ function SimCum({ sc }: { sc: SimScenario }) {
         const p = sc.path[i];
         return p
           ? `${p.week}주 끝 · ${p.date} 주 · IRS 10Y ${p.irs10y.toFixed(2)}%`
-            + ` · ${p.trigger ?? '재배분·방아쇠 없음'}`
+            + ` · ${p.trigger ?? '재배분·트리거 없음'}`
           : `${i + 1}번째 주`;
       }}
       axisLeft={`오늘 ${SIM.start}`}

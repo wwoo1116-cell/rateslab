@@ -1256,7 +1256,7 @@ export function MrPage() {
               <ChartBlank
                 note={
                   plan.excluded.length === plan.total
-                    ? '계열을 하나도 못 구웠어요. 위의 사유를 보세요.'
+                    ? '계열을 하나도 생성하지 못했어요. 위의 사유를 보세요.'
                     : '산출이 끝나는 대로 계열이 이 그림에 그려져요.'
                 }
               />

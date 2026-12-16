@@ -351,7 +351,7 @@ function MacroStrip({ macro, error }: { macro: MacroPayload | null; error: strin
       <Box className="sr-stats" paddingX={2} paddingY={2}>
         <Text as="span" font="legal" color="fgMuted">
           {error
-            ? `모형이 딛고 선 거시 실측은 못 불러왔어요 (${error}). 시나리오 계산은 구운 기저와 오늘의 커브로 도니 그대로예요.`
+            ? `모형이 딛고 선 거시 실측은 못 불러왔어요 (${error}). 시나리오 계산은 생성해 둔 기저와 오늘의 커브로 실행되니 그대로예요.`
             : '모형이 딛고 선 거시 실측을 불러오는 중이에요.'}
         </Text>
       </Box>

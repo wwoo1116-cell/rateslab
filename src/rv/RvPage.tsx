@@ -607,7 +607,7 @@ export function RvPage() {
     return (
       <ErrorState
         what="RV 분석"
-        detail={`${ROUTE_MISSING_DETAIL} 민평이 SQL 에만 있어서 미리 구워둘 수가 없어요.`}
+        detail={`${ROUTE_MISSING_DETAIL} 민평이 SQL 에만 있어서 미리 생성할 수가 없어요.`}
         onRetry={load}
         retrying={refreshing}
       />

@@ -332,7 +332,7 @@ export function CreditDtsPage() {
       .catch((e: unknown) => {
         if (signal?.aborted) return;
         setErr(e instanceof BacktestUnavailable
-          ? `${ROUTE_MISSING_DETAIL} 민평이 SQL 에만 있어서 미리 구워둘 수가 없어요.`
+          ? `${ROUTE_MISSING_DETAIL} 민평이 SQL 에만 있어서 미리 생성할 수가 없어요.`
           : e instanceof Error ? e.message : String(e));
       })
       .finally(() => { if (!signal?.aborted) setBusy(false); });

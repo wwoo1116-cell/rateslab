@@ -92,6 +92,6 @@ export function staleness(st: EngineStatus = ENGINE_STATUS) {
 /** 신선도 상태의 사람 말. 상태 이름을 그대로 찍으면 영어가 화면에 선다. */
 export const STALENESS_LABEL: Record<EngineStatus['staleness']['state'], string> = {
   fresh: '최신이에요',
-  stale: '다시 구워야 해요',
+  stale: '다시 생성해야 해요',
   blocked: '막혀 있어요',
 };

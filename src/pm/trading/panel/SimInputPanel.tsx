@@ -327,7 +327,7 @@ export function SimInputPanel({
     <VStack className="sr-card" width={992} flexShrink={0} minHeight={0}>
       <CardHead
         title="시뮬레이션 입력"
-        detail="프리셋 넷은 구워져 있어서 바로 보여요. 입력을 고치면 그 경로를 그때 돌려요."
+        detail="프리셋 넷은 생성돼 있어서 바로 보여요. 입력을 고치면 그 경로를 그때 실행해요."
         helpId="ptsim.input"
         helpExtra={[help]} />
 
@@ -594,8 +594,8 @@ export function SimInputPanel({
             {running
               ? `${prog?.secs ?? 0}초 · ${prog?.label ?? '경로를 세우는 중'}`
               : bad ? '앵커 환산을 먼저 고쳐 주세요.'
-                : pristine ? '지금은 구워진 프리셋 그대로예요. 돌릴 것이 없어요.'
-                  : result ? `돌렸어요 · ${(result.wallMs / 1000).toFixed(1)}초 · 열쇠 ${result.hash.slice(0, 8)}`
+                : pristine ? '지금은 생성된 프리셋 그대로예요. 실행할 것이 없어요.'
+                  : result ? `돌렸어요 · ${(result.wallMs / 1000).toFixed(1)}초 · 키 ${result.hash.slice(0, 8)}`
                     : '입력을 고쳤어요. 실행을 눌러 주세요.'}
           </Text>
         </HStack>

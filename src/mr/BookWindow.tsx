@@ -752,7 +752,7 @@ export function BookWindow({
                   묶어서 나아졌나
                 </Text>
                 <Text font="legal" as="span" color="fgMuted">
-                  낙폭 대비로 구해요. 유효 독립은 &apos;왜 그만큼인지&apos;의 사정이에요
+                  낙폭 대비로 구해요. 유효 독립은 그 수가 왜 그만큼인지를 말해요
                 </Text>
                 <CardHelp id="bss.better" title="묶어서 나아졌나" />
               </HStack>

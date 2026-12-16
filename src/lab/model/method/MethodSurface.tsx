@@ -211,7 +211,7 @@ function Seams() {
         </Text>
         <Text as="p" font="legal" color="fgMuted">
           엔진이 자기 입으로 아는 자리예요. 고쳐야 할 것으로 적어 둔 게 아니라,
-          지금 이렇게 돌고 있다는 사실이에요.
+          지금 이렇게 실행되고 있다는 사실이에요.
         </Text>
       </VStack>
 
