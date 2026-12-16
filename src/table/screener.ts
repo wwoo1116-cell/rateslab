@@ -53,13 +53,13 @@ export const SCREENERS: Screener[] = [
   {
     id: "high",
     label: "52주 고점권",
-    description: "52주 레인지에서 상위 10% 안에 있는 레벨만 봐요.",
+    description: "52주 범위에서 상위 10% 안에 있는 레벨만 봐요.",
     test: (r) => r.pct != null && r.pct >= 90,
   },
   {
     id: "low",
     label: "52주 저점권",
-    description: "52주 레인지에서 하위 10% 안에 있는 레벨만 봐요.",
+    description: "52주 범위에서 하위 10% 안에 있는 레벨만 봐요.",
     test: (r) => r.pct != null && r.pct <= 10,
   },
   {

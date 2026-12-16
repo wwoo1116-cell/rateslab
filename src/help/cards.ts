@@ -37,6 +37,11 @@
  *  금지한다. 이 글은 전부 **「트레이딩 신호」**로 적는다.
  */
 
+/** 되돌려 돌린 수라는 고지 — `strat.*`·`bss.*` 여섯 카드가 **글자까지 같다**.
+ *  한 곳에 두어야 고칠 때 여섯이 같이 간다(여섯 중 다섯만 고치면 같은 수에
+ *  서로 다른 고지가 붙는다). 글자를 바꾸면 여섯 카드가 다 바뀐다. */
+const BACKTESTED = '되돌려 돌린 수입니다. 실제로 체결한 기록이 아닙니다.';
+
 /** 카드 하나의 설명. 네 칸은 전부 **비어 있을 수 없다**(가드가 센다). */
 export type CardExplain = {
   /** 이 카드가 무엇을 보여주나. */
@@ -657,13 +662,13 @@ const MR_WINDOWS: Record<string, CardExplain> = {
   'strat.pnl': {
     what: ['이 계열 규칙이 쌓은 누적 손익을 그립니다.'],
     read: ['단위는 원입니다.'],
-    note: ['되돌려 돌린 수입니다. 실제로 체결한 기록이 아닙니다.'],
+    note: [BACKTESTED],
   },
 
   'strat.trades': {
     what: ['규칙이 낸 거래를 한 줄에 하나씩 적습니다.'],
     read: ['손익은 원입니다.'],
-    note: ['되돌려 돌린 수입니다. 실제로 체결한 기록이 아닙니다.'],
+    note: [BACKTESTED],
   },
 
   'strat.opt': {
@@ -675,25 +680,25 @@ const MR_WINDOWS: Record<string, CardExplain> = {
   'bss.better': {
     what: ['묶은 북의 Calmar 와 다리들의 Calmar 를 나란히 표시합니다.'],
     read: ['Calmar 는 단위가 없는 수입니다.'],
-    note: ['되돌려 돌린 수입니다. 실제로 체결한 기록이 아닙니다.'],
+    note: [BACKTESTED],
   },
 
   'bss.pnl': {
     what: ['묶은 북 전체의 누적 손익을 그립니다.'],
     read: ['단위는 원입니다.'],
-    note: ['되돌려 돌린 수입니다. 실제로 체결한 기록이 아닙니다.'],
+    note: [BACKTESTED],
   },
 
   'bss.legs': {
     what: ['같은 날 몇 다리를 동시에 들고 있었는지를 시간축으로 그립니다.'],
     read: ['다리 수는 개수이고 무포지션은 %입니다.'],
-    note: ['되돌려 돌린 수입니다. 실제로 체결한 기록이 아닙니다.'],
+    note: [BACKTESTED],
   },
 
   'bss.detail': {
     what: ['테너별 성적 또는 거래 목록을 적습니다.'],
     read: ['손익은 원입니다.'],
-    note: ['되돌려 돌린 수입니다. 실제로 체결한 기록이 아닙니다.'],
+    note: [BACKTESTED],
   },
 };
 

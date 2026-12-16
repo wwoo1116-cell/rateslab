@@ -477,7 +477,7 @@ export function buildOntology(input: OntologyInput): Ontology {
             subtitle: `${d.iso} · ${e.lane.toUpperCase()}`,
             props: [
               { k: '일자', v: d.iso },
-              { k: '레인', v: e.lane },
+              { k: '구분', v: e.lane },
               /* `dir` 은 **재료가 미는 쪽**이지 시장의 반응이 아니다 — 백엔드가
                  그렇게 적어 두었고(`BIAS_IS_THE_MATERIAL`), 화면도 그 문장을 진다. */
               { k: '재료 방향', v: e.dir ?? '구한 것 없음' },
